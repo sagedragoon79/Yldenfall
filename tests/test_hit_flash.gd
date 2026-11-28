@@ -293,3 +293,42 @@ func test_the_hurt_hero_keeps_his_colors_and_every_foe_is_keyed() -> void:
 	h.take_hit(9999, Vector2(1, 0))
 	await frames(2)
 	check(not is_instance_valid(h) or h.key_steps_drawn() == 0, "a dead foe is drawn without it")
+
+
+## Pass 682 (bible 12.159): the pass 680 grade still read the canopy bridge's hurt hero
+## as a red ring stacked on the mantis: the ring ran round his whole silhouette, so at
+## thumbnail size he was a red cut-out. The red and its key now lie only on the side
+## the blow came from, mirrored with his facing; a blow with no side marks both flanks.
+func test_the_hurt_hero_is_marked_on_the_blows_side_only() -> void:
+	var room := Room.from_text("\n".join(PackedStringArray(ROWS)))
+	arena.add_child(room)
+	var p := make_player(room, Vector2i(3, 7))
+	await frames(2)
+	var cases := [
+		# [facing, knock (away from the blow), the local step expected]
+		[1, 1, Vector2(-1, 0)], [1, -1, Vector2(1, 0)],
+		[-1, 1, Vector2(1, 0)], [-1, -1, Vector2(-1, 0)],
+	]
+	for c: Array in cases:
+		p.facing = c[0]
+		p.take_damage(1, false, c[1])
+		await frames(1)
+		check(p.visual.hurt_ring_drawn, "hurt, he is marked (facing %d, knocked %d)" % [c[0], c[1]])
+		check(p.visual.hurt_side == -int(c[1]), "the blow's side is the one he is knocked from")
+		var want: Array[Vector2] = [c[2]]
+		check(p.visual.hurt_steps_drawn == want,
+			"one crescent toward the blow (facing %d, knocked %d): %s" % [c[0], c[1], p.visual.hurt_steps_drawn])
+		# Out of the hurt's mercy (the hit-stop stretches it) before the next blow.
+		var waited := 0
+		while (p.invulnerable or p.visual.hurt_ring_drawn) and waited < 600:
+			await frames(1)
+			waited += 1
+		p.hp = p.max_hp
+	# A blow with no side marks both flanks, never his head or feet.
+	p.facing = 1
+	p.take_damage(1, true)
+	await frames(1)
+	check(p.visual.hurt_ring_drawn and p.visual.hurt_side == 0, "a hazard's hurt has no side")
+	var steps := p.visual.hurt_steps_drawn
+	check(steps.size() == 2 and steps.has(Vector2(1, 0)) and steps.has(Vector2(-1, 0)),
+		"both flanks and nothing over his head (%s)" % [steps])
