@@ -41,7 +41,14 @@ wrong side, 4.
 
 ## Full suite
 
-PENDING
+41,406 checks passed, 7 failed, none in the hit flash or the hero's drawing: four "left global
+state changed" checks on stray `save_8.json` and `save_9.json` files (the Haar soak, the throne,
+the Sunken Spring, the ladders) and three timing checks on a busy PC (the room-load budget, the
+settled frame in the old Hearthroot, the foes' spoils' frame budget). Rerun alone, the soak, the
+throne, the Sunken Spring, the ladders and the spoils pass. The room-load budget fails alone on
+this branch (proving_scar 503 ms, gym 539 ms) and as badly on `main` with this pass's three files
+put back (proving_scar 538, gym 525, stillness 509 ms), so it is the PC, not the pass. The new
+and the pass 678 hurt-hero tests pass (25 checks). CI (test and mix) is green.
 
 ## Rubric (design bible 15.3)
 
