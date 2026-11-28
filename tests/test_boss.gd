@@ -2739,6 +2739,9 @@ func _real_cut_into_vorrunds_opening(executioner: bool) -> Array:
 	Input.action_press("block")
 	var opened: bool = await _until(func() -> bool: return b.open(), 40)
 	release_for_real(["block"])
+	# The Riposte (learned on the way to the Thrust) lunges and cuts on its own
+	# thrust (2026-11-28); the Attack cut measured below comes after it.
+	await _until(func() -> bool: return not p.is_riposting, 40)
 	await frames(2)
 	Input.action_press("move_right")
 	await _until(func() -> bool: return b.global_position.x - p.global_position.x <= 30.0 or not b.open(), 60)

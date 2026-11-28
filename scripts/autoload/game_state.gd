@@ -634,6 +634,8 @@ func refresh_stats(p: Player) -> void:
 	p.slash_damage = roundi(int(blade.slash) * temper)
 	p.heavy_damage = roundi(int(blade.heavy) * temper)
 	p.reach_bonus = float(blade.reach)
+	# The 128 px hero's sword for this reach, built now rather than on its first swing.
+	HeroSword.warm(p.reach_bonus * 0.75)
 	p.arc_bonus = float(blade.get("arc", 0.0))
 	p.swing_mult = float(blade.get("swing", 1.0))
 	# Armor and helmet stack by what each lets through (bible 5.2): Elven Plate

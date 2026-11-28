@@ -32,6 +32,15 @@ extends Resource
 @export var guard_reduction := 0.5
 @export var guard_mp_cost := 8.0
 @export var guard_move_multiplier := 0.4
+## A parry that lands shows the shield's catch this long (the parry clip, 8 frames at
+## 20 fps; Sean, 2026-11-28: a plain block shows the block pose, a caught blow this).
+@export var parry_show := 0.4
+## Riposte (Sean, 2026-11-28): after a landed parry the hero lunges for `riposte_time`
+## (the riposte clip), stepping forward at `riposte_lunge` px/s until the cut, which
+## lands `riposte_strike` s in (the thrust's frame). Nothing hurts him meanwhile.
+@export var riposte_time := 0.4
+@export var riposte_strike := 0.15
+@export var riposte_lunge := 180.0
 
 @export_group("Taking damage")
 @export var hurt_knockback := Vector2(160, 220)

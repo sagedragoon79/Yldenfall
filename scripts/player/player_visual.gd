@@ -37,8 +37,7 @@ const SHIELD_SHEETS := ["small_shield", "large_shield", "magic_shield"]
 ## clips are drawn empty-handed, so the sword and shield are drawn here at each frame's
 ## marked hand ("hand" and "blade") and shield fist ("off"). Head gear is not shown on it.
 const HERO_SHEET := "hero128"
-## Its sword, longer to match the taller body.
-const HERO_BLADE_LENGTH := 19.0
+## Its sword is HeroSword's pixel grid, not the line blade.
 
 const OUTLINE := Color("120f19")
 const STEEL := Color("cec5d3")
@@ -239,6 +238,10 @@ static func current_pose(p: Player) -> String:
 		return "climb"
 	if p.is_dashing:
 		return "dash"
+	if p.is_riposting:
+		return "riposte"
+	if p.is_parrying:
+		return "parry"
 	if p.is_wall_sliding:
 		return "wall"
 	if p.is_attacking:
@@ -288,6 +291,12 @@ static func anim_for(p: Player, body_pose: String) -> String:
 			# Reaching up a ladder: the wall pose's reach, turned to the rungs (the
 			# 128 px hero's palm-up cling, until it has a climb of its own).
 			return "wall_cling" if Sheet.has_anim(sheet_for("wall_cling"), "wall_cling") else "wall"
+		"parry":
+			# The shield's catch (the 128 px hero); a set without it shows its block.
+			return "parry" if Sheet.has_anim(sheet_for("parry"), "parry") else "block"
+		"riposte":
+			# The lunge into a thrust; a set without it swings its heavy cut.
+			return "riposte" if Sheet.has_anim(sheet_for("riposte"), "riposte") else "slash3"
 		"walk":
 			# Until the sheet has a walk clip, the run plays slowed to the pace.
 			return "walk" if Sheet.has_anim(sheet_for("walk"), "walk") else "run"
@@ -513,11 +522,14 @@ func _draw() -> void:
 		# Its own layer over the head (paper-doll): the hero's sheet is bare-headed.
 		var crown: Array = info.get("head", [info.neck[0], info.neck[1] - 16])
 		_draw_helmet(Vector2(crown[0], crown[1]), tint)
-	if anim == "block" and not shield_drawn():
+	if anim in ["block", "parry"] and not shield_drawn():
 		_draw_shield(off, tint)
 	if info.has("blade"):
-		var length := HERO_BLADE_LENGTH if hero else BLADE_LENGTH
-		_draw_blade(hand, deg_to_rad(float(info.blade)), length + player.reach_bonus * 0.75, tint)
+		if hero:
+			# The Elven Short Sword, drawn as pixels through the fist (Sean, 2026-11-28).
+			HeroSword.draw(self, hand, deg_to_rad(float(info.blade)), tint, player.reach_bonus * 0.75)
+		else:
+			_draw_blade(hand, deg_to_rad(float(info.blade)), BLADE_LENGTH + player.reach_bonus * 0.75, tint)
 	if anim == "drink" and not info.get("art_prop", false):
 		var vial := off if hero else hand
 		draw_rect(Rect2(vial + Vector2(-2, -6), Vector2(4, 6)), OUTLINE)

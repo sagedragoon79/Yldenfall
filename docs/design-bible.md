@@ -461,7 +461,7 @@ You start with no shield: Block and parry come with the Buckler, the first purch
 - **Up-slash:** hits above. In midair, an up-slash that lands on a foe holds you up: a fall turns into a 150 px/s rise (`up_slash_pop`, about 7 px), once per swing, never adding to a jump (built pass 105; it applies to every foe, not only launcher types, so juggling a flier slows your fall without letting you climb).
 - **Down-strike (Delver's Pick):** see pogo in 6.6.
 - **Thrust (Blade skill, pass 149):** hold Attack past 0.4 s and let go for a charged lunge (see 9).
-- **Parry (shield):** tap Block within 0.12 s of a hit: no damage, 140 ms hit-stop, enemy staggered. Holding Block reduces damage by the shield's percent but drains MP.
+- **Parry (shield):** tap Block within 0.12 s of a hit: no damage, 140 ms hit-stop, enemy staggered, and the shield's catch plays for 0.4 s (12.1). With Riposte the parry starts a 0.4 s lunge instead, stepping in at 180 px/s, and its heavy cut lands 0.15 s in, on the thrust. Holding Block reduces damage by the shield's percent but drains MP.
 - **Guard break (pass 242):** a guard held with less MP than a blow costs used to fail in silence: the shield stayed up in the guard pose, at guard speed, and the blow landed whole with only the hurt yelp, so it read as a guard that did nothing. Now it breaks: a dry crack of splitting wood over a dropping knock (`guard_break`, never the held guard's `guard`), a burst of guard dust and a shake. The blow still lands whole, and the shield stays down until Block is let go and raised again (`Player.guard_broken`), so you never hold up a guard you can't pay for. `test_a_guard_with_no_mp_breaks_and_drops`.
 - **Spells:** one equipped spell on the Spell button, cycled with the Next Spell button (the shoulders are taken by Throw and Block, so it is the right stick click on a pad; changed in pass 57). MP regenerates slowly and on melee hits.
 - **Damage taken:** 0.8 s invulnerability, 0.15 s hit-stop, knockback, screen flash. The flash is a red glow at the screen's edge that fades in about 0.4 s; it never covers the middle, and the Flashes option scales it (built pass 98). Every hit yelps (`hurt`). A blow that costs a whole mask (20 HP) or more after armor adds a low body thud and a crunch of grit under it (`hurt_heavy`, pass 198). Since passes 194 and 196 the deep zones' foes and guardians land such blows through par armor while the Heartwood's do not, so you hear the difference a zone makes, and whether your armor keeps up.
@@ -478,6 +478,7 @@ You start with no shield: Block and parry come with the Buckler, the first purch
 | Throw buffer (pass 192) | 0.15 s: a Throw pressed while you can't throw yet (a swing or a dash still out, a drink, the Rune Dagger still reforming) goes the first frame you can |
 | Hit-stop (6.7) | 50 ms on a hit, 90 ms on a heavy hit, 80 ms on a kill, 150 ms when you are hit, 350 ms when you fall |
 | Parry window | 0.12 s from the Block press; 140 ms hit-stop, enemy staggered 1 s, +6 MP |
+| Parry shown, Riposte lunge (12.1) | a landed parry plays the shield's catch for 0.4 s; with Riposte a lunge of 0.4 s instead, stepping in at 180 px/s, its cut on the thrust 0.15 s in |
 | Guard (Buckler) | 50% less damage, 8 MP per blocked hit, 40% walk speed; with less than 8 MP the guard breaks (pass 242) |
 | Knockback when hit | 160 px/s back, 220 px/s up, 0.18 s control lock |
 | Low health | 20 HP or less: heartbeat every 0.85 s, red edge pulse |
@@ -1390,7 +1391,7 @@ Nodes are built tier by tier as the acts that need them arrive. In the game now:
 
 **The Act III tier (pass 100).** Ten more nodes take the built tree from 15 points to 36, past the 29 points the game hands out (38 with Feather Fall, pass 101), so a full build needs choices:
 - **Blade**, after Pick Mastery: Riposte [2], Keener Edge [2], Bloodletting [2].
-  - Riposte: a parry answers with a free heavy cut at the foe that swung (`Player._riposte`).
+  - Riposte: a parry answers with a free heavy cut at the foe that swung (`Player._riposte`). Since 2026-11-28 it is a lunge: the cut lands on the thrust, 0.15 s after the parry (12.1).
   - Keener Edge stacks with Keen Edge, for +20% melee damage in all.
   - Bloodletting heals 2 HP per hit on a staggered foe.
 - **Arcana**, after Wisp Swarm: Thrift [2], Forked Storm [2], Time Thief [2].
@@ -1653,11 +1654,25 @@ included, as the player sees them.
   were made ready first (3.3, pass 508).
   **As built (2026-11-26):** the hero plays from one sheet, `hero128`, for every armor (5.6): body-only skeleton-v3 clips
   on the neutral PixelLab state (3a665ec6), 176 px frames imported 1:1 (117 px, 58.5 world px tall) into 112x96 world px
-  cells. The sword and shield are drawn in code (`PlayerVisual`) at a sword hand, blade angle and shield fist marked by
-  hand on every frame (the manifest's `hands`); PixelLab's skeleton for a clip can't be downloaded, so the hand is never
-  read from it. The wall slide and cling face the camera with the lowered hood painted in and show no weapon; the wall
-  jump turns from that view to profile. Not yet done: the gem and cloak keys on the new art, a ladder climb of its own
-  (the cling stands in), and the parry, bash and riposte clips (packed, not wired). Standard enemies 32 to 64 px. Bosses 160 to 400 px tall (multi-part, rigged).
+  cells. The sword and shield are drawn in code (`PlayerVisual`) at a sword hand, blade angle and shield fist on every
+  frame (the manifest's `hands`); PixelLab's skeleton for a clip can't be downloaded, so the hand is never read from it.
+  **The sword (Sean, 2026-11-28):** the Elven Short Sword (his PixelLab object "Elven Short Sword", the look to shoot
+  for): a leaf blade, pale with a mossy shadow edge, leaf-wing guard, gold collar and pommel set with green stones. It is
+  a pixel grid in `HeroSword`, drawn at the hero's own detail and turned to the frame's angle through the fist; each
+  angle (3 degree steps) is built once by Scale2x three times over, sampled and taken back down, so it stays crisp. The
+  grip is never drawn: the fist covers it, with the guard on one side and the pommel on the other. It replaced the
+  three-line blade, which read as a placeholder beside the art. A longer blade (reach) repeats a straight row.
+  **The fist follows the arm (Sean, 2026-11-28):** idle, walk, drink, cast, throw, crouch, block and hurt had one hand
+  mark for every frame, so the sword hung still while the arm moved. `tools/art/track_hands.py` follows the fist from a
+  clip's first frame by matching it (fist and forearm, against the last frame and the first) and writes the points back;
+  the run and the swings keep their hand marks, which the tracker can't follow at speed. `tools/art/hero_sheet.tscn`
+  draws every clip with the sword, to check. The wall slide and cling face the camera with the lowered hood painted in and
+  show no weapon; the wall jump turns from that view to profile. **Parry and Riposte (Sean, 2026-11-28):** a parry that
+  lands plays the shield's catch (`parry`: the shield arm raised, the sword low) for `parry_show`, 0.4 s; a plain block
+  shows the block pose. With Riposte, the parry starts the lunge (`riposte`, 0.4 s): he steps in at 180 px/s and the cut
+  lands on the thrust's frame, 0.15 s in, at the foe that swung if it still lives, and nothing hurts him meanwhile
+  (`combat_tuning.gd`, `riposte_*`). Not yet done: the gem and cloak keys on the new art, a ladder climb of its own (the
+  cling stands in), and the shield bash (its clip is packed, not wired). Standard enemies 32 to 64 px. Bosses 160 to 400 px tall (multi-part, rigged).
 
 ### 12.2 Palette
 

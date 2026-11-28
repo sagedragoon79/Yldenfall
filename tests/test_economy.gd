@@ -1075,7 +1075,7 @@ func test_the_blade_skills_answer_the_real_controller() -> void:
 	var hp0 := dwarf.hp
 	Sfx.recent.clear()
 	await _tap_for_real("block")
-	await frames(6)
+	await frames(6 + roundi(q.combat.riposte_strike * 60.0) + 12)
 	check(q.hp == q.max_hp and dwarf.is_staggered(), "a real Block parries the blade (hp %d)" % q.hp)
 	check(q.ripostes == 1 and Sfx.recent.has("parry") and Sfx.recent.has("heavy"), "and the Riposte answers once, heard (%d, %s)" % [q.ripostes, Sfx.recent])
 	check(hp0 - dwarf.hp == roundi(q.heavy_damage * q.blade_mult()) or dwarf.dead, "for a heavy cut (%d -> %d)" % [hp0, dwarf.hp])
@@ -2797,8 +2797,62 @@ func test_riposte_answers_a_parry_with_a_heavy_cut() -> void:
 	p.input.block_held = true
 	await frames(6)
 	check(p.hp == p.max_hp and dwarf.is_staggered(), "the parry lands")
+	# The cut lands on the lunge's thrust (Sean, 2026-11-28), not with the parry.
+	await frames(roundi(p.combat.riposte_strike * 60.0) + 12)
 	check(p.ripostes == 1, "and Riposte answers it once")
 	check(hp0 - dwarf.hp == roundi(p.heavy_damage * p.melee_mult) or dwarf.dead, "for a heavy hit (%d -> %d)" % [hp0, dwarf.hp])
+
+
+## Sean, 2026-11-28: a parry that lands shows the shield's catch (the parry clip); a
+## plain block shows the block pose.
+func test_a_landed_parry_shows_the_shield_catch() -> void:
+	var w := make_world(_town({Vector2i(9, 19): "D"}), "test/town", cell_feet(6, 19))
+	var p := w.player
+	GameState.data.equipment.shield = "small_shield"
+	GameState.refresh_stats(p)
+	p.input.block_held = true
+	await frames(3)
+	check(p.is_blocking and not p.is_parrying and p.visual.anim == "block", "a held block shows the block pose (%s)" % p.visual.anim)
+	p.input.block_held = false
+	await frames(3)
+	var dwarf: RotDwarf = _find(w.room, RotDwarf)
+	for i in 180:
+		if dwarf.state == "windup" and dwarf.state_time >= RotDwarf.WINDUP - 3 / 60.0:
+			break
+		await frames(1)
+	p.input.block_pressed = true
+	p.input.block_held = true
+	await frames(4)
+	check(dwarf.is_staggered() and p.is_parrying, "the parry lands")
+	check(p.visual.anim == "parry", "and the shield's catch plays (%s)" % p.visual.anim)
+	await frames(roundi(p.combat.parry_show * 60.0) + 12)
+	check(not p.is_parrying and p.visual.anim == "block", "then the held block again (%s)" % p.visual.anim)
+
+
+## Sean, 2026-11-28: with Riposte, the parry starts a lunge. He steps in, can't be hurt,
+## and the cut lands on the thrust's frame, not with the parry.
+func test_the_riposte_lunges_and_cuts_on_the_thrust() -> void:
+	var w := make_world(_town({Vector2i(9, 19): "D"}), "test/town", cell_feet(6, 19))
+	var p := w.player
+	_learn_all(p, BLADE_TO.slice(0, 5))
+	GameState.data.equipment.shield = "small_shield"
+	GameState.refresh_stats(p)
+	var dwarf: RotDwarf = _find(w.room, RotDwarf)
+	for i in 180:
+		if dwarf.state == "windup" and dwarf.state_time >= RotDwarf.WINDUP - 3 / 60.0:
+			break
+		await frames(1)
+	var x0 := p.global_position.x
+	p.input.block_pressed = true
+	p.input.block_held = true
+	await frames(4)
+	check(p.is_riposting and p.ripostes == 0, "the parry starts the lunge, and the cut waits for the thrust")
+	check(p.invulnerable and p.visual.anim == "riposte", "he can't be hurt in it, and the lunge plays (%s)" % p.visual.anim)
+	await frames(roundi(p.combat.riposte_strike * 60.0) + 8)
+	check(p.ripostes == 1, "the cut lands on the thrust")
+	check((p.global_position.x - x0) * p.facing > 4.0, "after a step in (%.1f px)" % ((p.global_position.x - x0) * p.facing))
+	await frames(roundi(p.combat.riposte_time * 60.0))
+	check(not p.is_riposting and p.ripostes == 1, "and it ends with the one cut")
 
 
 func test_bloodletting_heals_on_a_staggered_foe() -> void:

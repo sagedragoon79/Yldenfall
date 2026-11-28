@@ -1511,6 +1511,7 @@ func test_every_combat_number_is_written_in_its_own_row() -> void:
 		"| Throw buffer": ["throw_buffer"],
 		"| Hit-stop (6.7) |": ["hit_hitstop", "heavy_hitstop", "kill_hitstop", "hurt_hitstop", "death_hitstop"],
 		"| Parry window |": ["parry_window", "parry_hitstop", "parry_mp_gain"],
+		"| Parry shown, Riposte lunge (12.1) |": ["parry_show", "riposte_time", "riposte_strike", "riposte_lunge"],
 		"| Guard (Buckler) |": ["guard_reduction", "guard_mp_cost", "guard_move_multiplier"],
 		"| Knockback when hit |": ["hurt_knockback", "hurt_control_lock"],
 		"| Low health |": ["low_health", "heartbeat_interval"],

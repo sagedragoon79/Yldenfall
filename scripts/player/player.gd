@@ -260,6 +260,12 @@ var is_casting: bool:
 	get: return _cast_cooldown > combat.cast_cooldown - 0.2
 var is_hurt: bool:
 	get: return _invuln_timer > hurt_invuln() - 0.25 and not dead
+## A parry just landed: the shield's catch plays (`combat.parry_show`).
+var is_parrying: bool:
+	get: return _parry_show_timer > 0.0
+## The Riposte's lunge, from the parry to the end of its clip.
+var is_riposting: bool:
+	get: return _riposte_timer > 0.0
 
 var spawn_point := Vector2.ZERO
 var safe_position := Vector2.ZERO
@@ -383,6 +389,9 @@ var _thrust_glint := 0.0
 ## This thrust began on the floor and is still lunging.
 var _thrust_lunge := false
 var _parry_timer := 0.0
+var _parry_show_timer := 0.0
+var _riposte_timer := 0.0
+var _riposte_foe: Node2D = null
 ## Set when a guard breaks; the shield stays down until Block is let go.
 var guard_broken := false
 var _drink_timer := 0.0
@@ -531,6 +540,10 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = tuning.coyote_time
 	if is_dashing:
 		_dash_step(delta)
+	elif is_riposting:
+		# The lunge steps in until the cut, then holds (never off a ledge in the air).
+		var stepping := combat.riposte_time - _riposte_timer < combat.riposte_strike
+		velocity.x = facing * combat.riposte_lunge if stepping and on_floor else 0.0
 	elif _thrust_lunge and is_attacking and on_floor:
 		velocity.x = facing * combat.thrust_speed
 	else:
@@ -624,6 +637,8 @@ func _tick_timers(delta: float) -> void:
 		_control_blend_timer -= delta
 	_dash_cooldown -= delta
 	_invuln_timer -= delta
+	_parry_show_timer -= delta
+	_tick_riposte(delta)
 	if _ointment_timer > 0.0:
 		_ointment_timer -= delta
 		if _ointment_timer <= 0.0:
@@ -1931,8 +1946,10 @@ func receive_attack(damage: int, source: Node2D, parryable := true) -> String:
 			# Feathers, gears and bolts turn back on their own.
 			source.stagger()
 		if riposte and source.is_in_group("enemy") and source.has_method("take_hit"):
-			_riposte(source)
-		elif catches:
+			_start_riposte(source)
+		else:
+			_parry_show_timer = combat.parry_show
+		if catches and not is_riposting:
 			ReflectedShot.spawn(self, source, source.get("tint") if source.get("tint") is Color else ReflectedShot.GOLD)
 			Sfx.play("zap", 0.1, 6.0)
 		BossPractice.note_attack(source, "parried", false)
@@ -1985,7 +2002,29 @@ func _threatened(damage: int, source: Node2D) -> int:
 	return damage if room == null else roundi(damage * room.threat())
 
 
-## Riposte (skill): the parry's answer, a heavy cut at the foe that swung.
+## Riposte (skill): a landed parry starts the lunge; its cut lands on the thrust's
+## frame, `combat.riposte_strike` s later (Sean, 2026-11-28). Until then the hero
+## can't be hurt, and the cut still finds the foe that swung if it lives.
+func _start_riposte(foe: Node2D) -> void:
+	_riposte_timer = combat.riposte_time
+	_riposte_foe = foe
+	_parry_show_timer = 0.0
+	_invuln_timer = maxf(_invuln_timer, combat.riposte_time)
+
+
+func _tick_riposte(delta: float) -> void:
+	if _riposte_timer <= 0.0:
+		return
+	var before := combat.riposte_time - _riposte_timer
+	_riposte_timer -= delta
+	if before < combat.riposte_strike and combat.riposte_time - _riposte_timer >= combat.riposte_strike:
+		var foe := _riposte_foe
+		_riposte_foe = null
+		if is_instance_valid(foe) and not foe.get("dead"):
+			_riposte(foe)
+
+
+## The Riposte's cut: a heavy blow at the foe that swung.
 func _riposte(foe: Node2D) -> void:
 	var fx := SlashFx.new()
 	fx.setup("side", facing, 3, true, 1.0 + arc_bonus / SLASH_SIZE.y)
@@ -2399,6 +2438,9 @@ func _respawn() -> void:
 	else:
 		teleport(spawn_point)
 	_invuln_timer = 1.0
+	_riposte_timer = 0.0
+	_riposte_foe = null
+	_parry_show_timer = 0.0
 	health_changed.emit(hp, max_hp)
 	respawned.emit()
 

@@ -512,3 +512,39 @@ func test_floor_spikes_read_on_any_floor_and_stay_on_palette() -> void:
 	check(rim >= 0.80, "the spike rim/tip is near-white so it reads over a dark floor (%.2f)" % rim)
 	check(sil <= 0.30, "the spike silhouette is dark so it reads over a pale floor (%.2f)" % sil)
 	check(rim - sil >= 0.55, "the spike carries a wide value spread so it never sinks into its floor (%.2f)" % (rim - sil))
+
+
+## Sean, 2026-11-28: the hero's sword is the Elven Short Sword, drawn as pixels in
+## HeroSword at his own detail, with its grip under the fist and nothing undrawn.
+func test_the_hero_sword_is_a_pixel_grid_held_at_the_grip() -> void:
+	var w := HeroSword.ROWS[0].length()
+	for row: String in HeroSword.ROWS:
+		check(row.length() == w, "every row of the grid is %d pixels wide" % w)
+		for c in row:
+			check(c == "." or HeroSword.PALETTE.has(c), "every pixel's colour is in its palette (%s)" % c)
+	var px := HeroSword.pixels()
+	var grip := 0
+	var tip := 0
+	for at: Vector2i in px:
+		if absf(at.x) <= (HeroSword.GRIP.y - HeroSword.GRIP.x) / 2.0:
+			grip += 1
+		tip = maxi(tip, at.x)
+	check(grip == 0, "the grip, under the fist, is never drawn (%d pixels)" % grip)
+	check(tip == roundi(HeroSword.LENGTH * HeroSword.DENSITY), "the tip is LENGTH from the fist (%.1f)" % HeroSword.LENGTH)
+	check(HeroSword.pixels(4).size() > px.size(), "a longer blade (reach) adds rows")
+	# It turns: the tip of a sword pointing down is below the fist.
+	var t: Array = HeroSword._turned(90.0, 0)
+	var img: Image = (t[0] as Texture2D).get_image()
+	var pivot: Vector2 = t[1]
+	check(img.get_used_rect().end.y > pivot.y + 20.0 and absf(img.get_used_rect().get_center().x - pivot.x) < 6.0, "turned 90 degrees, it points straight down")
+
+
+## Sean, 2026-11-28: the sword didn't follow the arm. Every frame's fist is tracked
+## (tools/art/track_hands.py), so a clip whose arm moves moves its fist too.
+func test_the_hero_fist_follows_the_arm() -> void:
+	for anim: String in ["idle", "walk", "hurt", "parry", "riposte"]:
+		var hands := {}
+		var frames: Array = Sheet.get_sheet(PlayerVisual.HERO_SHEET).animations[anim].frames
+		for f: Dictionary in frames:
+			hands[Vector2(f.hand[0], f.hand[1])] = true
+		check(hands.size() > 1, "%s's fist moves over its %d frames (%d places)" % [anim, frames.size(), hands.size()])
