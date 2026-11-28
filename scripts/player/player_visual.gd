@@ -374,9 +374,10 @@ func finished() -> bool:
 
 
 ## How far the 128 px hero's cling art reaches past the body's edge on the wall side
-## (palm and planted boot, 18 px). The sprite is drawn this far out from the wall so
-## the hand and boot rest on its face instead of sinking into it (Sean, 2026-11-28).
-const WALL_STANDOFF := 17.0
+## (palm and planted boot, 18 px). The sprite is drawn this far out from the wall, so
+## the hand and boot press about 5 px into its face: a grip, not a sink (Sean,
+## 2026-11-28: at 0 they sank in; at 17 they hung short of walls whose art is inset).
+const WALL_STANDOFF := 13.0
 ## How fast the standoff eases out when he leaves the wall, in px/s.
 const WALL_STANDOFF_EASE := 220.0
 

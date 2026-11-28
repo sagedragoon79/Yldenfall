@@ -196,10 +196,10 @@ func test_the_cling_rests_on_the_wall_face() -> void:
 	check(p.is_wall_sliding, "clinging to the right wall")
 	check(is_equal_approx(p.visual.position.x, -PlayerVisual.WALL_STANDOFF), "drawn %.0f px out from it (got %.1f)" % [PlayerVisual.WALL_STANDOFF, p.visual.position.x])
 	# The art reaches 25.5 px from its origin on the wall side (palm and boot); as drawn,
-	# that ends within 2 px of the wall's face.
+	# that presses 3 to 7 px into the wall's face: a grip, not a sink.
 	var wall_face := p.global_position.x + Player.BODY_SIZE.x / 2.0
 	var reach := p.visual.global_position.x + 25.5
-	check(absf(reach - wall_face) <= 2.0, "the palm rests on the wall's face (%.1f px off)" % (reach - wall_face))
+	check(reach - wall_face >= 3.0 and reach - wall_face <= 7.0, "the palm presses into the wall's face (%.1f px in)" % (reach - wall_face))
 	p.input.move_x = -1
 	p.input.jump_pressed = true
 	await frames(1)
