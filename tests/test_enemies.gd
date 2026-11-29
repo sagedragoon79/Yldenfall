@@ -2514,6 +2514,59 @@ func test_the_silt_adder_floats_its_column_and_strikes_level() -> void:
 	check(not coiled, "and never strikes at one above its swing")
 
 
+## Pass 683 (bible 12.160): the pass 680 grade saw "the snake floats with no contact".
+## A Silt Adder swims in a fall of silt along its column, from the ceiling's underside
+## above to the floor's top below; the fall is the room's, so it stays on the column
+## when the serpent strikes out, and over an open shaft it fades into the dark.
+func test_the_silt_adder_swims_in_a_fall_of_silt() -> void:
+	var rows: Array = ["##############################"]
+	for i in 12:
+		rows.append("#............................#")
+	rows.append("##############################")
+	var row: String = rows[6]
+	rows[6] = row.substr(0, 22) + ")" + row.substr(23)
+	var room := make_room(rows)
+	var n: SiltAdder = _find(room, SiltAdder)
+	check(n != null, "the legend ) lays a Silt Adder")
+	if n == null:
+		return
+	await frames(2)
+	var f := n.fall
+	check(f != null and f.is_inside_tree(), "it has a fall of silt")
+	if f == null:
+		return
+	check(f.get_parent() == n.get_parent(), "the fall is the room's, beside the serpent, not its child")
+	check(f.get_index() < n.get_index(), "and drawn behind it")
+	check(f.has_ceiling and f.has_floor, "it pours from the ceiling to the floor")
+	var ceiling := float(Room.TILE)  # row 0's underside
+	var floor_y := float(13 * Room.TILE)  # row 13's top
+	check(absf(f.global_position.y + f.top - ceiling) < 1.0, "from the ceiling's underside (%.0f, want %.0f)" % [f.global_position.y + f.top, ceiling])
+	check(absf(f.global_position.y + f.bottom - floor_y) < 1.0, "to the floor's top (%.0f, want %.0f)" % [f.global_position.y + f.bottom, floor_y])
+	check(absf(f.global_position.x - n.home.x) < 0.5, "along the serpent's column")
+	check(f.strength_at(f.top + 1.0) == 1.0 and f.strength_at(f.bottom - 1.0) == 1.0, "full strength to both ends it meets")
+	check(f.half_width_at(f.top) < f.half_width_at(f.bottom), "narrow at the crack, wider where it lands")
+	# The serpent strikes out: the fall stays on the column.
+	n.global_position = n.home + Vector2(-80, 0)
+	await frames(1)
+	check(absf(f.global_position.x - n.home.x) < 0.5, "it stays on the column when the serpent leaves it")
+	# Over an open shaft, with no ceiling in reach: it fades into the dark at both ends.
+	var open: Array = []
+	for i in 14:
+		open.append("#............................#")
+	var room2 := make_room(open)
+	var n2: SiltAdder = null
+	var adder := SiltAdder.new()
+	adder.position = Vector2(22 * Room.TILE + 16, 6 * Room.TILE + 16)
+	room2.add_child(adder)
+	await frames(2)
+	n2 = adder
+	var f2 := n2.fall
+	check(f2 != null and not f2.has_ceiling and not f2.has_floor, "with nothing above or below it finds no ends")
+	if f2 != null:
+		check(f2.strength_at(f2.top) == 0.0 and f2.strength_at(f2.bottom) == 0.0, "and fades out at both")
+		check(f2.top < -SiltAdder.SWING and f2.bottom > SiltAdder.SWING, "past the serpent's whole swing")
+
+
 ## Pass 274 (bible 5.3, "Parry: enemy staggered"): the Silt Adder's strike was its
 ## body's touch, which no shield can meet, while every other telegraphed bite
 ## and slash in the game (the Spring Eel's, the Hound's, the Mantis's) is a
