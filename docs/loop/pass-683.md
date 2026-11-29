@@ -45,7 +45,9 @@ ceiling never found, 3.
 
 ## Full suite
 
-FULL_SUITE_RESULT
+41,423 checks passed, 0 failed (run with `TEST_TIMEOUT=7000`: the first run hit the runner's
+default 45-minute cap partway, with three timing checks failing on a busy PC, and was rerun
+whole). CI (test and mix) is green.
 
 ## Rubric (design bible 15.3)
 
