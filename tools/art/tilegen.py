@@ -3460,7 +3460,7 @@ FORE_KIND = {
     "haar": "reed", "sunken": "reed",
     "evercrown": "crystal", "vorrhallow": "crystal",
     "tower": "rubble", "trials": "rubble",
-    "hearthroot": "fence", "spires": "fence",
+    "hearthroot": "masonry", "spires": "masonry",
 }
 FORE_BODY = "night-0"  # the darkest night shade: an unlit near-black silhouette
 FORE_RIM = "night-1"   # one step up, a faint top/leading edge so a shape reads
@@ -3617,9 +3617,32 @@ def _fore_fence(img, x, base, rng):
     return (stubs - 1) * gap + rng.randint(40, 70) * D
 
 
+def _fore_masonry(img, x, base, rng):
+    """A run of fallen dressed stones (Hearthroot, the Spires; bible 12.162): two
+    to four squared blocks, each wider than it is tall, set on the band with a
+    seam of air between them and lit along the top. Since pass 685 it stands
+    where the timber stubs of `_fore_fence` stood, which read as a row of
+    stakes along the frame's foot."""
+    n = rng.randint(2, 4)
+    sx = x
+    for _ in range(n):
+        w = rng.randint(10, 18) * D
+        h = rng.randint(6, min(16, w // D - 2)) * D
+        chip = rng.randint(2, 4) * D if rng.random() < 0.6 else 0
+        east = rng.random() < 0.5
+        for dx in range(w):
+            cut = chip if (east and dx >= w - chip) or (not east and dx < chip) else 0
+            top = base - h + cut
+            for y in range(top, base + 1):
+                put(img, sx + dx, y, c(FORE_BODY, PART_A))
+            put(img, sx + dx, top, c(FORE_RIM, RIM_A))
+        sx += w + rng.randint(1, 3) * D
+    return sx - x + rng.randint(20, 48) * D
+
+
 FORE_SHAPE = {
     "fern": _fore_fern, "reed": _fore_reed, "crystal": _fore_crystal,
-    "rubble": _fore_rubble, "fence": _fore_fence,
+    "rubble": _fore_rubble, "fence": _fore_fence, "masonry": _fore_masonry,
 }
 
 
@@ -3888,10 +3911,63 @@ def _mound_contour(img, x, w, base):
                 px[xx, y + dy] = c(FORE_RIM, MOUND_RIM_A)
 
 
+def _mound_masonry(img, x, w, base, rng):
+    """A broken stretch of wall (Hearthroot, the Spires; bible 12.162): courses
+    of dressed stone in running bond rising from a low rubble bank, tallest at
+    one end and crumbling down in ragged steps to the other, every stone lit
+    along its top and west face with a dark joint between stones, and a stone
+    or two fallen askew at its low end. Nothing in it stands up as a post or a
+    stake, and its laid courses part it from the Tower's tumbled blocks."""
+    top = _mound_body(img, x, w, _bank(rng), base, rng, lumps=3)
+    pad = 6 * D
+    x0, x1 = x + pad, x + w - pad
+    wall_w = x1 - x0
+    high_west = rng.random() < 0.5
+    seat = min(top.get(c_, base) for c_ in range(x0, x1, D)) + 6 * D
+    courses = rng.randint(4, 5)
+    y = seat
+    stagger = 0
+    for k in range(courses):
+        ch = rng.randint(10, 12) * D
+        if y - ch < base - MOUND_RISE * D:
+            break
+        # the course's length from the high end: each one shorter, ragged
+        frac = 1.0 - k * rng.uniform(0.16, 0.22)
+        length = max(34 * D, int(wall_w * frac) - rng.randint(0, 6) * D)
+        sx = 0 - stagger
+        while sx < length:
+            sw = rng.randint(14, 22) * D
+            a0, a1 = max(0, sx), min(length, sx + sw - D)  # D of joint at its east
+            if a1 - a0 >= 10 * D:  # no sliver of a stone at a course end
+                for dx in range(a0, a1):
+                    col = (x0 + dx) if high_west else (x1 - 1 - dx)
+                    lit_west = (dx == a0) if high_west else (dx == a1 - 1)
+                    for dy in range(ch - D):  # D of joint under the next course
+                        _mound_put(img, col, y - dy, base,
+                                   rim=lit_west)  # its top is lit by _mound_contour
+            sx += sw
+        stagger = (stagger + rng.randint(7, 11) * D) % (18 * D)
+        y -= ch
+    # A stone or two fallen askew at the wall's low end.
+    for _ in range(rng.randint(1, 2)):
+        bw = rng.randint(12, 16) * D
+        bh = rng.randint(8, 10) * D
+        bx = (x1 - bw - rng.randint(0, 10) * D) if high_west else (x0 + rng.randint(0, 10) * D)
+        by = top.get(bx + bw // 2, base) + 2 * D
+        shear = rng.choice([-1, 1]) * rng.randint(2, 4) * D
+        for dy in range(bh):
+            ox = bx + shear * dy // bh
+            for dx in range(bw):
+                _mound_put(img, ox + dx, by - dy, base, rim=dy >= bh - 2 * D or dx < D)
+
+
 MOUND_SHAPE = {
     "fern": _mound_fern, "reed": _mound_reed, "crystal": _mound_crystal,
-    "rubble": _mound_rubble, "fence": _mound_fence,
+    "rubble": _mound_rubble, "fence": _mound_fence, "masonry": _mound_masonry,
 }
+# The matters that stack solid, with seams of air between their stones
+# (MOUND_OPEN_BLOCKS rather than MOUND_OPEN over the fringe).
+MOUND_STACKED = ("rubble", "masonry")
 
 
 def mound_spans(zone):

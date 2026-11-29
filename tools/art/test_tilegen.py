@@ -522,7 +522,7 @@ def test_a_near_mass_is_built_of_its_matter():
         a = img.getchannel("A").load()
         px = img.load()
         rim = tg.c(tg.FORE_TONES[z][1], tg.MOUND_RIM_A)
-        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] == "rubble" else tg.MOUND_OPEN
+        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] in tg.MOUND_STACKED else tg.MOUND_OPEN
         for sx, sw in tg.mound_spans(z):
             lit = 0
             for wy in range(tg.FORE_MAX_RISE, tg.MOUND_RISE):  # over the fringe, over the bank
@@ -531,6 +531,56 @@ def test_a_near_mass_is_built_of_its_matter():
                 assert solid <= most * sw,                     f"{z}: the mass at {sx} is {solid / sw:.2f} solid {wy} px up, a dome not its matter"
                 lit += sum(1 for x in range(sx, sx + sw) if px[x % tg.BG_W, y] == rim)
             assert lit >= 5 * tg.D, f"{z}: the pieces of the mass at {sx} carry {lit} lit pixels"
+
+
+def _stakes(img, base):
+    """World columns of the foot whose top stands STAKE_RISE px or more over the
+    top STAKE_REACH px to both sides: a post, a stub or a spike, not a mound."""
+    a = img.getchannel("A").load()
+    tops = []
+    for wx in range(tg.BG_W // tg.D):
+        h = 0
+        for y in range(base - tg.MOUND_RISE * tg.D, base):
+            if a[wx * tg.D, y]:
+                h = (base - y) // tg.D
+                break
+        tops.append(h)
+    n = len(tops)
+    # a joint one or two pixels wide between stones is not a gap in the mass
+    tops = [max(tops[(wx + d) % n] for d in (-1, 0, 1)) for wx in range(n)]
+    return [wx for wx in range(n)
+            if tops[wx] - max(tops[(wx - 5) % n], tops[(wx + 5) % n]) >= 8]
+
+
+def test_the_town_foot_is_fallen_masonry_not_stakes():
+    # The grade of pass 680 named "foreground stakes along the bottom edge": in
+    # Hearthroot and the Spires the low fringe was a row of thin timber stubs on
+    # a sagging rail, and each near mass a broken post with planks leaning on it,
+    # so the frame's foot read as stakes (bible 12.162). Both are now fallen
+    # dressed stone: blocks wider than tall along the fringe, and a broken stretch
+    # of wall laid in courses over each mass. No column of the foot stands 8 px or
+    # more over the ground 5 px to both sides of it.
+    base = tg.FORE_FLOOR - tg.FORE_BAND
+    for z in ("hearthroot", "spires"):
+        assert tg.FORE_KIND[z] == "masonry", f"{z}: the foot is {tg.FORE_KIND[z]}, not masonry"
+        img = tg.foreground(z)
+        st = _stakes(img, base)
+        assert not st, f"{z}: {len(st)} columns of the foot stand up as stakes (first at {st[:5]})"
+        # The wall is laid in courses: over the fringe each mass shows joints, so
+        # more than one lit top edge crosses a column of it.
+        a = img.getchannel("A").load()
+        px = img.load()
+        rim = tg.c(tg.FORE_TONES[z][1], tg.MOUND_RIM_A)
+        for sx, sw in tg.mound_spans(z):
+            coursed = 0
+            for x in range(sx, sx + sw, tg.D):
+                edges, prev = 0, False
+                for y in range(base - tg.MOUND_RISE * tg.D, base - tg.MOUND_BANK[1] * tg.D):
+                    lit = px[x % tg.BG_W, y] == rim
+                    edges += lit and not prev
+                    prev = lit
+                coursed += edges >= 3
+            assert coursed >= 20, f"{z}: the mass at {sx} shows {coursed} coursed columns, no laid wall"
 
 
 def test_a_near_mass_is_solid_low_banked_and_lit_along_its_top():
@@ -548,7 +598,7 @@ def test_a_near_mass_is_solid_low_banked_and_lit_along_its_top():
         px = img.load()
         body = tg.c(tg.FORE_TONES[z][0], 255)
         rim = tg.c(tg.FORE_TONES[z][1], 255)
-        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] == "rubble" else tg.MOUND_OPEN
+        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] in tg.MOUND_STACKED else tg.MOUND_OPEN
         for sx, sw in tg.mound_spans(z):
             for wy in range(tg.MOUND_BANK[1] + 4, tg.MOUND_RISE):
                 y = base - wy * tg.D
