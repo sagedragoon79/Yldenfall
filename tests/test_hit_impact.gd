@@ -213,3 +213,40 @@ func test_a_number_waits_out_the_impact_over_the_foes_head() -> void:
 	nums = h.get_parent().get_children().filter(func(c: Node) -> bool: return c is DamageNumber)
 	check(nums.size() == 2 and nums[1].global_position.x <= h.center().x - 6.0, "a leftward blow's number stands past the foe to the left")
 	Settings.damage_numbers = false
+
+
+## Pass 687 (bible 12.164): the pass 685 grade read the canopy bridge's hit frame as the
+## red hero inside the mantis under a loud 24. The hero's own loss stood 44 px over his
+## feet, in his hair, over the middle of the blow. It now stands over his drawn head,
+## past him along the knock, away from what struck him; a tick from no side, over his head.
+func test_the_heros_loss_stands_over_his_head_away_from_the_blow() -> void:
+	Settings.damage_numbers = true
+	var rows := grid_rows(30, 14)
+	put_tiles(rows, 0, 12, "#", 30, 2)
+	put_tiles(rows, 14, 11, "P")
+	var w := make_world({"test/a": room_text(["name: A", "zone: test"], rows)})
+	var p := w.player
+	await frames(3)
+	check(p.head_top() <= p.global_position.y - 46.0, "his drawn head tops out over his box (%.1f px over his feet)" % (p.global_position.y - p.head_top()))
+	# Struck from the left: the knock drives him right.
+	p.take_damage(4, false, 1)
+	var nums: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 1, "a hit shows one number (%d)" % nums.size())
+	if nums.size() == 1:
+		var n: DamageNumber = nums[0]
+		check(n.global_position.y <= p.head_top() - 4.0, "its baseline stands over his head, clear of his hair (%.1f over %.1f)" % [n.global_position.y, p.head_top()])
+		check(n.global_position.x >= p.global_position.x + 6.0, "past him along the knock, away from the foe (%.1f against %.1f)" % [n.global_position.x, p.global_position.x])
+		check(not n.shown(), "and it waits out the impact like a foe's")
+	await frames(2)
+	p._invuln_timer = 0.0
+	var x0 := p.global_position.x
+	p.take_damage(4, false, -1)
+	nums = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 2 and nums[1].global_position.x <= x0 - 6.0, "struck from the right, it stands past him to the left")
+	await frames(2)
+	p._invuln_timer = 0.0
+	var x1 := p.global_position.x
+	p.take_damage(4)
+	nums = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 3 and absf(nums[2].global_position.x - x1) < 0.5 and nums[2].global_position.y <= p.head_top() - 4.0, "a blow from no side stands over the middle of his head")
+	Settings.damage_numbers = false

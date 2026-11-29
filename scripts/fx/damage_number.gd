@@ -16,6 +16,13 @@ extends Node2D
 ## held through the hit-stop and the burst and the impact reads alone, and a foe's
 ## number stands on the foe's head (`over`), a little past it along the blow, not
 ## over its middle.
+##
+## The hero's own losses too (pass 687, bible 12.164): the pass 685 grade read the canopy
+## bridge's hit frame as the red hero inside the mantis under a loud 24. His number stood
+## 44 px over his feet, in his hair (the drawn hero tops out 47 px up), over the middle of
+## the blow. It now stands over his drawn head (`Player.head_top`), past him along the
+## knock, away from the foe that struck him; a tick of poison or a burn, which comes from
+## no side, stands over the middle of his head.
 
 const LIFE := 0.7
 const RISE := 18.0
@@ -63,8 +70,9 @@ static func spawn(parent: Node, at: Vector2, amount_dealt: int, number_kind := "
 	return n
 
 
-## Where a foe's number goes: over the head of a foe whose middle is at `center_x` and
-## whose box tops out at `top_y`, `AHEAD` along the blow `dir` (pass 686).
+## Where a number goes: over the head of what was struck, whose middle is at `center_x`
+## and whose top is at `top_y`, `AHEAD` along the blow `dir` (pass 686; a foe's box top,
+## or the hero's drawn head, along his knock, since pass 687). No `dir`, no lean.
 static func over(center_x: float, top_y: float, dir: Vector2) -> Vector2:
 	return Vector2(center_x + signf(dir.x) * AHEAD, top_y - CLEAR)
 
