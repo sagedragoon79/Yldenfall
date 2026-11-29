@@ -345,6 +345,11 @@ func center() -> Vector2:
 	return global_position if body_centered else global_position + Vector2(0, -body_size.y * 0.5)
 
 
+## The top of its box, in world y.
+func box_top() -> float:
+	return center().y - body_size.y * 0.5
+
+
 func _physics_process(delta: float) -> void:
 	_raise_while_struck(delta)
 	if dead:
@@ -429,7 +434,8 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	_flash = 0.08
 	_struck_for = STRUCK_TIME
 	# A heavy blow comes in at 1.8x (the finisher, a thrust): its number is gold.
-	DamageNumber.spawn(get_parent(), center() + Vector2(0, -14), dealt, "heavy" if dir.length() > 1.5 else "hit")
+	# Over its head, past it along the blow (pass 686): not over the spark at its middle.
+	DamageNumber.spawn(get_parent(), DamageNumber.over(center().x, box_top(), dir), dealt, "heavy" if dir.length() > 1.5 else "hit")
 	var d := Dust.new()
 	d.setup("hit")
 	get_parent().add_child(d)
