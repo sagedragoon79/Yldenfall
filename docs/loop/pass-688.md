@@ -49,7 +49,7 @@ Mutation check: with `float` taken off the Spires' look, six checks fail.
 
 ## Full suite
 
-FULL_SUITE_RESULT
+One full run (`TEST_TIMEOUT=7200`): 41,466 checks passed, 0 failed. CI green (test and mix).
 
 ## Rubric (design bible 15.3)
 
