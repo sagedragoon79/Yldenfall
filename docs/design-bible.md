@@ -3421,7 +3421,7 @@ The grade of pass 670 called the bridle (12.147) "one hung-deck rig pasted acros
 - **A ring** (`ring`; Hearthroot, the Spires, Vorrhallow; since pass 688 a Spires deck held only by its hangers floats instead, 12.165): the pass 670 bridle, two straight legs at 45 degrees to a ring, now lit along its top and left in the zone's accent metal.
 - **A spreader beam** (`spreader`; the Tower, the Trials): a riveted iron beam (`SPREADER_H`, 4 px, lit along its top, rivets in the accent over each drop and its middle) stands no higher than `SPREADER_RISE` (20 px) over the deck and runs `SPREADER_OVER` (3 px) past each end. The chains drop straight down from it to the deck's ends, and one chain rises from a shackle on its middle. The rig is a T, not a triangle.
 - **A pulley block** (`block`; the gym, the Heartwood, the Boughs, the Haar, the Sunken Spring): the two ropes meet on an iron hook under a wooden block in the zone's timber, its sheave pinned in the accent, hung on a strap from the one rope above. The block stands within `BRIDLE_CLEAR` of its apex, so it never meets the anchor.
-- **A knot** (`knot`; the Evercrown): each sinew leg droops below its straight line by `KNOT_SAG` (0.3) of its rise, a grown curve rather than a strung one, and the two grow together in a swollen knot of the shelf's tissue, lit on its upper left, with a pore glowing in the zone's cyan.
+- **A knot** (`knot`; the Evercrown; since pass 689 a shelf within reach of the Everbloom's stalk or a wall grows from it instead, 12.166): each sinew leg droops below its straight line by `KNOT_SAG` (0.3) of its rise, a grown curve rather than a strung one, and the two grow together in a swollen knot of the shelf's tissue, lit on its upper left, with a pore glowing in the zone's cyan.
 
 The plan and the bridle's apex (12.147) are unchanged: which runs bridle, and where. Collision is untouched.
 
@@ -3603,6 +3603,16 @@ The grade of pass 685 named "the rope-hung triangle platform repeated across zon
 - **What still hangs.** A Spires run that also stands on a post or a wall brace keeps its hanger (the spire stair's top deck). Every other zone still hangs its decks on its own rig (12.148); only the Spires float.
 
 Judged by eye at 1x and 4x in `spires/sky_steps` (six decks, each a dressed slab on a spurred keel, beside the backdrop's floating islands), `spires/roost`, `spires/spire_stair`, `spires/broken_shrine` and the Spires hub. Collision is untouched. `test_plank_a_spires_deck_floats_on_a_keel` (`tests/test_plank_supports.gd`) holds it.
+
+### 12.166 An Evercrown shelf grows from its stalk or wall (pass 689)
+
+The grade of pass 685 named "ropes into empty air" in the veins as well as the sky steps. Pass 688 floated the Spires' decks (12.165); in the veins every shelf still hung on a sinew knot (12.148) whose one strand rose out of the frame into the shaft's dark. The Evercrown is grown, not built (12.34), and the Everbloom's stalk (12.59) stands up the middle of the shaft.
+
+- **A shelf grows an arm** (`PlankSupports.grow_arms`, `grow` in the Evercrown's `LOOKS`). An Evercrown shelf that would hang grows an arm of its own sinew tissue instead, from whichever is nearer within `GROW_MAX` (96 px, six cells): the Everbloom's stalk, where the room has one (its widest strand at that height, `stalk_reach`), or the wall beside the shelf in the row under it. The arm leaves its anchor below the deck (half the reach, 12 to 36 px), rises to the deck's underside and runs in along it (up to 40 px or 0.4 of the shelf), tapering from a flared root with rootlets on the anchor to the knot of 12.148 under the board, outlined, lit along its upper side and shaded along its lower. It must stay in open air; an arm that would cross a solid cell or another plank is not grown.
+- **A shelf across the stalk is grown round it**: a swollen collar of tissue rings the stalk under the deck, lit on its upper left, two cyan pores in it.
+- **What still hangs.** Its hangers and knot rig are dropped; posts stay. A shelf out of reach of both (no Evercrown room has one today) keeps its knot rig. Only the Evercrown grows its shelves.
+
+Judged by eye at 1x and 4x in `evercrown/veins` at three heights: arms branch from the stalk and the side walls, collars ring the stalk where a shelf crosses it, and no strand rises in the shaft. Collision is untouched. `test_plank_an_evercrown_shelf_grows_from_its_stalk_or_wall` (`tests/test_plank_supports.gd`) holds it.
 
 ## 13. Asset Production Plan
 

@@ -358,7 +358,13 @@ func build(text: String) -> void:
 		var holds := PlankSupports.new()
 		holds.name = "PlankSupports"
 		add_child(holds)
-		holds.setup(zone, _planks, _solid_look, size_tiles, id.hash())
+		# The Everbloom's stalk, where the room has one: the Evercrown's shelves grow from it (12.166).
+		var stalk := Vector2.INF
+		for spec: String in lists.get("prop", []):
+			var parts := spec.split(",")
+			if parts.size() == 3 and parts[2].strip_edges() == "bloom_stalk":
+				stalk = Vector2(int(parts[0]) * TILE + TILE * 0.5 + BloomStalk.AXIS, (int(parts[1]) + 1) * TILE)
+		holds.setup(zone, _planks, _solid_look, size_tiles, id.hash(), stalk)
 
 	# The play plane stands off the backdrop: the air at every edge darkens toward
 	# it (design bible 12.129).
