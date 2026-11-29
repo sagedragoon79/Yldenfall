@@ -182,3 +182,34 @@ func test_the_cut_runs_behind_the_struck_foe() -> void:
 	h.set_state("windup")
 	await frames(3)
 	check(not h.drawn_struck() and h.z_index == 1, "a tell leaves it where it was")
+
+
+## Pass 686 (bible 12.163): the pass 685 grade read the Spires hit frame as the hero,
+## the spark, the beetle and the 2 piled in one 80 px spot. A foe's damage number is
+## held through the impact (hidden for its first WAIT, the burst's length) and stands
+## on the foe's head, a little past it along the blow, not over its middle.
+func test_a_number_waits_out_the_impact_over_the_foes_head() -> void:
+	Settings.damage_numbers = true
+	var h := _hornet()
+	h.set_physics_process(false)
+	h.max_hp = 99
+	h.hp = 99
+	await frames(2)
+	h.take_hit(1, Vector2.RIGHT)
+	var nums: Array = h.get_parent().get_children().filter(func(c: Node) -> bool: return c is DamageNumber)
+	check(nums.size() == 1, "a blow that lands shows one number (%d)" % nums.size())
+	if nums.size() != 1:
+		Settings.damage_numbers = false
+		return
+	var n: DamageNumber = nums[0]
+	check(not n.shown(), "it is hidden the moment the blade bites")
+	check(is_equal_approx(DamageNumber.WAIT, HitSpark.BURST_LIFE), "for as long as the burst lasts (%.2f s)" % DamageNumber.WAIT)
+	check(n.global_position.y <= h.box_top() - 4.0, "its baseline stands over the foe's head, clear of its box (%.1f over %.1f)" % [n.global_position.y, h.box_top()])
+	check(n.global_position.x >= h.center().x + 6.0, "past the foe's middle along a rightward blow (%.1f against %.1f)" % [n.global_position.x, h.center().x])
+	await frames(int(ceil(DamageNumber.WAIT * 60.0)) + 2)
+	check(n.shown(), "it shows once the burst has gone")
+	check(n.offset().y < 0.0, "and rises from there")
+	h.take_hit(1, Vector2.LEFT)
+	nums = h.get_parent().get_children().filter(func(c: Node) -> bool: return c is DamageNumber)
+	check(nums.size() == 2 and nums[1].global_position.x <= h.center().x - 6.0, "a leftward blow's number stands past the foe to the left")
+	Settings.damage_numbers = false
