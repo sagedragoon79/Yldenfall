@@ -3418,7 +3418,7 @@ Judged by eye at 1x and 3x in `tower/foot` (chain), `evercrown/veins` (sinew; it
 
 The grade of pass 670 called the bridle (12.147) "one hung-deck rig pasted across four zones": the same triangle and ring in the Tower foot, the veins, the sky steps and the marsh road, recolored. As 12.105 did for posts, each family of zones now meets a hung deck's hangers its own way (`PlankSupports.RIGS`, a `rig` per zone in `LOOKS`), and the rig's outline changes with it:
 
-- **A ring** (`ring`; Hearthroot, the Spires, Vorrhallow): the pass 670 bridle, two straight legs at 45 degrees to a ring, now lit along its top and left in the zone's accent metal.
+- **A ring** (`ring`; Hearthroot, the Spires, Vorrhallow; since pass 688 a Spires deck held only by its hangers floats instead, 12.165): the pass 670 bridle, two straight legs at 45 degrees to a ring, now lit along its top and left in the zone's accent metal.
 - **A spreader beam** (`spreader`; the Tower, the Trials): a riveted iron beam (`SPREADER_H`, 4 px, lit along its top, rivets in the accent over each drop and its middle) stands no higher than `SPREADER_RISE` (20 px) over the deck and runs `SPREADER_OVER` (3 px) past each end. The chains drop straight down from it to the deck's ends, and one chain rises from a shackle on its middle. The rig is a T, not a triangle.
 - **A pulley block** (`block`; the gym, the Heartwood, the Boughs, the Haar, the Sunken Spring): the two ropes meet on an iron hook under a wooden block in the zone's timber, its sheave pinned in the accent, hung on a strap from the one rope above. The block stands within `BRIDLE_CLEAR` of its apex, so it never meets the anchor.
 - **A knot** (`knot`; the Evercrown): each sinew leg droops below its straight line by `KNOT_SAG` (0.3) of its rise, a grown curve rather than a strung one, and the two grow together in a swollen knot of the shelf's tissue, lit on its upper left, with a pore glowing in the zone's cyan.
@@ -3594,6 +3594,15 @@ The grade of pass 685 named the canopy bridge's hit frame second: "the red hero 
 - **Away from the blow.** It stands 8 px past his middle along the knock, so on the far side from what struck him, and the knock carries him under it. A blow with no side (a hazard), a poison tick and a burn stand over the middle of his head. It waits out the impact like a foe's (12.163).
 
 Judged by eye in `boughs/canopy_bridge` (the room picture's moment, and eight and fourteen frames on with the number up: it floats clear over his head, right of the mantis). `test_the_heros_loss_stands_over_his_head_away_from_the_blow` (`tests/test_hit_impact.gd`) holds it.
+
+### 12.165 A Spires deck floats on a keel (pass 688)
+
+The grade of pass 685 named "the rope-hung triangle platform repeated across zones, ropes into empty air" (the sky steps, the veins). Each zone family already hangs its own rig (12.148), but in the sky steps every deck still hung on a ring bridle whose one rope rose 10 to 15 tiles to the deck above or the vault, out of any frame, into open storm sky.
+
+- **The Spires' decks float** (`PlankSupports.float_keels`, `float` in the Spires' `LOOKS`). The Spires' stones float in their story (12.82), so a Spires run held by nothing but its own hangers, with no post and no wall brace, rides on a keel of the islands' rock under its slab instead (`StoneKeel.keel_for`, the floating stones' own keel: the same ramp, spurs, outline and pebbles), starting at the run's cell foot behind the slab. Its hangers and its bridle are dropped. The keel stays in open air and ends 2 px above whatever is below.
+- **What still hangs.** A Spires run that also stands on a post or a wall brace keeps its hanger (the spire stair's top deck). Every other zone still hangs its decks on its own rig (12.148); only the Spires float.
+
+Judged by eye at 1x and 4x in `spires/sky_steps` (six decks, each a dressed slab on a spurred keel, beside the backdrop's floating islands), `spires/roost`, `spires/spire_stair`, `spires/broken_shrine` and the Spires hub. Collision is untouched. `test_plank_a_spires_deck_floats_on_a_keel` (`tests/test_plank_supports.gd`) holds it.
 
 ## 13. Asset Production Plan
 

@@ -358,7 +358,7 @@ func build(text: String) -> void:
 		var holds := PlankSupports.new()
 		holds.name = "PlankSupports"
 		add_child(holds)
-		holds.setup(zone, _planks, _solid_look, size_tiles)
+		holds.setup(zone, _planks, _solid_look, size_tiles, id.hash())
 
 	# The play plane stands off the backdrop: the air at every edge darkens toward
 	# it (design bible 12.129).

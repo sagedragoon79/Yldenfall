@@ -122,7 +122,7 @@ const LOOKS := {
 	"haar": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "rope", "rig": "block", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
 	"sunken": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "chain", "rig": "block", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
 	# The Spires are a ruined stone city: their footings and piers are its own lilac stone (pass 625).
-	"spires": {"deck": "slab", "frame": "pier", "post": "stone", "hang": "rope", "rig": "ring", "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"spires": {"deck": "slab", "frame": "pier", "post": "stone", "hang": "rope", "rig": "ring", "float": true, "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	"vorrhallow": {"deck": "slab", "frame": "arch", "post": "stone", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "d684c6", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	"trials": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "b4b4a7", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	"tower": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
@@ -173,6 +173,9 @@ var supports: Array[Dictionary] = []
 var decks: Array[Dictionary] = []
 ## The bridles, one {left, right, x, apex, top, foot} per deck whose hangers meet over it (pass 670).
 var bridles: Array[Dictionary] = []
+## The keels of the decks that float instead of hanging (pass 688), as `StoneKeel.keel_for` plans them.
+var keels: Array[Dictionary] = []
+var _keel_textures: Array[Texture2D] = []
 var _look: Dictionary = LOOKS["gym"]
 
 
@@ -181,10 +184,17 @@ func _ready() -> void:
 
 
 ## Plans the supports for `planks` (cells of `-`) given which cells look solid.
-func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i) -> void:
+func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0) -> void:
 	_look = LOOKS.get(zone, LOOKS["gym"])
 	supports = PlankSupports.place(PlankSupports.plan(planks, solid, size), _look)
 	decks = PlankSupports.hung_decks(planks, supports)
+	keels.clear()
+	_keel_textures.clear()
+	if _look.get("float", false):
+		keels = PlankSupports.float_keels(planks, solid, size, supports, seed_value)
+		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("floats", false))
+		for k: Dictionary in keels:
+			_keel_textures.append(StoneKeel.texture_for(k))
 	for s: Dictionary in supports:
 		if s.kind != "hang":
 			continue
@@ -238,6 +248,50 @@ static func bridle(planks: Dictionary, solid: Dictionary, size: Vector2i, held: 
 		a["bridled"] = true
 		b["bridled"] = true
 		out.append({"left": a.x, "right": b.x, "x": mid, "apex": board - rise, "top": top, "foot": board})
+	return out
+
+
+## The decks that float (design bible 12.165, pass 688). The pass 685 grade named
+## "the rope-hung triangle platform repeated across zones, ropes into empty air":
+## in the sky steps every deck hung on a bridle whose one rope rose out of the
+## frame into open sky. The Spires' stones float in their story (12.82), so a
+## Spires run held by nothing but its own hangers (no post, no wall brace) rides
+## on a keel of the islands' rock instead, as their floating stones do, and its
+## hangers are dropped. Marks each such hanger `floats`; returns one keel per run,
+## planned by `StoneKeel.keel_for` under the run's cells, in open air above
+## whatever is below.
+static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], seed_value: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var blocked := solid.duplicate()
+	blocked.merge(planks)
+	for run: Vector3i in runs(planks):
+		var board := run.x * TILE + BOARD
+		var left := float(run.y * TILE)
+		var right := float((run.z + 1) * TILE)
+		var hangs: Array[Dictionary] = []
+		var other := false
+		for s: Dictionary in held:
+			match s.kind:
+				"hang":
+					if s.x >= left and s.x <= right and is_equal_approx(s.bottom, board):
+						hangs.append(s)
+				"post":
+					if s.x >= left and s.x <= right and is_equal_approx(s.top, board):
+						other = true
+				"brace":
+					if s.cell.y == run.x and s.cell.x >= run.y and s.cell.x <= run.z:
+						other = true
+		if other or hangs.is_empty():
+			continue
+		var mass: Array[Vector2i] = []
+		for col in range(run.y, run.z + 1):
+			mass.append(Vector2i(col, run.x))
+		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value)
+		if keel.pixels.is_empty():
+			continue
+		for s in hangs:
+			s["floats"] = true
+		out.append(keel)
 	return out
 
 
@@ -554,6 +608,11 @@ func _draw() -> void:
 		for end: float in [br.left, br.right]:
 			_draw_leg(PlankSupports.leg_path(br, end, _look))
 		_draw_parts(PlankSupports.rig_parts(br, _look))
+	# A floating deck's keel behind its slab, and the pebbles drifting under it (pass 688).
+	for i in keels.size():
+		draw_texture(_keel_textures[i], keels[i].origin)
+		for p: Array in keels[i].pebbles:
+			draw_rect(p[0], _c(p[1]))
 	# Decks over their hangers' feet, then the stirrups that take each chord.
 	for d: Dictionary in decks:
 		_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
