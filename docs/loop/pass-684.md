@@ -50,7 +50,9 @@ the hit chips pass.
 
 ## Full suite
 
-Pending.
+41,427 checks passed, 1 failed (run with `TEST_TIMEOUT=7000`): the room load budget, three rooms at
+527 to 578 ms against 500 on a busy PC. Rerun alone, `test_every_room_loads_and_settles_inside_the_budget`
+passes (3 checks). The change touches no room. CI (test and mix) is green.
 
 ## Rubric (design bible 15.3)
 
