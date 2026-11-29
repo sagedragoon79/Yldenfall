@@ -198,6 +198,107 @@ func test_plank_a_spires_deck_floats_on_a_keel() -> void:
 	sky.queue_free()
 
 
+func test_plank_an_evercrown_shelf_grows_from_its_stalk_or_wall() -> void:
+	# The pass 685 grade named ropes into empty air in the veins too (design bible
+	# 12.166): an Evercrown shelf that hangs grows an arm of its tissue from the
+	# nearer of the Everbloom's stalk and a wall instead, or a collar round the stalk.
+	var room := Room.from_text("zone: evercrown
+---
+############
+#..........#
+#..........#
+#.---......#
+#..........#
+#..........#
+#..........#
+#..........#
+#..........#
+#..........#
+############")
+	arena.add_child(room)
+	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+	check(holds != null, "the room has a PlankSupports layer")
+	if holds:
+		check(holds.supports.is_empty(), "the shelf has no hangers: %s" % [_kinds(holds.supports)])
+		check(holds.bridles.is_empty(), "and no knot rig")
+		check(holds.arms.size() == 1, "it grows one arm: %d" % holds.arms.size())
+		check(holds.decks.size() == 1, "and keeps its shelf: %d decks" % holds.decks.size())
+		if holds.arms.size() == 1:
+			var arm: Dictionary = holds.arms[0]
+			check(arm.kind == "arm" and arm.anchor == "wall" and arm.side == -1, "from the wall on its left: %s" % [arm])
+			check(is_equal_approx(arm.root.x, T), "rooted on the wall's face: %s" % arm.root)
+			check(arm.root.y > arm.tip.y and arm.tip.y < 4.0 * T + PlankSupports.deck_depth(PlankSupports.LOOKS["evercrown"]), "rising from below to the shelf's underside: %s to %s" % [arm.root, arm.tip])
+			check(arm.tip.x > 2.0 * T and arm.tip.x < 5.0 * T, "taking it under its own cells: %s" % arm.tip.x)
+	room.queue_free()
+	# Too far from any wall, with no stalk, a shelf keeps its knot rig.
+	var far := Room.from_text("zone: evercrown
+---
+##############################
+#............................#
+#............................#
+#...........-----............#
+#............................#
+#............................#
+#............................#
+#............................#
+#............................#
+#............................#
+##############################")
+	arena.add_child(far)
+	var fh := far.get_node_or_null("PlankSupports") as PlankSupports
+	check(fh != null and fh.arms.is_empty() and fh.bridles.size() == 1, "a shelf out of reach keeps its knot: %s arms, %s bridles" % [fh.arms.size() if fh else -1, fh.bridles.size() if fh else -1])
+	far.queue_free()
+	# A shelf across the stalk grows round it.
+	var ring := Room.from_text("zone: evercrown
+prop: 6, 10, bloom_stalk
+---
+##############
+#............#
+#............#
+#....-----...#
+#............#
+#............#
+#............#
+#............#
+#............#
+#............#
+#............#
+##############")
+	arena.add_child(ring)
+	var rh := ring.get_node_or_null("PlankSupports") as PlankSupports
+	if rh and rh.arms.size() == 1:
+		check(rh.arms[0].kind == "collar" and is_equal_approx(rh.arms[0].x, 6.0 * T + T * 0.5 + BloomStalk.AXIS), "in a collar on the stalk's axis: %s" % [rh.arms[0]])
+		check(rh.supports.is_empty(), "with no hanger: %s" % [_kinds(rh.supports)])
+	else:
+		check(false, "a shelf across the stalk grows one collar: %s" % [rh.arms if rh else null])
+	ring.queue_free()
+	for zone: String in PlankSupports.LOOKS:
+		if zone != "evercrown":
+			check(not PlankSupports.LOOKS[zone].get("grow", false), "%s hangs or floats its decks; only the Evercrown grows them" % zone)
+	# The room the grade named: no strand rises into the veins' dark, and every arm stays in open air.
+	var veins := Room.from_file("res://levels/evercrown/veins.room")
+	arena.add_child(veins)
+	var vh := veins.get_node_or_null("PlankSupports") as PlankSupports
+	if vh:
+		var hangs := vh.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang")
+		check(hangs.is_empty(), "no hanger rises in the veins: %d" % hangs.size())
+		check(vh.bridles.is_empty(), "and no knot rig: %d" % vh.bridles.size())
+		var grown := vh.arms.filter(func(a: Dictionary) -> bool: return a.kind == "arm")
+		var collars := vh.arms.size() - grown.size()
+		check(grown.size() >= 6 and collars >= 4, "its shelves grow from the stalk and walls: %d arms, %d collars" % [grown.size(), collars])
+		check(grown.any(func(a: Dictionary) -> bool: return a.anchor == "stalk") and grown.any(func(a: Dictionary) -> bool: return a.anchor == "wall"), "from both the stalk and the walls")
+		var clear := true
+		for a: Dictionary in grown:
+			var path := PlankSupports.arm_path(a)
+			for i in range(int(path.size() * 0.1), path.size()):
+				if veins._solid_look.has(Vector2i(floori(path[i].x / T), floori(path[i].y / T))):
+					clear = false
+		check(clear, "no arm runs through a solid cell")
+	else:
+		check(false, "the veins have a PlankSupports layer")
+	veins.queue_free()
+
+
 func test_plank_the_evercrown_hangs_its_grown_shelves_on_sinew() -> void:
 	# The Evercrown's shelves are grown (bible 12.34, pass 542): sinew, not the hot
 	# crystal chains (cd51c5, a736aa) the pass 540 grade called flat magenta.
@@ -793,8 +894,8 @@ func test_plank_a_hung_run_meets_its_hangers_in_a_bridle() -> void:
 	bridles = PlankSupports.bridle(planks, solid, size, plan)
 	check(_kinds(plan) == ["hang", "hang"] and bridles.is_empty(), "no bridle when nothing is over the middle: %s" % [bridles])
 	check(not plan.any(func(s: Dictionary) -> bool: return s.get("bridled", false)), "and no hanger is marked as a leg")
-	# The rooms the grade named hang their decks on bridles.
-	for path: String in ["res://levels/tower/foot.room", "res://levels/evercrown/veins.room"]:
+	# The rooms the grade named hang their decks on bridles (since pass 689 the veins' shelves grow instead, 12.166).
+	for path: String in ["res://levels/tower/foot.room"]:
 		var room := Room.from_file(path)
 		arena.add_child(room)
 		var holds := room.get_node_or_null("PlankSupports") as PlankSupports

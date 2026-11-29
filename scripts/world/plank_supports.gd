@@ -86,6 +86,16 @@ const SPREADER_H := 4.0
 const SPREADER_OVER := 3.0
 ## How far a drooping sinew leg sags below its straight line, as a share of its rise.
 const KNOT_SAG := 0.3
+## A grown arm (pass 689, bible 12.166): how far from its stalk or wall a shelf
+## may grow one, how far below the deck's underside the arm leaves its anchor
+## (a share of the reach, within these bounds), how far in along the deck it
+## reaches, and its half width at the root and at the tip.
+const GROW_MAX := 96.0
+const GROW_DROP_MIN := 12.0
+const GROW_DROP_MAX := 36.0
+const GROW_IN := 40.0
+const ARM_ROOT := 4.5
+const ARM_TIP := 2.0
 ## How each zone family builds a hung deck (pass 676, design bible 12.153). The pass
 ## 675 grade still read "the hung-platform setup as one template across the marsh
 ## road, Tower foot, sky steps and veins": the rig over each deck differed (12.148),
@@ -128,7 +138,7 @@ const LOOKS := {
 	"tower": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	# The Evercrown's shelves are grown, not built (bible 12.34, pass 542): they hang on
 	# sinew strands (night-5, night-3, crystal-1: wine, not red, bible 12.48), not hot crystal chains.
-	"evercrown": {"deck": "grown", "frame": "web", "post": "squared", "hang": "sinew", "rig": "knot", "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
+	"evercrown": {"deck": "grown", "frame": "web", "post": "squared", "hang": "sinew", "rig": "knot", "grow": true, "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
 }
 
 ## How each zone frames two posts under one run (pass 604): the pass 600 grade saw
@@ -175,6 +185,8 @@ var decks: Array[Dictionary] = []
 var bridles: Array[Dictionary] = []
 ## The keels of the decks that float instead of hanging (pass 688), as `StoneKeel.keel_for` plans them.
 var keels: Array[Dictionary] = []
+## The Evercrown's grown arms (pass 689), one per shelf that grows instead of hanging.
+var arms: Array[Dictionary] = []
 var _keel_textures: Array[Texture2D] = []
 var _look: Dictionary = LOOKS["gym"]
 
@@ -184,7 +196,7 @@ func _ready() -> void:
 
 
 ## Plans the supports for `planks` (cells of `-`) given which cells look solid.
-func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0) -> void:
+func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0, stalk := Vector2.INF) -> void:
 	_look = LOOKS.get(zone, LOOKS["gym"])
 	supports = PlankSupports.place(PlankSupports.plan(planks, solid, size), _look)
 	decks = PlankSupports.hung_decks(planks, supports)
@@ -195,6 +207,10 @@ func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, 
 		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("floats", false))
 		for k: Dictionary in keels:
 			_keel_textures.append(StoneKeel.texture_for(k))
+	arms.clear()
+	if _look.get("grow", false):
+		arms = PlankSupports.grow_arms(planks, solid, size, supports, _look, stalk)
+		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("grows", false))
 	for s: Dictionary in supports:
 		if s.kind != "hang":
 			continue
@@ -293,6 +309,118 @@ static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, h
 			s["floats"] = true
 		out.append(keel)
 	return out
+
+
+## How far the Everbloom's stalk reaches either side of its axis at world `y`,
+## for a stalk standing on the floor at `stalk` (its axis x, the floor's y):
+## its widest strand there, or -1 above or below it.
+static func stalk_reach(stalk: Vector2, y: float) -> float:
+	if not stalk.is_finite():
+		return -1.0
+	var h := stalk.y - y
+	if h < 0.0 or h > BloomStalk.HEIGHT:
+		return -1.0
+	var reach := 0.0
+	for k in BloomStalk.STRANDS:
+		reach = maxf(reach, absf(BloomStalk.strand_x(k, h)))
+	return reach + BloomStalk.strand_half(h)
+
+
+## The Evercrown's shelves grow (design bible 12.166, pass 689). The pass 685
+## grade named "ropes into empty air" in the veins too: each shelf hung on a
+## sinew knot whose one strand rose out of the frame into the shaft's dark. The
+## Evercrown is grown, not built (12.34), so a shelf that hangs grows an arm of
+## its own tissue instead, from whichever is nearer within `GROW_MAX`: the
+## Everbloom's stalk (where the room has one) or the wall beside it. A shelf
+## that crosses the stalk is grown round it in a collar. The arm leaves its
+## anchor below the deck, rises to its underside and runs in along it; it must
+## stay in open air. Marks each replaced hanger `grows`; returns one arm per
+## shelf: {kind: "arm", root, ctrl, tip, side, anchor} or {kind: "collar", x, y, half}.
+static func grow_arms(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], look: Dictionary, stalk := Vector2.INF) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var depth := PlankSupports.deck_depth(look)
+	for run: Vector3i in runs(planks):
+		var board := run.x * TILE + BOARD
+		var left := float(run.y * TILE)
+		var right := float((run.z + 1) * TILE)
+		var hangs: Array[Dictionary] = []
+		for s: Dictionary in held:
+			if s.kind == "hang" and s.x >= left and s.x <= right and is_equal_approx(s.bottom, board):
+				hangs.append(s)
+		if hangs.is_empty():
+			continue
+		var under := run.x * TILE + depth
+		var best := {}
+		var reach := GROW_MAX + 1.0
+		var e := PlankSupports.stalk_reach(stalk, under + 8.0)
+		if e > 0.0:
+			if right > stalk.x - e and left < stalk.x + e:
+				best = {"kind": "collar", "x": stalk.x, "y": under, "half": e + 2.0}
+				reach = 0.0
+			elif right <= stalk.x - e:
+				reach = stalk.x - e - right
+				best = {"anchor": "stalk", "side": 1, "face": stalk.x - e + 3.0}
+			else:
+				reach = left - (stalk.x + e)
+				best = {"anchor": "stalk", "side": -1, "face": stalk.x + e - 3.0}
+		# The walls beside the shelf, in the row under it, where the arm's root sits.
+		var row := run.x + 1
+		for side: int in [-1, 1]:
+			var col := run.y - 1 if side == -1 else run.z + 1
+			while col >= 0 and col < size.x and not solid.has(Vector2i(col, row)) and not planks.has(Vector2i(col, row)):
+				col += side
+			if col < 0 or col >= size.x or not solid.has(Vector2i(col, row)):
+				continue
+			var face := float((col + 1) * TILE) if side == -1 else float(col * TILE)
+			var d := (left - face) if side == -1 else (face - right)
+			if d < reach:
+				reach = d
+				best = {"anchor": "wall", "side": side, "face": face}
+		if best.is_empty() or reach > GROW_MAX:
+			continue
+		var arm := best
+		if best.get("kind", "") != "collar":
+			var side: int = best.side
+			var near := right if side == 1 else left
+			var drop := clampf(reach * 0.5, GROW_DROP_MIN, GROW_DROP_MAX)
+			var root := Vector2(best.face, under + drop)
+			var tip := Vector2(near - side * minf((right - left) * 0.4, GROW_IN), under - 1.0)
+			var ctrl := Vector2(root.x + (tip.x - root.x) * 0.55, root.y)
+			arm = {"kind": "arm", "root": root, "ctrl": ctrl, "tip": tip, "side": side, "anchor": best.anchor}
+			if not PlankSupports._arm_clear(arm, planks, solid, run.x):
+				continue
+		for s in hangs:
+			s["grows"] = true
+		out.append(arm)
+	return out
+
+
+## An arm's points from its root to its tip, every half pixel or so.
+static func arm_path(arm: Dictionary) -> PackedVector2Array:
+	var a: Vector2 = arm.root
+	var c: Vector2 = arm.ctrl
+	var b: Vector2 = arm.tip
+	var n := maxi(2, int(ceilf((a.distance_to(c) + c.distance_to(b)) / 0.5)))
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		out.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
+	return out
+
+
+## Whether an arm stays in open air: past its root (which sits in its anchor),
+## no point of it lies in a solid cell or a plank other than its own shelf's.
+static func _arm_clear(arm: Dictionary, planks: Dictionary, solid: Dictionary, shelf_row: int) -> bool:
+	var path := PlankSupports.arm_path(arm)
+	for i in path.size():
+		if i < path.size() * 0.08:
+			continue
+		var cell := Vector2i(floori(path[i].x / TILE), floori(path[i].y / TILE))
+		if solid.has(cell):
+			return false
+		if planks.has(cell) and cell.y != shelf_row:
+			return false
+	return true
 
 
 ## The runs that hang (pass 652): a run with a hanger under its board is a deck,
@@ -613,6 +741,12 @@ func _draw() -> void:
 		draw_texture(_keel_textures[i], keels[i].origin)
 		for p: Array in keels[i].pebbles:
 			draw_rect(p[0], _c(p[1]))
+	# The Evercrown's grown arms behind their shelves (pass 689).
+	for arm: Dictionary in arms:
+		if arm.kind == "collar":
+			_draw_collar(arm)
+		else:
+			_draw_arm(arm)
 	# Decks over their hangers' feet, then the stirrups that take each chord.
 	for d: Dictionary in decks:
 		_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
@@ -795,6 +929,70 @@ static func rig_parts(br: Dictionary, look: Dictionary) -> Array:
 			out.append([Rect2(x - h + 0.5, ay - h + 0.5, 0.5, RING - 1.5), look.bolt])
 			out.append([Rect2(x - 1.0, ay - 1.0, 2.0, 2.0), look.dark])
 	return out
+
+
+## A grown arm (pass 689): the shelf's tissue tapering from a flared root on its
+## stalk or wall to a knot under the deck, outlined, lit along its upper side,
+## shaded along its lower, on the half-pixel grid. Rootlets spread up and down
+## the anchor from its root.
+func _draw_arm(arm: Dictionary) -> void:
+	var w: Array = _look.wood
+	var path := PlankSupports.arm_path(arm)
+	var root: Vector2 = arm.root
+	var side: int = arm.side
+	var n := path.size()
+	var radii: Array[float] = []
+	for i in n:
+		var t := float(i) / maxf(n - 1, 1)
+		radii.append(lerpf(ARM_ROOT, ARM_TIP, t) + 2.5 * maxf(0.0, 1.0 - t * 8.0))
+	# Rootlets along the anchor's face, up and down from the root.
+	for dir: float in [-1.0, 1.0]:
+		for j in 14:
+			var q := (root + Vector2(-side * (0.5 + 0.02 * j * j), dir * j * 0.75)).snapped(Vector2(0.5, 0.5))
+			var r := 1.5 - j * 0.06
+			_disc(q, r + 0.5, w[2])
+			_disc(q, r, w[1])
+	for i in n:
+		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i] + 0.5, w[2])
+	for i in n:
+		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i], w[1])
+	for i in n:
+		var r: float = radii[i]
+		var p := path[i].snapped(Vector2(0.5, 0.5))
+		_disc(p + Vector2(0.0, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.4, _look.dark)
+		_disc(p - Vector2(r * 0.15, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.35, w[0])
+	# The knot where it takes the shelf, with a pore glowing in it, as the bridle's knot had.
+	var tip: Vector2 = arm.tip
+	_draw_parts(PlankSupports.rig_parts({"x": tip.x, "apex": tip.y - 1.0, "foot": tip.y}, _look))
+
+
+## A shelf grown round the stalk (pass 689): a swollen ring of tissue round the
+## stalk just under the deck, rounded top and bottom, lit on its upper left and
+## shaded on its lower right, two pores glowing in it.
+func _draw_collar(c: Dictionary) -> void:
+	var w: Array = _look.wood
+	var x: float = c.x
+	var half: float = c.half
+	var rows := [0.78, 0.9, 0.97, 1.0, 1.0, 0.97, 0.9, 0.78, 0.6]
+	for i in rows.size():
+		var hw := snappedf(half * rows[i], 0.5)
+		draw_rect(Rect2(x - hw - 0.5, c.y - 2.5 + i, hw * 2.0 + 1.0, 2.0), _c(w[2]))
+	for i in rows.size():
+		var y: float = c.y - 2.0 + i
+		var hw := snappedf(half * rows[i], 0.5)
+		draw_rect(Rect2(x - hw, y, hw * 2.0, 1.0), _c(w[1]))
+		if i <= 3:
+			draw_rect(Rect2(x - hw + 1.0, y, hw * 0.7, 1.0), _c(w[0]))
+		elif i >= 5:
+			draw_rect(Rect2(x + hw * 0.2, y, hw * 0.8, 1.0), _c(_look.dark))
+	draw_rect(Rect2(x + half * 0.35, c.y + 2.0, 1.0, 1.0), _c(_look.bolt))
+	draw_rect(Rect2(x - half * 0.4, c.y + 4.0, 1.0, 1.0), _c(_look.bolt))
+
+
+func _disc(p: Vector2, r: float, hex: String) -> void:
+	if r <= 0.25:
+		return
+	draw_circle(p, r, _c(hex))
 
 
 ## The strap a hanger takes a deck's chord in: up both faces and under the chord.
