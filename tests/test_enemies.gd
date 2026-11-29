@@ -978,6 +978,52 @@ func test_storm_harpy_plays_an_animation_for_every_state() -> void:
 	await _plays_its_sheet("y", "storm_harpy", StormHarpy, ["hover", "windup", "throw", "recover"], "windup")
 
 
+## Pass 684 (bible 12.161). The pass 680 grade: "the harpy a grey lump". Her hover
+## spent half its beat with the wings folded over her body, and the room's light
+## muted her lilac toward the Spires' grey-brown. Her hover holds the spread frames,
+## and her violet plumage is her accent, a hue well off the Spires' haze.
+func test_the_storm_harpy_reads_off_the_spires() -> void:
+	var img: Image = (Sheet.get_sheet("storm_harpy").tex as Texture2D).get_image()
+	var a: Dictionary = Sheet.get_sheet("storm_harpy").animations["hover"]
+	var widths := {}
+	var widest := 0
+	for f in a.frames.size():
+		var used := img.get_region(Rect2i(Sheet.region("storm_harpy", "hover", f))).get_used_rect()
+		widths[f] = used.size.x
+		widest = maxi(widest, used.size.x)
+	var spread := 0
+	var narrowest := widest
+	for f: int in a.seq:
+		if widths[f] >= widest * 0.85:
+			spread += 1
+		narrowest = mini(narrowest, widths[f])
+	var share := float(spread) / float(a.seq.size())
+	check(share >= 0.6, "her wings are spread through most of her hover (%.0f%% of the beat)" % (share * 100.0))
+	check(narrowest < widest * 0.8, "and still beat: a folded frame comes round")
+
+	var haze: Color = Backdrop.ZONE_HAZE["spires"]
+	var solid := 0
+	var caught := 0
+	var sat := 0.0
+	var far := 999.0
+	var row := Rect2i(Sheet.region("storm_harpy", "hover", 0))
+	for y in range(row.position.y, row.end.y, 2):
+		for x in range(0, img.get_width(), 2):
+			var c := img.get_pixel(x, y)
+			if c.a < 0.8 or c.v < 0.12:
+				continue
+			solid += 1
+			if FoeLight.accent_at(c, "storm_harpy") < 0.5:
+				continue
+			caught += 1
+			var own := FoeLight.lit(c, "spires", "storm_harpy")
+			sat += own.s
+			far = minf(far, absf(fposmod((own.h - haze.h) * 360.0 + 180.0, 360.0) - 180.0))
+	check(caught >= solid * 0.05, "her accent is her plumage, not a fleck (%d of %d)" % [caught, solid])
+	check(caught > 0 and sat / caught >= 0.55, "it is lit saturated in the Spires (%.2f)" % (sat / maxi(caught, 1)))
+	check(far >= 60.0, "in a hue far from the Spires' haze (%.0f degrees at the nearest)" % far)
+
+
 func test_spire_sentinel_plays_an_animation_for_every_state() -> void:
 	await _plays_its_sheet("]", "spire_sentinel", SpireSentinel, ["stone", "stalk", "raise", "slam", "spent"], "raise")
 	# Guide 5: the slam's art reaches HEAD_X; the stone shock drawn along the floor carries

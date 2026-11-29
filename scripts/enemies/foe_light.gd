@@ -73,7 +73,7 @@ const ACCENTS := {
 	"leaf_mantis": [35.0, 20.0, 0.6, 0.5, 0.8, 0.5],  # its eye
 	"seed_bomber": [5.0, 20.0, 0.6, 0.35, 0.7, 0.45],  # its husk
 	"mothling": [345.0, 25.0, 0.5, 0.4, 0.7, 0.45],  # its wings
-	"storm_harpy": [35.0, 20.0, 0.6, 0.5, 0.8, 0.5],  # her talons
+	"storm_harpy": [255.0, 20.0, 0.4, 0.25, 0.6, 0.35],  # her violet plumage (12.161)
 	"thunder_beetle": [35.0, 20.0, 0.6, 0.55, 0.7, 0.45],  # its shell's seams
 	"spire_sentinel": [20.0, 30.0, 0.6, 0.35, 0.8, 0.5],  # his gilding
 	"shade_knight": [160.0, 30.0, 0.38, 0.5, 0.8, 0.5],  # the lights of his plate
