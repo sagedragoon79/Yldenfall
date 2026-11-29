@@ -48,7 +48,9 @@ Mutation check: with `grow` taken off the Evercrown's look, eight checks fail.
 
 ## Full suite
 
-FULL_SUITE_RESULT
+One full run (`TEST_TIMEOUT=7200`): 41,490 checks passed, 2 failed, both timing budgets in rooms
+this pass does not touch (`evercrown/proving_scar` loaded in 646 ms against 500; `spires/sky_steps`
+held 8.21 ms a frame). Rerun on their own, both tests pass (3 and 3 checks). CI green (test and mix).
 
 ## Rubric (design bible 15.3)
 
