@@ -3458,7 +3458,7 @@ def gym_far():
 FORE_KIND = {
     "heartwood": "fern", "boughs": "fern",
     "haar": "reed", "sunken": "reed",
-    "evercrown": "crystal", "vorrhallow": "crystal",
+    "evercrown": "crystal", "vorrhallow": "flooded",
     "tower": "rubble", "trials": "rubble",
     "hearthroot": "masonry", "spires": "masonry",
 }
@@ -3640,9 +3640,81 @@ def _fore_masonry(img, x, base, rng):
     return sx - x + rng.randint(20, 48) * D
 
 
+# Vorrhallow's foot is its own drowned stone (bible 12.167, pass 690). The pass
+# 685 grade named "the flooded hall's dark foreground": the hall shared the
+# Evercrown's crystal fringe, and its dark pointed shards over the flooded floor
+# read as a second row of the hall's spike traps. Now it is the broken stumps of
+# the hall's columns standing in the flood, each wider than a stake and broken
+# off in a slant, with the still water's line lit across every one of them.
+FLOOD_LINE = 8   # world px over the band: the near water's surface on each stump
+
+
+def _flood_line(img, x0, x1, top_of, base, putter):
+    """The near water's surface: a lit line across every column of a piece that
+    stands over FLOOD_LINE, a world pixel deep."""
+    y = base - FLOOD_LINE * D
+    for col in range(x0, x1):
+        if (col // D) % 4 == 3:
+            continue  # a broken glint on the water, not a joint in the stone
+        if top_of(col) is not None and top_of(col) < y - 2 * D:
+            for dy in range(D):
+                putter(col, y + dy)
+
+
+def _broken_top(rng, w, drop):
+    """The tops of a stump broken off in a slant: falling `drop` across its
+    width from its high side, with a ragged walk of a pixel or two."""
+    high_west = rng.random() < 0.5
+    tops, walk = [], 0
+    # A bite out of the break, deepest at its middle, toward the low side.
+    bite_w = max(2 * D, int(w * rng.uniform(0.2, 0.35)))
+    bite_x = int(w * rng.uniform(0.35, 0.6)) - bite_w // 2
+    bite_d = rng.randint(3, 5) * D if w >= 24 * D else 0
+    for dx in range(w):
+        if dx % D == 0:
+            walk = max(-D, min(D, walk + rng.choice((-D, 0, 0, D))))
+        f = dx / max(1, w - 1)
+        t = int(drop * (f if high_west else 1 - f)) + (walk if 0 < dx < w - D else 0)
+        u = (dx - bite_x) / max(1, bite_w)
+        if 0 <= u <= 1:
+            t += int(bite_d * (1 - abs(2 * u - 1)))
+        tops.append(t)
+    return tops
+
+
+def _fluted(dx, w):
+    """A column's light from the west (bible 12.167): its west edge and the
+    flutes of its west half lit, a flute every six pixels, its east half dark."""
+    return dx < D or (dx < w // 2 and (dx // D) % 6 == 3)
+
+
+def _fore_flooded(img, x, base, rng):
+    """Drowned column stumps (Vorrhallow; bible 12.167): one to three stumps 12
+    to 20 px wide, broken off in a slant and lit on the high edge and the west
+    face, with the near water's line across each. Never pointed, never a stake."""
+    n = rng.randint(1, 3)
+    sx = x
+    for _ in range(n):
+        w = rng.randint(12, 20) * D
+        h = rng.randint(10, 26) * D
+        tops = _broken_top(rng, w, rng.randint(2, 4) * D)
+        top_y = {}
+        for dx in range(w):
+            top = base - h + max(0, tops[dx])
+            top_y[sx + dx] = top
+            for y in range(top, base + 1):
+                lit = _fluted(dx, w)
+                put(img, sx + dx, y, c(FORE_RIM if lit else FORE_BODY, RIM_A if lit else PART_A))
+            put(img, sx + dx, top, c(FORE_RIM, RIM_A))
+        _flood_line(img, sx, sx + w, top_y.get, base, lambda xx, yy: put(img, xx, yy, c(FORE_RIM, RIM_A)))
+        sx += w + rng.randint(2, 6) * D
+    return sx - x + rng.randint(26, 56) * D
+
+
 FORE_SHAPE = {
     "fern": _fore_fern, "reed": _fore_reed, "crystal": _fore_crystal,
     "rubble": _fore_rubble, "fence": _fore_fence, "masonry": _fore_masonry,
+    "flooded": _fore_flooded,
 }
 
 
@@ -3961,9 +4033,72 @@ def _mound_masonry(img, x, w, base, rng):
                 _mound_put(img, ox + dx, by - dy, base, rim=dy >= bh - 2 * D or dx < D)
 
 
+def _mound_flooded(img, x, w, base, rng):
+    """A drowned column (Vorrhallow; bible 12.167): a low bank of silt and fallen
+    stone with the broken shaft of one of the hall's columns standing out of it,
+    26 to 34 px wide, built of drums with a dark joint and a lit top between
+    them, broken off in a slant; a shorter stump beside it and a slab fallen
+    askew at its foot, and the near water's line lit across all of them."""
+    top = _mound_body(img, x, w, _bank(rng), base, rng, lumps=3)
+    tops = {}
+
+    def piece(cx, cw, rise, drums):
+        x0 = max(x + 4 * D, min(x + w - 4 * D - cw, cx - cw // 2))
+        seat = max(top.get(col, base) for col in range(x0, x0 + cw, D)) + 3 * D
+        broken = _broken_top(rng, cw, rng.randint(6, 12) * D)
+        joints = []
+        y = seat - rng.randint(10, 14) * D
+        while drums and y > base - rise * D:
+            joints.append(y)
+            y -= rng.randint(16, 22) * D
+        for dx in range(cw):
+            col = x0 + dx
+            t = max(base - MOUND_RISE * D, base - rise * D + max(0, broken[dx]))
+            tops[col] = min(tops.get(col, base), t)
+            for yy in range(t, seat + 1):
+                joint = any(j - D < yy <= j for j in joints)
+                lit = any(j < yy <= j + D for j in joints) or _fluted(dx, cw)
+                if joint:
+                    _mound_put(img, col, yy, base)
+                else:
+                    _mound_put(img, col, yy, base, rim=lit)
+        return x0, x0 + cw
+
+    col_w = rng.randint(26, 34) * D
+    cx = x + rng.randint(w // 3, 2 * w // 3)
+    a0, a1 = piece(cx, col_w, rng.randint(54, 64), True)
+    # The shorter stump stays under the fringe's top, so over it the mass is one
+    # shaft with air beside it (MOUND_OPEN).
+    side = -1 if a0 - x > x + w - a1 else 1
+    sw = rng.randint(16, 22) * D
+    sx = (a0 - sw // 2 - rng.randint(4, 8) * D) if side < 0 else (a1 + sw // 2 + rng.randint(4, 8) * D)
+    piece(sx, sw, rng.randint(24, FORE_MAX_RISE - 4), False)
+    # A slab fallen askew at the far foot.
+    bw, bh = rng.randint(14, 20) * D, rng.randint(6, 9) * D
+    bx = (a1 + rng.randint(2, 6) * D) if side < 0 else (a0 - bw - rng.randint(2, 6) * D)
+    bx = max(x + 4 * D, min(x + w - 4 * D - bw, bx))
+    by = top.get(bx + bw // 2, base) + 2 * D
+    shear = rng.choice([-1, 1]) * rng.randint(2, 4) * D
+    for dy in range(bh):
+        ox = bx + shear * dy // bh
+        for dx in range(bw):
+            _mound_put(img, ox + dx, by - dy, base, rim=dx < D)
+            tops[ox + dx] = min(tops.get(ox + dx, base), by - bh)
+    # The silt banks up over the feet of the stones, so they stand in it.
+    for col, t in top.items():
+        t = base - (base - t) // 2  # half the bank's height, so they stand clear of it
+        t -= t % D
+        if t < base - 3 * D:
+            for yy in range(t + D, base + 1):
+                _mound_put(img, col, yy, base)
+            _mound_put(img, col, t, base, rim=True)
+    _flood_line(img, x, x + w, tops.get, base, lambda xx, yy: _mound_put(img, xx, yy, base, rim=True))
+
+
 MOUND_SHAPE = {
     "fern": _mound_fern, "reed": _mound_reed, "crystal": _mound_crystal,
     "rubble": _mound_rubble, "fence": _mound_fence, "masonry": _mound_masonry,
+    "flooded": _mound_flooded,
 }
 # The matters that stack solid, with seams of air between their stones
 # (MOUND_OPEN_BLOCKS rather than MOUND_OPEN over the fringe).
