@@ -136,14 +136,66 @@ func test_plank_every_run_in_the_game_is_held_up() -> void:
 
 
 func test_plank_a_room_builds_its_supports_behind_the_tiles() -> void:
-	var room := Room.from_text("zone: spires\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
+	var room := Room.from_text("zone: haar\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
 	arena.add_child(room)
 	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
 	check(holds != null, "the room has a PlankSupports layer")
 	if holds:
 		check(holds.z_index < 0, "drawn behind the tiles")
 		check(_kinds(holds.supports) == ["hang", "hang"], "its run hangs from the ceiling: %s" % [_kinds(holds.supports)])
-		check(holds._look.hang == "rope", "the Spires hang theirs on rope")
+		check(holds._look.hang == "rope", "the Haar hangs theirs on rope")
+	room.queue_free()
+
+
+func test_plank_a_spires_deck_floats_on_a_keel() -> void:
+	# The pass 685 grade named "the rope-hung triangle platform repeated across
+	# zones, ropes into empty air" (design bible 12.165): a Spires run held by
+	# nothing but its own hangers floats on a keel of the islands' rock instead.
+	var room := Room.from_text("zone: spires\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
+	arena.add_child(room)
+	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+	check(holds != null, "the room has a PlankSupports layer")
+	if holds:
+		check(holds.supports.is_empty(), "the run has no hangers: %s" % [_kinds(holds.supports)])
+		check(holds.bridles.is_empty(), "and no bridle")
+		check(holds.keels.size() == 1, "it floats on one keel: %d" % holds.keels.size())
+		check(holds.decks.size() == 1, "and keeps its slab: %d decks" % holds.decks.size())
+		if holds.keels.size() == 1:
+			var k: Dictionary = holds.keels[0]
+			check(is_equal_approx(k.origin.y, 4.0 * T), "the keel starts at the run's cell foot: %s" % k.origin.y)
+			check(k.depth >= StoneKeel.DEPTH_MIN, "and hangs at least %s px: %s" % [StoneKeel.DEPTH_MIN, k.depth])
+			check(int(k.left) == 3 and int(k.right) == 6, "under the run's own cells: %s-%s" % [k.left, k.right])
+	room.queue_free()
+	# A run carried by a post keeps it, and other zones still hang theirs.
+	var posted := Room.from_text("zone: spires\n---\n##########\n#........#\n#..----..#\n#........#\n##########")
+	arena.add_child(posted)
+	var ph := posted.get_node_or_null("PlankSupports") as PlankSupports
+	check(ph != null and ph.keels.is_empty() and "post" in _kinds(ph.supports), "a Spires run on posts stands on them: %s" % [_kinds(ph.supports) if ph else []])
+	posted.queue_free()
+	for zone: String in PlankSupports.LOOKS:
+		if zone != "spires":
+			check(not PlankSupports.LOOKS[zone].get("float", false), "%s hangs its decks; only the Spires' stones float" % zone)
+	# The room the grade named: no rope rises out of the sky steps, and every keel stays in open air.
+	var sky := Room.from_file("res://levels/spires/sky_steps.room")
+	arena.add_child(sky)
+	var sh := sky.get_node_or_null("PlankSupports") as PlankSupports
+	if sh:
+		var hangs := sh.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang")
+		check(hangs.is_empty(), "no hanger rises in the sky steps: %d" % hangs.size())
+		check(sh.bridles.is_empty(), "and no bridle: %d" % sh.bridles.size())
+		check(sh.keels.size() >= 6, "its decks float on keels: %d" % sh.keels.size())
+		var blocked: Dictionary = sky._solid_look.duplicate()
+		blocked.merge(sky._planks)
+		var clear := true
+		for k: Dictionary in sh.keels:
+			for p: Vector2i in k.pixels:
+				var w: Vector2 = k.origin + Vector2(p)
+				if blocked.has(Vector2i(floori(w.x / T), floori(w.y / T))):
+					clear = false
+		check(clear, "no keel pixel lies in a solid or plank cell")
+	else:
+		check(false, "the sky steps have a PlankSupports layer")
+	sky.queue_free()
 
 
 func test_plank_the_evercrown_hangs_its_grown_shelves_on_sinew() -> void:
