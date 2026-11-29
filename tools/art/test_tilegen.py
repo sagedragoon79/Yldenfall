@@ -583,6 +583,71 @@ def test_the_town_foot_is_fallen_masonry_not_stakes():
             assert coursed >= 20, f"{z}: the mass at {sx} shows {coursed} coursed columns, no laid wall"
 
 
+def _points(img, base):
+    """World columns of the foot that end in a point: their top stands 3 px or
+    more over the top 2 px to both sides (a shard's tip; a broken stump's slant
+    or a bite out of its break never does both)."""
+    a = img.getchannel("A").load()
+    tops = []
+    for wx in range(tg.BG_W // tg.D):
+        h = 0
+        for y in range(base - tg.MOUND_RISE * tg.D, base):
+            if a[wx * tg.D, y]:
+                h = (base - y) // tg.D
+                break
+        tops.append(h)
+    n = len(tops)
+    return [wx for wx in range(n) if tops[wx] > 4
+            and tops[wx] - tops[(wx - 2) % n] >= 3 and tops[wx] - tops[(wx + 2) % n] >= 3]
+
+
+def test_the_flooded_halls_foot_is_drowned_columns_not_spikes():
+    # The grade of pass 685 named "the flooded hall's dark foreground" (bible
+    # 12.167): Vorrhallow shared the Evercrown's crystal fringe, and its dark
+    # pointed shards over the flooded floor read as a second row of the hall's
+    # spike traps. Its foot is now the broken stumps of the hall's columns: no
+    # column of it ends in a point or stands up as a stake, every stump and
+    # column is fluted (lit flutes on its west half), and the near water's line
+    # is lit across them FLOOD_LINE px over the band.
+    base = tg.FORE_FLOOR - tg.FORE_BAND
+    assert tg.FORE_KIND["vorrhallow"] == "flooded", f"the hall's foot is {tg.FORE_KIND['vorrhallow']}"
+    assert tg.FORE_KIND["evercrown"] == "crystal", "the Evercrown keeps its crystal"
+    img = tg.foreground("vorrhallow")
+    pts = _points(img, base)
+    assert not pts, f"{len(pts)} columns of the hall's foot end in a point (first at {pts[:5]})"
+    st = _stakes(img, base)
+    assert not st, f"{len(st)} columns of the hall's foot stand up as stakes (first at {st[:5]})"
+    px = img.load()
+    body, rim = tg.FORE_TONES["vorrhallow"]
+    rim_rgb = tg.c(rim)[:3]
+    # The water's line: over most of the foot's stone it is lit, not the body.
+    wy = base - tg.FLOOD_LINE * tg.D
+    stone = [x for x in range(0, tg.BG_W, tg.D) if px[x, wy - 3 * tg.D][3]]
+    lit = [x for x in stone if px[x, wy][:3] == rim_rgb]
+    assert len(stone) > 40 and len(lit) >= 0.5 * len(stone),         f"the water's line is lit on {len(lit)} of {len(stone)} columns of stone"
+    # Each mass is a fluted shaft: over the fringe, rows cross three or more lit
+    # flutes (or edges) within it.
+    for sx, sw in tg.mound_spans("vorrhallow"):
+        fluted = 0
+        for wy2 in range(tg.FORE_MAX_RISE + 2, tg.FORE_MAX_RISE + 14):
+            y = base - wy2 * tg.D
+            runs, prev = 0, False
+            for x in range(sx, sx + sw, tg.D):
+                on = px[x % tg.BG_W, y][:3] == rim_rgb and px[x % tg.BG_W, y][3] == 255
+                runs += on and not prev
+                prev = on
+            fluted += runs >= 3
+        assert fluted >= 8, f"the mass at {sx} is fluted in {fluted} rows, no column"
+    # The old crystal fringe would fail: it is pointed.
+    old = tg.Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+    import random
+    rng = random.Random(3)
+    x = 0
+    while x < tg.BG_W:
+        x += tg._fore_crystal(old, x, base, rng)
+    assert _points(old, base), "the point check finds a shard's tip"
+
+
 def test_a_near_mass_is_solid_low_banked_and_lit_along_its_top():
     # The grade of pass 665 still saw "black foreground blobs at the frame's foot"
     # (bible 12.146): each mass was see-through (alpha 236), so the lit floor showed
