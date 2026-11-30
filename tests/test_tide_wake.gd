@@ -310,3 +310,65 @@ func test_the_water_climbs_round_a_wader() -> void:
 	dry.setup("run", 1, "stone")
 	check(dry._size == 2, "dust off dry ground is as it was")
 	dry.free()
+
+
+## Pass 697 (design bible 12.174): the surface is a dim line lit in broken glints that
+## drift and breathe, crests lift over the longer ones, and streaks of light lie under it.
+func test_the_surface_is_broken_light_not_a_ruled_line() -> void:
+	var span := 640
+	var lit := {}
+	var runs := Tide.glint_runs(0, span, 0.0)
+	var inside := true
+	var longest := 0
+	for g: Array in runs:
+		inside = inside and int(g[0]) >= 0 and int(g[0]) + int(g[1]) <= span and int(g[1]) >= 1 and int(g[1]) <= Tide.GLINT_MAX
+		longest = maxi(longest, int(g[1]))
+		for i in int(g[1]):
+			lit[int(g[0]) + i] = true
+	check(inside, "every glint lies on the span and is at most GLINT_MAX long")
+	var cover := float(lit.size()) / float(span)
+	check(cover > 0.12 and cover < 0.5, "glints light part of the line, not all of it (%.2f)" % cover)
+	var gap := 0
+	var widest := 0
+	for x in span:
+		gap = 0 if lit.has(x) else gap + 1
+		widest = maxi(widest, gap)
+	check(widest >= Tide.GLINT_CELL, "and leave stretches dark (%d px)" % widest)
+	check(longest >= Tide.CREST_MIN, "some are long enough to lift a crest (%d px)" % longest)
+	check(Tide.LINE_ALPHA < Tide.GLINT_ALPHA * 0.5, "the line between them is dim")
+	# They drift: one GLINT_PACE second moves the whole pattern GLINT_PACE px left.
+	var t1 := 4.0 / Tide.GLINT_PACE
+	var starts := {}
+	for g: Array in Tide.glint_runs(0, span, t1):
+		starts[int(g[0])] = true
+	var moved := 0
+	var whole := 0
+	for g: Array in runs:
+		if int(g[0]) >= 8:
+			whole += 1
+			moved += 1 if starts.has(int(g[0]) - 4) else 0
+	check(whole > 0 and moved * 10 >= whole * 9, "the glints drift along the line (%d of %d)" % [moved, whole])
+	# And breathe: their lengths change over a few seconds.
+	var a := Tide.glint_runs(0, span, 0.0)
+	var b := Tide.glint_runs(0, span, 2.0 / Tide.GLINT_BREATH)
+	var lens_a := 0
+	var lens_b := 0
+	for g: Array in a:
+		lens_a += int(g[1])
+	for g: Array in b:
+		lens_b += int(g[1])
+	check(lens_a != lens_b, "and breathe in length (%d, %d px lit)" % [lens_a, lens_b])
+	# Under the line, faint streaks of light, drifting the other way.
+	var streaks := Tide.streak_runs(0, span, 0.0)
+	var ok := streaks.size() >= span / Tide.STREAK_CELL / 3
+	for s: Array in streaks:
+		ok = ok and int(s[2]) >= 3 and int(s[2]) < Room.TILE - 2 and int(s[1]) <= Tide.STREAK_MAX
+	check(ok, "streaks lie in the body, under the line (%d)" % streaks.size())
+	var later := {}
+	for s: Array in Tide.streak_runs(0, span, 4.0 / Tide.STREAK_PACE):
+		later[int(s[0])] = true
+	var back := 0
+	for s: Array in streaks:
+		back += 1 if later.has(int(s[0]) + 4) else 0
+	check(back * 10 >= (streaks.size() - 2) * 9, "and drift the other way (%d of %d)" % [back, streaks.size()])
+	check(Tide.STREAK_ALPHA < Tide.GLINT_ALPHA * 0.5, "fainter than the glints")
