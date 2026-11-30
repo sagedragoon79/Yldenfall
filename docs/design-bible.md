@@ -3656,6 +3656,15 @@ The grade of pass 690 named "sky-steps floating platforms in three materials (st
 
 Judged by eye at 1x and 3x in the sky steps and the Fallen Bridge. `test_the_spires_far_islands_sit_back_of_the_play_keels` (`tests/test_backdrop.gd`) holds it against the shipped layer.
 
+### 12.171 A run of thorn pods is grown, not stamped (pass 694)
+
+The grade of pass 690 named "repeated spike rows on the canopy bridge and the sky steps' walls". Both are runs of thorn bulbs (`o`, 12.32): twenty-two along the Canopy Bridge's floor, twenty-six up each of the Sky Steps' walls. Every pod was the same bud at the same size, the same five thorns at the same angles, its lean only flipping side to side, so a run read as one sprite stamped in a picket.
+
+- **Each pod grows its own way** (`ThornBulb.look_for`, seeded by its cell so it is the same on every visit). A bud is a full one or a share of it down to `MIN_SIZE` (0.74); a smaller bud stands on a longer stem (`lift`, up to 2 px off its surface), so the tips along a run rise and fall. Its lean is its own share of `TILT`, still alternating side to side. It carries four or five thorns (a third of pods drop a side one), each turned up to 0.22 rad off its place and three to five pixels long. Its seam starts its pulse at a phase of its own, so the run does not throb in step.
+- **What stays.** The hitbox (radius 6 at the cell's center), the bud's fit inside its cell, the shared vine along the surface, the dark husk and ember seam (12.32), and the palette. A free pod (no surface beside it) stays a full burr with six thorns. The husk's lit band starts a step higher (0.7) so a small bud stays as dark as a full one.
+
+Judged by eye at 1x and 3x on the Canopy Bridge's floor row and the Sky Steps' wall columns. `test_thorn_a_run_of_pods_is_grown_not_stamped` (`tests/test_thorn_bulb.gd`) holds both rooms' runs to several sizes and leans, four- and five-thorned pods, out-of-step seams and no two neighbours drawn alike.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
