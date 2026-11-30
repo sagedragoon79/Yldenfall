@@ -3344,6 +3344,48 @@ func test_the_minimap_shows_the_ways_on() -> void:
 		check(frame.encloses(b), "inside the frame (%s)" % b)
 
 
+## Bible 12's UI list (pass 699): the pass 695 grade still saw "the empty minimap", one
+## flat bar in a dark window. A room is drawn as its own cave, one pixel a tile (rock and
+## ledges dark, open ground lit), at the full map's scale; and a room larger than the
+## window scrolls with you along that side, so the dot never leaves the window.
+func test_the_minimap_draws_each_rooms_cave() -> void:
+	check(is_equal_approx(Minimap.SCALE, 1.0), "the minimap is at the full map's scale (%s)" % Minimap.SCALE)
+	var w := make_world({}, "evercrown/veins")
+	await frames(3)
+	var info: Dictionary = w.catalog["evercrown/veins"]
+	var tex := Minimap.shape(w, "evercrown/veins")
+	check(tex.get_size() == Vector2(info.size), "one pixel for each tile (%s for %s)" % [tex.get_size(), info.size])
+	check(Minimap.shape(w, "evercrown/veins") == tex, "made once and kept")
+	var img := tex.get_image()
+	var grid: Array[String] = Room.parse(w.room_text("evercrown/veins")).grid
+	var open := 0
+	var rock := 0
+	var wrong := 0
+	for y in grid.size():
+		for x in grid[y].length():
+			var lit := img.get_pixel(x, y).a > 0.5
+			if lit:
+				open += 1
+			else:
+				rock += 1
+			if lit == (grid[y][x] in Minimap.ROCK_TILES):
+				wrong += 1
+	check(wrong == 0, "lit where the room is open, dark on rock and ledges (%d wrong)" % wrong)
+	check(open > 0 and rock > 0, "a cave, not a block (%d open, %d rock)" % [open, rock])
+	var here := MapScreen.room_rect(info)
+	check(here.size.y > Minimap.SIZE.y, "the veins are taller than the window (%s)" % here.size)
+	var view := Rect2(Vector2.ZERO, Minimap.SIZE)
+	for at: Vector2 in [Vector2(0.5, 0.02), Vector2(0.5, 0.5), Vector2(0.5, 0.98)]:
+		w.player.global_position = Vector2(info.size) * Room.TILE * at
+		var lay := Minimap.layout(w)
+		check(view.has_point(lay.player), "the dot stays in the window wherever you stand (%s at %s)" % [lay.player, at])
+		var me: Array = lay.rooms.filter(func(r: Dictionary) -> bool: return r.id == "evercrown/veins")
+		check(me.size() == 1 and (me[0].rect as Rect2).encloses(view.grow_individual(-(view.size.x - here.size.x) * 0.5, 0, -(view.size.x - here.size.x) * 0.5, 0)), "and the room fills the window top to bottom")
+	w.player.global_position = Vector2(info.size) * Room.TILE * Vector2(0.5, 0.5)
+	var mid: Dictionary = Minimap.layout(w)
+	check(absf((mid.player as Vector2).y - Minimap.SIZE.y * 0.5) < 1.0, "in the room's middle the dot is in the window's middle (%s)" % mid.player)
+
+
 ## Bible 12's UI list (pass 373): the minimap. A window in the HUD's top right
 ## shows the map around you at half scale: your room in the middle, a room you
 ## walked beside it, a charted room dimmed, nothing you have neither walked nor
