@@ -314,3 +314,52 @@ func test_a_reached_spike_tip_is_solid_and_hot() -> void:
 	# Before the crack reaches it, a tip is still faint.
 	var faint := CrystalDwarf.tip_parts(0.0, CrystalDwarf.SEAM_FAINT)
 	check(faint.all(func(p: Array) -> bool: return (p[1] as Color).a < 0.5), "a tip not yet reached stays faint")
+
+
+## A tell closes on its point (pass 696, bible 12.173): a gold ring keyed in near-black
+## closes round the glint over the wind-up's first part and holds there, a mark big
+## enough to read at a thumbnail, centred on the glint, upright, gone with the blow.
+func test_a_tell_closes_on_its_point() -> void:
+	check(Enemy.ring_at(0.0) == Enemy.RING_FROM, "it opens wide as the wind-up starts")
+	check(is_equal_approx(Enemy.ring_at(Enemy.RING_TIME), Enemy.RING_TO) and is_equal_approx(Enemy.ring_at(9.0), Enemy.RING_TO), "closed by RING_TIME, and held")
+	check(Enemy.RING_TIME <= Enemy.MIN_TELEGRAPH * 0.75, "closed well inside the shortest wind-up")
+	var last := INF
+	for i in 9:
+		var r := Enemy.ring_at(Enemy.RING_TIME * i / 8.0)
+		check(r < last, "it only closes (%.1f after %.1f)" % [r, last])
+		last = r
+	check(Enemy.RING_TO > Enemy.GLINT_MAX * 0.6 and Enemy.RING_TO * 2.0 >= 12.0, "closed, it still rings the glint's heart, a head wide (%.0f)" % Enemy.RING_TO)
+	check(Enemy.RING_FROM >= Enemy.RING_TO * 2.0, "and it closes from twice that or more")
+	check(Enemy.ring_at(9.0, 0.1) >= Enemy.RING_TO * Enemy.RING_MIN_SCALE - 0.01, "a small foe's ring shrinks only so far")
+	check(Enemy.REAR_LEAN >= 0.2 and Enemy.REAR_STRETCH >= 0.12, "and the rear is the larger one (%.2f, %.2f)" % [Enemy.REAR_LEAN, Enemy.REAR_STRETCH])
+
+	var d := _dwarf()
+	await frames(2)
+	check(d.ring_drawn() == 0.0, "a dwarf on patrol wears no ring")
+	for side: int in [1, -1]:
+		d.facing = side
+		d.set_state("windup")
+		await frames(1)
+		var opening := d.ring_drawn()
+		await frames(int(Enemy.RING_TIME * 60.0) + 2)
+		check(d.state == "windup", "still winding up")
+		var closed := d.ring_drawn()
+		var full := roundf(Enemy.ring_at(9.0, Enemy.tell_reach_scale(d._sheet_drawn)))
+		check(opening > closed and is_equal_approx(closed, full), "it closes on the point, facing %d (%.0f to %.0f)" % [side, opening, closed])
+		check(closed * 2.0 >= 12.0, "a head wide on the dwarf (%.0f)" % closed)
+		# Centred on the glint as drawn, rear and all.
+		var xf: Transform2D = d._sheet_transform(Vector2.ZERO)
+		var s := Sheet.get_sheet(d._sheet_drawn)
+		var local: Vector2 = (Enemy.tell_point(d._sheet_drawn, "windup", 0) - (s.origin as Vector2)) / float(s.density)
+		var want := xf * local
+		check(d.ring_at_drawn().distance_to(want) <= 4.0, "it sits on the glint (%s, %s)" % [d.ring_at_drawn(), want])
+		check(d.ring_at_drawn().y < -d.body_size.y, "up on the raised axe (%s)" % d.ring_at_drawn())
+	d.set_state("swing")
+	await frames(1)
+	check(d.ring_drawn() == 0.0, "the ring is gone as the blow goes")
+	d.set_state("windup")
+	await frames(4)
+	d.take_hit(1, Vector2(float(d.facing), 0))
+	await frames(1)
+	check(d.ring_drawn() == 0.0, "struck, it gives way to the blow")
+	await frames(14)
