@@ -3476,15 +3476,23 @@ FORE_TONES = {
     "haar": ("sky-0", "sky-1"), "sunken": ("sky-0", "sky-1"),
     "evercrown": ("crystal-0", "crystal-1"), "vorrhallow": ("sky-0", "sky-1"),
     "tower": ("stone-0", "stone-1"), "trials": ("stone-0", "stone-1"),
-    "hearthroot": ("bark-0", "bark-1"), "spires": ("bark-0", "bark-1"),
+    "hearthroot": ("ash-0", "ash-1"), "spires": ("ash-0", "ash-1"),
 }
+# The stone cities' foot is their own grey stone (bible 12.168, pass 691). The
+# pass 690 grade named "flat red-brick foreground blocks in the plaza, the sky
+# steps and the Spires hit": since pass 685 their near layer is fallen masonry
+# (12.162), but it kept the bark ramp of the timber it replaced, and dressed
+# stone drawn in bark-1 is red brick in front of grey floors. The fallen stone
+# now wears the weathered ash ramp; the hanging frame is still timber rafters
+# (12.121), so it keeps the bark (HANG_TONES).
+HANG_TONES = dict(FORE_TONES, hearthroot=("bark-0", "bark-1"), spires=("bark-0", "bark-1"))
 
 
 class _zone_tones:
     """Paint the near layers of `zone` in its own body and rim (FORE_TONES)."""
 
-    def __init__(self, zone):
-        self.tones = FORE_TONES.get(zone, ("night-0", "night-1"))
+    def __init__(self, zone, tones=None):
+        self.tones = (tones or FORE_TONES).get(zone, ("night-0", "night-1"))
 
     def __enter__(self):
         global FORE_BODY, FORE_RIM
@@ -3983,6 +3991,24 @@ def _mound_contour(img, x, w, base):
                 px[xx, y + dy] = c(FORE_RIM, MOUND_RIM_A)
 
 
+STONE_FACE = 2  # world px: the dressed face under a wall stone's lit top and west edge
+
+
+STONE_CRACK = 0.6  # the share of wall stones with a weathered crack
+
+
+def _crack_tone():
+    """Darker than the body: a crack's shadow, opaque."""
+    b = c(FORE_BODY)
+    return tuple(v * 3 // 5 for v in b[:3]) + (MOUND_A,)
+
+
+def _half_tone():
+    """Halfway between the zone's body and its lit edge, opaque."""
+    b, r = c(FORE_BODY), c(FORE_RIM)
+    return tuple((b[i] + r[i]) // 2 for i in range(3)) + (MOUND_A,)
+
+
 def _mound_masonry(img, x, w, base, rng):
     """A broken stretch of wall (Hearthroot, the Spires; bible 12.162): courses
     of dressed stone in running bond rising from a low rubble bank, tallest at
@@ -4017,6 +4043,31 @@ def _mound_masonry(img, x, w, base, rng):
                     for dy in range(ch - D):  # D of joint under the next course
                         _mound_put(img, col, y - dy, base,
                                    rim=lit_west)  # its top is lit by _mound_contour
+                        # A dressed face (bible 12.168): the band under a
+                        # stone's lit top and the strip in from its lit west
+                        # edge take the half tone, so each stone is a block
+                        # with a bevel, not a flat tile.
+                        under_top = ch - D - (1 + STONE_FACE) * D <= dy < ch - 2 * D
+                        in_west = (dx - a0 if high_west else a1 - 1 - dx) in range(D, (1 + STONE_FACE) * D)
+                        if not lit_west and (under_top or in_west) and base - MOUND_RISE * D <= y - dy:
+                            put(img, col, y - dy, _half_tone())
+                # A weathered crack in most stones (bible 12.168): a dark line
+                # walking down from its top, a lit pixel beside it on the west.
+                # Its own seed per stone, so the wall's layout is the same as
+                # before the cracks.
+                crng = random.Random(x0 * 7919 + y * 31 + sx)
+                if crng.random() < STONE_CRACK:
+                    cx = crng.randint(a0 + 4 * D, a1 - 4 * D) // D * D
+                    cy = y - (ch - 2 * D)
+                    for _ in range(crng.randint(3, min(6, ch // D - 3))):
+                        col = (x0 + cx) if high_west else (x1 - 1 - cx)
+                        if base - MOUND_RISE * D <= cy:
+                            for i in range(D):
+                                for j in range(D):
+                                    put(img, col + i, cy + j, _crack_tone())
+                                    put(img, col - D + i, cy + j, c(FORE_RIM, MOUND_RIM_A))
+                        cx += crng.choice((-D, 0, D))
+                        cy += D
             sx += sw
         stagger = (stagger + rng.randint(7, 11) * D) % (18 * D)
         y -= ch
@@ -4362,7 +4413,7 @@ def hanging(zone):
     """The near frame hanging into the top of the view for `zone` (bible
     12.121): clusters of the zone's material over a transparent canvas the size
     of the other layers, wrapping sideways."""
-    with _zone_tones(zone):
+    with _zone_tones(zone, HANG_TONES):
         return _hanging(zone)
 
 
