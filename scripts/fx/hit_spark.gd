@@ -60,7 +60,7 @@ const STREAK_Z := -1
 const BURST_LIFE := 0.1
 const BURST_RAYS := 8
 const BURST_INNER := 10.0
-const BURST_REACH := 28.0
+const BURST_REACH := 34.0
 const BURST_SHORT := 0.62
 const BURST_WIDTH := 3.0
 ## Pass 657 (bible 12.133): the pass 655 grade found the burst covered a small foe.
@@ -71,6 +71,21 @@ const BURST_WIDTH := 3.0
 const BURST_INTO := 0.8
 const BURST_FIT_FULL := 30.0
 const BURST_FIT_MIN := 0.7
+## The impact glow (pass 695, bible 12.172): the pass 690 grade still found "a small
+## starburst, no impact frame". For the burst's life the blow lights the room behind
+## it: BLOOM_BANDS stepped discs of warm light, BLOOM_RADIUS world px at the widest,
+## centred between the contact and the cut's middle and drawn on the streak's layer
+## under the cut, so the room behind the hero and the foe lights up while both stay
+## drawn whole over it. Each band is a flat tone (pixel art, no smooth gradient), the
+## bands stacked to BLOOM_ALPHA at the heart, each outer one fainter, so the rim
+## fades out with no hard edge; it swells
+## BLOOM_SWELL as it fades. Scaled with the spark (the heavy one is 1.6x).
+const BLOOM_RADIUS := 48.0
+const BLOOM_BANDS := 5
+const BLOOM_ALPHA := 0.44
+const BLOOM_SWELL := 0.25
+const BLOOM := Color("ffd88a")
+const BLOOM_HEART := Color("fff4d6")
 
 var dir := Vector2.RIGHT
 var size := 1.0
@@ -86,6 +101,8 @@ var life := LIFE
 var streak_drawn := 0.0
 ## How strong the burst was in the last drawing (0 when none was drawn).
 var burst_drawn := 0.0
+## How strong the impact glow was in the last drawing (0 when none was drawn).
+var bloom_drawn := 0.0
 ## The node the streak is drawn on, at STREAK_Z.
 var streak_layer: Node2D
 
@@ -180,6 +197,29 @@ func burst() -> float:
 	return 1.0 if t <= 0.5 else 1.0 - (t - 0.5) / 0.5
 
 
+## The impact glow's bands now, relative to the spark: [radius, color] for each,
+## widest first, radii in whole pixels; empty once the burst is gone.
+func bloom_bands() -> Array:
+	var k := burst()
+	var out := []
+	if k <= 0.0:
+		return out
+	var r := BLOOM_RADIUS * size * (1.0 + BLOOM_SWELL * (1.0 - k))
+	for i in BLOOM_BANDS:
+		var f := 1.0 - float(i) / BLOOM_BANDS
+		# The bands stack, each inner one a bigger share (1, 2, 3...), so the heart
+		# holds BLOOM_ALPHA and the rim fades out with no hard edge.
+		var a := BLOOM_ALPHA * k * (i + 1) * 2.0 / (BLOOM_BANDS * (BLOOM_BANDS + 1))
+		var c := BLOOM_HEART if i == BLOOM_BANDS - 1 else BLOOM
+		out.append([roundf(r * f), Color(c, a)])
+	return out
+
+
+## The impact glow's middle, relative to the spark: halfway to the cut's middle.
+func bloom_center() -> Vector2:
+	return (streak_center() * 0.5).round()
+
+
 ## The burst's reach for a foe `foe_height` px tall: 1 for a full-sized foe (or 0,
 ## unknown), less for a small one, never under BURST_FIT_MIN.
 static func fit_for(foe_height: float) -> float:
@@ -243,6 +283,10 @@ func streak_center() -> Vector2:
 ## The streak's tapered blaze: pointed ends, widest at the middle, a warm glow
 ## under a white core. It stretches a little as it fades.
 func _draw_streak() -> void:
+	var bands := bloom_bands()
+	bloom_drawn = burst() if not bands.is_empty() else 0.0
+	for b: Array in bands:
+		streak_layer.draw_circle(bloom_center(), float(b[0]), b[1])
 	var k := streak()
 	streak_drawn = k
 	if k <= 0.0:

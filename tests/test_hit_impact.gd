@@ -73,7 +73,7 @@ func test_a_spark_bursts_wide_round_an_open_middle() -> void:
 		reach = maxf(reach, (r[1] as Vector2).length())
 		inner = minf(inner, (r[0] as Vector2).length())
 		angles.append((r[1] as Vector2).angle())
-	check(reach >= 26.0, "it reaches %.0f px out, well past the 16 px star" % reach)
+	check(reach >= 32.0, "it reaches %.0f px out, well past the 16 px star" % reach)
 	check(inner >= 9.0, "and leaves the middle open (%.0f px), so the star and the foe show" % inner)
 	var into := angles.filter(func(a: float) -> bool: return cos(a) > HitSpark.BURST_INTO).size()
 	var flank := angles.filter(func(a: float) -> bool: return cos(a) > 0.0).size()
@@ -145,6 +145,43 @@ func test_a_small_foes_burst_leaves_it_in_sight() -> void:
 	var h := _hornet()
 	await frames(2)
 	check(is_equal_approx(Player._half_extent(h, Vector2.DOWN) * 2.0, h.body_size.y), "a blow measures the foe it lands on by its box (%s)" % h.body_size.y)
+
+
+## Pass 695 (bible 12.172): the pass 690 grade still found "a small starburst, no
+## impact frame". For the burst's life the blow lights the room behind it: stepped
+## discs of warm light under the cut, under every actor, so the hero and the foe stay
+## drawn whole over the glow.
+func test_a_blow_lights_the_room_behind_it() -> void:
+	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	var bands := s.bloom_bands()
+	check(s.bloom_drawn == 1.0, "the glow is drawn at full the moment the blade bites")
+	check(bands.size() == HitSpark.BLOOM_BANDS and bands.size() >= 3, "in %d stepped bands" % bands.size())
+	var widest: float = bands[0][0]
+	check(widest >= 40.0, "it reaches %.0f px, past the burst's %.0f" % [widest, HitSpark.BURST_REACH])
+	var radii := bands.map(func(b: Array) -> float: return b[0])
+	var stepped := true
+	for i in range(1, radii.size()):
+		stepped = stepped and radii[i] < radii[i - 1] - 6.0 and radii[i] == roundf(radii[i])
+	check(stepped, "each band a whole-pixel step inside the last (%s)" % [radii])
+	var heart := 0.0
+	for b: Array in bands:
+		heart += (b[1] as Color).a
+	var rim: float = (bands[0][1] as Color).a
+	check(heart >= 0.3 and heart <= 0.5, "the heart lights the room (%.2f) without blanking it" % heart)
+	check(rim > 0.01 and rim < heart * 0.25, "and fades out to the rim (%.2f), with no hard edge" % rim)
+	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "drawn under the actors (z %d)" % s.streak_layer.z_index)
+	check(s.bloom_center().x > 0.0 and s.bloom_center().x < s.streak_center().x + 0.5, "between the contact and the cut, over the foe's near side")
+	var heavy := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT, 1.6)
+	await frames(1)
+	check(float(heavy.bloom_bands()[0][0]) > widest * 1.4, "the heavy finisher's glow is bigger")
+	await frames(int(ceil(HitSpark.BURST_LIFE * 60.0)) + 1)
+	check(s.bloom_bands().is_empty() and s.bloom_drawn == 0.0, "and it is gone with the burst, by %s s" % HitSpark.BURST_LIFE)
+	HitSpark.trial = "code"
+	var c := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	check(c.bloom_drawn == 1.0, "the code look draws it too")
+	HitSpark.trial = ""
 
 
 ## Pass 599 (bible 6.7): the pass 595 grade read the slash and spark as covering
