@@ -118,7 +118,7 @@ func test_sheets_use_the_master_palette() -> void:
 			var seen := {}
 			for y in img.get_height():
 				for x in img.get_width():
-					var c := img.get_pixel(x, y)
+					var c: Color = img.get_pixel(x, y)
 					if c.a > 0.0:
 						seen[Color(c.r, c.g, c.b, 1.0).to_rgba32()] = true
 			if seen.size() > 96:
@@ -127,7 +127,7 @@ func test_sheets_use_the_master_palette() -> void:
 		var off := 0
 		for y in img.get_height():
 			for x in img.get_width():
-				var c := img.get_pixel(x, y)
+				var c: Color = img.get_pixel(x, y)
 				if c.a > 0.0 and not allowed.has(Color(c.r, c.g, c.b, 1.0).to_rgba32()):
 					off += 1
 		if off > 0:
@@ -497,3 +497,87 @@ func test_floor_spikes_read_on_any_floor_and_stay_on_palette() -> void:
 	check(rim >= 0.80, "the spike rim/tip is near-white so it reads over a dark floor (%.2f)" % rim)
 	check(sil <= 0.30, "the spike silhouette is dark so it reads over a pale floor (%.2f)" % sil)
 	check(rim - sil >= 0.55, "the spike carries a wide value spread so it never sinks into its floor (%.2f)" % (rim - sil))
+
+
+## Every frame of `sheet`'s `anim`: its opaque bounds in world pixels, the number
+## of 8-connected pieces it is drawn in, and the colours it uses (added to `colors`).
+func _sheet_frames(sheet: String, anim: String, colors: Dictionary) -> Array[Dictionary]:
+	var d := Sheet.get_sheet(sheet)
+	var img := (d.tex as Texture2D).get_image()
+	var cw := int(d.cell.x)
+	var ch := int(d.cell.y)
+	var den := float(d.density)
+	var a: Dictionary = d.animations[anim]
+	var out: Array[Dictionary] = []
+	for i: int in a.frames.size():
+		var x0: int = i * cw
+		var y0: int = int(a.row) * ch
+		var solid := {}
+		var box := Rect2i()
+		for y in ch:
+			for x in cw:
+				var c: Color = img.get_pixel(x0 + x, y0 + y)
+				if c.a > 0.5:
+					solid[Vector2i(x, y)] = true
+					colors[c.to_html(false)] = true
+					box = Rect2i(x, y, 1, 1) if box.size == Vector2i.ZERO else box.expand(Vector2i(x, y)).expand(Vector2i(x + 1, y + 1))
+		var pieces := 0
+		var seen := {}
+		for p: Vector2i in solid:
+			if seen.has(p):
+				continue
+			pieces += 1
+			var todo: Array[Vector2i] = [p]
+			seen[p] = true
+			while not todo.is_empty():
+				var q: Vector2i = todo.pop_back()
+				for dy: int in [-1, 0, 1]:
+					for dx: int in [-1, 0, 1]:
+						var n := q + Vector2i(dx, dy)
+						if solid.has(n) and not seen.has(n):
+							seen[n] = true
+							todo.append(n)
+		out.append({"size": Vector2(box.size) / den, "pieces": pieces})
+	return out
+
+
+## Bible 12.175 (pass 698): the bee is drawn at the cast's size, in hard pixels.
+## It was imported 28 px tall, over half the hero, from a soft Autosprite clip
+## (40 colours of its own and specks where its antennae area-averaged into dots).
+## It now flies no larger than the Gear Bat, every frame one piece, on a smaller
+## palette.
+func test_the_bee_is_drawn_at_the_casts_size_in_hard_pixels() -> void:
+	var colors := {}
+	var bee: Array[Dictionary] = []
+	for anim: String in ["fly", "windup", "swoop"]:
+		bee.append_array(_sheet_frames("hornet", anim, colors))
+	var bat := 0.0
+	for f: Dictionary in _sheet_frames("gear_bat", "fly", {}):
+		bat = maxf(bat, f.size.y)
+	var tallest := 0.0
+	var widest := 0.0
+	var specks := 0
+	for f: Dictionary in bee:
+		tallest = maxf(tallest, f.size.y)
+		widest = maxf(widest, f.size.x)
+		specks += int(f.pieces) - 1
+	check(tallest <= 22.0 and widest <= 22.0, "the bee is at most 22 px either way (%.1f x %.1f)" % [widest, tallest])
+	check(tallest <= bat, "no taller than the Gear Bat, the cast's other small flier (%.1f, the bat %.1f)" % [tallest, bat])
+	check(tallest >= 16.0, "and still large enough to read (%.1f)" % tallest)
+	check(specks == 0, "every frame is one piece: no specks cut off from the body (%d)" % specks)
+	check(colors.size() <= 48, "on a palette of a few ramps, not a soft painting's (%d colours)" % colors.size())
+	# The wind-up's glint (12.173) is placed in the cell's pixels: it must still land on the bee.
+	var d := Sheet.get_sheet("hornet")
+	var img := (d.tex as Texture2D).get_image()
+	var a: Dictionary = d.animations["windup"]
+	var at: Vector2 = Enemy.TELL_POINTS.hornet.windup
+	var off := 0
+	for i: int in a.frames.size():
+		var near := false
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var px := Vector2i(i * int(d.cell.x) + int(at.x) + dx, int(a.row) * int(d.cell.y) + int(at.y) + dy)
+				near = near or img.get_pixelv(px).a > 0.5
+		if not near:
+			off += 1
+	check(off == 0, "the wind-up's glint lands on the bee in every frame (%d off)" % off)

@@ -162,7 +162,7 @@ const TELL_POINTS := {
 	"crystal_dwarf": {"windup": Vector2(82, 44)},
 	"drowned_dwarf": {"heave": Vector2(84, 66)},
 	"gear_bat": {"windup": Vector2(79, 44)},
-	"hornet": {"windup": Vector2(50, 48)},
+	"hornet": {"windup": Vector2(47, 43)},
 	"iron_dwarf": {"windup": Vector2(50, 50)},
 	"leaf_mantis": {"unfold": [Vector2(116, 66), Vector2(115, 56), Vector2(109, 44), Vector2(109, 44)]},
 	"marsh_hag": {"hex": Vector2(64, 34)},

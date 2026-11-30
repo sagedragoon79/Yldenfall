@@ -60,7 +60,7 @@ const FLOOR_SOFT := 0.12
 ## Bog Puffcap, the Bark Knight and the Spring Eel have no such colour drawn.
 const ACCENTS := {
 	"blinkhop": [35.0, 20.0, 0.55, 0.5, 0.8, 0.5],  # its horn
-	"hornet": [40.0, 20.0, 0.6, 0.5, 0.7, 0.4],  # its bands
+	"hornet": [40.0, 20.0, 0.6, 0.5, 0.7, 0.5],  # its bands
 	"rot_dwarf": [5.0, 20.0, 0.4, 0.2, 0.8, 0.55],  # his cloth
 	"grub_lump": [165.0, 25.0, 0.3, 0.4, 0.8, 0.5],  # its fungus spots
 	"sap_spitter": [165.0, 30.0, 0.3, 0.5, 0.8, 0.5],  # its fungus eyes
@@ -96,7 +96,7 @@ const KEYS := {
 	"drowned_dwarf": [0.79, 1.15],  # value 0.35, saturation 0.31 as painted
 	"gear_bat": [1.27, 1.00],  # value 0.51, saturation 0.40 as painted
 	"grub_lump": [1.20, 0.80],  # value 0.49, saturation 0.57 as painted
-	"hornet": [1.30, 1.00],  # value 0.55, saturation 0.42 as painted
+	"hornet": [1.30, 1.00],  # value 0.55, saturation 0.40 as painted
 	"iron_dwarf": [0.75, 1.00],  # value 0.27, saturation 0.45 as painted
 	"mothling": [1.25, 1.00],  # value 0.51, saturation 0.48 as painted
 	"rot_dwarf": [0.75, 1.15],  # value 0.30, saturation 0.22 as painted

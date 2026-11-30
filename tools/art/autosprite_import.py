@@ -69,6 +69,9 @@ animations of which sheet they replace:
     },
     "gain": 1.3,                      brightens a figure drawn too dark for the game's dark rooms
                                       (the Iron Dwarf's black iron), before the palette is cut
+    "min_island": 6,                  sheet pixels: a speck of the figure smaller than this, cut off
+                                      from the rest once the dark rim is dropped (a thin antenna
+                                      area-averaged into dots), is left out (12.175: the bee)
     "rim": {"color": [r, g, b],       a cool rim light (12.2: readability): the figure's top and
             "mix": 0.5}               back edges (left, the sheets face right) lifted toward this
                                       color, so a brown figure stands off brown trees
@@ -152,6 +155,31 @@ def _shifted(mask, dx, dy):
     h, w = mask.shape
     out[max(0, dy):min(h, h + dy), max(0, dx):min(w, w + dx)] = \
         mask[max(0, -dy):min(h, h - dy), max(0, -dx):min(w, w - dx)]
+    return out
+
+
+def _specks(mask, least):
+    """The pixels of `mask` in 8-connected pieces of fewer than `least` pixels."""
+    seen = np.zeros_like(mask)
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if seen[y0, x0]:
+            continue
+        piece, todo = [], [(y0, x0)]
+        seen[y0, x0] = True
+        while todo:
+            y, x = todo.pop()
+            piece.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        todo.append((ny, nx))
+        if len(piece) < least:
+            for y, x in piece:
+                out[y, x] = True
     return out
 
 
@@ -482,6 +510,8 @@ class Importer:
         dark = np.isin(keys, self.dark)
         rim = solid & _n4(~solid) & dark
         solid &= ~rim
+        if self.cfg.get("min_island"):
+            solid &= ~_specks(solid, int(self.cfg["min_island"]))
         outline = _n4(solid) & ~solid
         if self.rim:
             # Lit from above and behind: solid pixels with open space over them or at their back.

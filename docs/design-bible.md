@@ -3695,6 +3695,17 @@ The grade of pass 695 named "the flooded hall's water band a flat cyan strip wit
 
 A first take kept one glint in most 16 px cells, each breathing over the same range: at 1x they read as evenly spaced pips. Each glint now takes its own length and two cells in five stay dark. Judged by eye at 1x and 3x in `vorrhallow-tell`. `test_the_surface_is_broken_light_not_a_ruled_line` (`tests/test_tide_wake.gd`) holds the glints' share of the line, the dark stretches between them, the crests, the drift both ways and the breathing.
 
+### 12.175 The bee is drawn at the cast's size, in hard pixels (pass 698)
+
+The grade of pass 695 named "the bee's scale and rendering off the cast". Measured on the sheets, the Hornet was imported from its Autosprite clip 28 px tall and 31 wide in world pixels, over half the hero's 46 and half again the cast's other small fliers (the Gear Bat 20 by 24, the Mothling 16 by 18), while its body (`body_size`) is 16 by 12. The clip is a soft painting: cut to 40 colours of its own it kept 63 on the sheet, and its thin antennae area-averaged into loose dots, a speck of 8 to 18 sheet pixels beside the head in ten of twelve frames.
+
+- **The cast's size.** The import's reference height is 20 px (`art/autosprite/manifest.json`, `hornet.height`, 28 before): the bee now flies at most 20 by 20, no larger than the Gear Bat, its wings still over a body the size of its hitbox.
+- **Hard pixels.** 16 colours of its own (40 before), with the master ramps it names: 40 on the sheet. Its stripes, eyes and wings now sit in flat steps of a few tones, as the PixelLab cast does, not a soft ramp.
+- **No specks** (`min_island`, a new import option). After the dark rim is dropped, a piece of the figure smaller than 6 sheet pixels, cut off from the rest, is left out, so an antenna that area-averages into dots is gone rather than floating beside the head.
+- **The tell moves with it.** The wind-up's glint (12.88, 12.173) sits on the claws at the new size: `Enemy.TELL_POINTS.hornet` (47, 43), scaled about the cell's origin from (50, 48). The cast key (12.149) still asks the bee a step darker (its gamma at the limit, 1.3); `tools/art/cast_key.py` reran with the same table. Its bands, painted brighter on the 16 colours, take a larger accent lift (12.69): value 0.5 (0.4).
+
+Judged by eye at 1x and 2x on the sheet beside the old one, and in the Hornet Gallery. `test_the_bee_is_drawn_at_the_casts_size_in_hard_pixels` (`tests/test_animation.gd`) holds the size against the Gear Bat, one piece in every frame, the palette's size and the glint on the bee.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
