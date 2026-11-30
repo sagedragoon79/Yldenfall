@@ -136,14 +136,167 @@ func test_plank_every_run_in_the_game_is_held_up() -> void:
 
 
 func test_plank_a_room_builds_its_supports_behind_the_tiles() -> void:
-	var room := Room.from_text("zone: spires\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
+	var room := Room.from_text("zone: haar\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
 	arena.add_child(room)
 	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
 	check(holds != null, "the room has a PlankSupports layer")
 	if holds:
 		check(holds.z_index < 0, "drawn behind the tiles")
 		check(_kinds(holds.supports) == ["hang", "hang"], "its run hangs from the ceiling: %s" % [_kinds(holds.supports)])
-		check(holds._look.hang == "rope", "the Spires hang theirs on rope")
+		check(holds._look.hang == "rope", "the Haar hangs theirs on rope")
+	room.queue_free()
+
+
+func test_plank_a_spires_deck_floats_on_a_keel() -> void:
+	# The pass 685 grade named "the rope-hung triangle platform repeated across
+	# zones, ropes into empty air" (design bible 12.165): a Spires run held by
+	# nothing but its own hangers floats on a keel of the islands' rock instead.
+	var room := Room.from_text("zone: spires\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
+	arena.add_child(room)
+	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+	check(holds != null, "the room has a PlankSupports layer")
+	if holds:
+		check(holds.supports.is_empty(), "the run has no hangers: %s" % [_kinds(holds.supports)])
+		check(holds.bridles.is_empty(), "and no bridle")
+		check(holds.keels.size() == 1, "it floats on one keel: %d" % holds.keels.size())
+		check(holds.decks.size() == 1, "and keeps its slab: %d decks" % holds.decks.size())
+		if holds.keels.size() == 1:
+			var k: Dictionary = holds.keels[0]
+			check(is_equal_approx(k.origin.y, 4.0 * T), "the keel starts at the run's cell foot: %s" % k.origin.y)
+			check(k.depth >= StoneKeel.DEPTH_MIN, "and hangs at least %s px: %s" % [StoneKeel.DEPTH_MIN, k.depth])
+			check(int(k.left) == 3 and int(k.right) == 6, "under the run's own cells: %s-%s" % [k.left, k.right])
+	room.queue_free()
+	# A run carried by a post keeps it, and other zones still hang theirs.
+	var posted := Room.from_text("zone: spires\n---\n##########\n#........#\n#..----..#\n#........#\n##########")
+	arena.add_child(posted)
+	var ph := posted.get_node_or_null("PlankSupports") as PlankSupports
+	check(ph != null and ph.keels.is_empty() and "post" in _kinds(ph.supports), "a Spires run on posts stands on them: %s" % [_kinds(ph.supports) if ph else []])
+	posted.queue_free()
+	for zone: String in PlankSupports.LOOKS:
+		if zone != "spires":
+			check(not PlankSupports.LOOKS[zone].get("float", false), "%s hangs its decks; only the Spires' stones float" % zone)
+	# The room the grade named: no rope rises out of the sky steps, and every keel stays in open air.
+	var sky := Room.from_file("res://levels/spires/sky_steps.room")
+	arena.add_child(sky)
+	var sh := sky.get_node_or_null("PlankSupports") as PlankSupports
+	if sh:
+		var hangs := sh.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang")
+		check(hangs.is_empty(), "no hanger rises in the sky steps: %d" % hangs.size())
+		check(sh.bridles.is_empty(), "and no bridle: %d" % sh.bridles.size())
+		check(sh.keels.size() >= 6, "its decks float on keels: %d" % sh.keels.size())
+		var blocked: Dictionary = sky._solid_look.duplicate()
+		blocked.merge(sky._planks)
+		var clear := true
+		for k: Dictionary in sh.keels:
+			for p: Vector2i in k.pixels:
+				var w: Vector2 = k.origin + Vector2(p)
+				if blocked.has(Vector2i(floori(w.x / T), floori(w.y / T))):
+					clear = false
+		check(clear, "no keel pixel lies in a solid or plank cell")
+	else:
+		check(false, "the sky steps have a PlankSupports layer")
+	sky.queue_free()
+
+
+func test_plank_an_evercrown_shelf_grows_from_its_stalk_or_wall() -> void:
+	# The pass 685 grade named ropes into empty air in the veins too (design bible
+	# 12.166): an Evercrown shelf that hangs grows an arm of its tissue from the
+	# nearer of the Everbloom's stalk and a wall instead, or a collar round the stalk.
+	var room := Room.from_text("zone: evercrown
+---
+############
+#..........#
+#..........#
+#.---......#
+#..........#
+#..........#
+#..........#
+#..........#
+#..........#
+#..........#
+############")
+	arena.add_child(room)
+	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+	check(holds != null, "the room has a PlankSupports layer")
+	if holds:
+		check(holds.supports.is_empty(), "the shelf has no hangers: %s" % [_kinds(holds.supports)])
+		check(holds.bridles.is_empty(), "and no knot rig")
+		check(holds.arms.size() == 1, "it grows one arm: %d" % holds.arms.size())
+		check(holds.decks.size() == 1, "and keeps its shelf: %d decks" % holds.decks.size())
+		if holds.arms.size() == 1:
+			var arm: Dictionary = holds.arms[0]
+			check(arm.kind == "arm" and arm.anchor == "wall" and arm.side == -1, "from the wall on its left: %s" % [arm])
+			check(is_equal_approx(arm.root.x, T), "rooted on the wall's face: %s" % arm.root)
+			check(arm.root.y > arm.tip.y and arm.tip.y < 4.0 * T + PlankSupports.deck_depth(PlankSupports.LOOKS["evercrown"]), "rising from below to the shelf's underside: %s to %s" % [arm.root, arm.tip])
+			check(arm.tip.x > 2.0 * T and arm.tip.x < 5.0 * T, "taking it under its own cells: %s" % arm.tip.x)
+	room.queue_free()
+	# Too far from any wall, with no stalk, a shelf keeps its knot rig.
+	var far := Room.from_text("zone: evercrown
+---
+##############################
+#............................#
+#............................#
+#...........-----............#
+#............................#
+#............................#
+#............................#
+#............................#
+#............................#
+#............................#
+##############################")
+	arena.add_child(far)
+	var fh := far.get_node_or_null("PlankSupports") as PlankSupports
+	check(fh != null and fh.arms.is_empty() and fh.bridles.size() == 1, "a shelf out of reach keeps its knot: %s arms, %s bridles" % [fh.arms.size() if fh else -1, fh.bridles.size() if fh else -1])
+	far.queue_free()
+	# A shelf across the stalk grows round it.
+	var ring := Room.from_text("zone: evercrown
+prop: 6, 10, bloom_stalk
+---
+##############
+#............#
+#............#
+#....-----...#
+#............#
+#............#
+#............#
+#............#
+#............#
+#............#
+#............#
+##############")
+	arena.add_child(ring)
+	var rh := ring.get_node_or_null("PlankSupports") as PlankSupports
+	if rh and rh.arms.size() == 1:
+		check(rh.arms[0].kind == "collar" and is_equal_approx(rh.arms[0].x, 6.0 * T + T * 0.5 + BloomStalk.AXIS), "in a collar on the stalk's axis: %s" % [rh.arms[0]])
+		check(rh.supports.is_empty(), "with no hanger: %s" % [_kinds(rh.supports)])
+	else:
+		check(false, "a shelf across the stalk grows one collar: %s" % [rh.arms if rh else null])
+	ring.queue_free()
+	for zone: String in PlankSupports.LOOKS:
+		if zone != "evercrown":
+			check(not PlankSupports.LOOKS[zone].get("grow", false), "%s hangs or floats its decks; only the Evercrown grows them" % zone)
+	# The room the grade named: no strand rises into the veins' dark, and every arm stays in open air.
+	var veins := Room.from_file("res://levels/evercrown/veins.room")
+	arena.add_child(veins)
+	var vh := veins.get_node_or_null("PlankSupports") as PlankSupports
+	if vh:
+		var hangs := vh.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang")
+		check(hangs.is_empty(), "no hanger rises in the veins: %d" % hangs.size())
+		check(vh.bridles.is_empty(), "and no knot rig: %d" % vh.bridles.size())
+		var grown := vh.arms.filter(func(a: Dictionary) -> bool: return a.kind == "arm")
+		var collars := vh.arms.size() - grown.size()
+		check(grown.size() >= 6 and collars >= 4, "its shelves grow from the stalk and walls: %d arms, %d collars" % [grown.size(), collars])
+		check(grown.any(func(a: Dictionary) -> bool: return a.anchor == "stalk") and grown.any(func(a: Dictionary) -> bool: return a.anchor == "wall"), "from both the stalk and the walls")
+		var clear := true
+		for a: Dictionary in grown:
+			var path := PlankSupports.arm_path(a)
+			for i in range(int(path.size() * 0.1), path.size()):
+				if veins._solid_look.has(Vector2i(floori(path[i].x / T), floori(path[i].y / T))):
+					clear = false
+		check(clear, "no arm runs through a solid cell")
+	else:
+		check(false, "the veins have a PlankSupports layer")
+	veins.queue_free()
 
 
 func test_plank_the_evercrown_hangs_its_grown_shelves_on_sinew() -> void:
@@ -543,7 +696,8 @@ func test_plank_a_hung_run_is_a_deck() -> void:
 		return
 	var d: Dictionary = decks[0]
 	check(is_equal_approx(d.left, 5.0 * T) and is_equal_approx(d.right, 10.0 * T) and is_equal_approx(d.y, 8.0 * T), "it spans the run's cells: %s" % [d])
-	for zone: String in ["tower", "spires", "haar", "sunken"]:
+	# The girder (pass 676: the town's deck; the other families build their own, 12.153).
+	for zone: String in ["gym", "hearthroot"]:
 		var look: Dictionary = PlankSupports.LOOKS[zone]
 		var parts := PlankSupports.deck_parts(d.left, d.right, d.y, look)
 		var opaque := parts.filter(func(p: Array) -> bool: return p.size() == 2)
@@ -566,6 +720,85 @@ func test_plank_a_hung_run_is_a_deck() -> void:
 		check(bolts.size() >= 8, "%s: bolted under each trestle foot: %d" % [zone, bolts.size()])
 		var shadow := parts.filter(func(p: Array) -> bool: return p.size() > 2 and p[0].position.y >= d.y + PlankSupports.DECK_FOOT)
 		check(not shadow.is_empty() and shadow.all(func(p: Array) -> bool: return p[2] < 1.0), "%s: a soft shadow under it" % zone)
+
+
+## Pass 676 (bible 12.153): the pass 675 grade still read "the hung-platform setup as
+## one template across the marsh road, Tower foot, sky steps and veins". Each zone
+## family now builds its own deck under its own rig, and the two shafts it named
+## vary their decks' widths and spacing.
+func test_plank_each_zone_family_builds_its_own_deck() -> void:
+	var used := {}
+	for zone: String in PlankSupports.LOOKS:
+		var deck := String(PlankSupports.LOOKS[zone].get("deck", ""))
+		check(deck in PlankSupports.DECKS, "%s builds a known deck (%s)" % [zone, deck])
+		used[deck] = true
+	check(used.size() == PlankSupports.DECKS.size(), "every deck is built somewhere (%s)" % [used.keys()])
+	var graded := {}
+	for zone: String in ["tower", "evercrown", "spires", "haar"]:
+		graded[PlankSupports.LOOKS[zone].deck] = true
+	check(graded.size() == 4, "the four zones the grade saw each build their own deck (%s)" % [graded.keys()])
+	var opaque_of := func(parts: Array) -> Array: return parts.filter(func(p: Array) -> bool: return p.size() == 2)
+	# The bottom of the opaque parts over one column, world y.
+	var foot_at := func(parts: Array, x: float) -> float:
+		var y := -INF
+		for p: Array in parts:
+			var r: Rect2 = p[0]
+			if p.size() == 2 and x >= r.position.x and x < r.end.x:
+				y = maxf(y, r.end.y)
+		return y
+	# A truss: a zigzag of stiffeners from under the board down to the flange, riveted.
+	var look: Dictionary = PlankSupports.LOOKS["tower"]
+	var parts: Array = PlankSupports.deck_parts(0.0, 80.0, 0.0, look)
+	var stiff: Array = opaque_of.call(parts).filter(func(p: Array) -> bool: return p[0].size == Vector2.ONE and p[1] == look.lit)
+	var ys := stiff.map(func(p: Array) -> float: return p[0].position.y)
+	check(stiff.size() >= 40, "the truss is stiffened by a zigzag (%d pixels)" % stiff.size())
+	check(not ys.is_empty() and ys.max() - ys.min() >= PlankSupports.DECK_CHORD - PlankSupports.DECK_WEB - 3.0, "running from under the board to the flange (%s to %s)" % [ys.min() if not ys.is_empty() else 0.0, ys.max() if not ys.is_empty() else 0.0])
+	check(is_equal_approx(foot_at.call(parts, 40.0), PlankSupports.DECK_FOOT), "and as deep as the cell")
+	# A raft: one log end per LOG px, and its underside scalloped between them.
+	look = PlankSupports.LOOKS["haar"]
+	parts = PlankSupports.deck_parts(0.0, 80.0, 0.0, look)
+	var centre: float = foot_at.call(parts, 12.0)
+	var seam: float = foot_at.call(parts, 16.0)
+	check(centre >= seam + 1.0, "a raft's underside is scalloped: %s under a log, %s between two" % [centre, seam])
+	var rings: Array = opaque_of.call(parts).filter(func(p: Array) -> bool: return p[1] == look.wood[0] and p[0].size == Vector2(2.0, 1.0))
+	check(rings.size() == int(80.0 / PlankSupports.LOG), "a log end every %s px: %d" % [PlankSupports.LOG, rings.size()])
+	check(PlankSupports.deck_depth(look) >= centre and PlankSupports.deck_depth(look) <= centre + 1.0, "its hangers take it under the logs: %s" % PlankSupports.deck_depth(look))
+	# A slab: stone, deeper than the cell, its foot stepped in at both ends.
+	look = PlankSupports.LOOKS["spires"]
+	parts = PlankSupports.deck_parts(0.0, 80.0, 0.0, look)
+	check(opaque_of.call(parts).all(func(p: Array) -> bool: return p[1] in look.foot or p[1] == look.bolt), "a slab is the zone's stone")
+	check(is_equal_approx(foot_at.call(parts, 40.0), PlankSupports.DECK_FOOT + PlankSupports.SLAB_DROP), "and hangs below its cell")
+	check(foot_at.call(parts, 1.0) < foot_at.call(parts, 40.0) - 2.0 and foot_at.call(parts, 79.0) < foot_at.call(parts, 40.0) - 2.0, "its foot is corbelled in at both ends")
+	# A room takes a raft in its stirrups under the logs.
+	var room := Room.from_text("zone: haar\n---\n##########\n#........#\n#........#\n#..----..#\n#........#\n#........#\n#........#\n#........#\n#........#\n#........#\n##########")
+	arena.add_child(room)
+	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+	var hangs: Array = holds.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang") if holds else []
+	check(not hangs.is_empty() and hangs.all(func(s: Dictionary) -> bool: return is_equal_approx(s.get("stirrup", 0.0), 3.0 * T + PlankSupports.deck_depth(look_of_zone("haar")))), "a raft's hangers take it under its logs")
+	room.queue_free()
+	# The two shafts the grade named: their hung decks vary in width and in the climb between them.
+	for path: String in ["res://levels/tower/foot.room", "res://levels/evercrown/veins.room"]:
+		var r := Room.from_file(path)
+		arena.add_child(r)
+		var h := r.get_node_or_null("PlankSupports") as PlankSupports
+		var widths := {}
+		var rows: Array = []
+		if h:
+			for d: Dictionary in h.decks:
+				widths[roundi((d.right - d.left) / T)] = true
+				if not d.y in rows:
+					rows.append(d.y)
+		rows.sort()
+		var gaps := {}
+		for i in range(1, rows.size()):
+			gaps[roundi((rows[i] - rows[i - 1]) / T)] = true
+		check(widths.size() >= 4, "%s: its decks are at least four widths (%s)" % [path, widths.keys()])
+		check(gaps.size() >= 3, "%s: and at least three climbs apart (%s)" % [path, gaps.keys()])
+		r.queue_free()
+
+
+func look_of_zone(zone: String) -> Dictionary:
+	return PlankSupports.LOOKS[zone]
 
 
 func test_plank_a_grown_shelf_swells_underneath() -> void:
@@ -617,3 +850,115 @@ func test_plank_a_room_takes_its_decks_chord_in_stirrups() -> void:
 		for s: Dictionary in holds.supports:
 			if s.kind == "hang":
 				check(s.has("stirrup") and is_equal_approx(s.stirrup, 3.0 * T + PlankSupports.DECK_FOOT), "each hanger takes the chord at the cell's foot: %s" % [s])
+
+
+func test_plank_a_hung_run_meets_its_hangers_in_a_bridle() -> void:
+	# The pass 665 grade read hung runs as "platforms hung on chains and ropes from
+	# nothing" (design bible 12.147): two loose lines rising out of the frame.
+	var size := Vector2i(16, 20)
+	var planks := _planks(8, 5, 9)
+	var plan := PlankSupports.plan(planks, _box(size), size)
+	var bridles := PlankSupports.bridle(planks, _box(size), size, plan)
+	check(bridles.size() == 1, "the run hangs from one bridle: %s" % [bridles])
+	if bridles.size() == 1:
+		var br: Dictionary = bridles[0]
+		var board := 8.0 * T + PlankSupports.BOARD
+		check(plan.all(func(s: Dictionary) -> bool: return s.get("bridled", false)), "both its hangers are the bridle's legs")
+		check(is_equal_approx(br.x, (plan[0].x + plan[1].x) * 0.5), "the ring is over the run's middle: %s" % br.x)
+		var rise: float = board - br.apex
+		check(rise >= PlankSupports.BRIDLE_MIN and rise <= PlankSupports.BRIDLE_MAX, "the ring stands over the board: %s" % rise)
+		check(absf(rise - minf((br.right - br.left) * 0.5, PlankSupports.BRIDLE_MAX)) <= 1.0, "the legs rise at 45 degrees: %s over %s" % [rise, (br.right - br.left) * 0.5])
+		check(is_equal_approx(br.top, 1.0 * T), "one hanger runs on from the ring to the ceiling: %s" % br.top)
+	# A plank close above: the ring stays clear of it, and a run right under another keeps two straight hangers.
+	planks = _planks(6, 4, 10)
+	planks.merge(_planks(8, 4, 10))
+	plan = PlankSupports.plan(planks, _box(size), size)
+	bridles = PlankSupports.bridle(planks, _box(size), size, plan)
+	var low := bridles.filter(func(b: Dictionary) -> bool: return is_equal_approx(b.foot, 8.0 * T + PlankSupports.BOARD))
+	check(low.size() == 1, "the lower run is bridled under the upper")
+	if low.size() == 1:
+		check(low[0].apex - low[0].top >= PlankSupports.BRIDLE_CLEAR, "its ring is clear of the plank above: %s" % [low[0]])
+		check(is_equal_approx(low[0].top, 6.0 * T + PlankSupports.BOARD_UNDER), "and hangs from that plank's board")
+	planks = _planks(7, 4, 10)
+	planks.merge(_planks(8, 4, 10))
+	plan = PlankSupports.plan(planks, _box(size), size)
+	bridles = PlankSupports.bridle(planks, _box(size), size, plan)
+	check(not bridles.any(func(b: Dictionary) -> bool: return is_equal_approx(b.foot, 8.0 * T + PlankSupports.BOARD)), "no room for a bridle right under a plank")
+	# Nothing over the middle within reach: the two hangers stay as they were.
+	size = Vector2i(10, 60)
+	var solid := _box(size)
+	solid[Vector2i(2, 20)] = true
+	solid[Vector2i(7, 20)] = true
+	planks = _planks(30, 2, 7)
+	plan = PlankSupports.plan(planks, solid, size)
+	bridles = PlankSupports.bridle(planks, solid, size, plan)
+	check(_kinds(plan) == ["hang", "hang"] and bridles.is_empty(), "no bridle when nothing is over the middle: %s" % [bridles])
+	check(not plan.any(func(s: Dictionary) -> bool: return s.get("bridled", false)), "and no hanger is marked as a leg")
+	# The rooms the grade named hang their decks on bridles (since pass 689 the veins' shelves grow instead, 12.166).
+	for path: String in ["res://levels/tower/foot.room"]:
+		var room := Room.from_file(path)
+		arena.add_child(room)
+		var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+		check(holds != null and holds.bridles.size() >= 4, "%s hangs its decks on bridles: %d" % [path, holds.bridles.size() if holds else -1])
+		room.queue_free()
+
+
+func test_plank_each_zone_family_hangs_its_own_rig() -> void:
+	# The pass 670 grade read the bridle as "one hung-deck rig pasted across four
+	# zones" (design bible 12.148): each family now meets its hangers its own way.
+	var by_rig := {}
+	for zone: String in PlankSupports.LOOKS:
+		var rig := String(PlankSupports.LOOKS[zone].get("rig", ""))
+		check(rig in PlankSupports.RIGS, "%s hangs its decks a known way (%s)" % [zone, rig])
+		by_rig[rig] = true
+	check(by_rig.size() == PlankSupports.RIGS.size(), "every rig is used (%s)" % [by_rig.keys()])
+	var graded := ["tower", "evercrown", "spires", "haar"].map(func(z: String) -> String: return PlankSupports.LOOKS[z].rig)
+	var distinct := {}
+	for g: String in graded:
+		distinct[g] = true
+	check(distinct.size() == 4, "the four zones the grade saw each hang their own rig (%s)" % [graded])
+	# One bridle over a run of 6 cells, 40 px above its board.
+	var br := {"left": 84.0, "right": 156.0, "x": 120.0, "apex": 92.0, "top": 16.0, "foot": 132.0}
+	var look_of := func(rig: String) -> Dictionary:
+		for zone: String in PlankSupports.LOOKS:
+			if PlankSupports.LOOKS[zone].rig == rig:
+				return PlankSupports.LOOKS[zone]
+		return {}
+	# A spreader: a beam no higher than SPREADER_RISE, as wide as the deck and past it, the drops straight down.
+	var look: Dictionary = look_of.call("spreader")
+	var ay := PlankSupports.rig_apex(br, look)
+	check(is_equal_approx(br.foot - ay, PlankSupports.SPREADER_RISE), "the beam stands SPREADER_RISE over the deck: %s" % (br.foot - ay))
+	var beam: Rect2 = PlankSupports.rig_parts(br, look)[0][0]
+	check(beam.position.x < br.left and beam.end.x > br.right, "the beam runs past both drops: %s" % beam)
+	for end: float in [br.left, br.right]:
+		var path := PlankSupports.leg_path(br, end, look)
+		check(Array(path).all(func(p: Vector2) -> bool: return is_equal_approx(p.x, end)), "a drop falls straight from the beam at %s" % end)
+	check(PlankSupports.rig_top(br, look) < ay - PlankSupports.SPREADER_H * 0.5, "the hanger above ends on the shackle over the beam")
+	# A block: the legs meet at its hook, at 45 degrees, under a block in the zone's timber.
+	look = look_of.call("block")
+	var path := PlankSupports.leg_path(br, br.left, look)
+	check(path[path.size() - 1].is_equal_approx(Vector2(br.x, br.apex)), "the legs meet on the block's hook")
+	var tones: Array = PlankSupports.rig_parts(br, look).map(func(p: Array) -> String: return p[1])
+	check(look.wood[1] in tones and look.wood[0] in tones, "the block is the zone's timber")
+	check(br.apex - PlankSupports.rig_top(br, look) <= PlankSupports.BRIDLE_CLEAR, "the block fits under the anchor's clearance")
+	# A knot: a sinew leg droops below its straight line, and the knot glows in the accent.
+	look = look_of.call("knot")
+	path = PlankSupports.leg_path(br, br.left, look)
+	var a: Vector2 = path[0]
+	var b: Vector2 = path[path.size() - 1]
+	var midp: Vector2 = path[path.size() / 2]
+	var straight_y := lerpf(a.y, b.y, (midp.x - a.x) / (b.x - a.x))
+	check(midp.y > straight_y + 3.0, "a sinew leg droops below its straight line: %s against %s" % [midp.y, straight_y])
+	tones = PlankSupports.rig_parts(br, look).map(func(p: Array) -> String: return p[1])
+	check(look.bolt in tones, "the knot has a glowing pore")
+	# A ring: straight legs at 45 degrees, lit in the zone's accent metal.
+	look = look_of.call("ring")
+	path = PlankSupports.leg_path(br, br.right, look)
+	check(path[path.size() - 1].is_equal_approx(Vector2(br.x, br.apex)), "the legs meet in the ring")
+	tones = PlankSupports.rig_parts(br, look).map(func(p: Array) -> String: return p[1])
+	check(look.bolt in tones, "the ring is lit in the zone's accent")
+	# Every tone is in the palette.
+	var palette := _palette()
+	for rig: String in PlankSupports.RIGS:
+		for p: Array in PlankSupports.rig_parts(br, look_of.call(rig)):
+			check(palette.has(p[1]), "%s: %s is a palette value" % [rig, p[1]])

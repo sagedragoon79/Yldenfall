@@ -91,6 +91,34 @@ const GLINT_CORE := Color(1.0, 0.97, 0.86)
 const TELL_REACH: Array[float] = [5.0, 8.0, 12.0]
 const TELL_REACH_CELL := 56.0
 const TELL_REACH_RIM := 0.45
+## A tell is keyed off what stands behind it (bible 12.151, pass 674). The pass 670
+## grade read tells "drawn in the background's values": the Rot Dwarf's gold rim and
+## glint over the Heartwood gate's tan planks, the same hue and value. Outside the
+## warm rim, near the weapon, runs a keyline of near-black (`TELL_KEY`) one more pixel
+## out (`TELL_KEY_STEP`), at `TELL_KEY_RIM` in each square, and the glint sits on a
+## dark backing `GLINT_KEY` (half pixels) wider than its arms, so the warning has a
+## value break on a light ground as well as a dark one.
+const TELL_KEY := Color("120c16")
+## A foe that carries its own light is keyed off it (bible 12.154, pass 677). The pass
+## 675 grade read the Crystal Dwarf as "lost in pink glow and the water band": his
+## steel, lifted by `FoeLight`, was the glow's own middle value, and nothing closed
+## his shape. A foe with a `FoeGlow` (`light_keyed`, set by the glow) wears a keyline
+## of near-black (`TELL_KEY`) round its whole silhouette, `LIGHT_KEY_STEPS` px wide,
+## at `LIGHT_KEY_RIM`, drawn first, so the glow lies behind a dark edge and the body
+## stands in front of it as the silhouette 12.52 meant.
+const LIGHT_KEY_STEPS := 2
+const LIGHT_KEY_RIM := 0.95
+## Every sheet foe is keyed off its ground (bible 12.155, pass 678). The pass 675 grade
+## read the canopy bridge's mantis and Bark Knight "on the green": a lime body and an
+## olive one at the canopy air's own value, and neither sheet closes its shape in a
+## dark line. Every sheet foe now wears the same near-black keyline, `FOE_KEY_STEPS`
+## px wide, round its whole silhouette (a foe with its own light keeps its wider one),
+## so a foe has a value break on a light ground as well as a dark one, and the cast,
+## drawn by several hands, shares one edge.
+const FOE_KEY_STEPS := 1
+const TELL_KEY_RIM := 0.5
+const TELL_KEY_STEP := 2.0
+const GLINT_KEY := 2.0
 ## A wind-up shows on the body (bible 12.109, pass 633). The pass 630 grade read the
 ## glint alone as "a few-pixel sparkle with no pose or color change". Through a
 ## wind-up with a point, a sheet foe **rears**: it leans back from the way it faces
@@ -240,6 +268,15 @@ var _struck_edge_drawn := 0
 ## The arm of the glint this foe's last sheet drawing wore, in world pixels (0: none),
 ## and where it sat, relative to the sheet's origin, before facing.
 var _glint_drawn := 0.0
+## Whether the last tell drawn wore its dark keyline (12.151), and its glint a backing.
+var _key_drawn := false
+var _glint_keyed := false
+## True for a foe that carries its own light (a `FoeGlow` sets it), and whether its
+## last sheet drawing wore the dark keyline that parts it from that light (12.154).
+var light_keyed := false
+var _light_key_drawn := false
+## How many pixels wide the keyline was in this foe's last sheet drawing (12.155).
+var _key_steps_drawn := 0
 var _glint_at := Vector2.ZERO
 ## How far into its rear this foe's last sheet frame was drawn (0 to 1), and the
 ## most of the weapon's light that lay on it (an alpha; 0 with none).
@@ -306,6 +343,11 @@ func set_state(s: String) -> void:
 
 func center() -> Vector2:
 	return global_position if body_centered else global_position + Vector2(0, -body_size.y * 0.5)
+
+
+## The top of its box, in world y.
+func box_top() -> float:
+	return center().y - body_size.y * 0.5
 
 
 func _physics_process(delta: float) -> void:
@@ -392,7 +434,8 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	_flash = 0.08
 	_struck_for = STRUCK_TIME
 	# A heavy blow comes in at 1.8x (the finisher, a thrust): its number is gold.
-	DamageNumber.spawn(get_parent(), center() + Vector2(0, -14), dealt, "heavy" if dir.length() > 1.5 else "hit")
+	# Over its head, past it along the blow (pass 686): not over the spark at its middle.
+	DamageNumber.spawn(get_parent(), DamageNumber.over(center().x, box_top(), dir), dealt, "heavy" if dir.length() > 1.5 else "hit")
 	var d := Dust.new()
 	d.setup("hit")
 	get_parent().add_child(d)
@@ -805,10 +848,33 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	_glint_drawn = 0.0
 	_light_drawn = 0.0
 	_rear_drawn = rear_at(state_time) if glint else 0.0
+	_key_drawn = false
+	_glint_keyed = false
+	_light_key_drawn = false
+	_key_steps_drawn = 0
+	if not dead:
+		# Keyed off its ground (12.155), or off its own light, wider (12.154): its
+		# silhouette in near-black, a pixel out all round, under everything else; a
+		# tell's or a blow's rim lies over it.
+		var steps := key_steps()
+		for k in range(steps, 0, -1):
+			for step: Vector2 in RIM_STEPS:
+				draw_set_transform_matrix(_sheet_transform(offset + step * float(k)))
+				Sheet.draw(self, sheet, anim, f, Color(TELL_KEY, LIGHT_KEY_RIM), true)
+		_key_steps_drawn = steps
+		_light_key_drawn = light_keyed
 	if _tell_drawn and glint:
 		# The tell lights the weapon, not the foe: the rim only near the point.
 		_sheet_white_alpha = 0.0
 		var at := tell_point(sheet, anim, f)
+		# The keyline first, one pixel outside where the warm rim will lie (12.151).
+		for reach: float in TELL_REACH:
+			var half := Vector2(reach, reach) * tell_reach_scale(sheet) * float(Sheet.get_sheet(sheet).density)
+			var part := Rect2(at - half, half * 2.0)
+			for step: Vector2 in RIM_STEPS:
+				draw_set_transform_matrix(_sheet_transform(offset + step * TELL_KEY_STEP))
+				Sheet.draw_part(self, sheet, anim, f, part, Color(TELL_KEY, TELL_KEY_RIM), true)
+		_key_drawn = true
 		for reach: float in TELL_REACH:
 			var half := Vector2(reach, reach) * tell_reach_scale(sheet) * float(Sheet.get_sheet(sheet).density)
 			var part := Rect2(at - half, half * 2.0)
@@ -817,6 +883,11 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 				Sheet.draw_part(self, sheet, anim, f, part, Color(TELL_TINT, TELL_REACH_RIM), true)
 	elif _tell_drawn or _hit_rim_drawn:
 		var rim := Color(TELL_TINT, TELL_RIM) if _tell_drawn else Color(HIT_RIM_COLOR, HIT_RIM)
+		if _tell_drawn:
+			for step: Vector2 in RIM_STEPS:
+				draw_set_transform_matrix(_sheet_transform(offset + step * TELL_KEY_STEP))
+				Sheet.draw(self, sheet, anim, f, Color(TELL_KEY, TELL_RIM), true)
+			_key_drawn = true
 		for step: Vector2 in RIM_STEPS:
 			draw_set_transform_matrix(_sheet_transform(offset + step))
 			Sheet.draw(self, sheet, anim, f, rim, true)
@@ -919,6 +990,33 @@ func glint_drawn() -> float:
 	return _glint_drawn
 
 
+## Whether this foe's last sheet drawing wore the keyline off its own light (12.154).
+func light_key_drawn() -> bool:
+	return _light_key_drawn
+
+
+## How wide this foe's keyline is (bible 12.155): a foe with its own light's wider
+## one (12.154), or every other sheet foe's.
+func key_steps() -> int:
+	return LIGHT_KEY_STEPS if light_keyed else FOE_KEY_STEPS
+
+
+## How many pixels wide the keyline was in this foe's last sheet drawing; 0 when none
+## was drawn (dead, or a foe drawn in code rather than from a sheet).
+func key_steps_drawn() -> int:
+	return 0 if dead else _key_steps_drawn
+
+
+## Whether this foe's last tell wore its dark keyline outside the warm rim (12.151).
+func tell_keyed() -> bool:
+	return _key_drawn
+
+
+## Whether this foe's last glint sat on its dark backing (12.151).
+func glint_keyed() -> bool:
+	return _glint_keyed and _glint_drawn > 0.0
+
+
 ## Where that glint sat, in world pixels from this foe's origin, facing included.
 func glint_at() -> Vector2:
 	return Vector2(_glint_at.x * facing, _glint_at.y)
@@ -934,6 +1032,16 @@ func _draw_glint(sheet: String, point: Vector2, lit: bool) -> void:
 	_glint_drawn = arm
 	_glint_at = c
 	var gold := Color(TELL_TINT, 0.95)
+	# The backing (12.151): the arms and core in near-black, a little wider and longer,
+	# so the gold reads on a pale or warm ground too.
+	var key := Color(TELL_KEY, 0.85)
+	for d: Vector2 in RIM_STEPS:
+		var side := Vector2(absf(d.y), absf(d.x))
+		_glint_bar(c, d, 0.0, arm * 0.55 + GLINT_KEY * 0.5, side, 1.0 + GLINT_KEY, key)
+		_glint_bar(c, d, arm * 0.55, arm + GLINT_KEY * 0.5, side, 0.5 + GLINT_KEY, key)
+	var back := (1.5 if lit else 1.0) + GLINT_KEY * 0.5
+	draw_rect(Rect2(c - Vector2(back, back), Vector2(back, back) * 2.0), key)
+	_glint_keyed = true
 	for d: Vector2 in RIM_STEPS:
 		var side := Vector2(absf(d.y), absf(d.x))
 		# A thick root, a thin tip.

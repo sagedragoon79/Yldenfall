@@ -1464,6 +1464,17 @@ func body_height() -> float:
 	return tuning.crouch_height if crouching else BODY_SIZE.y
 
 
+## How far the drawn hair stands over the top of the box (the sheet's idle frame tops out
+## 47 px over the feet against the box's 40; pass 687).
+const HAIR_OVER_BOX := 8.0
+
+
+## The top of the hero as drawn, in world y: over his box by his hair (pass 687). His own
+## damage numbers stand over it, so they never sit in his hair.
+func head_top() -> float:
+	return global_position.y - body_height() - HAIR_OVER_BOX
+
+
 # --- Crouch (bible 6.15) -------------------------------------------------------
 
 ## Down held on the ground crouches. Letting go, leaving the ground, a jump, a
@@ -2082,7 +2093,7 @@ func take_damage(amount: int, from_hazard := false, knock_dir := 0, kind := "") 
 			BossRush.fall(world, self)
 			return
 	hp -= amount
-	var number := DamageNumber.spawn(get_parent(), global_position + Vector2(0, -44), amount, "hurt")
+	var number := DamageNumber.spawn(get_parent(), DamageNumber.over(global_position.x, head_top(), Vector2(knock_dir, 0)), amount, "hurt")
 	if number != null and DamageKind.COLORS.has(_hurt_kind):
 		number.tint = DamageKind.COLORS[_hurt_kind]
 	_hurt_kind = DamageKind.PHYSICAL
@@ -2103,7 +2114,8 @@ func take_damage(amount: int, from_hazard := false, knock_dir := 0, kind := "") 
 		# A blow that costs a whole mask (design bible 5.3, pass 198): a body
 		# thud under the yelp, so the deep zones' heavy hits read by ear.
 		Sfx.play("hurt_heavy", 0.04)
-	visual.flash_hurt()
+	# The knock drives him away from the blow, so the blow came from the other side.
+	visual.flash_hurt(-knock_dir)
 	if hp <= 0 and draught_ready():
 		_drink_elixir()
 		return
@@ -2344,7 +2356,7 @@ func _tick_conditions(delta: float) -> void:
 			if not dead and hp > 1:
 				var before := hp
 				hp = maxi(1, hp - _burn_damage)
-				var number := DamageNumber.spawn(get_parent(), global_position + Vector2(0, -44), before - hp, "hurt")
+				var number := DamageNumber.spawn(get_parent(), DamageNumber.over(global_position.x, head_top(), Vector2.ZERO), before - hp, "hurt")
 				if number != null:
 					number.tint = Condition.COLORS[Condition.BURN]
 				Sfx.play("steam_hiss", 0.1, -12.0)
@@ -2371,7 +2383,7 @@ func _tick_poison(delta: float) -> void:
 			hp = maxi(1, hp - _poison_damage)
 			# With damage numbers on, each tick shows what it took, in the
 			# masks' sick green (pass 309): it varies with the zone (pass 306).
-			DamageNumber.spawn(get_parent(), global_position + Vector2(0, -44), before - hp, "poison")
+			DamageNumber.spawn(get_parent(), DamageNumber.over(global_position.x, head_top(), Vector2.ZERO), before - hp, "poison")
 			# And a small wet glug (pass 310): a tick was the one loss of health
 			# with no sound.
 			Sfx.play("poison_tick", 0.08, -4.0)

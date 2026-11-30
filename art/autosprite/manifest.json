@@ -1164,7 +1164,7 @@
   "height": 40,
   "reference": "hover",
   "animations": {
-   "hover": {"file": "hover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 16, "loop": true, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile)"},
+   "hover": {"file": "hover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "seq": [3, 4, 4, 5, 5, 6, 0, 7, 1], "fps": 16, "loop": true, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile); the beat holds her wings spread (pass 684)"},
    "windup": {"file": "windup.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4], "fps": 8, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), wings flung wide (the tell)"},
    "throw": {"file": "throw.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4, 5], "fps": 15, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), the wingbeat that flings the feathers"},
    "recover": {"file": "recover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3, 4, 5, 6, 7, 8], "fps": 9, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), winded, wings drooping"},

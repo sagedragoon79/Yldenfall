@@ -9,10 +9,31 @@ extends Node2D
 ## Big enough to read in play (pass 654, bible 14): the pass 650 grade called the
 ## numbers small. A number draws at twice the font's size (a heavy blow's at three
 ## times), so its outline is two pixels thick too.
+##
+## After the impact, over the head (pass 686, bible 12.163): the pass 685 grade read
+## the Spires hit frame as the hero, the spark, the beetle and the 2 piled in one
+## 80 px spot. A number now stays hidden for its first `WAIT` of game time, so it is
+## held through the hit-stop and the burst and the impact reads alone, and a foe's
+## number stands on the foe's head (`over`), a little past it along the blow, not
+## over its middle.
+##
+## The hero's own losses too (pass 687, bible 12.164): the pass 685 grade read the canopy
+## bridge's hit frame as the red hero inside the mantis under a loud 24. His number stood
+## 44 px over his feet, in his hair (the drawn hero tops out 47 px up), over the middle of
+## the blow. It now stands over his drawn head (`Player.head_top`), past him along the
+## knock, away from the foe that struck him; a tick of poison or a burn, which comes from
+## no side, stands over the middle of his head.
 
 const LIFE := 0.7
 const RISE := 18.0
 const FADE := 0.25
+## Hidden for this long at the start of its life (game time, so a hit-stop holds it too):
+## the burst's length (HitSpark.BURST_LIFE), so the number comes in as the burst goes.
+const WAIT := 0.1
+## A foe's number stands this far over the top of its box (its baseline; the outline is 2).
+const CLEAR := 6.0
+## And this far past the foe's middle along the blow, away from the hero and the smear.
+const AHEAD := 8.0
 const OUTLINE := Color(0.05, 0.04, 0.06)
 const COLORS := {"hit": Color("ffffff"), "heavy": Color("ffd25a"), "hurt": Color("ff5a4a"), "poison": GameHud.POISONED}
 const SIZES := {"hit": 22, "heavy": 33, "hurt": 22, "poison": 22}
@@ -49,6 +70,18 @@ static func spawn(parent: Node, at: Vector2, amount_dealt: int, number_kind := "
 	return n
 
 
+## Where a number goes: over the head of what was struck, whose middle is at `center_x`
+## and whose top is at `top_y`, `AHEAD` along the blow `dir` (pass 686; a foe's box top,
+## or the hero's drawn head, along his knock, since pass 687). No `dir`, no lean.
+static func over(center_x: float, top_y: float, dir: Vector2) -> Vector2:
+	return Vector2(center_x + signf(dir.x) * AHEAD, top_y - CLEAR)
+
+
+## Whether it is drawn yet: not for its first `WAIT` (pass 686).
+func shown() -> bool:
+	return LIFE - _life >= WAIT
+
+
 func _ready() -> void:
 	z_index = 20
 
@@ -61,9 +94,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## How far it has risen: quick at first, settling (ease out).
+## How far it has risen: quick at first, settling (ease out). It rises once it shows.
 func offset() -> Vector2:
-	var t := 1.0 - _life / LIFE
+	var t := clampf((LIFE - WAIT - _life) / (LIFE - WAIT), 0.0, 1.0)
 	var k := 1.0 - (1.0 - t) * (1.0 - t)
 	return Vector2(_drift * k, -RISE * k)
 
@@ -74,6 +107,8 @@ func draw_size() -> int:
 
 
 func _draw() -> void:
+	if not shown():
+		return
 	var text := str(amount)
 	var size := draw_size()
 	var alpha := clampf(_life / FADE, 0.0, 1.0)

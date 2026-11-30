@@ -60,6 +60,57 @@ const DECK_SWELL := 5.0
 ## A chain link's width and a rope's, world px (pass 652: 3 and 1.5 read as hairs).
 const CHAIN_W := 4.0
 const ROPE_W := 2.5
+## A hung deck's bridle (design bible 12.147, pass 670): its two hangers rise
+## as legs to a ring over its middle, at most this far above the board, world px
+## (the legs rise as far as they reach in, so they stand at 45 degrees).
+const BRIDLE_MAX := 44.0
+## A bridle shorter than this reads as a kink, not a bridle: the run keeps two straight hangers.
+const BRIDLE_MIN := 16.0
+## The ring sits at least this far under the anchor above, world px.
+const BRIDLE_CLEAR := 12.0
+## The ring's outer width, world px.
+const RING := 5.0
+## How each zone family meets a hung deck's hangers over its middle (pass 671, design
+## bible 12.148). The pass 670 grade read the bridle as "one hung-deck rig pasted
+## across four zones". The town and the stone cities keep the bridle on a ring in the
+## zone's accent metal ("ring"); the Tower and the Trials lift on a riveted iron
+## spreader beam whose chains drop straight to the deck's ends ("spreader", a T, not
+## a triangle); the timber and water zones run their ropes up to a wooden pulley block
+## on a hook ("block"); the Evercrown's sinews droop and grow together in a swollen
+## knot ("knot").
+const RIGS := ["ring", "spreader", "block", "knot"]
+## A spreader beam stands at most this far over the deck, world px, and is this deep.
+const SPREADER_RISE := 20.0
+const SPREADER_H := 4.0
+## How far a beam runs past each drop, world px.
+const SPREADER_OVER := 3.0
+## How far a drooping sinew leg sags below its straight line, as a share of its rise.
+const KNOT_SAG := 0.3
+## A grown arm (pass 689, bible 12.166): how far from its stalk or wall a shelf
+## may grow one, how far below the deck's underside the arm leaves its anchor
+## (a share of the reach, within these bounds), how far in along the deck it
+## reaches, and its half width at the root and at the tip.
+const GROW_MAX := 96.0
+const GROW_DROP_MIN := 12.0
+const GROW_DROP_MAX := 36.0
+const GROW_IN := 40.0
+const ARM_ROOT := 4.5
+const ARM_TIP := 2.0
+## How each zone family builds a hung deck (pass 676, design bible 12.153). The pass
+## 675 grade still read "the hung-platform setup as one template across the marsh
+## road, Tower foot, sky steps and veins": the rig over each deck differed (12.148),
+## but every deck under it was the same timber girder. The town keeps the girder
+## ("girder"); the Tower and the Trials rivet an iron plate girder stiffened by a
+## lit zigzag ("truss"); the timber and water zones hang a raft of logs laid across
+## the deck, their round ends in a row under the board ("raft"); the Spires and the
+## dwarf halls hang a dressed stone slab corbelled in toward its foot ("slab"); the
+## Evercrown's shelves swell into a grown underside ("grown").
+const DECKS := ["girder", "truss", "raft", "slab", "grown"]
+## A raft log's diameter, world px (two to a cell), and a slab's depth below the cell's foot.
+const LOG := 8.0
+const SLAB_DROP := 3.0
+## How far a slab's corbelled foot steps in at each end, world px.
+const SLAB_STEP := 3.0
 ## A frame's widest bay, world px; a longer span is split into bays.
 const BAY_MAX := 48.0
 ## A frame needs this much height between board and footing, world px (a post
@@ -73,21 +124,21 @@ const FRAME_MIN_H := 40.0
 ## `nail`), and `foot` the footing stone (lit, mid, dark). `moss`, where a zone has it
 ## (lit, mid, dark), grows on the rail and climbs each leg from its footing (pass 637).
 const LOOKS := {
-	"gym": {"frame": "x", "post": "squared", "hang": "rope", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "aca1ba", "foot": ["797767", "58544c", "363330"]},
+	"gym": {"deck": "girder", "frame": "x", "post": "squared", "hang": "rope", "rig": "block", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "aca1ba", "foot": ["797767", "58544c", "363330"]},
 	# The Heartwood's timber is old and grey, grown over with moss, and lashed with flax (pass 637).
-	"heartwood": {"frame": "lashed", "post": "raked", "hang": "rope", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "moss": ["49aa36", "2b782c", "1e4825"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
-	"boughs": {"frame": "forked", "post": "trunk", "hang": "rope", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
-	"hearthroot": {"frame": "x", "post": "squared", "hang": "chain", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "f0c02e", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"haar": {"frame": "piling", "post": "pile", "hang": "rope", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
-	"sunken": {"frame": "piling", "post": "pile", "hang": "chain", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
+	"heartwood": {"deck": "raft", "frame": "lashed", "post": "raked", "hang": "rope", "rig": "block", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "moss": ["49aa36", "2b782c", "1e4825"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
+	"boughs": {"deck": "raft", "frame": "forked", "post": "trunk", "hang": "rope", "rig": "block", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
+	"hearthroot": {"deck": "girder", "frame": "x", "post": "squared", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "f0c02e", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"haar": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "rope", "rig": "block", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
+	"sunken": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "chain", "rig": "block", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
 	# The Spires are a ruined stone city: their footings and piers are its own lilac stone (pass 625).
-	"spires": {"frame": "pier", "post": "stone", "hang": "rope", "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"vorrhallow": {"frame": "arch", "post": "stone", "hang": "chain", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "d684c6", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"trials": {"frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "b4b4a7", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"tower": {"frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"spires": {"deck": "slab", "frame": "pier", "post": "stone", "hang": "rope", "rig": "ring", "float": true, "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"vorrhallow": {"deck": "slab", "frame": "arch", "post": "stone", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "d684c6", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"trials": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "b4b4a7", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"tower": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	# The Evercrown's shelves are grown, not built (bible 12.34, pass 542): they hang on
 	# sinew strands (night-5, night-3, crystal-1: wine, not red, bible 12.48), not hot crystal chains.
-	"evercrown": {"frame": "web", "post": "squared", "hang": "sinew", "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
+	"evercrown": {"deck": "grown", "frame": "web", "post": "squared", "hang": "sinew", "rig": "knot", "grow": true, "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
 }
 
 ## How each zone frames two posts under one run (pass 604): the pass 600 grade saw
@@ -130,6 +181,13 @@ const SET_IN_CELLS := 3
 var supports: Array[Dictionary] = []
 ## The hung decks, one {left, right, y} per run that hangs (pass 652).
 var decks: Array[Dictionary] = []
+## The bridles, one {left, right, x, apex, top, foot} per deck whose hangers meet over it (pass 670).
+var bridles: Array[Dictionary] = []
+## The keels of the decks that float instead of hanging (pass 688), as `StoneKeel.keel_for` plans them.
+var keels: Array[Dictionary] = []
+## The Evercrown's grown arms (pass 689), one per shelf that grows instead of hanging.
+var arms: Array[Dictionary] = []
+var _keel_textures: Array[Texture2D] = []
 var _look: Dictionary = LOOKS["gym"]
 
 
@@ -138,17 +196,231 @@ func _ready() -> void:
 
 
 ## Plans the supports for `planks` (cells of `-`) given which cells look solid.
-func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i) -> void:
+func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0, stalk := Vector2.INF) -> void:
 	_look = LOOKS.get(zone, LOOKS["gym"])
 	supports = PlankSupports.place(PlankSupports.plan(planks, solid, size), _look)
 	decks = PlankSupports.hung_decks(planks, supports)
+	keels.clear()
+	_keel_textures.clear()
+	if _look.get("float", false):
+		keels = PlankSupports.float_keels(planks, solid, size, supports, seed_value)
+		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("floats", false))
+		for k: Dictionary in keels:
+			_keel_textures.append(StoneKeel.texture_for(k))
+	arms.clear()
+	if _look.get("grow", false):
+		arms = PlankSupports.grow_arms(planks, solid, size, supports, _look, stalk)
+		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("grows", false))
 	for s: Dictionary in supports:
 		if s.kind != "hang":
 			continue
 		for d: Dictionary in decks:
 			if s.x >= d.left and s.x <= d.right and is_equal_approx(s.bottom, d.y + BOARD):
-				s["stirrup"] = d.y + DECK_FOOT
+				s["stirrup"] = d.y + PlankSupports.deck_depth(_look)
+	bridles = PlankSupports.bridle(planks, solid, size, supports)
 	queue_redraw()
+
+
+## The bridles (design bible 12.147, pass 670). The pass 665 grade read hung
+## runs as "platforms hung on chains and ropes from nothing": two parallel lines
+## rising out of the frame, one from each end, like two strings of debug lines.
+## A run whose two hangers are both its own meets them over its middle instead:
+## each rises from its end of the board as a leg, at 45 degrees, to a ring, and
+## one hanger runs on from the ring to the first solid cell or plank above the
+## middle, fixed there on a cleat. A run keeps its two straight hangers when
+## nothing is above its middle within `HANG_MAX`, or when the anchor is too close
+## for a bridle of `BRIDLE_MIN`. Marks each bridled hanger `bridled`.
+static func bridle(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for run: Vector3i in runs(planks):
+		var board := run.x * TILE + BOARD
+		var left := float(run.y * TILE)
+		var right := float((run.z + 1) * TILE)
+		var legs: Array[Dictionary] = []
+		for s: Dictionary in held:
+			if s.kind == "hang" and s.x >= left and s.x <= right and is_equal_approx(s.bottom, board):
+				legs.append(s)
+		if legs.size() != 2:
+			continue
+		var a: Dictionary = legs[0] if legs[0].x < legs[1].x else legs[1]
+		var b: Dictionary = legs[1] if a == legs[0] else legs[0]
+		var mid: float = (a.x + b.x) * 0.5
+		# The anchor over the middle: of the one or two columns the middle touches, the nearest.
+		var top := -INF
+		for col: int in [int(floorf((mid - 0.5) / TILE)), int(floorf((mid + 0.5) / TILE))]:
+			var above := PlankSupports._gap(col, run.x, -1, planks, solid, size)
+			if above < 0 or above > HANG_MAX:
+				continue
+			var t := float((run.x - above) * TILE)
+			if planks.has(Vector2i(col, run.x - above - 1)):
+				t = (run.x - above - 1) * TILE + BOARD_UNDER
+			top = maxf(top, t)
+		if is_inf(top):
+			continue
+		var rise: float = minf(minf((b.x - a.x) * 0.5, BRIDLE_MAX), board - BRIDLE_CLEAR - top)
+		rise = floorf(rise)
+		if rise < BRIDLE_MIN:
+			continue
+		a["bridled"] = true
+		b["bridled"] = true
+		out.append({"left": a.x, "right": b.x, "x": mid, "apex": board - rise, "top": top, "foot": board})
+	return out
+
+
+## The decks that float (design bible 12.165, pass 688). The pass 685 grade named
+## "the rope-hung triangle platform repeated across zones, ropes into empty air":
+## in the sky steps every deck hung on a bridle whose one rope rose out of the
+## frame into open sky. The Spires' stones float in their story (12.82), so a
+## Spires run held by nothing but its own hangers (no post, no wall brace) rides
+## on a keel of the islands' rock instead, as their floating stones do, and its
+## hangers are dropped. Marks each such hanger `floats`; returns one keel per run,
+## planned by `StoneKeel.keel_for` under the run's cells, in open air above
+## whatever is below.
+static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], seed_value: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var blocked := solid.duplicate()
+	blocked.merge(planks)
+	for run: Vector3i in runs(planks):
+		var board := run.x * TILE + BOARD
+		var left := float(run.y * TILE)
+		var right := float((run.z + 1) * TILE)
+		var hangs: Array[Dictionary] = []
+		var other := false
+		for s: Dictionary in held:
+			match s.kind:
+				"hang":
+					if s.x >= left and s.x <= right and is_equal_approx(s.bottom, board):
+						hangs.append(s)
+				"post":
+					if s.x >= left and s.x <= right and is_equal_approx(s.top, board):
+						other = true
+				"brace":
+					if s.cell.y == run.x and s.cell.x >= run.y and s.cell.x <= run.z:
+						other = true
+		if other or hangs.is_empty():
+			continue
+		var mass: Array[Vector2i] = []
+		for col in range(run.y, run.z + 1):
+			mass.append(Vector2i(col, run.x))
+		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value)
+		if keel.pixels.is_empty():
+			continue
+		for s in hangs:
+			s["floats"] = true
+		out.append(keel)
+	return out
+
+
+## How far the Everbloom's stalk reaches either side of its axis at world `y`,
+## for a stalk standing on the floor at `stalk` (its axis x, the floor's y):
+## its widest strand there, or -1 above or below it.
+static func stalk_reach(stalk: Vector2, y: float) -> float:
+	if not stalk.is_finite():
+		return -1.0
+	var h := stalk.y - y
+	if h < 0.0 or h > BloomStalk.HEIGHT:
+		return -1.0
+	var reach := 0.0
+	for k in BloomStalk.STRANDS:
+		reach = maxf(reach, absf(BloomStalk.strand_x(k, h)))
+	return reach + BloomStalk.strand_half(h)
+
+
+## The Evercrown's shelves grow (design bible 12.166, pass 689). The pass 685
+## grade named "ropes into empty air" in the veins too: each shelf hung on a
+## sinew knot whose one strand rose out of the frame into the shaft's dark. The
+## Evercrown is grown, not built (12.34), so a shelf that hangs grows an arm of
+## its own tissue instead, from whichever is nearer within `GROW_MAX`: the
+## Everbloom's stalk (where the room has one) or the wall beside it. A shelf
+## that crosses the stalk is grown round it in a collar. The arm leaves its
+## anchor below the deck, rises to its underside and runs in along it; it must
+## stay in open air. Marks each replaced hanger `grows`; returns one arm per
+## shelf: {kind: "arm", root, ctrl, tip, side, anchor} or {kind: "collar", x, y, half}.
+static func grow_arms(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], look: Dictionary, stalk := Vector2.INF) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var depth := PlankSupports.deck_depth(look)
+	for run: Vector3i in runs(planks):
+		var board := run.x * TILE + BOARD
+		var left := float(run.y * TILE)
+		var right := float((run.z + 1) * TILE)
+		var hangs: Array[Dictionary] = []
+		for s: Dictionary in held:
+			if s.kind == "hang" and s.x >= left and s.x <= right and is_equal_approx(s.bottom, board):
+				hangs.append(s)
+		if hangs.is_empty():
+			continue
+		var under := run.x * TILE + depth
+		var best := {}
+		var reach := GROW_MAX + 1.0
+		var e := PlankSupports.stalk_reach(stalk, under + 8.0)
+		if e > 0.0:
+			if right > stalk.x - e and left < stalk.x + e:
+				best = {"kind": "collar", "x": stalk.x, "y": under, "half": e + 2.0}
+				reach = 0.0
+			elif right <= stalk.x - e:
+				reach = stalk.x - e - right
+				best = {"anchor": "stalk", "side": 1, "face": stalk.x - e + 3.0}
+			else:
+				reach = left - (stalk.x + e)
+				best = {"anchor": "stalk", "side": -1, "face": stalk.x + e - 3.0}
+		# The walls beside the shelf, in the row under it, where the arm's root sits.
+		var row := run.x + 1
+		for side: int in [-1, 1]:
+			var col := run.y - 1 if side == -1 else run.z + 1
+			while col >= 0 and col < size.x and not solid.has(Vector2i(col, row)) and not planks.has(Vector2i(col, row)):
+				col += side
+			if col < 0 or col >= size.x or not solid.has(Vector2i(col, row)):
+				continue
+			var face := float((col + 1) * TILE) if side == -1 else float(col * TILE)
+			var d := (left - face) if side == -1 else (face - right)
+			if d < reach:
+				reach = d
+				best = {"anchor": "wall", "side": side, "face": face}
+		if best.is_empty() or reach > GROW_MAX:
+			continue
+		var arm := best
+		if best.get("kind", "") != "collar":
+			var side: int = best.side
+			var near := right if side == 1 else left
+			var drop := clampf(reach * 0.5, GROW_DROP_MIN, GROW_DROP_MAX)
+			var root := Vector2(best.face, under + drop)
+			var tip := Vector2(near - side * minf((right - left) * 0.4, GROW_IN), under - 1.0)
+			var ctrl := Vector2(root.x + (tip.x - root.x) * 0.55, root.y)
+			arm = {"kind": "arm", "root": root, "ctrl": ctrl, "tip": tip, "side": side, "anchor": best.anchor}
+			if not PlankSupports._arm_clear(arm, planks, solid, run.x):
+				continue
+		for s in hangs:
+			s["grows"] = true
+		out.append(arm)
+	return out
+
+
+## An arm's points from its root to its tip, every half pixel or so.
+static func arm_path(arm: Dictionary) -> PackedVector2Array:
+	var a: Vector2 = arm.root
+	var c: Vector2 = arm.ctrl
+	var b: Vector2 = arm.tip
+	var n := maxi(2, int(ceilf((a.distance_to(c) + c.distance_to(b)) / 0.5)))
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		out.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
+	return out
+
+
+## Whether an arm stays in open air: past its root (which sits in its anchor),
+## no point of it lies in a solid cell or a plank other than its own shelf's.
+static func _arm_clear(arm: Dictionary, planks: Dictionary, solid: Dictionary, shelf_row: int) -> bool:
+	var path := PlankSupports.arm_path(arm)
+	for i in path.size():
+		if i < path.size() * 0.08:
+			continue
+		var cell := Vector2i(floori(path[i].x / TILE), floori(path[i].y / TILE))
+		if solid.has(cell):
+			return false
+		if planks.has(cell) and cell.y != shelf_row:
+			return false
+	return true
 
 
 ## The runs that hang (pass 652): a run with a hanger under its board is a deck,
@@ -171,10 +443,17 @@ static func hung_decks(planks: Dictionary, held: Array[Dictionary]) -> Array[Dic
 ## plates, and the shadow cast under it. A grown look (`web` frame) swells into
 ## a rounded underside instead of a chord.
 static func deck_parts(left: float, right: float, y: float, look: Dictionary) -> Array:
+	match String(look.get("deck", "girder")):
+		"truss":
+			return PlankSupports._truss_deck(left, right, y, look)
+		"raft":
+			return PlankSupports._raft_deck(left, right, y, look)
+		"slab":
+			return PlankSupports._slab_deck(left, right, y, look)
 	var out: Array = []
 	var w: Array = look.wood
 	var width := right - left
-	if look.get("frame", "") == "web":
+	if look.get("deck", "girder") == "grown":
 		# A grown underside, deepest at the middle, its rim a shade darker, a pore here and there.
 		var n := int(width)
 		for i in n:
@@ -208,6 +487,124 @@ static func deck_parts(left: float, right: float, y: float, look: Dictionary) ->
 	# The shadow it casts on the air under it, falling off.
 	out.append([Rect2(left + 1.0, y + DECK_FOOT, width - 2.0, DECK_SHADOW * 0.5), w[2], 0.45])
 	out.append([Rect2(left + 2.0, y + DECK_FOOT + DECK_SHADOW * 0.5, width - 4.0, DECK_SHADOW * 0.5), w[2], 0.2])
+	return out
+
+
+## How far under its cell's top a deck's underside reaches, where a hanger's stirrup takes it, world px.
+static func deck_depth(look: Dictionary) -> float:
+	match String(look.get("deck", "girder")):
+		"raft":
+			return DECK_WEB + LOG + 1.0
+		"slab":
+			return DECK_FOOT + SLAB_DROP
+	return DECK_FOOT
+
+
+## An iron plate girder (pass 676): a dark web as deep as the cell, a lit zigzag of
+## stiffeners riveted at each node, a heavy bottom flange in the hanger's iron, end
+## posts, and the shadow under it.
+static func _truss_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+	var out: Array = []
+	var width := right - left
+	var top := y + DECK_WEB
+	out.append([Rect2(left, top, width, DECK_FOOT - DECK_WEB), look.dark])
+	# The flange: lit top, the iron's mid tone, a dark foot.
+	out.append([Rect2(left, y + DECK_CHORD, width, DECK_FOOT - DECK_CHORD), look.mid])
+	out.append([Rect2(left, y + DECK_CHORD, width, 1.0), look.lit])
+	out.append([Rect2(left, y + DECK_FOOT - 1.0, width, 1.0), look.dark])
+	# The stiffeners: one diagonal per 8 px bay, alternating, from under the board to the flange.
+	var h := y + DECK_CHORD - top
+	var bay := 0
+	var x := left + 2.0
+	while x + 8.0 <= right - 1.0:
+		for i in 8:
+			var t := (i + 0.5) / 8.0
+			var dy := floorf((t if bay % 2 == 0 else 1.0 - t) * (h - 1.0))
+			out.append([Rect2(x + i, top + dy, 1.0, 1.0), look.mid])
+			if dy >= 1.0:
+				out.append([Rect2(x + i, top + dy - 1.0, 1.0, 1.0), look.lit])
+		out.append([Rect2(x - 0.5, top + (0.0 if bay % 2 == 0 else h - 2.0), 1.0, 1.0), look.bolt])
+		bay += 1
+		x += 8.0
+	# Rivets along the flange, one under each trestle foot.
+	x = left + 4.0
+	while x < right - 2.0:
+		out.append([Rect2(x, y + DECK_CHORD + 1.5, 1.0, 1.0), look.bolt])
+		x += 8.0
+	for e: float in [left, right - 2.0]:
+		out.append([Rect2(e, top, 2.0, DECK_FOOT - DECK_WEB), look.mid])
+		out.append([Rect2(e, top, 0.5, DECK_FOOT - DECK_WEB), look.lit])
+	out.append([Rect2(left + 1.0, y + DECK_FOOT, width - 2.0, DECK_SHADOW * 0.5), look.dark, 0.45])
+	out.append([Rect2(left + 2.0, y + DECK_FOOT + DECK_SHADOW * 0.5, width - 4.0, DECK_SHADOW * 0.5), look.dark, 0.2])
+	return out
+
+
+## A raft of logs laid across the deck (pass 676): under the board, a row of round
+## log ends, `LOG` across, each a dark rim, the timber's face and a lit growth ring
+## toward the key light, so its underside is scalloped; a rope lashing runs along
+## their tops, and each log casts its own shadow.
+static func _raft_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+	var out: Array = []
+	var w: Array = look.wood
+	var top := y + DECK_WEB
+	var rows := [4.0, 6.0, 8.0, 8.0, 8.0, 8.0, 6.0, 4.0]
+	var n := maxi(1, int(floorf((right - left) / LOG)))
+	var pad := ((right - left) - n * LOG) * 0.5
+	for k in n:
+		var cx := left + pad + (k + 0.5) * LOG
+		for i in rows.size():
+			var rw: float = rows[i]
+			out.append([Rect2(cx - rw * 0.5, top + i, rw, 1.0), w[2]])
+			if i > 0 and i < rows.size() - 1:
+				out.append([Rect2(cx - rw * 0.5 + 1.0, top + i, rw - 2.0, 1.0), w[1]])
+		# The end grain: a lit ring on its upper left, a dark heart.
+		out.append([Rect2(cx - 2.0, top + 2.0, 2.0, 1.0), w[0]])
+		out.append([Rect2(cx - 3.0, top + 3.0, 1.0, 2.0), w[0]])
+		out.append([Rect2(cx - 0.5, top + 3.5, 1.0, 1.0), w[2]])
+		out.append([Rect2(cx - 2.0, top + LOG, 4.0, DECK_SHADOW * 0.5), w[2], 0.4])
+	# The lashing: a rope over the logs' tops, under the board, in the hanger's lay.
+	out.append([Rect2(left, top, right - left, 1.0), look.mid])
+	var x := left + 1.0
+	while x < right - 1.0:
+		out.append([Rect2(x, top, 1.0, 1.0), look.lit])
+		x += 3.0
+	return out
+
+
+## A dressed stone slab (pass 676): two courses as deep as the cell and `SLAB_DROP`
+## past it, the lower course stepped in `SLAB_STEP` at each end like a corbel, lit
+## along its top and its left face, mortar joints staggered course by course, and
+## the shadow under its narrower foot.
+static func _slab_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+	var out: Array = []
+	var f: Array = look.foot
+	var top := y + DECK_WEB
+	var mid := y + DECK_CHORD - 1.0
+	var foot := y + DECK_FOOT + SLAB_DROP
+	var courses := [[left, right, top, mid], [left + SLAB_STEP, right - SLAB_STEP, mid, foot]]
+	for ci in courses.size():
+		var c: Array = courses[ci]
+		var x0: float = c[0]
+		var x1: float = c[1]
+		var y0: float = c[2]
+		var y1: float = c[3]
+		out.append([Rect2(x0, y0, x1 - x0, y1 - y0), f[2]])
+		out.append([Rect2(x0 + 0.5, y0 + 0.5, x1 - x0 - 1.0, y1 - y0 - 1.5), f[1]])
+		out.append([Rect2(x0 + 0.5, y0 + 0.5, x1 - x0 - 1.0, 1.0), f[0]])
+		out.append([Rect2(x0 + 0.5, y0 + 0.5, 1.0, y1 - y0 - 1.5), f[0]])
+		# Mortar joints, staggered: every 16 px, the lower course offset by 8.
+		var jx := x0 + (12.0 if ci == 0 else 8.0)
+		while jx < x1 - 4.0:
+			out.append([Rect2(jx, y0 + 1.0, 1.0, y1 - y0 - 1.5), f[2]])
+			out.append([Rect2(jx + 1.0, y0 + 1.0, 0.5, y1 - y0 - 1.5), f[0]])
+			jx += 16.0
+	# A cramp in the accent metal across the courses' meeting, every 16 px.
+	var bx := left + 8.0
+	while bx < right - 6.0:
+		out.append([Rect2(bx, mid - 0.5, 2.0, 1.0), look.bolt])
+		bx += 16.0
+	out.append([Rect2(left + SLAB_STEP + 1.0, foot, right - left - SLAB_STEP * 2.0 - 2.0, DECK_SHADOW * 0.5), f[2], 0.45])
+	out.append([Rect2(left + SLAB_STEP + 2.0, foot + DECK_SHADOW * 0.5, right - left - SLAB_STEP * 2.0 - 4.0, DECK_SHADOW * 0.5), f[2], 0.2])
 	return out
 
 
@@ -323,10 +720,33 @@ func _draw() -> void:
 				_draw_parts(PlankSupports.frame_parts(s.left, s.right, s.top, s.bottom, _look))
 			"hang":
 				var bottom: float = s.get("stirrup", s.bottom)
+				# A bridled hanger keeps only its foot, from the board to the stirrup; its leg is the bridle's.
+				var top: float = s.bottom if s.get("bridled", false) else s.top
 				if _look.hang == "chain":
-					_draw_chain(s.x, s.top, bottom, s.anchored)
+					_draw_chain(s.x, top, bottom, s.anchored and not s.get("bridled", false))
 				else:
-					_draw_rope(s.x, s.top, bottom, s.anchored)
+					_draw_rope(s.x, top, bottom, s.anchored and not s.get("bridled", false))
+	# Each bridle: the hanger above its head, its two legs, then the head over them (pass 671: per zone family).
+	for br: Dictionary in bridles:
+		var head_top := PlankSupports.rig_top(br, _look)
+		if _look.hang == "chain":
+			_draw_chain(br.x, br.top, head_top, true)
+		else:
+			_draw_rope(br.x, br.top, head_top, true)
+		for end: float in [br.left, br.right]:
+			_draw_leg(PlankSupports.leg_path(br, end, _look))
+		_draw_parts(PlankSupports.rig_parts(br, _look))
+	# A floating deck's keel behind its slab, and the pebbles drifting under it (pass 688).
+	for i in keels.size():
+		draw_texture(_keel_textures[i], keels[i].origin)
+		for p: Array in keels[i].pebbles:
+			draw_rect(p[0], _c(p[1]))
+	# The Evercrown's grown arms behind their shelves (pass 689).
+	for arm: Dictionary in arms:
+		if arm.kind == "collar":
+			_draw_collar(arm)
+		else:
+			_draw_arm(arm)
 	# Decks over their hangers' feet, then the stirrups that take each chord.
 	for d: Dictionary in decks:
 		_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
@@ -388,6 +808,191 @@ func _draw_chain(x: float, top: float, bottom: float, anchored: bool) -> void:
 		k += 1
 	if anchored:
 		_draw_cleat(x, top)
+
+
+## A bridle's leg along `path` (from its end of the board up to the head), in
+## the zone's hanger: a chain as links that swell face-on and narrow edge-on,
+## every `CHAIN_W` along it; a rope or sinew as a `ROPE_W` strand with a lit lay.
+## Each is lit on its upper left and dark on its lower right, on the 2-pixel grid.
+func _draw_leg(path: PackedVector2Array) -> void:
+	var chain: bool = _look.hang == "chain"
+	var along := 0.0
+	for i in path.size():
+		if i > 0:
+			along += path[i].distance_to(path[i - 1])
+		var p := path[i].snapped(Vector2(0.5, 0.5))
+		if chain:
+			var face := int(along / 4.0) % 2 == 0
+			var w := 2.0 if face else 1.0
+			draw_rect(Rect2(p.x - w * 0.5, p.y - w * 0.5, w, w), _c(_look.mid))
+			draw_rect(Rect2(p.x - w * 0.5, p.y - w * 0.5, 0.5, 0.5), _c(_look.lit))
+			draw_rect(Rect2(p.x + w * 0.5 - 0.5, p.y + w * 0.5 - 0.5, 0.5, 0.5), _c(_look.dark))
+		else:
+			var hw := 1.0
+			draw_rect(Rect2(p.x - hw, p.y - hw, hw * 2.0, hw * 2.0), _c(_look.mid))
+			if int(along / 2.0) % 2 == 0:
+				draw_rect(Rect2(p.x - hw, p.y - hw, 0.5, 0.5), _c(_look.lit))
+			draw_rect(Rect2(p.x + hw - 0.5, p.y + hw - 0.5, 0.5, 0.5), _c(_look.dark))
+
+
+## Where a bridle's head meets its legs, world y (pass 671): a spreader beam stands
+## no higher than `SPREADER_RISE` over the deck; every other head at the bridle's apex.
+static func rig_apex(br: Dictionary, look: Dictionary) -> float:
+	if String(look.get("rig", "ring")) == "spreader":
+		return maxf(br.apex, br.foot - SPREADER_RISE)
+	return br.apex
+
+
+## The top of a bridle's head, where the one hanger above it ends, world y.
+static func rig_top(br: Dictionary, look: Dictionary) -> float:
+	var ay := PlankSupports.rig_apex(br, look)
+	match String(look.get("rig", "ring")):
+		"spreader":
+			return ay - SPREADER_H * 0.5 - 3.0
+		"block":
+			return ay - 11.0
+		"knot":
+			return ay - 3.0
+	return ay - RING * 0.5
+
+
+## A bridle leg's points from its end of the board (`end`) up to the head, every
+## half pixel (pass 671): straight at 45 degrees to a ring or a block's hook; straight
+## down from a spreader beam; a sinew drooping below its straight line to the knot.
+static func leg_path(br: Dictionary, end: float, look: Dictionary) -> PackedVector2Array:
+	var rig := String(look.get("rig", "ring"))
+	var ay := PlankSupports.rig_apex(br, look)
+	var foot := Vector2(end, br.foot)
+	var head := Vector2(br.x, ay)
+	if rig == "spreader":
+		head = Vector2(end, ay + SPREADER_H * 0.5)
+	elif rig == "knot":
+		head = Vector2(br.x, ay + 2.0)
+	var d := head - foot
+	var n := maxi(1, int(ceilf(maxf(absf(d.x), absf(d.y)) / 0.5)))
+	var ctrl := (foot + head) * 0.5 + Vector2(0.0, (foot.y - head.y) * KNOT_SAG)
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		if rig == "knot":
+			out.append(foot.lerp(ctrl, t).lerp(ctrl.lerp(head, t), t))
+		else:
+			out.append(foot.lerp(head, t))
+	return out
+
+
+## The rects of a bridle's head, each [Rect2, hex tone], back to front (pass 671).
+static func rig_parts(br: Dictionary, look: Dictionary) -> Array:
+	var out: Array = []
+	var x: float = br.x
+	var ay := PlankSupports.rig_apex(br, look)
+	var w: Array = look.wood
+	match String(look.get("rig", "ring")):
+		"spreader":
+			# A riveted iron beam over the deck, its ends past the drops, a shackle on its middle.
+			var x0: float = br.left - SPREADER_OVER
+			var x1: float = br.right + SPREADER_OVER
+			var y0 := ay - SPREADER_H * 0.5
+			out.append([Rect2(x0, y0, x1 - x0, SPREADER_H), look.dark])
+			out.append([Rect2(x0 + 0.5, y0 + 0.5, x1 - x0 - 1.0, SPREADER_H - 1.5), look.mid])
+			out.append([Rect2(x0 + 0.5, y0 + 0.5, x1 - x0 - 1.0, 1.0), look.lit])
+			for rx: float in [br.left, x, br.right]:
+				out.append([Rect2(rx - 0.5, y0 + 1.0, 1.0, 1.0), look.bolt])
+			out.append([Rect2(x - 2.0, y0 - 3.0, 4.0, 3.0), look.dark])
+			out.append([Rect2(x - 1.5, y0 - 3.0, 3.0, 0.5), look.lit])
+			out.append([Rect2(x - 0.5, y0 - 2.0, 1.0, 1.5), look.mid])
+		"block":
+			# A wooden pulley block on an iron strap, its sheave pinned, a hook under it the legs meet on.
+			out.append([Rect2(x - 1.0, ay - 11.0, 2.0, 2.5), look.dark])
+			out.append([Rect2(x - 3.0, ay - 9.0, 6.0, 7.0), w[2]])
+			out.append([Rect2(x - 2.5, ay - 8.5, 5.0, 6.0), w[1]])
+			out.append([Rect2(x - 2.5, ay - 8.5, 1.0, 6.0), w[0]])
+			out.append([Rect2(x - 1.0, ay - 7.0, 2.0, 3.0), w[2]])
+			out.append([Rect2(x - 0.5, ay - 6.0, 1.0, 1.0), look.bolt])
+			out.append([Rect2(x - 0.5, ay - 2.0, 1.0, 2.0), look.dark])
+			out.append([Rect2(x - 1.5, ay - 0.5, 1.5, 1.0), look.dark])
+		"knot":
+			# The sinews grow together in a swollen knot, lit on its upper left, a pore glowing in it.
+			var rows := [3.0, 5.0, 7.0, 7.0, 5.0, 3.0]
+			for i in rows.size():
+				var rw: float = rows[i]
+				out.append([Rect2(x - rw * 0.5, ay - 3.0 + i, rw, 1.0), w[2] if i >= 3 else w[1]])
+			out.append([Rect2(x - 1.5, ay - 3.0, 1.5, 1.0), w[0]])
+			out.append([Rect2(x - 2.5, ay - 2.0, 1.0, 1.0), w[0]])
+			out.append([Rect2(x + 0.5, ay - 1.0, 1.0, 1.0), look.bolt])
+		_:
+			# A ring in the zone's accent metal: a dark eye, lit along its top and left.
+			var h := RING * 0.5
+			out.append([Rect2(x - h, ay - h, RING, RING), look.dark])
+			out.append([Rect2(x - h + 0.5, ay - h + 0.5, RING - 1.0, RING - 1.0), look.mid])
+			out.append([Rect2(x - h + 0.5, ay - h + 0.5, RING - 1.5, 0.5), look.bolt])
+			out.append([Rect2(x - h + 0.5, ay - h + 0.5, 0.5, RING - 1.5), look.bolt])
+			out.append([Rect2(x - 1.0, ay - 1.0, 2.0, 2.0), look.dark])
+	return out
+
+
+## A grown arm (pass 689): the shelf's tissue tapering from a flared root on its
+## stalk or wall to a knot under the deck, outlined, lit along its upper side,
+## shaded along its lower, on the half-pixel grid. Rootlets spread up and down
+## the anchor from its root.
+func _draw_arm(arm: Dictionary) -> void:
+	var w: Array = _look.wood
+	var path := PlankSupports.arm_path(arm)
+	var root: Vector2 = arm.root
+	var side: int = arm.side
+	var n := path.size()
+	var radii: Array[float] = []
+	for i in n:
+		var t := float(i) / maxf(n - 1, 1)
+		radii.append(lerpf(ARM_ROOT, ARM_TIP, t) + 2.5 * maxf(0.0, 1.0 - t * 8.0))
+	# Rootlets along the anchor's face, up and down from the root.
+	for dir: float in [-1.0, 1.0]:
+		for j in 14:
+			var q := (root + Vector2(-side * (0.5 + 0.02 * j * j), dir * j * 0.75)).snapped(Vector2(0.5, 0.5))
+			var r := 1.5 - j * 0.06
+			_disc(q, r + 0.5, w[2])
+			_disc(q, r, w[1])
+	for i in n:
+		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i] + 0.5, w[2])
+	for i in n:
+		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i], w[1])
+	for i in n:
+		var r: float = radii[i]
+		var p := path[i].snapped(Vector2(0.5, 0.5))
+		_disc(p + Vector2(0.0, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.4, _look.dark)
+		_disc(p - Vector2(r * 0.15, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.35, w[0])
+	# The knot where it takes the shelf, with a pore glowing in it, as the bridle's knot had.
+	var tip: Vector2 = arm.tip
+	_draw_parts(PlankSupports.rig_parts({"x": tip.x, "apex": tip.y - 1.0, "foot": tip.y}, _look))
+
+
+## A shelf grown round the stalk (pass 689): a swollen ring of tissue round the
+## stalk just under the deck, rounded top and bottom, lit on its upper left and
+## shaded on its lower right, two pores glowing in it.
+func _draw_collar(c: Dictionary) -> void:
+	var w: Array = _look.wood
+	var x: float = c.x
+	var half: float = c.half
+	var rows := [0.78, 0.9, 0.97, 1.0, 1.0, 0.97, 0.9, 0.78, 0.6]
+	for i in rows.size():
+		var hw := snappedf(half * rows[i], 0.5)
+		draw_rect(Rect2(x - hw - 0.5, c.y - 2.5 + i, hw * 2.0 + 1.0, 2.0), _c(w[2]))
+	for i in rows.size():
+		var y: float = c.y - 2.0 + i
+		var hw := snappedf(half * rows[i], 0.5)
+		draw_rect(Rect2(x - hw, y, hw * 2.0, 1.0), _c(w[1]))
+		if i <= 3:
+			draw_rect(Rect2(x - hw + 1.0, y, hw * 0.7, 1.0), _c(w[0]))
+		elif i >= 5:
+			draw_rect(Rect2(x + hw * 0.2, y, hw * 0.8, 1.0), _c(_look.dark))
+	draw_rect(Rect2(x + half * 0.35, c.y + 2.0, 1.0, 1.0), _c(_look.bolt))
+	draw_rect(Rect2(x - half * 0.4, c.y + 4.0, 1.0, 1.0), _c(_look.bolt))
+
+
+func _disc(p: Vector2, r: float, hex: String) -> void:
+	if r <= 0.25:
+		return
+	draw_circle(p, r, _c(hex))
 
 
 ## The strap a hanger takes a deck's chord in: up both faces and under the chord.
