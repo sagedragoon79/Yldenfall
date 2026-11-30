@@ -307,13 +307,44 @@ func draw_lane(on: CanvasItem) -> void:
 ## A small crystal tip standing out of the floor where a spike will rise: a pointed
 ## shard SEAM_HEIGHT tall, rim-lit on its left (the key light, 12.3).
 func _draw_tip(on: CanvasItem, sx: float, k: float) -> void:
-	var x := roundf(sx)
+	for part: Array in tip_parts(roundf(sx), k):
+		on.draw_rect(part[0], part[1])
+
+
+## The far face of a reached tip: the shard's shaded right half (bible 12.169).
+const TIP_SHADE := Color("a2449e")
+## The rows at the top of a reached tip that burn white-hot: its point.
+const TIP_POINT := 3
+
+
+## The rectangles and colors of one tip at `x` (lit at `k`), drawn in order. A tip the
+## crack has reached (`k` above SEAM_FAINT) is solid and in three tones (bible 12.169,
+## pass 692): a white-hot point and left rim, the crystal body, and a shaded far face,
+## so it reads as a hard hazard over the tide and the hall's own pink crystal, not as
+## one more see-through mauve shard. A tip not yet reached stays faint and flat.
+static func tip_parts(x: float, k: float) -> Array:
+	var parts := []
+	var reached := k > SEAM_FAINT
 	# The key first: the shard a pixel wider each side and a pixel taller, in near-black.
 	for row in int(SEAM_HEIGHT) + 1:
 		var kh := floorf((SEAM_HEIGHT - row) / 3.0) + 1.0
-		on.draw_rect(Rect2(x - kh - 1.0, -1.0 - row, kh * 2.0 + 2.0, 1.0), Color(LANE_KEY, LANE_KEY_ALPHA * maxf(k, SEAM_FAINT)))
+		var key_a := 1.0 if reached else LANE_KEY_ALPHA * SEAM_FAINT
+		parts.append([Rect2(x - kh - 1.0, -1.0 - row, kh * 2.0 + 2.0, 1.0), Color(LANE_KEY, key_a)])
 	for row in int(SEAM_HEIGHT):
 		var half := floorf((SEAM_HEIGHT - row) / 3.0)
 		var y := -1.0 - row
-		on.draw_rect(Rect2(x - half - 1.0, y, half * 2.0 + 2.0, 1.0), Color(CRYSTAL_LIGHT, 0.85 * k))
-		on.draw_rect(Rect2(x - half - 1.0, y, 1.0, 1.0), Color(LANE_HOT, 0.9 * k))
+		var left := x - half - 1.0
+		var width := half * 2.0 + 2.0
+		if not reached:
+			parts.append([Rect2(left, y, width, 1.0), Color(CRYSTAL_LIGHT, 0.85 * k)])
+			parts.append([Rect2(left, y, 1.0, 1.0), Color(LANE_HOT, 0.9 * k)])
+			continue
+		if row >= int(SEAM_HEIGHT) - TIP_POINT:
+			# The point burns white-hot whole.
+			parts.append([Rect2(left, y, width, 1.0), LANE_HOT])
+			continue
+		parts.append([Rect2(left, y, width, 1.0), CRYSTAL_LIGHT])
+		# The far face: the half right of the shard's ridge, in shade.
+		parts.append([Rect2(x + 1.0, y, half, 1.0), TIP_SHADE])
+		parts.append([Rect2(left, y, 1.0, 1.0), LANE_HOT])
+	return parts
