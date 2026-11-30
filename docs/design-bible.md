@@ -3646,6 +3646,16 @@ The grade of pass 690 named "the flooded hall's armored foe and spikes merging w
 
 Judged by eye at 1x and 5x in `vorrhallow-tell`. `test_a_reached_spike_tip_is_solid_and_hot` (`tests/test_tell_glint.gd`) holds it.
 
+### 12.170 The Spires' far islands sit back in the storm (pass 693)
+
+The grade of pass 690 named "sky-steps floating platforms in three materials (stone slab, crystal rock, grass)". The sky steps have one kind of play deck: a grey slab with a gold edge on a keel of the islands' rock (12.82, 12.165). The grassy rock islands beside them were the Spires' mid parallax layer (`spires_mid`, 12.33, 12.101), painted in the keels' own ramp (`StoneKeel.ROCK`, crystal-3 down to night-1), closed by the play layer's near-black keyline (night-0) and capped with the meadows' bright grass (leaf-1 to leaf-3). At the mid layer's light atmosphere (12.5) they stood as crisp and as bright as the decks, a stride away, and read as platforms of a third material that the hero could not stand on.
+
+- **A step back** (`tools/art/tilegen.py`: `MID_ISLAND_ROCK`, `MID_ISLAND_LINE`, `MID_ISLAND_GRASS`). A far island keeps its build and its place but drops a step of value: its rim and lit face are the keels' lit and mid tones (crystal-2, crystal-1), its body and shadow night-2 and night-1.
+- **No keyline, no green.** Its outline is the night it hangs in (night-1), not the play layer's night-0, and its lip is storm-dulled moss (moss-2, moss-1), not leaf green. The ruined spires on the islands take the same ramp and line; their one warm window stays lit.
+- **The play layer is untouched.** The decks, their keels and the floating stones of the other Spires rooms keep their ramp, so what the hero can stand on is the brightest, most outlined rock in the frame.
+
+Judged by eye at 1x and 3x in the sky steps and the Fallen Bridge. `test_the_spires_far_islands_sit_back_of_the_play_keels` (`tests/test_backdrop.gd`) holds it against the shipped layer.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
