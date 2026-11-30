@@ -134,6 +134,24 @@ var sheet := SHEET_NAME
 var _dye_worn := ""
 var _blink_time := 0.0
 var _red_time := 0.0
+## The hurt flash keeps the hero's colors (bible 12.155, pass 678). The pass 675 grade
+## read the hurt hero, multiplied to a dark red all over for the flash, as a foe: a
+## maroon figure beside the mantis that struck him. Through the flash he is drawn in
+## his own colors inside a ring: `HURT_RIM` one pixel out, and the near-black
+## `HURT_KEY` a pixel beyond it, so the blow shows on his edge and he is still himself.
+## A crescent, not a ring (pass 682): the pass 680 grade still read the whole red outline
+## as a red figure stacked on the mantis under the number. The red and its key now lie
+## only on the side the blow came from (`hurt_side`), as a struck foe's lit edge does
+## (12.122); a blow with no side (a hazard, a fog) marks both flanks and never his top.
+const HURT_RIM := Color("ff5a4a")
+const HURT_KEY := Color("120c16")
+## The world side the last blow came from: +1 right, -1 left, 0 none.
+var hurt_side := 0
+## Whether the last drawing wore the hurt ring, and the tint its body was drawn in (for tests).
+var hurt_ring_drawn := false
+## The local offsets the last hurt crescent was drawn at, one pixel out (for tests).
+var hurt_steps_drawn: Array[Vector2] = []
+var drawn_tint := Color.WHITE
 ## The level-up glow (design bible 5.6): how long is left of LEVEL_GLOW.
 const LEVEL_GLOW := 0.7
 var _level_time := 0.0
@@ -173,9 +191,20 @@ func level_glowing() -> bool:
 	return _level_time > 0.0
 
 
-func flash_hurt() -> void:
+## `side` is the world side the blow came from (+1 right, -1 left, 0 none).
+func flash_hurt(side := 0) -> void:
 	_blink_time = player.hurt_invuln()
 	_red_time = 0.12
+	hurt_side = signi(side)
+
+
+## The local offsets, one pixel out, of the hurt crescent: toward the blow's side
+## (the sprite is mirrored to face, so a world side flips with `look_dir`), or both
+## flanks for a blow with no side.
+func hurt_steps() -> Array[Vector2]:
+	if hurt_side == 0:
+		return [Vector2(1, 0), Vector2(-1, 0)]
+	return [Vector2(hurt_side * look_dir(player), 0)]
 
 
 func _physics_process(delta: float) -> void:
@@ -485,7 +514,17 @@ func _sync_dye() -> void:
 
 func _draw() -> void:
 	_sync_dye()
-	var tint := Color(1.0, 0.45, 0.45) if _red_time > 0.0 else Color.WHITE
+	var tint := Color.WHITE
+	hurt_ring_drawn = _red_time > 0.0 and not player.dead
+	if hurt_ring_drawn:
+		# The hurt crescent (12.155, 12.159): the key two pixels out, the red one pixel
+		# out, on the blow's side only, and his own colors over both.
+		hurt_steps_drawn = hurt_steps()
+		for k: int in [2, 1]:
+			for step: Vector2 in hurt_steps_drawn:
+				draw_set_transform(step * float(k))
+				Sheet.draw(self, sheet, anim, frame, HURT_KEY if k == 2 else HURT_RIM, true)
+		draw_set_transform(Vector2.ZERO)
 	var ill := player.shown_condition()
 	if ill != "" and _red_time <= 0.0:
 		# A condition lays its own cast over the hero (poison's sickly green,
@@ -502,6 +541,7 @@ func _draw() -> void:
 		Sheet.draw(self, sheet, anim, frame, Color(0.25, 0.95, 1.0, 0.55 * k), false)
 		draw_set_transform(Vector2.ZERO)
 		tint = tint.lerp(Color(1.6, 1.5, 1.1), 0.7 * k)
+	drawn_tint = tint
 	Sheet.draw(self, sheet, anim, frame, tint, false)
 	var oint := player.ointment_left
 	if oint > 0.0:

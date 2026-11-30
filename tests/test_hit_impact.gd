@@ -73,7 +73,7 @@ func test_a_spark_bursts_wide_round_an_open_middle() -> void:
 		reach = maxf(reach, (r[1] as Vector2).length())
 		inner = minf(inner, (r[0] as Vector2).length())
 		angles.append((r[1] as Vector2).angle())
-	check(reach >= 26.0, "it reaches %.0f px out, well past the 16 px star" % reach)
+	check(reach >= 32.0, "it reaches %.0f px out, well past the 16 px star" % reach)
 	check(inner >= 9.0, "and leaves the middle open (%.0f px), so the star and the foe show" % inner)
 	var into := angles.filter(func(a: float) -> bool: return cos(a) > HitSpark.BURST_INTO).size()
 	var flank := angles.filter(func(a: float) -> bool: return cos(a) > 0.0).size()
@@ -147,6 +147,43 @@ func test_a_small_foes_burst_leaves_it_in_sight() -> void:
 	check(is_equal_approx(Player._half_extent(h, Vector2.DOWN) * 2.0, h.body_size.y), "a blow measures the foe it lands on by its box (%s)" % h.body_size.y)
 
 
+## Pass 695 (bible 12.172): the pass 690 grade still found "a small starburst, no
+## impact frame". For the burst's life the blow lights the room behind it: stepped
+## discs of warm light under the cut, under every actor, so the hero and the foe stay
+## drawn whole over the glow.
+func test_a_blow_lights_the_room_behind_it() -> void:
+	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	var bands := s.bloom_bands()
+	check(s.bloom_drawn == 1.0, "the glow is drawn at full the moment the blade bites")
+	check(bands.size() == HitSpark.BLOOM_BANDS and bands.size() >= 3, "in %d stepped bands" % bands.size())
+	var widest: float = bands[0][0]
+	check(widest >= 40.0, "it reaches %.0f px, past the burst's %.0f" % [widest, HitSpark.BURST_REACH])
+	var radii := bands.map(func(b: Array) -> float: return b[0])
+	var stepped := true
+	for i in range(1, radii.size()):
+		stepped = stepped and radii[i] < radii[i - 1] - 6.0 and radii[i] == roundf(radii[i])
+	check(stepped, "each band a whole-pixel step inside the last (%s)" % [radii])
+	var heart := 0.0
+	for b: Array in bands:
+		heart += (b[1] as Color).a
+	var rim: float = (bands[0][1] as Color).a
+	check(heart >= 0.3 and heart <= 0.5, "the heart lights the room (%.2f) without blanking it" % heart)
+	check(rim > 0.01 and rim < heart * 0.25, "and fades out to the rim (%.2f), with no hard edge" % rim)
+	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "drawn under the actors (z %d)" % s.streak_layer.z_index)
+	check(s.bloom_center().x > 0.0 and s.bloom_center().x < s.streak_center().x + 0.5, "between the contact and the cut, over the foe's near side")
+	var heavy := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT, 1.6)
+	await frames(1)
+	check(float(heavy.bloom_bands()[0][0]) > widest * 1.4, "the heavy finisher's glow is bigger")
+	await frames(int(ceil(HitSpark.BURST_LIFE * 60.0)) + 1)
+	check(s.bloom_bands().is_empty() and s.bloom_drawn == 0.0, "and it is gone with the burst, by %s s" % HitSpark.BURST_LIFE)
+	HitSpark.trial = "code"
+	var c := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	check(c.bloom_drawn == 1.0, "the code look draws it too")
+	HitSpark.trial = ""
+
+
 ## Pass 599 (bible 6.7): the pass 595 grade read the slash and spark as covering
 ## the struck foe. The streak now runs behind the actors and comes out past the
 ## body, and a foe in its hit flash draws above the swing's smear.
@@ -182,3 +219,71 @@ func test_the_cut_runs_behind_the_struck_foe() -> void:
 	h.set_state("windup")
 	await frames(3)
 	check(not h.drawn_struck() and h.z_index == 1, "a tell leaves it where it was")
+
+
+## Pass 686 (bible 12.163): the pass 685 grade read the Spires hit frame as the hero,
+## the spark, the beetle and the 2 piled in one 80 px spot. A foe's damage number is
+## held through the impact (hidden for its first WAIT, the burst's length) and stands
+## on the foe's head, a little past it along the blow, not over its middle.
+func test_a_number_waits_out_the_impact_over_the_foes_head() -> void:
+	Settings.damage_numbers = true
+	var h := _hornet()
+	h.set_physics_process(false)
+	h.max_hp = 99
+	h.hp = 99
+	await frames(2)
+	h.take_hit(1, Vector2.RIGHT)
+	var nums: Array = h.get_parent().get_children().filter(func(c: Node) -> bool: return c is DamageNumber)
+	check(nums.size() == 1, "a blow that lands shows one number (%d)" % nums.size())
+	if nums.size() != 1:
+		Settings.damage_numbers = false
+		return
+	var n: DamageNumber = nums[0]
+	check(not n.shown(), "it is hidden the moment the blade bites")
+	check(is_equal_approx(DamageNumber.WAIT, HitSpark.BURST_LIFE), "for as long as the burst lasts (%.2f s)" % DamageNumber.WAIT)
+	check(n.global_position.y <= h.box_top() - 4.0, "its baseline stands over the foe's head, clear of its box (%.1f over %.1f)" % [n.global_position.y, h.box_top()])
+	check(n.global_position.x >= h.center().x + 6.0, "past the foe's middle along a rightward blow (%.1f against %.1f)" % [n.global_position.x, h.center().x])
+	await frames(int(ceil(DamageNumber.WAIT * 60.0)) + 2)
+	check(n.shown(), "it shows once the burst has gone")
+	check(n.offset().y < 0.0, "and rises from there")
+	h.take_hit(1, Vector2.LEFT)
+	nums = h.get_parent().get_children().filter(func(c: Node) -> bool: return c is DamageNumber)
+	check(nums.size() == 2 and nums[1].global_position.x <= h.center().x - 6.0, "a leftward blow's number stands past the foe to the left")
+	Settings.damage_numbers = false
+
+
+## Pass 687 (bible 12.164): the pass 685 grade read the canopy bridge's hit frame as the
+## red hero inside the mantis under a loud 24. The hero's own loss stood 44 px over his
+## feet, in his hair, over the middle of the blow. It now stands over his drawn head,
+## past him along the knock, away from what struck him; a tick from no side, over his head.
+func test_the_heros_loss_stands_over_his_head_away_from_the_blow() -> void:
+	Settings.damage_numbers = true
+	var rows := grid_rows(30, 14)
+	put_tiles(rows, 0, 12, "#", 30, 2)
+	put_tiles(rows, 14, 11, "P")
+	var w := make_world({"test/a": room_text(["name: A", "zone: test"], rows)})
+	var p := w.player
+	await frames(3)
+	check(p.head_top() <= p.global_position.y - 46.0, "his drawn head tops out over his box (%.1f px over his feet)" % (p.global_position.y - p.head_top()))
+	# Struck from the left: the knock drives him right.
+	p.take_damage(4, false, 1)
+	var nums: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 1, "a hit shows one number (%d)" % nums.size())
+	if nums.size() == 1:
+		var n: DamageNumber = nums[0]
+		check(n.global_position.y <= p.head_top() - 4.0, "its baseline stands over his head, clear of his hair (%.1f over %.1f)" % [n.global_position.y, p.head_top()])
+		check(n.global_position.x >= p.global_position.x + 6.0, "past him along the knock, away from the foe (%.1f against %.1f)" % [n.global_position.x, p.global_position.x])
+		check(not n.shown(), "and it waits out the impact like a foe's")
+	await frames(2)
+	p._invuln_timer = 0.0
+	var x0 := p.global_position.x
+	p.take_damage(4, false, -1)
+	nums = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 2 and nums[1].global_position.x <= x0 - 6.0, "struck from the right, it stands past him to the left")
+	await frames(2)
+	p._invuln_timer = 0.0
+	var x1 := p.global_position.x
+	p.take_damage(4)
+	nums = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
+	check(nums.size() == 3 and absf(nums[2].global_position.x - x1) < 0.5 and nums[2].global_position.y <= p.head_top() - 4.0, "a blow from no side stands over the middle of his head")
+	Settings.damage_numbers = false

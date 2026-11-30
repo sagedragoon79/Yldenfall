@@ -16,6 +16,14 @@ extends Area2D
 ## Pass 593 (bible 12.32): a row of the red pods read as strawberries. The
 ## husk is now dark bark split by an ember seam, with five long bone thorns,
 ## on a bark-brown vine.
+##
+## Pass 694 (bible 12.171): a run of pods was one bud stamped in a row (the
+## pass 690 grade's "repeated spike rows" on the Canopy Bridge and the Sky
+## Steps' walls). Each pod now takes its own growth from its cell
+## (`look_for`): a bud size, a lean, a stem that lifts a smaller bud off its
+## surface, four or five thorns of their own lengths and spread, and a phase
+## of its own in the seam's pulse, so a row reads as a bramble bed grown
+## along a vine rather than a picket.
 
 ## The husk's ramp, dark to lit, plus its outline. Pass 593: the husk was a
 ## four-step bright red, and with pale thorn-tip dots and a green stem a row
@@ -49,8 +57,11 @@ const THORN_LEN := 4
 const HALF := 8
 ## The hitbox radius.
 const RADIUS := 6.0
-## How far, in radians, alternate pods along a surface droop from straight out.
+## How far, in radians, alternate pods along a surface droop from straight out
+## at most; each pod leans by its own share of it (`look_for`).
 const TILT := 0.45
+## The smallest bud, as a share of a full one.
+const MIN_SIZE := 0.74
 
 ## Points from the pod toward the surface it grows from (a unit grid step),
 ## or zero for a pod that floats free. Set before the pod is added.
@@ -125,31 +136,68 @@ static func tilt_for(cell: Vector2i, a: Vector2i) -> float:
 	if a == Vector2i.ZERO:
 		return 0.0
 	var k := cell.y if a.x != 0 else cell.x
-	return TILT if posmod(k, 2) == 0 else -TILT
+	var lean: float = [0.35, 1.0, 0.6, 0.85, 0.2, 0.7][posmod(_cell_hash(cell), 6)]
+	return TILT * lean * (1.0 if posmod(k, 2) == 0 else -1.0)
+
+
+## A fixed number from a cell, so a pod grows the same way every visit.
+static func _cell_hash(cell: Vector2i) -> int:
+	var h := (cell.x * 73856093) ^ (cell.y * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	return absi(h ^ (h >> 16))
+
+
+## How the pod in `cell` grows (pass 694, bible 12.171), so no two pods in a
+## run are the same bud: `size` (MIN_SIZE to 1, a share of a full bud),
+## `lift` (pixels its stem holds a smaller bud off its surface), `thorns`
+## ([angle off the tip, length] for each of four or five) and `phase` (where
+## its seam's pulse starts).
+static func look_for(cell: Vector2i) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _cell_hash(cell)
+	var size: float = [1.0, 0.82, MIN_SIZE, 0.92, 0.86][posmod(_cell_hash(cell + Vector2i(7, 3)), 5)]
+	var lift := roundi((1.0 - size) * 9.0)
+	var thorns: Array = []
+	var drop := rng.randi_range(0, 5)  # 1 to 4 drop that thorn: a four-thorned pod
+	var base := [0.0, 1.05, -1.05, 2.15, -2.15]
+	for i in base.size():
+		if i == drop and drop >= 1 and drop <= 2:
+			continue
+		var ang: float = base[i] + rng.randf_range(-0.22, 0.22)
+		thorns.append([ang, THORN_LEN - 1 + rng.randi_range(0, 2)])
+	return {"size": size, "lift": lift, "thorns": thorns, "phase": rng.randf() * TAU}
 
 
 ## Pixel offsets (from the pod's center) the pod body covers, for a bud
 ## pointing along `dir`: round at the stem, tapering to its tip.
-static func pod_cells(dir: Vector2) -> Array[Vector2i]:
+static func pod_cells(dir: Vector2, size := 1.0, lift := 0) -> Array[Vector2i]:
 	var side := Vector2(-dir.y, dir.x)
 	var cells: Array[Vector2i] = []
 	for y in range(-HALF, HALF):
 		for x in range(-HALF, HALF):
 			var p := Vector2(x + 0.5, y + 0.5)
-			var u := p.dot(dir) - 0.3  # along the pod, toward its tip
+			var u := p.dot(dir) - 0.3 - lift  # along the pod, toward its tip
 			var v := p.dot(side)
-			var t := clampf((u + 1.0) / 6.0, 0.0, 1.0)
-			var rv := 4.8 * (1.0 - 0.6 * t * t)
-			var ru := 5.0 if u < 0.0 else 6.8
+			var t := clampf((u + 1.0) / (6.0 * size), 0.0, 1.0)
+			var rv := 4.8 * size * (1.0 - 0.6 * t * t)
+			var ru := (5.0 if u < 0.0 else 6.8) * size
 			if (u / ru) * (u / ru) + (v / rv) * (v / rv) <= 1.0:
 				cells.append(Vector2i(x, y))
 	return cells
 
 
 func _build() -> void:
-	var dir := pod_dir(anchor, tilt_for(Vector2i((position / (HALF * 2)).floor()), anchor))
+	var cell := Vector2i((position / (HALF * 2)).floor())
+	var look := look_for(cell)
+	if anchor == Vector2i.ZERO:
+		look.size = 1.0
+		look.lift = 0
+	var size: float = look.size
+	var lift: int = look.lift
+	_t = look.phase
+	var dir := pod_dir(anchor, tilt_for(cell, anchor))
 	var body := {}
-	for c: Vector2i in pod_cells(dir):
+	for c: Vector2i in pod_cells(dir, size, lift):
 		body[c] = true
 	var side := Vector2(-dir.y, dir.x)
 	var light := Vector2(-0.6, -0.8)
@@ -158,15 +206,15 @@ func _build() -> void:
 	_core_px.clear()
 	for c: Vector2i in body:
 		var p := Vector2(c) + Vector2(0.5, 0.5)
-		var u := p.dot(dir) - 0.3
+		var u := (p.dot(dir) - 0.3 - lift) / size
 		var v := p.dot(side)
 		# A rough normal: away from the bud's spine.
-		var n := (p - dir * clampf(u, -1.0, 2.0) * 0.6).normalized()
+		var n := (p - dir * (lift + clampf(u, -1.0, 2.0) * 0.6 * size)).normalized()
 		var lit := n.dot(light)
 		var col := POD
 		if lit < -0.35:
 			col = POD_DARK
-		elif lit > 0.65:
+		elif lit > 0.7:
 			col = POD_LIT
 		elif lit > 0.2:
 			col = POD_MID
@@ -187,30 +235,34 @@ func _build() -> void:
 	for c: Vector2i in rim:
 		_pod_px.insert(0, [c, OUTLINE])
 	# A glint up and left of the center, off the seam.
-	var g := Vector2i((light * 2.6).floor())
+	var g := Vector2i((dir * lift + light * 2.6 * size).floor())
 	if body.has(g) and not _seam_px.has(g):
 		_pod_px.append([g, SHINE])
 	# Thorns: five long spikes, two pixels thick at the husk and tapering to a
 	# pale point, lit on their upper-left flank and outlined, so a row of pods
 	# bristles instead of being dotted like a berry. Round all but the stem.
-	var angles := [0.0, 1.05, -1.05, 2.15, -2.15]
+	var thorns: Array = look.thorns
 	if anchor == Vector2i.ZERO:
-		angles.append(PI)
+		thorns = [[0.0, THORN_LEN], [1.05, THORN_LEN], [-1.05, THORN_LEN], [2.15, THORN_LEN], [-2.15, THORN_LEN], [PI, THORN_LEN]]
+	var heart := dir * lift
 	var spikes: Array = []
-	for ang: float in angles:
-		var d := dir.rotated(ang)
+	for th: Array in thorns:
+		var d := dir.rotated(th[0])
+		var length: int = th[1]
 		var r := 1.0
-		while body.has(Vector2i((d * r).floor())) and r < HALF:
+		while body.has(Vector2i((heart + d * r).floor())) and r < HALF:
 			r += 0.5
-		var base := d * (r - 0.5)
+		var base := heart + d * (r - 0.5)
 		var flank := d.orthogonal()
 		if flank.dot(light) < 0.0:
 			flank = -flank
-		for i in range(THORN_LEN + 1):
+		for i in range(length + 1):
 			var q := base + d * i
 			var core := Vector2i(q.floor())
+			if absi(core.x) > HALF + 3 or absi(core.y) > HALF + 3:
+				break
 			if not body.has(core):
-				spikes.append([core, THORN_TIP if i == THORN_LEN else THORN])
+				spikes.append([core, THORN_TIP if i == length else THORN])
 			if i < 2:
 				var w := Vector2i((q - flank).floor())
 				if not body.has(w) and w != core:
@@ -237,7 +289,8 @@ func _build_vine() -> void:
 	# The stem: from the surface to the bud's back, two pixels wide, lit on
 	# its upper or left column.
 	var wide := dirs[1]
-	for i in range(HALF - 6, HALF + 1):
+	var lift: int = look_for(Vector2i((position / (HALF * 2)).floor())).lift
+	for i in range(HALF - 6 - lift, HALF + 1):
 		var c := anchor * i
 		_vine_px.append([c, VINE_LIT])
 		_vine_px.append([c + wide, VINE])

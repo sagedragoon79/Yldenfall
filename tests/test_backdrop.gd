@@ -682,3 +682,44 @@ func test_the_hanging_frame_thins_over_a_hazard_in_view() -> void:
 	vp.canvas_transform = before
 	backdrop.queue_free()
 	spike.queue_free()
+
+
+## The Spires' far islands sit back in the storm (design bible 12.170, pass 693): the
+## mid layer's islands are painted a step under the play keels (StoneKeel.ROCK) with no
+## near-black keyline and no meadow green, so they never read as platforms of a third
+## material beside the sky steps' decks. Only the ruined spires' one warm window is lit.
+func test_the_spires_far_islands_sit_back_of_the_play_keels() -> void:
+	var img := (load(Backdrop.DIR + "spires_mid.png") as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var keel_rim := Color(StoneKeel.ROCK[0])
+	var keel_lit := Color(StoneKeel.ROCK[1])
+	var keyline := Color(StoneKeel.LINE)
+	var greens := [Color("1e4825"), Color("2b782c"), Color("49aa36")]  # leaf-1..3, the meadows' grass
+	var lit_cap := keel_lit.get_luminance() + 0.01
+	var painted := 0
+	var rim := 0
+	var line := 0
+	var green := 0
+	var bright := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var px := img.get_pixel(x, y)
+			if px.a < 0.5:
+				continue
+			painted += 1
+			var rgb := Color(px.r, px.g, px.b)
+			if rgb.is_equal_approx(keel_rim):
+				rim += 1
+			if rgb.is_equal_approx(keyline):
+				line += 1
+			for g: Color in greens:
+				if rgb.is_equal_approx(g):
+					green += 1
+			if rgb.get_luminance() > lit_cap and not (rgb.r > rgb.b and rgb.g > rgb.b):  # a warm window is gold
+				bright += 1
+	check(painted > 2000, "the Spires' mid layer still holds its islands (%d px)" % painted)
+	check(rim == 0, "no far island wears the play keels' lit rim" + " (%d px)" % rim)
+	check(line == 0, "no far island is closed by the play layer's near-black keyline" + " (%d px)" % line)
+	check(green == 0, "no far island is capped in the meadows' bright grass" + " (%d px)" % green)
+	check(bright == 0, "no far island's rock is lighter than the keels' lit face" + " (%d px)" % bright)

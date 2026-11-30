@@ -244,3 +244,122 @@ func test_the_weapons_light_falls_on_the_body() -> void:
 		before = d.light_drawn()
 		seen += 1
 	check(seen >= 20 and is_equal_approx(before, top), "gathered, it is whole (%.2f)" % before)
+
+
+## A tell is keyed off what stands behind it (pass 674, bible 12.151). The pass 670
+## grade read tells "drawn in the background's values": the gold rim and glint over
+## the Heartwood gate's tan planks. A near-black keyline runs outside the warm rim and
+## the glint sits on a dark backing; the Crystal Dwarf's lane and tips are keyed too.
+func test_a_tell_is_keyed_off_the_background() -> void:
+	var tint := Enemy.TELL_TINT.get_luminance()
+	check(tint - Enemy.TELL_KEY.get_luminance() >= 0.6, "the key is far darker than the tell's gold (%.2f, %.2f)" % [Enemy.TELL_KEY.get_luminance(), tint])
+	check(Enemy.TELL_KEY_STEP > 1.0, "the keyline lies outside the warm rim (%.1f px out)" % Enemy.TELL_KEY_STEP)
+	check(Enemy.GLINT_KEY >= 2.0, "the glint's backing shows a whole pixel each side (%.1f)" % Enemy.GLINT_KEY)
+	check(CrystalDwarf.CRYSTAL_LIGHT.get_luminance() - CrystalDwarf.LANE_KEY.get_luminance() >= 0.5, "the lane's key is dark against its crystal")
+	check(CrystalDwarf.SEAM_HEIGHT >= 10.0, "a spike's tip stands tall enough to read (%.0f px)" % CrystalDwarf.SEAM_HEIGHT)
+
+	var d := _dwarf()
+	await frames(2)
+	check(not d.tell_keyed() and not d.glint_keyed(), "a dwarf on patrol wears no key")
+	d.set_state("windup")
+	var lit := 0
+	for i in 20:
+		await frames(1)
+		if d.state != "windup":
+			break
+		check(d.glint_keyed(), "the glint sits on its backing on every frame")
+		if d.tell_drawn():
+			lit += 1
+			check(d.tell_keyed(), "a lit beat's warm rim has its keyline")
+		else:
+			check(not d.tell_keyed(), "between beats there is no rim to key")
+	check(lit >= 2, "the rim was lit on some beats (%d)" % lit)
+	d.set_state("windup")
+	d.take_hit(1, Vector2(float(d.facing), 0))
+	await frames(1)
+	check(not d.tell_keyed() and not d.glint_keyed(), "struck, the key gives way to the blow")
+	await frames(14)
+
+
+## A reached spike tip is solid and hot at its point (pass 692, bible 12.169). The pass
+## 690 grade found the Crystal Dwarf's spikes "merging with the purple": his tips were
+## drawn see-through, a flat mauve like the Flooded Hall's own crystal.
+func test_a_reached_spike_tip_is_solid_and_hot() -> void:
+	var tones := {}
+	var top := 0.0
+	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
+		var c: Color = part[1]
+		check(c.a >= 0.999, "a reached tip is opaque, key and all (%s)" % c)
+		tones[c.to_html(false)] = c
+		var r: Rect2 = part[0]
+		if c == CrystalDwarf.LANE_HOT and r.position.y < top:
+			top = r.position.y
+	check(top <= -CrystalDwarf.SEAM_HEIGHT, "its very point burns white-hot (%.0f)" % top)
+	var body := CrystalDwarf.CRYSTAL_LIGHT.get_luminance()
+	var shade := CrystalDwarf.TIP_SHADE.get_luminance()
+	var hot := CrystalDwarf.LANE_HOT.get_luminance()
+	check(tones.has(CrystalDwarf.TIP_SHADE.to_html(false)), "it has a shaded far face")
+	check(hot - body >= 0.1 and body - shade >= 0.15, "three steps of value: point, body, shade (%.2f, %.2f, %.2f)" % [hot, body, shade])
+	check(shade - CrystalDwarf.LANE_KEY.get_luminance() >= 0.15, "the shade stays off the key")
+	var shade_px := 0.0
+	var body_px := 0.0
+	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
+		var r: Rect2 = part[0]
+		if part[1] == CrystalDwarf.TIP_SHADE:
+			shade_px += r.size.x
+			check(r.position.x >= 1.0, "the shade lies right of the ridge")
+		elif part[1] == CrystalDwarf.CRYSTAL_LIGHT:
+			body_px += r.size.x
+	check(shade_px > 0.0 and shade_px < body_px, "the shade is the far half, not the whole (%.0f of %.0f)" % [shade_px, body_px])
+	# Before the crack reaches it, a tip is still faint.
+	var faint := CrystalDwarf.tip_parts(0.0, CrystalDwarf.SEAM_FAINT)
+	check(faint.all(func(p: Array) -> bool: return (p[1] as Color).a < 0.5), "a tip not yet reached stays faint")
+
+
+## A tell closes on its point (pass 696, bible 12.173): a gold ring keyed in near-black
+## closes round the glint over the wind-up's first part and holds there, a mark big
+## enough to read at a thumbnail, centred on the glint, upright, gone with the blow.
+func test_a_tell_closes_on_its_point() -> void:
+	check(Enemy.ring_at(0.0) == Enemy.RING_FROM, "it opens wide as the wind-up starts")
+	check(is_equal_approx(Enemy.ring_at(Enemy.RING_TIME), Enemy.RING_TO) and is_equal_approx(Enemy.ring_at(9.0), Enemy.RING_TO), "closed by RING_TIME, and held")
+	check(Enemy.RING_TIME <= Enemy.MIN_TELEGRAPH * 0.75, "closed well inside the shortest wind-up")
+	var last := INF
+	for i in 9:
+		var r := Enemy.ring_at(Enemy.RING_TIME * i / 8.0)
+		check(r < last, "it only closes (%.1f after %.1f)" % [r, last])
+		last = r
+	check(Enemy.RING_TO > Enemy.GLINT_MAX * 0.6 and Enemy.RING_TO * 2.0 >= 12.0, "closed, it still rings the glint's heart, a head wide (%.0f)" % Enemy.RING_TO)
+	check(Enemy.RING_FROM >= Enemy.RING_TO * 2.0, "and it closes from twice that or more")
+	check(Enemy.ring_at(9.0, 0.1) >= Enemy.RING_TO * Enemy.RING_MIN_SCALE - 0.01, "a small foe's ring shrinks only so far")
+	check(Enemy.REAR_LEAN >= 0.2 and Enemy.REAR_STRETCH >= 0.12, "and the rear is the larger one (%.2f, %.2f)" % [Enemy.REAR_LEAN, Enemy.REAR_STRETCH])
+
+	var d := _dwarf()
+	await frames(2)
+	check(d.ring_drawn() == 0.0, "a dwarf on patrol wears no ring")
+	for side: int in [1, -1]:
+		d.facing = side
+		d.set_state("windup")
+		await frames(1)
+		var opening := d.ring_drawn()
+		await frames(int(Enemy.RING_TIME * 60.0) + 2)
+		check(d.state == "windup", "still winding up")
+		var closed := d.ring_drawn()
+		var full := roundf(Enemy.ring_at(9.0, Enemy.tell_reach_scale(d._sheet_drawn)))
+		check(opening > closed and is_equal_approx(closed, full), "it closes on the point, facing %d (%.0f to %.0f)" % [side, opening, closed])
+		check(closed * 2.0 >= 12.0, "a head wide on the dwarf (%.0f)" % closed)
+		# Centred on the glint as drawn, rear and all.
+		var xf: Transform2D = d._sheet_transform(Vector2.ZERO)
+		var s := Sheet.get_sheet(d._sheet_drawn)
+		var local: Vector2 = (Enemy.tell_point(d._sheet_drawn, "windup", 0) - (s.origin as Vector2)) / float(s.density)
+		var want := xf * local
+		check(d.ring_at_drawn().distance_to(want) <= 4.0, "it sits on the glint (%s, %s)" % [d.ring_at_drawn(), want])
+		check(d.ring_at_drawn().y < -d.body_size.y, "up on the raised axe (%s)" % d.ring_at_drawn())
+	d.set_state("swing")
+	await frames(1)
+	check(d.ring_drawn() == 0.0, "the ring is gone as the blow goes")
+	d.set_state("windup")
+	await frames(4)
+	d.take_hit(1, Vector2(float(d.facing), 0))
+	await frames(1)
+	check(d.ring_drawn() == 0.0, "struck, it gives way to the blow")
+	await frames(14)

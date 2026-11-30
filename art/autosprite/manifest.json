@@ -45,11 +45,12 @@
  },
  "hornet": {
   "dir": "hornet",
-  "colors": 40,
+  "colors": 16,
   "density": 2,
   "ramps": ["night", "gold", "bark", "sky", "ember", "stone"],
-  "height": 28,
+  "height": 20,
   "reference": "fly",
+  "min_island": 6,
   "animations": {
    "fly": {"file": "fly.png", "frame_size": 256, "columns": 7, "count": 48, "pick": [16, 17, 18, 19], "anchor": "center", "seq": [0, 1, 2, 3], "fps": 24, "loop": true, "autosprite": "character cmvkfz6gb001yko85s4qp0fqp (pro prompt base), turbo reference fly preset, video cmvkg04lt000p13ab90h0s5p4"},
    "windup": {"file": "sting.png", "frame_size": 256, "columns": 7, "count": 48, "pick": [22, 23, 24, 25], "anchor": "center", "seq": [0, 1, 2, 3], "fps": 30, "loop": true, "autosprite": "character cmvkfz6gb001yko85s4qp0fqp (pro prompt base), turbo reference custom sting, video cmvkg04fd000i13abxm3o974y"},
@@ -1164,7 +1165,7 @@
   "height": 40,
   "reference": "hover",
   "animations": {
-   "hover": {"file": "hover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 16, "loop": true, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile)"},
+   "hover": {"file": "hover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "seq": [3, 4, 4, 5, 5, 6, 0, 7, 1], "fps": 16, "loop": true, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile); the beat holds her wings spread (pass 684)"},
    "windup": {"file": "windup.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4], "fps": 8, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), wings flung wide (the tell)"},
    "throw": {"file": "throw.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4, 5], "fps": 15, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), the wingbeat that flings the feathers"},
    "recover": {"file": "recover.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3, 4, 5, 6, 7, 8], "fps": 9, "loop": false, "anchor": "center", "pixellab": "PixelLab character df3d623a (create-character-v3, side view), pixminimax east, from her south-east view (the side profile), winded, wings drooping"},

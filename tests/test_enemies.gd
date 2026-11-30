@@ -755,6 +755,67 @@ func test_crystal_dwarf_raises_his_fist_then_erupts_spikes() -> void:
 	check(p.hp < hp, "and catches a player standing in its path")
 
 
+## Bible 12.144 (pass 667): the pass 665 grade found the flooded hall's tell showed no
+## attack, only a glow on his fist. Through the windup a crack of crystal light runs
+## along the floor from his toes to where the spikes will rise, a crystal tip standing
+## at each spot (faint until the crack reaches it), drawn over the tide; it goes out
+## when the spikes come, and they rise where the tips stood.
+func test_the_crystal_dwarfs_tell_lights_the_spikes_lane() -> void:
+	var room := _room_with({Vector2i(22, 6): "q"})
+	var p := make_player(room, Vector2i(3, 6))
+	p.max_hp = 9999
+	p.hp = 9999
+	var d: CrystalDwarf = _find(room, CrystalDwarf)
+	await frames(3)
+	check(d.lane_now().is_empty(), "walking, nothing is lit")
+	check(d.lane_fx != null and not d.lane_fx.z_as_relative and d.lane_fx.z_index > 1 and d.lane_fx.z_index < Enemy.STRUCK_Z,
+		"the lane draws over the tide (z 1) and under a struck foe (%d)" % (d.lane_fx.z_index if d.lane_fx else -99))
+	d.facing = -1
+	p.teleport(Vector2(d.global_position.x - 84.0, 7 * 16))
+	for i in 60:
+		await frames(1)
+		if d.state == "windup":
+			break
+	check(d.state == "windup", "he winds up (%s)" % d.state)
+	var first := d.lane_now()
+	check(not first.is_empty(), "on the windup's first frame the lane is already lit")
+	var spots := d.spike_spots()
+	check(spots.size() == CrystalDwarf.SPIKES, "on open floor every spike has a spot (%d)" % spots.size())
+	var seams: Array = first.get("seams", [])
+	var same := seams.size() == spots.size()
+	for i in mini(seams.size(), spots.size()):
+		same = same and absf(seams[i] - (spots[i].x - d.global_position.x)) < 0.01
+	check(same, "a crystal tip stands at every spot a spike will rise from")
+	check(first.get("reached", []).size() < spots.size(), "at first the far tips are faint: the crack has not reached them")
+	var start: float = first["from"]
+	check(start * d.facing > 0.0 and absf(start) <= d.body_size.x * 0.5, "the crack starts at his toes, on the side he faces (%.1f)" % start)
+	var tip0: float = first["to"]
+	await frames(int(CrystalDwarf.WINDUP * CrystalDwarf.LANE_RUN * 60.0) + 2)
+	check(d.state == "windup", "still winding up (%s)" % d.state)
+	var full := d.lane_now()
+	check((full["to"] - tip0) * d.facing > 20.0, "the crack runs out along the floor (%.1f to %.1f)" % [tip0, full["to"]])
+	check(full["reached"].size() == spots.size(), "before he strikes it has reached every tip (%d of %d)" % [full["reached"].size(), spots.size()])
+	check(absf(full["to"] - (spots[spots.size() - 1].x - d.global_position.x)) <= 8.0, "and ends just past the last")
+	var lit_at := spots.duplicate()
+	for i in 40:
+		await frames(1)
+		if d.state != "windup":
+			break
+	check(d.lane_now().is_empty(), "when the fist comes down the lane goes out (%s)" % d.state)
+	await frames(int(CrystalDwarf.SPIKE_STEP * 60.0 * CrystalDwarf.SPIKES) + 2)
+	var risen := room.get_children().filter(func(c: Node) -> bool: return c is CrystalSpike)
+	var on_tips := risen.size() > 0
+	for s: CrystalSpike in risen:
+		on_tips = on_tips and lit_at.any(func(v: Vector2) -> bool: return v.distance_to(s.global_position) < 0.5)
+	check(on_tips, "the spikes rise where the tips stood (%d)" % risen.size())
+	# A wall cuts the lane short, as it cuts the eruption.
+	var walled := _room_with({Vector2i(12, 6): "q", Vector2i(8, 6): "#", Vector2i(8, 5): "#"})
+	var w: CrystalDwarf = _find(walled, CrystalDwarf)
+	await frames(3)
+	w.facing = -1
+	check(w.spike_spots().size() < CrystalDwarf.SPIKES, "a wall ahead stops the lane (%d spots)" % w.spike_spots().size())
+
+
 ## Bible 7 (pass 246): each spike of an eruption cracks up through the floor with
 ## a glassy stab as it rises, not while its mark glows, and two that rise on
 ## the same frame sound once.
@@ -915,6 +976,52 @@ func test_thunder_beetle_plays_an_animation_for_every_state() -> void:
 
 func test_storm_harpy_plays_an_animation_for_every_state() -> void:
 	await _plays_its_sheet("y", "storm_harpy", StormHarpy, ["hover", "windup", "throw", "recover"], "windup")
+
+
+## Pass 684 (bible 12.161). The pass 680 grade: "the harpy a grey lump". Her hover
+## spent half its beat with the wings folded over her body, and the room's light
+## muted her lilac toward the Spires' grey-brown. Her hover holds the spread frames,
+## and her violet plumage is her accent, a hue well off the Spires' haze.
+func test_the_storm_harpy_reads_off_the_spires() -> void:
+	var img: Image = (Sheet.get_sheet("storm_harpy").tex as Texture2D).get_image()
+	var a: Dictionary = Sheet.get_sheet("storm_harpy").animations["hover"]
+	var widths := {}
+	var widest := 0
+	for f in a.frames.size():
+		var used := img.get_region(Rect2i(Sheet.region("storm_harpy", "hover", f))).get_used_rect()
+		widths[f] = used.size.x
+		widest = maxi(widest, used.size.x)
+	var spread := 0
+	var narrowest := widest
+	for f: int in a.seq:
+		if widths[f] >= widest * 0.85:
+			spread += 1
+		narrowest = mini(narrowest, widths[f])
+	var share := float(spread) / float(a.seq.size())
+	check(share >= 0.6, "her wings are spread through most of her hover (%.0f%% of the beat)" % (share * 100.0))
+	check(narrowest < widest * 0.8, "and still beat: a folded frame comes round")
+
+	var haze: Color = Backdrop.ZONE_HAZE["spires"]
+	var solid := 0
+	var caught := 0
+	var sat := 0.0
+	var far := 999.0
+	var row := Rect2i(Sheet.region("storm_harpy", "hover", 0))
+	for y in range(row.position.y, row.end.y, 2):
+		for x in range(0, img.get_width(), 2):
+			var c := img.get_pixel(x, y)
+			if c.a < 0.8 or c.v < 0.12:
+				continue
+			solid += 1
+			if FoeLight.accent_at(c, "storm_harpy") < 0.5:
+				continue
+			caught += 1
+			var own := FoeLight.lit(c, "spires", "storm_harpy")
+			sat += own.s
+			far = minf(far, absf(fposmod((own.h - haze.h) * 360.0 + 180.0, 360.0) - 180.0))
+	check(caught >= solid * 0.05, "her accent is her plumage, not a fleck (%d of %d)" % [caught, solid])
+	check(caught > 0 and sat / caught >= 0.55, "it is lit saturated in the Spires (%.2f)" % (sat / maxi(caught, 1)))
+	check(far >= 60.0, "in a hue far from the Spires' haze (%.0f degrees at the nearest)" % far)
 
 
 func test_spire_sentinel_plays_an_animation_for_every_state() -> void:
@@ -2452,6 +2559,59 @@ func test_the_silt_adder_floats_its_column_and_strikes_level() -> void:
 			coiled = true
 	check(back, "it glides back to its column")
 	check(not coiled, "and never strikes at one above its swing")
+
+
+## Pass 683 (bible 12.160): the pass 680 grade saw "the snake floats with no contact".
+## A Silt Adder swims in a fall of silt along its column, from the ceiling's underside
+## above to the floor's top below; the fall is the room's, so it stays on the column
+## when the serpent strikes out, and over an open shaft it fades into the dark.
+func test_the_silt_adder_swims_in_a_fall_of_silt() -> void:
+	var rows: Array = ["##############################"]
+	for i in 12:
+		rows.append("#............................#")
+	rows.append("##############################")
+	var row: String = rows[6]
+	rows[6] = row.substr(0, 22) + ")" + row.substr(23)
+	var room := make_room(rows)
+	var n: SiltAdder = _find(room, SiltAdder)
+	check(n != null, "the legend ) lays a Silt Adder")
+	if n == null:
+		return
+	await frames(2)
+	var f := n.fall
+	check(f != null and f.is_inside_tree(), "it has a fall of silt")
+	if f == null:
+		return
+	check(f.get_parent() == n.get_parent(), "the fall is the room's, beside the serpent, not its child")
+	check(f.get_index() < n.get_index(), "and drawn behind it")
+	check(f.has_ceiling and f.has_floor, "it pours from the ceiling to the floor")
+	var ceiling := float(Room.TILE)  # row 0's underside
+	var floor_y := float(13 * Room.TILE)  # row 13's top
+	check(absf(f.global_position.y + f.top - ceiling) < 1.0, "from the ceiling's underside (%.0f, want %.0f)" % [f.global_position.y + f.top, ceiling])
+	check(absf(f.global_position.y + f.bottom - floor_y) < 1.0, "to the floor's top (%.0f, want %.0f)" % [f.global_position.y + f.bottom, floor_y])
+	check(absf(f.global_position.x - n.home.x) < 0.5, "along the serpent's column")
+	check(f.strength_at(f.top + 1.0) == 1.0 and f.strength_at(f.bottom - 1.0) == 1.0, "full strength to both ends it meets")
+	check(f.half_width_at(f.top) < f.half_width_at(f.bottom), "narrow at the crack, wider where it lands")
+	# The serpent strikes out: the fall stays on the column.
+	n.global_position = n.home + Vector2(-80, 0)
+	await frames(1)
+	check(absf(f.global_position.x - n.home.x) < 0.5, "it stays on the column when the serpent leaves it")
+	# Over an open shaft, with no ceiling in reach: it fades into the dark at both ends.
+	var open: Array = []
+	for i in 14:
+		open.append("#............................#")
+	var room2 := make_room(open)
+	var n2: SiltAdder = null
+	var adder := SiltAdder.new()
+	adder.position = Vector2(22 * Room.TILE + 16, 6 * Room.TILE + 16)
+	room2.add_child(adder)
+	await frames(2)
+	n2 = adder
+	var f2 := n2.fall
+	check(f2 != null and not f2.has_ceiling and not f2.has_floor, "with nothing above or below it finds no ends")
+	if f2 != null:
+		check(f2.strength_at(f2.top) == 0.0 and f2.strength_at(f2.bottom) == 0.0, "and fades out at both")
+		check(f2.top < -SiltAdder.SWING and f2.bottom > SiltAdder.SWING, "past the serpent's whole swing")
 
 
 ## Pass 274 (bible 5.3, "Parry: enemy staggered"): the Silt Adder's strike was its

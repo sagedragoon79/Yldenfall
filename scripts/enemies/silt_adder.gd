@@ -9,7 +9,8 @@ extends Enemy
 ## The strike is a bite, and a shield's parry meets it like any blade's: no
 ## harm, and the serpent reels (pass 274). Drawn from its PixelLab sheet (art pass 2).
 ## As in the original, a slain Silt Adder always leaves the largest bread there is,
-## a great loaf (pass 281).
+## a great loaf (pass 281). It swims in a thin fall of silt that marks its column
+## (`SiltFall`, design bible 12.160, pass 683), so it never floats in empty air.
 
 ## How far it floats above and below its home, and how long one swing takes.
 const SWING := 40.0
@@ -61,6 +62,33 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_phase = fposmod(global_position.x * 0.013, 1.0)
+	_add_fall.call_deferred()
+
+
+## The silt fall along its column (bible 12.160), once the room's tiles are all laid. It
+## goes into the room beside the serpent, drawn just before it, so it stays put when the
+## serpent strikes out or dies.
+var fall: SiltFall
+
+
+func _add_fall() -> void:
+	var room := _room()
+	var parent := get_parent()
+	if room == null or parent == null or fall != null:
+		return
+	fall = SiltFall.make(room, home, SWING)
+	parent.add_child(fall)
+	parent.move_child(fall, get_index())
+	fall.global_position = home
+
+
+func _room() -> Room:
+	var n := get_parent()
+	while n != null:
+		if n is Room:
+			return n as Room
+		n = n.get_parent()
+	return null
 
 
 ## The point on its column it floats toward at swing time `t` (seconds).

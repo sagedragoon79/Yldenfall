@@ -435,13 +435,18 @@ def test_near_layers_wear_their_zones_hue():
         "crystal": lambda r, g, b: r > g + 4 and b > g + 4,
         "bark": lambda r, g, b: r > b + 4 and r > g + 4,
         "stone": lambda r, g, b: b >= r,
+        # Weathered stone (12.168): a warm grey, never brick red.
+        "ash": lambda r, g, b: r >= b and r - min(g, b) <= 8,
     }
     want = {"heartwood": "leaf", "boughs": "leaf", "haar": "sky", "sunken": "sky",
             "vorrhallow": "sky", "evercrown": "crystal", "tower": "stone", "trials": "stone",
-            "hearthroot": "bark", "spires": "bark"}
-    for z, (body, rim) in tg.FORE_TONES.items():
-        ramp = want[z]
-        for name, img in (("foreground", tg.foreground(z)), ("frame", tg.hanging(z))):
+            "hearthroot": "ash", "spires": "ash"}
+    # The stone cities' rafters are timber (12.121), their foot fallen stone.
+    want_frame = dict(want, hearthroot="bark", spires="bark")
+    for z in tg.FORE_TONES:
+        for name, img, ramp, (body, rim) in (
+                ("foreground", tg.foreground(z), want[z], tg.FORE_TONES[z]),
+                ("frame", tg.hanging(z), want_frame[z], tg.HANG_TONES[z])):
             px = [p for p in img.getdata() if p[3] >= 150]
             assert px, f"{z} {name}: nothing opaque"
             r = sum(p[0] for p in px) / len(px)
@@ -477,8 +482,8 @@ def test_the_foot_of_the_view_holds_broad_masses():
     # The grade of pass 650: no foreground occluders at the screen's foot, and the
     # ground's top line straight across the frame (bible 12.127). Every zone sets
     # two or more broad masses of its matter that rise well past the low fringe;
-    # each is a mound, solid across MOUND_MIN_SPAN * 3 at least at half the fringe's
-    # height (never a post), at most MOUND_MAX_COVER of the width carries anything
+    # each is a mound, solid across MOUND_MIN_SPAN * 3 at least at half its bank's
+    # height (never a post; half the fringe's until pass 669 lowered the bank, 12.146), at most MOUND_MAX_COVER of the width carries anything
     # above the fringe, and a clear run of MOUND_CLEAR_RUN stays there.
     base = tg.FORE_FLOOR - tg.FORE_BAND
     for z in tg.FORE_KIND:
@@ -490,7 +495,7 @@ def test_the_foot_of_the_view_holds_broad_masses():
             peak = min((y for x in range(sx, sx + sw) for y in range(base - tg.MOUND_RISE * tg.D, base)
                         if a[x % tg.BG_W, y] >= tg.MOUND_RIM_A - 1), default=base)
             assert (base - peak) / tg.D >= tg.FORE_MAX_RISE + 8,                 f"{z}: the mass at {sx} rises {(base - peak) / tg.D:.0f} px, not past the fringe"
-            row = base - (tg.FORE_MAX_RISE // 2) * tg.D
+            row = base - (tg.MOUND_BANK[0] // 2) * tg.D
             run = best = 0
             for x in range(sx, sx + sw):
                 run = run + 1 if a[x % tg.BG_W, row] >= tg.MOUND_RIM_A - 1 else 0
@@ -522,7 +527,7 @@ def test_a_near_mass_is_built_of_its_matter():
         a = img.getchannel("A").load()
         px = img.load()
         rim = tg.c(tg.FORE_TONES[z][1], tg.MOUND_RIM_A)
-        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] == "rubble" else tg.MOUND_OPEN
+        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] in tg.MOUND_STACKED else tg.MOUND_OPEN
         for sx, sw in tg.mound_spans(z):
             lit = 0
             for wy in range(tg.FORE_MAX_RISE, tg.MOUND_RISE):  # over the fringe, over the bank
@@ -531,6 +536,177 @@ def test_a_near_mass_is_built_of_its_matter():
                 assert solid <= most * sw,                     f"{z}: the mass at {sx} is {solid / sw:.2f} solid {wy} px up, a dome not its matter"
                 lit += sum(1 for x in range(sx, sx + sw) if px[x % tg.BG_W, y] == rim)
             assert lit >= 5 * tg.D, f"{z}: the pieces of the mass at {sx} carry {lit} lit pixels"
+
+
+def _stakes(img, base):
+    """World columns of the foot whose top stands STAKE_RISE px or more over the
+    top STAKE_REACH px to both sides: a post, a stub or a spike, not a mound."""
+    a = img.getchannel("A").load()
+    tops = []
+    for wx in range(tg.BG_W // tg.D):
+        h = 0
+        for y in range(base - tg.MOUND_RISE * tg.D, base):
+            if a[wx * tg.D, y]:
+                h = (base - y) // tg.D
+                break
+        tops.append(h)
+    n = len(tops)
+    # a joint one or two pixels wide between stones is not a gap in the mass
+    tops = [max(tops[(wx + d) % n] for d in (-1, 0, 1)) for wx in range(n)]
+    return [wx for wx in range(n)
+            if tops[wx] - max(tops[(wx - 5) % n], tops[(wx + 5) % n]) >= 8]
+
+
+def test_the_town_foot_is_fallen_masonry_not_stakes():
+    # The grade of pass 680 named "foreground stakes along the bottom edge": in
+    # Hearthroot and the Spires the low fringe was a row of thin timber stubs on
+    # a sagging rail, and each near mass a broken post with planks leaning on it,
+    # so the frame's foot read as stakes (bible 12.162). Both are now fallen
+    # dressed stone: blocks wider than tall along the fringe, and a broken stretch
+    # of wall laid in courses over each mass. No column of the foot stands 8 px or
+    # more over the ground 5 px to both sides of it.
+    base = tg.FORE_FLOOR - tg.FORE_BAND
+    for z in ("hearthroot", "spires"):
+        assert tg.FORE_KIND[z] == "masonry", f"{z}: the foot is {tg.FORE_KIND[z]}, not masonry"
+        img = tg.foreground(z)
+        st = _stakes(img, base)
+        assert not st, f"{z}: {len(st)} columns of the foot stand up as stakes (first at {st[:5]})"
+        # The wall is laid in courses: over the fringe each mass shows joints, so
+        # more than one lit top edge crosses a column of it.
+        a = img.getchannel("A").load()
+        px = img.load()
+        rim = tg.c(tg.FORE_TONES[z][1], tg.MOUND_RIM_A)
+        for sx, sw in tg.mound_spans(z):
+            coursed = 0
+            for x in range(sx, sx + sw, tg.D):
+                edges, prev = 0, False
+                for y in range(base - tg.MOUND_RISE * tg.D, base - tg.MOUND_BANK[1] * tg.D):
+                    lit = px[x % tg.BG_W, y] == rim
+                    edges += lit and not prev
+                    prev = lit
+                coursed += edges >= 3
+            assert coursed >= 20, f"{z}: the mass at {sx} shows {coursed} coursed columns, no laid wall"
+
+
+def test_the_stone_cities_foot_is_grey_stone_not_red_brick():
+    # The grade of pass 690 named "flat red-brick foreground blocks in the plaza,
+    # the sky steps and the Spires hit": the fallen masonry of 12.162 kept the
+    # bark ramp of the timber it replaced. It is now the weathered ash ramp, and
+    # every wall stone has a dressed face (bible 12.168): a half tone under its
+    # lit top and in from its lit west edge, so it reads as a block, not a tile.
+    for z in ("hearthroot", "spires"):
+        img = tg.foreground(z)
+        px = [p for p in img.getdata() if p[3] >= 150]
+        red = [p for p in px if p[0] > max(p[1], p[2]) + 10]
+        assert not red, f"{z}: {len(red)} pixels of the foot are brick red (first {red[:3]})"
+        body, rim = tg.c(tg.FORE_TONES[z][0]), tg.c(tg.FORE_TONES[z][1])
+        half = tuple((body[i] + rim[i]) // 2 for i in range(3))
+        n = sum(1 for p in px if p[:3] == half)
+        n_rim = sum(1 for p in px if p[:3] == rim[:3])
+        assert 2 * n >= n_rim, f"{z}: {n} dressed-face pixels against {n_rim} lit ones, the stones are flat"
+    # The rafters overhead are still timber.
+    for z in ("hearthroot", "spires"):
+        assert tg.HANG_TONES[z][0].startswith("bark"), f"{z}: the rafters are not timber"
+
+
+def _points(img, base):
+    """World columns of the foot that end in a point: their top stands 3 px or
+    more over the top 2 px to both sides (a shard's tip; a broken stump's slant
+    or a bite out of its break never does both)."""
+    a = img.getchannel("A").load()
+    tops = []
+    for wx in range(tg.BG_W // tg.D):
+        h = 0
+        for y in range(base - tg.MOUND_RISE * tg.D, base):
+            if a[wx * tg.D, y]:
+                h = (base - y) // tg.D
+                break
+        tops.append(h)
+    n = len(tops)
+    return [wx for wx in range(n) if tops[wx] > 4
+            and tops[wx] - tops[(wx - 2) % n] >= 3 and tops[wx] - tops[(wx + 2) % n] >= 3]
+
+
+def test_the_flooded_halls_foot_is_drowned_columns_not_spikes():
+    # The grade of pass 685 named "the flooded hall's dark foreground" (bible
+    # 12.167): Vorrhallow shared the Evercrown's crystal fringe, and its dark
+    # pointed shards over the flooded floor read as a second row of the hall's
+    # spike traps. Its foot is now the broken stumps of the hall's columns: no
+    # column of it ends in a point or stands up as a stake, every stump and
+    # column is fluted (lit flutes on its west half), and the near water's line
+    # is lit across them FLOOD_LINE px over the band.
+    base = tg.FORE_FLOOR - tg.FORE_BAND
+    assert tg.FORE_KIND["vorrhallow"] == "flooded", f"the hall's foot is {tg.FORE_KIND['vorrhallow']}"
+    assert tg.FORE_KIND["evercrown"] == "crystal", "the Evercrown keeps its crystal"
+    img = tg.foreground("vorrhallow")
+    pts = _points(img, base)
+    assert not pts, f"{len(pts)} columns of the hall's foot end in a point (first at {pts[:5]})"
+    st = _stakes(img, base)
+    assert not st, f"{len(st)} columns of the hall's foot stand up as stakes (first at {st[:5]})"
+    px = img.load()
+    body, rim = tg.FORE_TONES["vorrhallow"]
+    rim_rgb = tg.c(rim)[:3]
+    # The water's line: over most of the foot's stone it is lit, not the body.
+    wy = base - tg.FLOOD_LINE * tg.D
+    stone = [x for x in range(0, tg.BG_W, tg.D) if px[x, wy - 3 * tg.D][3]]
+    lit = [x for x in stone if px[x, wy][:3] == rim_rgb]
+    assert len(stone) > 40 and len(lit) >= 0.5 * len(stone),         f"the water's line is lit on {len(lit)} of {len(stone)} columns of stone"
+    # Each mass is a fluted shaft: over the fringe, rows cross three or more lit
+    # flutes (or edges) within it.
+    for sx, sw in tg.mound_spans("vorrhallow"):
+        fluted = 0
+        for wy2 in range(tg.FORE_MAX_RISE + 2, tg.FORE_MAX_RISE + 14):
+            y = base - wy2 * tg.D
+            runs, prev = 0, False
+            for x in range(sx, sx + sw, tg.D):
+                on = px[x % tg.BG_W, y][:3] == rim_rgb and px[x % tg.BG_W, y][3] == 255
+                runs += on and not prev
+                prev = on
+            fluted += runs >= 3
+        assert fluted >= 8, f"the mass at {sx} is fluted in {fluted} rows, no column"
+    # The old crystal fringe would fail: it is pointed.
+    old = tg.Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+    import random
+    rng = random.Random(3)
+    x = 0
+    while x < tg.BG_W:
+        x += tg._fore_crystal(old, x, base, rng)
+    assert _points(old, base), "the point check finds a shard's tip"
+
+
+def test_a_near_mass_is_solid_low_banked_and_lit_along_its_top():
+    # The grade of pass 665 still saw "black foreground blobs at the frame's foot"
+    # (bible 12.146): each mass was see-through (alpha 236), so the lit floor showed
+    # through it like a stain, its bank 26 to 32 px tall was most of it at 1x, and
+    # its pieces merged into one dark shape. Now a mass is opaque, its bank a low
+    # foot, already open above it, and every piece is lit along its top edge.
+    assert tg.MOUND_A == 255 and tg.MOUND_RIM_A == 255, "a near mass is opaque"
+    assert tg.MOUND_BANK[1] <= 18, f"the bank rises to {tg.MOUND_BANK[1]} px, not a low foot"
+    base = tg.FORE_FLOOR - tg.FORE_BAND
+    for z in tg.FORE_KIND:
+        img = tg.foreground(z)
+        a = img.getchannel("A").load()
+        px = img.load()
+        body = tg.c(tg.FORE_TONES[z][0], 255)
+        rim = tg.c(tg.FORE_TONES[z][1], 255)
+        most = tg.MOUND_OPEN_BLOCKS if tg.FORE_KIND[z] in tg.MOUND_STACKED else tg.MOUND_OPEN
+        for sx, sw in tg.mound_spans(z):
+            for wy in range(tg.MOUND_BANK[1] + 4, tg.MOUND_RISE):
+                y = base - wy * tg.D
+                xs = [x % tg.BG_W for x in range(sx, sx + sw)]
+                if wy > tg.FORE_MAX_RISE:  # over the fringe only the mass draws
+                    half = [x for x in xs if 0 < a[x, y] < 255]
+                    assert not half, f"{z}: the mass at {sx} is see-through {wy} px up"
+                solid = sum(1 for x in xs if a[x, y] == 255)
+                assert solid <= most * sw,                     f"{z}: the mass at {sx} is {solid / sw:.2f} solid {wy} px up, a dome over a low bank"
+            dark_tops = 0
+            for x in range(sx, sx + sw):
+                xx = x % tg.BG_W
+                for y in range(base - tg.MOUND_RISE * tg.D, base - tg.FORE_MAX_RISE * tg.D):
+                    if a[xx, y] == 255:
+                        dark_tops += px[xx, y] == body
+                        break
+            assert dark_tops == 0, f"{z}: {dark_tops} columns of the mass at {sx} end in an unlit top"
 
 
 def test_the_hanging_frame_frames_the_top_without_a_band():
