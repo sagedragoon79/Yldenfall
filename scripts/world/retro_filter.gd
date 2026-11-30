@@ -7,7 +7,9 @@ extends CanvasLayer
 
 const SHADER := preload("res://shaders/retro.gdshader")
 const LAYER := 4
-## The world's view in world pixels is 360 tall (game.gd's BASE_SIZE).
+## The view a retro room is framed at, in world pixels tall: the 640x360 one it was
+## built for. The camera zooms in on it (World.framing_for), so a world pixel is
+## three render pixels there.
 const VIEW_HEIGHT := 360.0
 ## The 4:3 frame's shape (the shader's frame_aspect). A retro room is one screen
 ## wide, so the columns outside the frame must be wall: nothing there can be seen.

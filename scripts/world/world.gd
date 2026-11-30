@@ -58,7 +58,7 @@ var catalog := {}
 var texts := {}
 var start_room := ""
 ## Visible area in world pixels, passed to the camera for its bounds clamp.
-var view_size := Vector2(640, 360)
+var view_size := GameCamera.VIEW
 var busy := false
 var backdrop: Backdrop
 ## The whole-scene colour grade (per-zone, design bible 12.9) and the Stillstone's
@@ -298,7 +298,7 @@ func start(room_id: String, at := Vector2.INF) -> void:
 		# seed the grade from the room we are placing into now (design bible 12.9).
 		time_tint.set_zone(room.zone)
 		add_child(time_tint)
-	camera.set_room_limits(room.pixel_rect(), room.wide_camera())
+	camera.set_room_limits(room.pixel_rect(), room.wide_camera(), framing_for(room))
 	camera.snap_to_target()
 
 
@@ -352,7 +352,7 @@ func _enter(room_id: String) -> void:
 	if use_game_state:
 		GameState.visit(room_id)
 	if camera != null:
-		camera.set_room_limits(room.pixel_rect(), room.wide_camera())
+		camera.set_room_limits(room.pixel_rect(), room.wide_camera(), framing_for(room))
 	room_changed.emit(room)
 
 
@@ -661,3 +661,12 @@ func _respawn_player() -> void:
 	player.safe_position = pos
 	camera.snap_to_target()
 	player.frozen = false
+
+
+## How far the camera zooms in on `a_room`: a retro room (Old Hearthroot) keeps the
+## 640x360 frame it was built for, so its 4:3 picture still fills the screen's
+## height; every other room is framed at 1.
+func framing_for(a_room: Room) -> float:
+	if RetroFilter.is_retro(a_room):
+		return maxf(1.0, view_size.y / RetroFilter.VIEW_HEIGHT)
+	return 1.0

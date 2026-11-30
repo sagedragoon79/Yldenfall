@@ -98,6 +98,12 @@ static func shown_gold_after(shown: float, gold: int, delta: float, paused: bool
 	return move_toward(shown, gold, maxf(40.0, absf(gold - shown) * 6.0) * delta)
 
 
+## The screen this draws on: the UI's 640x360 frame in the game (game.gd's
+## UI_SIZE, scaled to the 960x540 view), or the window it stands in alone.
+func _screen() -> Rect2:
+	return Rect2(Vector2.ZERO, get_parent_area_size())
+
+
 func _draw() -> void:
 	if player == null:
 		return
@@ -139,7 +145,7 @@ func _draw() -> void:
 	_draw_messages()
 	_draw_hurt_edge()
 	if _flash > 0.0:
-		draw_rect(get_viewport_rect(), Color(1, 1, 1, minf(_flash, 1.0)))
+		draw_rect(_screen(), Color(1, 1, 1, minf(_flash, 1.0)))
 
 
 ## A Ringreader Trial's name and clock, top center, while one is under way; or the
@@ -149,7 +155,7 @@ func _draw_minimap() -> void:
 	var world := get_tree().get_first_node_in_group("world") as World
 	if world == null or not Minimap.showing(self):
 		return
-	Minimap.draw(self, Minimap.window(get_viewport_rect().size), world, _pulse_t)
+	Minimap.draw(self, Minimap.window(_screen().size), world, _pulse_t)
 
 
 func _draw_trial() -> void:
@@ -164,7 +170,7 @@ func _draw_trial() -> void:
 	var best := Trials.best(Trials.run.id)
 	var sub := "BEST " + Trials.format_time(best) if best != INF else "FIRST WALK"
 	var w := maxf(PixelFont.width(title, 10), PixelFont.width(clock, 20)) + 20.0
-	var x := get_viewport_rect().size.x * 0.5
+	var x := _screen().size.x * 0.5
 	_draw_plate(Rect2(Vector2(x - w * 0.5, 6), Vector2(w, 46)))
 	PixelFont.draw(self, Vector2(x - PixelFont.width(title, 10) * 0.5, 17), title, 10, MASK_FULL, OUTLINE)
 	PixelFont.draw(self, Vector2(x - PixelFont.width(clock, 20) * 0.5, 37), clock, 20, MASK_FULL, OUTLINE)
@@ -186,7 +192,7 @@ func _draw_hurt_edge() -> void:
 	var s := edge_strength()
 	if s <= 0.01:
 		return
-	var r := get_viewport_rect()
+	var r := _screen()
 	var band := r.size.y * 0.035
 	for i in EDGE_STEPS:
 		var a := s * pow(1.0 - float(i) / EDGE_STEPS, 2.0)
@@ -473,7 +479,7 @@ func boss_bar() -> Dictionary:
 	var b := _boss()
 	if b == null:
 		return {}
-	var bar := Rect2((get_viewport_rect().size.x - BOSS_BAR_WIDTH) * 0.5, 340, BOSS_BAR_WIDTH, 6)
+	var bar := Rect2((_screen().size.x - BOSS_BAR_WIDTH) * 0.5, 340, BOSS_BAR_WIDTH, 6)
 	var ticks: Array[float] = []
 	for mark: float in b.PHASES:
 		ticks.append(bar.position.x + roundf(bar.size.x * mark))
@@ -506,7 +512,7 @@ static func _envelope(t_left: float, total: float) -> float:
 
 
 func _draw_messages() -> void:
-	var w := get_viewport_rect().size.x
+	var w := _screen().size.x
 	if _banner_t > 0.0:
 		var a := _envelope(_banner_t, BANNER_TIME)
 		var band := Rect2(0, 96, w, 50 if _banner_sub != "" else 34)
@@ -522,7 +528,7 @@ func _draw_messages() -> void:
 
 
 func _centered(text: String, y: float, size: int, color: Color) -> void:
-	var w := get_viewport_rect().size.x
+	var w := _screen().size.x
 	var tw := PixelFont.width(text, size)
 	var pos := Vector2(roundf((w - tw) * 0.5), y)
 	PixelFont.draw(self, pos, text, size, color, Color(OUTLINE, color.a))
@@ -539,7 +545,7 @@ func _draw_rush() -> void:
 		clock = Trials.format_time(float(BossPractice.stats.time))
 		sub = BossPractice.boss_name(String(BossPractice.stats.boss)).to_upper()
 	var w := maxf(PixelFont.width(title, 10), PixelFont.width(clock, 20)) + 20.0
-	var x := get_viewport_rect().size.x * 0.5
+	var x := _screen().size.x * 0.5
 	_draw_plate(Rect2(Vector2(x - w * 0.5, 6), Vector2(w, 46)))
 	PixelFont.draw(self, Vector2(x - PixelFont.width(title, 10) * 0.5, 17), title, 10, MASK_FULL, OUTLINE)
 	PixelFont.draw(self, Vector2(x - PixelFont.width(clock, 20) * 0.5, 37), clock, 20, MASK_FULL, OUTLINE)
