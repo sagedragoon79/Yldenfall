@@ -435,13 +435,18 @@ def test_near_layers_wear_their_zones_hue():
         "crystal": lambda r, g, b: r > g + 4 and b > g + 4,
         "bark": lambda r, g, b: r > b + 4 and r > g + 4,
         "stone": lambda r, g, b: b >= r,
+        # Weathered stone (12.168): a warm grey, never brick red.
+        "ash": lambda r, g, b: r >= b and r - min(g, b) <= 8,
     }
     want = {"heartwood": "leaf", "boughs": "leaf", "haar": "sky", "sunken": "sky",
             "vorrhallow": "sky", "evercrown": "crystal", "tower": "stone", "trials": "stone",
-            "hearthroot": "bark", "spires": "bark"}
-    for z, (body, rim) in tg.FORE_TONES.items():
-        ramp = want[z]
-        for name, img in (("foreground", tg.foreground(z)), ("frame", tg.hanging(z))):
+            "hearthroot": "ash", "spires": "ash"}
+    # The stone cities' rafters are timber (12.121), their foot fallen stone.
+    want_frame = dict(want, hearthroot="bark", spires="bark")
+    for z in tg.FORE_TONES:
+        for name, img, ramp, (body, rim) in (
+                ("foreground", tg.foreground(z), want[z], tg.FORE_TONES[z]),
+                ("frame", tg.hanging(z), want_frame[z], tg.HANG_TONES[z])):
             px = [p for p in img.getdata() if p[3] >= 150]
             assert px, f"{z} {name}: nothing opaque"
             r = sum(p[0] for p in px) / len(px)
@@ -581,6 +586,27 @@ def test_the_town_foot_is_fallen_masonry_not_stakes():
                     prev = lit
                 coursed += edges >= 3
             assert coursed >= 20, f"{z}: the mass at {sx} shows {coursed} coursed columns, no laid wall"
+
+
+def test_the_stone_cities_foot_is_grey_stone_not_red_brick():
+    # The grade of pass 690 named "flat red-brick foreground blocks in the plaza,
+    # the sky steps and the Spires hit": the fallen masonry of 12.162 kept the
+    # bark ramp of the timber it replaced. It is now the weathered ash ramp, and
+    # every wall stone has a dressed face (bible 12.168): a half tone under its
+    # lit top and in from its lit west edge, so it reads as a block, not a tile.
+    for z in ("hearthroot", "spires"):
+        img = tg.foreground(z)
+        px = [p for p in img.getdata() if p[3] >= 150]
+        red = [p for p in px if p[0] > max(p[1], p[2]) + 10]
+        assert not red, f"{z}: {len(red)} pixels of the foot are brick red (first {red[:3]})"
+        body, rim = tg.c(tg.FORE_TONES[z][0]), tg.c(tg.FORE_TONES[z][1])
+        half = tuple((body[i] + rim[i]) // 2 for i in range(3))
+        n = sum(1 for p in px if p[:3] == half)
+        n_rim = sum(1 for p in px if p[:3] == rim[:3])
+        assert 2 * n >= n_rim, f"{z}: {n} dressed-face pixels against {n_rim} lit ones, the stones are flat"
+    # The rafters overhead are still timber.
+    for z in ("hearthroot", "spires"):
+        assert tg.HANG_TONES[z][0].startswith("bark"), f"{z}: the rafters are not timber"
 
 
 def _points(img, base):
