@@ -279,3 +279,38 @@ func test_a_tell_is_keyed_off_the_background() -> void:
 	await frames(1)
 	check(not d.tell_keyed() and not d.glint_keyed(), "struck, the key gives way to the blow")
 	await frames(14)
+
+
+## A reached spike tip is solid and hot at its point (pass 692, bible 12.169). The pass
+## 690 grade found the Crystal Dwarf's spikes "merging with the purple": his tips were
+## drawn see-through, a flat mauve like the Flooded Hall's own crystal.
+func test_a_reached_spike_tip_is_solid_and_hot() -> void:
+	var tones := {}
+	var top := 0.0
+	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
+		var c: Color = part[1]
+		check(c.a >= 0.999, "a reached tip is opaque, key and all (%s)" % c)
+		tones[c.to_html(false)] = c
+		var r: Rect2 = part[0]
+		if c == CrystalDwarf.LANE_HOT and r.position.y < top:
+			top = r.position.y
+	check(top <= -CrystalDwarf.SEAM_HEIGHT, "its very point burns white-hot (%.0f)" % top)
+	var body := CrystalDwarf.CRYSTAL_LIGHT.get_luminance()
+	var shade := CrystalDwarf.TIP_SHADE.get_luminance()
+	var hot := CrystalDwarf.LANE_HOT.get_luminance()
+	check(tones.has(CrystalDwarf.TIP_SHADE.to_html(false)), "it has a shaded far face")
+	check(hot - body >= 0.1 and body - shade >= 0.15, "three steps of value: point, body, shade (%.2f, %.2f, %.2f)" % [hot, body, shade])
+	check(shade - CrystalDwarf.LANE_KEY.get_luminance() >= 0.15, "the shade stays off the key")
+	var shade_px := 0.0
+	var body_px := 0.0
+	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
+		var r: Rect2 = part[0]
+		if part[1] == CrystalDwarf.TIP_SHADE:
+			shade_px += r.size.x
+			check(r.position.x >= 1.0, "the shade lies right of the ridge")
+		elif part[1] == CrystalDwarf.CRYSTAL_LIGHT:
+			body_px += r.size.x
+	check(shade_px > 0.0 and shade_px < body_px, "the shade is the far half, not the whole (%.0f of %.0f)" % [shade_px, body_px])
+	# Before the crack reaches it, a tip is still faint.
+	var faint := CrystalDwarf.tip_parts(0.0, CrystalDwarf.SEAM_FAINT)
+	check(faint.all(func(p: Array) -> bool: return (p[1] as Color).a < 0.5), "a tip not yet reached stays faint")

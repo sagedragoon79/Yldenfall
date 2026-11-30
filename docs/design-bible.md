@@ -3636,6 +3636,16 @@ The grade of pass 690 named "flat red-brick foreground blocks in the plaza, the 
 
 Judged by eye at 1x and 3x in `hearthroot/plaza` and `spires/fallen_bridge`. `test_the_stone_cities_foot_is_grey_stone_not_red_brick` (`tools/art/test_tilegen.py`) holds it, and `test_near_layers_wear_their_zones_hue` now wants ash for the foot and bark for the rafters.
 
+### 12.169 A reached spike tip is solid and hot at its point (pass 692)
+
+The grade of pass 690 named "the flooded hall's armored foe and spikes merging with the purple". Measured in `vorrhallow-tell`, the Crystal Dwarf's crystal tips (12.144, 12.151) were drawn at 0.85 of their light, rising with the windup's pulse: see-through pink over the near-black key and the tide, a flat mauve (about 152, 92, 151 on screen) in the same hue and value as the hall's grown crystal and the dwarf's own glow. They were the tell's promise of where the spikes rise, and they read as one more decor shard.
+
+- **Solid once reached** (`CrystalDwarf.tip_parts`). A tip the crack has reached is drawn opaque on a full near-black key, in three tones: a white-hot point (`TIP_POINT`, its top 3 rows in `LANE_HOT`) and left rim, the crystal body (`CRYSTAL_LIGHT`), and a shaded far face right of its ridge (`TIP_SHADE`). On screen: about 247, 216, 255 at the point, 233, 144, 240 for the body and 157, 61, 158 in shade, where one see-through mauve stood before. It no longer pulses; the lane and the fist do.
+- **Faint before.** A tip the crack has not reached stays faint and flat (`SEAM_FAINT`), as 12.144 has it, so the run of the crack still shows.
+- **Not done here.** The dwarf himself (grey steel at the cast's middle value, keyed by 12.154) waits, with the cast's line and rendering, on redrawn sheets (12.149).
+
+Judged by eye at 1x and 5x in `vorrhallow-tell`. `test_a_reached_spike_tip_is_solid_and_hot` (`tests/test_tell_glint.gd`) holds it.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
