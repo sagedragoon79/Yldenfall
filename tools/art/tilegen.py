@@ -2824,19 +2824,19 @@ def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND
             block(img, x, y + t, c(root if t < ln // 2 else line))
 
 
-def ruined_spire(img, sx, base, sh):
+def ruined_spire(img, sx, base, sh, rock=ISLAND_ROCK, line=ISLAND_LINE):
     """A ruined tower on an island, on the world-pixel grid: lit on its left, a
     shadow column and outline on its right, mortar courses, a broken crown of
     battlements and one warm window."""
     x0, top, bot = int(sx) // D - 5, (int(base) - int(sh)) // D, int(base) // D - 2
-    rim, lit, midt, shade = ISLAND_ROCK
+    rim, lit, midt, shade = rock
     for y in range(top, bot):
         crown = y < top + 5
         for i in range(10):
             if crown and (i // 3) % 2:
                 continue  # a broken crown of battlements
             if i == 9 or y == top or (crown and i % 3 == 2):
-                col = ISLAND_LINE
+                col = line
             elif i == 0:
                 col = rim
             elif i < 4:
@@ -2846,13 +2846,13 @@ def ruined_spire(img, sx, base, sh):
             else:
                 col = shade
             if (y - top) % 4 == 3 and 0 < i < 9 and hash2(i, y, 3) > 0.3:
-                col = shade if col != shade else ISLAND_LINE  # a mortar course
+                col = shade if col != shade else line  # a mortar course
             block(img, x0 + i, y, c(col))
     wy = top + int((bot - top) * 0.4)
     for dy in range(2):
         block(img, x0 + 4, wy + dy, c("gold-6"))
     block(img, x0 + 5, wy, c("gold-4"))
-    block(img, x0 + 5, wy + 1, c(ISLAND_LINE))
+    block(img, x0 + 5, wy + 1, c(line))
 
 
 SPIRES_SKY = ("night-0", "crystal-1")
@@ -2884,6 +2884,19 @@ def spires_far():
 # Where spires_mid put its islands, each (cx, cy, w, habit), for the guard in test_tilegen.py.
 SPIRES_ISLANDS = []
 
+# The Spires' far islands sit back in the storm (design bible 12.170, pass 693). The
+# pass 690 grade read the sky steps' platforms as "three materials (stone slab,
+# crystal rock, grass)": the mid layer's islands were painted in the play keels' own
+# ramp (crystal-3 down to night-1, StoneKeel.ROCK), closed by the play layer's
+# near-black keyline and capped with the meadows' bright grass, so at middle distance
+# they read as platforms of a third material beside the real decks. A far island
+# keeps its build and its place but drops a step of value, its keyline and its green:
+# its rim and lit face are the keels' mid and shadow tones, its outline is the night
+# it hangs in, and its lip is storm-dulled moss.
+MID_ISLAND_ROCK = ("crystal-2", "crystal-1", "night-2", "night-1")  # rim, lit, mid, shadow
+MID_ISLAND_LINE = "night-1"
+MID_ISLAND_GRASS = ("moss-2", "moss-1", "night-1")  # tip, blade, root
+
 
 def spires_mid():
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
@@ -2901,10 +2914,10 @@ def spires_mid():
         elif habits[i] == "shelf":
             w = int(w * 1.2)
         SPIRES_ISLANDS.append((cx, cy, w, habits[i]))
-        island(img, cx, cy, w, rng, habit=habits[i])
+        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=MID_ISLAND_GRASS, habit=habits[i])
         if rng.random() > 0.5:
             sx, sh = cx + rng.uniform(-0.2, 0.2) * w, rng.randrange(40, 90) * D
-            ruined_spire(img, sx, cy, sh)
+            ruined_spire(img, sx, cy, sh, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE)
     return img
 
 
