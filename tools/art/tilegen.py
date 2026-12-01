@@ -661,6 +661,8 @@ def paint_spring(img, ox, oy, seed, ramp):
                     col = body
                 img.putpixel((ox + x, oy + y0 + ly), c(col))
         j = joints[0]
+        if spring_calm(seed):
+            continue
         # A travertine pore: a long horizontal void inside a block.
         if hash2(seed, course, 52) > 0.4:
             plen = (2 + int(hash2(seed, course, 53) * 3)) * D
@@ -691,6 +693,13 @@ def paint_spring(img, ox, oy, seed, ramp):
 #   variants and both face variants; the darkened tiers grow none (12.47).
 SPRING_CHIP = 0.45
 SPRING_FACE_SEEDS = (81, 82)
+# The surface field's three variants (row 7, cols 0 to 2): the only field tiles
+# that crack. The darkened tiers (row 6's interiors, row 7's MID and DEEP
+# variants, row 9's blends) are calm (design bible 12.181, pass 704): no pore, no
+# drip, no crack. With two to four tiles a tier, every mark there came back every
+# other tile, and a deep wall read as a grid of the same crack, dash and drip
+# ("the source hall's noisy brick", independent grade, pass 700).
+SPRING_SURFACE_SEEDS = SURFACE_VARIANT_SEEDS
 SPRING_MOSS_SEEDS = (201, 203) + SPRING_FACE_SEEDS
 SPRING_MOSS = "moss"
 
@@ -716,7 +725,7 @@ def spring_wear(img, ox, oy, seed, ramp):
         # The broken face under the chip catches a little shade.
         for wx in range(n):
             wp(j + 1 + wx, course * SPRING_COURSE + n - wx, f"{ramp}-3")
-    if seed >= INTERIOR_SEED and hash2(seed, 0, 31) > FIELD_CRACK:
+    if seed in SPRING_SURFACE_SEEDS and hash2(seed, 0, 31) > FIELD_CRACK:
         crack(img, ox, oy, seed, 0, c(f"{ramp}-1"))
     if seed in SPRING_MOSS_SEEDS:
         n = 4 + int(hash2(seed, 1, 72) * 4)                      # 4 to 7 world px
@@ -732,6 +741,12 @@ def spring_wear(img, ox, oy, seed, ramp):
 
 
 SPRING_COURSE = 8
+
+
+def spring_calm(seed):
+    """True for a darkened field tile of the Sunken Spring (a deep tier or a
+    blend): it carries its joints, lit edges and chips, and no other mark."""
+    return seed >= INTERIOR_SEED and seed not in SPRING_SURFACE_SEEDS
 
 
 def spring_joints(seed, course):
@@ -1530,7 +1545,8 @@ def grown_fill(src):
 #   courses to a tile;
 # - the Spires' three courses of ashlar give way to two courses of great blocks,
 #   with no gold;
-# - the Sunken Spring's two courses give way to three thin ones.
+# - the Sunken Spring's two courses give way to one course of great blocks a
+#   tile tall (pass 704, 12.181; the three thin courses read as finer brick).
 # ``courses``: heights in world px, top to bottom, summing to a tile. ``joint``,
 # ``body``: the joint's color and the body's step on the zone's ramp. ``thick``:
 # a joint's and a highlight's thickness in render px, as the zone's own painter
@@ -1539,7 +1555,7 @@ def grown_fill(src):
 PATCHES = {
     "vorrhallow": {"courses": (4, 4, 4, 4), "joint": "night-1", "body": 3, "thick": 1, "pit": 0.88, "bricks": True},
     "spires": {"courses": (8, 8), "joint": "stone-1", "body": 4, "thick": 1, "pit": 0.9, "bricks": False, "pair": 2.0},
-    "sunken": {"courses": (5, 6, 5), "joint": "umber-1", "body": 4, "thick": D, "pit": None, "bricks": False, "pair": 0.6},
+    "sunken": {"courses": (16,), "joint": "umber-1", "body": 4, "thick": D, "pit": None, "bricks": False, "pair": 2.0},
 }
 PATCH_VARIANTS = 2
 PATCH_ROW = 10

@@ -2305,6 +2305,41 @@ def test_sunken_blocks_chip_at_a_head_joint():
     assert 0.33 < share < 0.8, f"the share of variants with a chipped block: {share:.2f}"
 
 
+def test_sunken_deep_tiers_are_calm_and_its_patch_is_great_blocks():
+    # Bible 12.181 (pass 704): "the source hall's noisy brick". The darkened tiers
+    # have two to four tiles each, so a mark on one came back every other tile: a
+    # deep wall was a grid of the same crack, pore and drip. They keep their
+    # joints, lit edges and chips, and nothing else. The patch is one course of
+    # great blocks, never smaller than the usual courses (the old thin courses read
+    # as brick at another pixel scale).
+    T, D = tg.T, tg.D
+    ch = tg.SPRING_COURSE * D
+    chip_most = 9 * D * D                       # a three-pixel chip and its shade
+    calm = (101, 102, 103, 104, 211, 212, 221, 222, 231, 232, 233, 234, 235, 236)
+    stains = {tg.c("sky-3"), tg.c("moss-3")}
+    for seed in calm:
+        assert tg.spring_calm(seed), f"seed {seed} is a darkened tier"
+        assert len(_spring_wear(seed)) <= chip_most, f"seed {seed}: a deep tile carries a crack or moss"
+        img = tg.Image.new("RGBA", (T, T), tg.CLEAR)
+        tg.paint_spring(img, 0, 0, seed, "umber")
+        shade = tg.c("umber-3")
+        for course in range(T // ch):
+            joints = tg.spring_joints(seed, course)
+            for ly in range(2 * D, ch - 2 * D):
+                for x in range(T):
+                    px = img.getpixel((x, course * ch + ly))
+                    assert px not in stains, f"seed {seed}: a drip at {x},{course * ch + ly}"
+                    rx = min((j - x - 1) % T for j in joints)
+                    lx = min((x - j) % T for j in joints)
+                    if px == shade and rx >= D and lx >= 2 * D:
+                        # Only a chip's broken face may shade a block's middle.
+                        assert (x, course * ch + ly) in _spring_wear(seed), f"seed {seed}: a pore at {x},{course * ch + ly}"
+    cracked = [s for s in tg.SPRING_SURFACE_SEEDS if len(_spring_wear(s)) > chip_most]
+    assert cracked, "the surface field still cracks"
+    spec = tg.PATCHES["sunken"]
+    assert min(spec["courses"]) >= tg.SPRING_COURSE, f"the patch's courses {spec['courses']} are smaller than the wall's"
+
+
 def test_sunken_wear_is_drawn_in_whole_world_pixels():
     # 12.28: the chip and the moss are blocks of whole world pixels. (The crack
     # is a hairline one render pixel wide, as in the other masonry, so the tiles
