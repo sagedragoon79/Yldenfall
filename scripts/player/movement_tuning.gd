@@ -131,6 +131,75 @@ extends Resource
 @export_group("Damage")
 @export var hurt_invuln := 0.8
 
+@export_group("Feel lab")
+## The feel lab (Sean, 2026-12-01): off in the game's own numbers, on in `feel_lab()`.
+## Above 0, air steering closes this share of the gap to the wanted speed each second
+## as a damp (quick at first, slow to the last of it) in place of air_accel.
+@export var air_sharpness := 0.0
+## Above 0, a reversal at a run plays a turn for this long; the hero keeps facing
+## the way he ran for turn_flip of it. Looks only: the run itself never waits.
+@export var turn_time := 0.0
+@export var turn_flip := 0.0
+## Above 0, letting go at a run plays a braced stop for this long, or until you move.
+@export var skid_time := 0.0
+## Above 0, a landing plays a bend for this long at its lightest, three times it at
+## its heaviest.
+@export var land_time := 0.0
+## Above 0, the sword is put away this long after the last swing, block, parry or
+## riposte, and the hero runs, jumps and stands with empty hands (Sean, 2026-12-01).
+@export var sheathe_time := 0.0
+## How long the sword takes from his back to his fist, and from his fist to his
+## back (looks only: a swing never waits for the draw).
+@export var draw_time := 0.0
+@export var sheathe_move := 0.0
+## Above 0, a wall he catches holds him still this long before the slide begins.
+@export var wall_cling_time := 0.0
+## On, a wall gives one jump: he can't jump from it again until he lands or jumps
+## from another wall, and it gives no air moves back, so one wall is never a ladder.
+@export var wall_jump_once := false
+
+
+## The feel lab's numbers: a second tuning to play beside the game's own (F8, or
+## `--feel=lab`). Its shape: the ground answers at once, a held jump floats through
+## a wide top, a fall is slow enough to aim in, and the air commits you. Its held
+## jump is no lower than the game's, so every room is still climbable.
+static func feel_lab() -> MovementTuning:
+	var t := MovementTuning.new()
+	t.ground_accel = 100000.0
+	t.ground_decel = 100000.0
+	t.turn_multiplier = 1.0
+	# A tap is 48 px; held, the float carries it to about 75.
+	t.jump_height = 48.0
+	t.jump_time_to_apex = 0.21
+	t.jump_cut_multiplier = 1.0
+	t.apex_threshold = 215.0
+	t.apex_gravity_multiplier = 0.28
+	t.fall_gravity_multiplier = 0.3
+	t.max_fall_speed = 560.0
+	t.air_sharpness = 8.0
+	t.coyote_time = 0.08
+	# The launches set as speeds, raised to keep their heights under the heavier rise.
+	t.wall_jump_y = 425.0
+	# A wall jump throws him well clear whatever he holds, and the wall is spent.
+	t.wall_jump_x = 270.0
+	t.wall_climb_jump_x = 270.0
+	t.wall_jump_lock = 0.16
+	t.wall_climb_jump_lock = 0.16
+	t.wall_cling_time = 0.22
+	t.wall_jump_once = true
+	# Sean, 2026-12-01: "pogo could have a bit more bounce" (it was 425 and 465).
+	t.pogo_bounce = 480.0
+	t.pogo_bounce_held = 525.0
+	t.pod_bounce = 790.0
+	t.turn_time = 0.14
+	t.turn_flip = 0.07
+	t.skid_time = 0.16
+	t.land_time = 0.07
+	t.sheathe_time = 2.0
+	t.draw_time = 0.07
+	t.sheathe_move = 0.25
+	return t
+
 
 var gravity: float:
 	get: return 2.0 * jump_height / (jump_time_to_apex * jump_time_to_apex)
