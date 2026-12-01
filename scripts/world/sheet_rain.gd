@@ -37,7 +37,34 @@ const LAYERS := [
 	[1.0, 30.0, 0.0, 0.46, 24.0],    # near: crisp, fast, drifts faster
 ]
 
+## The storm comes in gusts and sheets (design bible 12.177, pass 700). The pass 695
+## grade read the sky steps' rain as "uniform": one even field at one slant, the
+## same at every moment. Now, every GUST_PERIOD seconds a gust swells and passes:
+## the rain leans harder (the field is sheared by up to GUST_LEAN px across per px
+## down, along its own slant), drives faster (GUST_DRIVE more wind) and fills in.
+## Across the screen it falls in curtains (SHEET_*), heavier and lighter bands that
+## travel with the wind, drawn as STRIP-wide columns of the sheet, each as strong
+## as its curtain. Nothing is ever stronger than the layer's own alpha, so
+## MAX_ALPHA still holds.
+const GUST_PERIOD := 6.5
+const GUST_LEAN := 0.14
+const GUST_DRIVE := 2.0
+## One curtain, from one heavy band to the next, world px.
+const SHEET_WIDTH := 230.0
+## The share of a layer's strength left between two curtains in the calm, and in
+## a gust's height (the rain fills in as it blows).
+const SHEET_FLOOR := 0.25
+const GUST_FLOOR := 0.7
+## How fast the curtains travel, world px/s, before the gust's drive.
+const SHEET_SPEED := 30.0
+## The width of one column of the sheet drawn at one strength, world px.
+const STRIP := 16
+
 var active := false
+## How far each layer's field has slid with the wind, px (the gusts change its speed).
+var _slip: Array[float] = [0.0, 0.0]
+## How far the curtains have travelled, px.
+var _sheet_x := 0.0
 var _frames: Array[Texture2D] = []
 var _t := 0.0
 
@@ -51,6 +78,8 @@ func _ready() -> void:
 func set_active(on: bool) -> void:
 	active = on
 	_t = 0.0
+	_slip = [0.0, 0.0]
+	_sheet_x = 0.0
 	queue_redraw()
 
 
@@ -58,6 +87,25 @@ func set_active(on: bool) -> void:
 ## Spring breaks it (the same "spring:sky" flag that thins the code rain, Motes.SETTLES).
 func density() -> float:
 	return 0.35 if GameState.flag("spring:sky") else 1.0
+
+
+## How far a gust has risen at time `t`: 0 in the calm, about 1 at its height. A
+## slow swell every GUST_PERIOD seconds, sharpened so the calm outlasts the gust,
+## with a flutter while it blows.
+static func gust(t: float) -> float:
+	var swell := pow(0.5 + 0.5 * sin(TAU * t / GUST_PERIOD), 3.0)
+	return swell * (0.88 + 0.12 * sin(t * 5.3))
+
+
+## How strong the rain falls at world x `x` once the curtains have travelled
+## `travelled` px, with a gust at `g` (0 to 1): from the floor (SHEET_FLOOR, rising
+## to GUST_FLOOR in a gust) to 1. Two widths of curtain beat against each other so
+## no two bands look alike.
+static func sheet(x: float, travelled: float, g: float) -> float:
+	var u := (x + travelled) / SHEET_WIDTH
+	var v := 0.6 * sin(TAU * u) + 0.4 * sin(TAU * u * 0.43 + 1.7)
+	var heavy := smoothstep(-0.35, 0.65, v)
+	return lerpf(lerpf(SHEET_FLOOR, GUST_FLOOR, g), 1.0, heavy)
 
 
 ## Cuts the sheet into its 32 frames once.
@@ -76,6 +124,10 @@ func _process(delta: float) -> void:
 	if not active or _frames.is_empty():
 		return
 	_t += delta
+	var drive := 1.0 + GUST_DRIVE * gust(_t)
+	for i in LAYERS.size():
+		_slip[i] += delta * float(LAYERS[i][4]) * drive
+	_sheet_x += delta * SHEET_SPEED * drive
 	queue_redraw()
 
 
@@ -86,25 +138,39 @@ func _draw() -> void:
 	var t := get_viewport().get_canvas_transform()
 	var seen := get_viewport().get_visible_rect().size / t.get_scale()
 	var dens := density()
-	for layer: Array in LAYERS:
+	var g := gust(_t)
+	# The gust leans the whole field along its slant (down and to the left), about
+	# the screen's middle row, so neither edge slides far.
+	var lean := GUST_LEAN * g
+	var mid := origin.y + seen.y * 0.5
+	draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-lean, 1), Vector2(lean * mid, 0)))
+	for li in LAYERS.size():
+		var layer: Array = LAYERS[li]
 		var scale: float = layer[0]
 		var fps: float = layer[1]
 		var phase: float = layer[2]
 		var a: float = layer[3] * dens
-		var wind: float = layer[4]
 		var frame: int = int(_t * fps + phase) % FRAMES
 		var tex := _frames[frame]
 		var tile := Vector2(FRAME) * scale
-		# A slow horizontal drift of the whole field, wrapped by the tile width, so
-		# the far layer's repeat seam is never still long enough to be seen.
-		var slip := Vector2(fposmod(-_t * wind, tile.x), 0.0)
-		var cols := ceili(seen.x / tile.x) + 1
+		# The field slides with the wind, wrapped by the tile width, so the far
+		# layer's repeat seam is never still long enough to be seen.
+		var slip := Vector2(fposmod(-_slip[li], tile.x), 0.0)
+		# One spare column each side covers the lean.
+		var cols := ceili(seen.x / tile.x) + 2
 		var rows := ceili(seen.y / tile.y) + 1
+		var strips := ceili(tile.x / STRIP)
+		var src_w := float(FRAME.x) / strips
 		for row in rows:
 			for col in cols:
 				var at := (origin + slip + Vector2(col, row) * tile).floor()
 				at.x -= tile.x
-				draw_texture_rect(tex, Rect2(at, tile), false, Color(1, 1, 1, a))
+				for k in strips:
+					var x0 := at.x + k * STRIP
+					var heavy := sheet(x0 + STRIP * 0.5, _sheet_x, g)
+					draw_texture_rect_region(tex, Rect2(Vector2(x0, at.y), Vector2(STRIP, tile.y)),
+						Rect2(k * src_w, 0.0, src_w, FRAME.y), Color(1, 1, 1, a * heavy))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## The world position of the screen's top-left corner (as Motes computes it).
