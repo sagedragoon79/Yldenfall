@@ -49,6 +49,7 @@ const BINDINGS := {
 	"debug_reset": {"keys": [KEY_F5]},
 	"debug_hud": {"keys": [KEY_F6]},
 	"debug_torrent": {"keys": [KEY_F7]},
+	"debug_feel": {"keys": [KEY_F8]},
 }
 
 

@@ -32,6 +32,7 @@ extends Node2D
 ##                              open a menu before the screenshot
 ##   --cursor=N                 with --open: put the menu's cursor on row N
 ##   --carry=A,B                carry rings (elf), keys (copper_key) and shards (potion_shard), for screenshots
+##   --feel=lab                 start on the feel lab's movement (F8 switches)
 ##   --gold=N                   start with N gold (for screenshots)
 ##   --dye=ID                   wear a cloak dye (data/items.json, kind "dye")
 ##   --hair=ID                  color the hair (PlayerVisual.HAIR, e.g. copper)
@@ -103,6 +104,9 @@ var picker: SlotPicker
 var ending: EndingScreen
 var fader: ColorRect
 var debug_hud: DebugHud
+## The feel lab is on (set_feel_lab), and its tag on screen.
+var feel_lab := false
+var _feel_tag: Label
 
 var room: Room:
 	get: return world.room if world else null
@@ -796,6 +800,8 @@ func _debug_open() -> void:
 		return
 	if _args.has("gold"):
 		player.gold = int(_args["gold"])
+	if _args.get("feel", "") == "lab":
+		set_feel_lab(true)
 	if _args.has("hp"):
 		player.hp = int(_args["hp"])
 	if _args.has("ointments"):
@@ -896,10 +902,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle("stride")
 	elif event.is_action_pressed("debug_torrent"):
 		_toggle("torrent")
+	elif event.is_action_pressed("debug_feel"):
+		set_feel_lab(not feel_lab)
 	elif event.is_action_pressed("debug_reset"):
 		debug_reset()
 	elif event.is_action_pressed("debug_hud"):
 		debug_hud.visible = not debug_hud.visible
+
+
+## The feel lab (F8, or `--feel=lab`): the hero moves on MovementTuning.feel_lab()
+## in place of the game's own numbers, to play the two side by side.
+func set_feel_lab(on: bool) -> void:
+	feel_lab = on
+	if player != null:
+		player.tuning = MovementTuning.feel_lab() if on else MovementTuning.new()
+		player.link = ""
+	Sfx.play("pogo" if on else "land")
+	if _feel_tag == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 11
+		add_child(layer)
+		_feel_tag = Label.new()
+		_feel_tag.position = Vector2(8, 512)
+		_feel_tag.add_theme_font_size_override("font_size", 16)
+		_feel_tag.add_theme_color_override("font_color", Color("f0c02e"))
+		_feel_tag.add_theme_color_override("font_outline_color", Color("1d1a2b"))
+		_feel_tag.add_theme_constant_override("outline_size", 4)
+		_feel_tag.text = "FEEL LAB  (F8: back to the game's feel)"
+		layer.add_child(_feel_tag)
+	_feel_tag.visible = on
 
 
 ## The debug reset (F5): health, magic and Sapflasks refilled, and the hero

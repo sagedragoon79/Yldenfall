@@ -73,6 +73,11 @@ const STRIKE_FRAME := {"slash1": 1, "slash2": 1, "slash3": 2, "slash_up": 1}
 ## Poses an unfinished swing may play over.
 ## The speed share (MovementTuning.speed_fraction) at or under which moving is a walk.
 const WALK_POSE := 0.7
+## The feel lab's linking moves (Player.link) show over these poses only, as held
+## frames of clips the hero has, until each has a clip of its own: a turn leans
+## back on his heels, a stop braces behind the shield, a landing bends the knees.
+const LINKABLE := ["idle", "walk", "run"]
+const LINK_FRAMES := {"turn": ["hurt", 2], "skid": ["block", 1], "land": ["crouch", 0]}
 const OVERRIDABLE := ["idle", "walk", "run", "rise", "apex", "fall", "crouch"]
 ## The crouch's own clips (bible 6.15): the held pose and its low cut. Until a
 ## set has them, the crouch plays its idle (and the low cut its first slash)
@@ -250,6 +255,11 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta * rate
 	sheet = sheet_for(anim)
 	frame = Sheet.frame_at(sheet, anim, anim_time)
+	var linked := link_frame(player, pose)
+	if not linked.is_empty() and Sheet.has_anim(sheet_for(linked[0]), linked[0]):
+		anim = linked[0]
+		sheet = sheet_for(anim)
+		frame = linked[1]
 	if forced != "":
 		var parts := forced.split(":")
 		anim = parts[0]
@@ -432,9 +442,22 @@ static func wall_offset(p: Player) -> float:
 ## from the wall so a wall jump or a swing still goes outward (playtest). The
 ## 128 px hero clings facing the camera with the wall at the left of its art
 ## (Sean, 2026-11-26), so it is drawn mirrored when the wall is on the right.
+## The clip and frame a linking move shows now, or nothing.
+static func link_frame(p: Player, body_pose: String) -> Array:
+	if p.link == "" or not body_pose in LINKABLE:
+		return []
+	var f: Array = LINK_FRAMES[p.link].duplicate()
+	if p.link == "land":
+		f[1] = p.link_tier
+	return f
+
+
 static func look_dir(p: Player) -> int:
 	if p.is_wall_sliding and p.wall_dir != 0:
 		return -p.wall_dir if armor_sheet() == HERO_SHEET else p.wall_dir
+	if p.link == "turn" and p.link_timer > p.tuning.turn_time - p.tuning.turn_flip and current_pose(p) in LINKABLE:
+		# The first of a turn still faces the way he ran.
+		return -p.facing
 	return p.facing
 
 

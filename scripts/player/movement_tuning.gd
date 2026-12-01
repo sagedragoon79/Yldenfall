@@ -131,6 +131,52 @@ extends Resource
 @export_group("Damage")
 @export var hurt_invuln := 0.8
 
+@export_group("Feel lab")
+## The feel lab (Sean, 2026-12-01): off in the game's own numbers, on in `feel_lab()`.
+## Above 0, air steering closes this share of the gap to the wanted speed each second
+## as a damp (quick at first, slow to the last of it) in place of air_accel.
+@export var air_sharpness := 0.0
+## Above 0, a reversal at a run plays a turn for this long; the hero keeps facing
+## the way he ran for turn_flip of it. Looks only: the run itself never waits.
+@export var turn_time := 0.0
+@export var turn_flip := 0.0
+## Above 0, letting go at a run plays a braced stop for this long, or until you move.
+@export var skid_time := 0.0
+## Above 0, a landing plays a bend for this long at its lightest, three times it at
+## its heaviest.
+@export var land_time := 0.0
+
+
+## The feel lab's numbers: a second tuning to play beside the game's own (F8, or
+## `--feel=lab`). Its shape: the ground answers at once, a held jump floats through
+## a wide top, a fall is slow enough to aim in, and the air commits you. Its held
+## jump is no lower than the game's, so every room is still climbable.
+static func feel_lab() -> MovementTuning:
+	var t := MovementTuning.new()
+	t.ground_accel = 100000.0
+	t.ground_decel = 100000.0
+	t.turn_multiplier = 1.0
+	# A tap is 48 px; held, the float carries it to about 75.
+	t.jump_height = 48.0
+	t.jump_time_to_apex = 0.21
+	t.jump_cut_multiplier = 1.0
+	t.apex_threshold = 215.0
+	t.apex_gravity_multiplier = 0.28
+	t.fall_gravity_multiplier = 0.3
+	t.max_fall_speed = 560.0
+	t.air_sharpness = 8.0
+	t.coyote_time = 0.08
+	# The launches set as speeds, raised to keep their heights under the heavier rise.
+	t.wall_jump_y = 425.0
+	t.pogo_bounce = 425.0
+	t.pogo_bounce_held = 465.0
+	t.pod_bounce = 790.0
+	t.turn_time = 0.14
+	t.turn_flip = 0.07
+	t.skid_time = 0.16
+	t.land_time = 0.07
+	return t
+
 
 var gravity: float:
 	get: return 2.0 * jump_height / (jump_time_to_apex * jump_time_to_apex)

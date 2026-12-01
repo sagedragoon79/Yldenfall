@@ -106,6 +106,12 @@ const WALL_NORMAL := 0.9
 
 
 @export var tuning: MovementTuning = MovementTuning.new()
+## The feel lab's linking move showing now ("turn", "skid", "land" or none), the
+## time it has left, and a landing's weight (0 light to 2 heavy).
+var link := ""
+var link_timer := 0.0
+var link_tier := 0
+var _link_speed := 0.0
 @export var combat: CombatTuning = CombatTuning.new()
 
 var input := PlayerInput.new()
@@ -816,12 +822,44 @@ func _horizontal_step(delta: float, on_floor: bool) -> void:
 			accel = tuning.ground_decel
 	else:
 		accel = tuning.air_accel if input.move_x != 0 else tuning.air_decel
+	_link_run(on_floor, held_low)
 
 	if _control_lock_timer > 0.0:
 		accel = 0.0
 	elif _control_blend_timer > 0.0:
 		accel *= 1.0 - _control_blend_timer / tuning.wall_jump_blend
-	velocity.x = move_toward(velocity.x, target, accel * delta)
+	if not on_floor and tuning.air_sharpness > 0.0 and accel > 0.0:
+		# The feel lab's air: a damp, quick to start and slow to finish.
+		var share := 1.0 - exp(-tuning.air_sharpness * delta)
+		if _control_blend_timer > 0.0:
+			share *= 1.0 - _control_blend_timer / tuning.wall_jump_blend
+		velocity.x = lerpf(velocity.x, target, share)
+	else:
+		velocity.x = move_toward(velocity.x, target, accel * delta)
+
+
+## The feel lab's linking moves (MovementTuning.turn_time and after): a turn, a
+## braced stop and a landing bend, shown by PlayerVisual over the idle and the run.
+## They are looks only and never hold the hero.
+func _link_run(on_floor: bool, held_low: bool) -> void:
+	link_timer = maxf(link_timer - get_physics_process_delta_time(), 0.0)
+	if link_timer <= 0.0:
+		link = ""
+	if not on_floor or held_low:
+		if link != "land":
+			link = ""
+		_link_speed = 0.0
+		return
+	var speed := absf(velocity.x)
+	if tuning.turn_time > 0.0 and input.move_x != 0 and speed > 80.0 and signf(velocity.x) != input.move_x:
+		link = "turn"
+		link_timer = tuning.turn_time
+	elif tuning.skid_time > 0.0 and input.move_x == 0 and _link_speed > 0.0 and speed > 100.0 and link != "turn":
+		link = "skid"
+		link_timer = tuning.skid_time
+	elif link == "skid" and input.move_x != 0:
+		link = ""
+	_link_speed = speed if input.move_x != 0 else 0.0
 
 
 # --- Jumping --------------------------------------------------------------------
@@ -1625,6 +1663,10 @@ func _after_move(pre_velocity: Vector2, delta: float) -> void:
 		if global_position.y - _air_top_y >= BIG_DROP and impact > 450.0:
 			Feel.add_trauma(0.12)
 			Feel.rumble(0.35, 0.15, 0.08)
+		if tuning.land_time > 0.0 and impact > 120.0:
+			link = "land"
+			link_tier = 0 if k < 0.55 else (1 if global_position.y - _air_top_y < BIG_DROP else 2)
+			link_timer = tuning.land_time * (link_tier + 1)
 		landed.emit(impact)
 		_peak_fall_speed = 0.0
 		_air_top_y = INF
