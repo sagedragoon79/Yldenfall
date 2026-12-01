@@ -145,6 +145,9 @@ extends Resource
 ## Above 0, a landing plays a bend for this long at its lightest, three times it at
 ## its heaviest.
 @export var land_time := 0.0
+## Above 0, the sword is put away this long after the last swing, block, parry or
+## riposte, and the hero runs, jumps and stands with empty hands (Sean, 2026-12-01).
+@export var sheathe_time := 0.0
 
 
 ## The feel lab's numbers: a second tuning to play beside the game's own (F8, or
@@ -175,6 +178,7 @@ static func feel_lab() -> MovementTuning:
 	t.turn_flip = 0.07
 	t.skid_time = 0.16
 	t.land_time = 0.07
+	t.sheathe_time = 2.0
 	return t
 
 

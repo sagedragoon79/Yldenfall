@@ -78,6 +78,8 @@ const WALK_POSE := 0.7
 ## back on his heels, a stop braces behind the shield, a landing bends the knees.
 const LINKABLE := ["idle", "walk", "run"]
 const LINK_FRAMES := {"turn": ["hurt", 2], "skid": ["block", 1], "land": ["crouch", 0]}
+## The poses that have the sword out, beside every attack (MovementTuning.sheathe_time).
+const ARMED := ["block", "parry", "riposte"]
 const OVERRIDABLE := ["idle", "walk", "run", "rise", "apex", "fall", "crouch"]
 ## The crouch's own clips (bible 6.15): the held pose and its low cut. Until a
 ## set has them, the crouch plays its idle (and the low cut its first slash)
@@ -129,6 +131,8 @@ var squash_scale := Vector2.ONE
 ## The placeholder crouch's squat (CROUCH_SHAPE), eased in and out.
 var crouch_scale := Vector2.ONE
 var pose := "idle"
+## Seconds until the sword is put away (MovementTuning.sheathe_time).
+var arms_time := 0.0
 ## The animation playing, its time and the frame shown.
 var anim := "idle"
 var anim_time := 0.0
@@ -255,6 +259,10 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta * rate
 	sheet = sheet_for(anim)
 	frame = Sheet.frame_at(sheet, anim, anim_time)
+	if pose.begins_with("attack_") or pose in ARMED:
+		arms_time = player.tuning.sheathe_time
+	else:
+		arms_time = maxf(arms_time - delta, 0.0)
 	var linked := link_frame(player, pose)
 	if not linked.is_empty() and Sheet.has_anim(sheet_for(linked[0]), linked[0]):
 		anim = linked[0]
@@ -587,7 +595,7 @@ func _draw() -> void:
 		_draw_helmet(Vector2(crown[0], crown[1]), tint)
 	if anim in ["block", "parry"] and not shield_drawn():
 		_draw_shield(off, tint)
-	if info.has("blade"):
+	if info.has("blade") and sword_out():
 		if hero:
 			# The Elven Short Sword, drawn as pixels through the fist (Sean, 2026-11-28).
 			HeroSword.draw(self, hand, deg_to_rad(float(info.blade)), tint, player.reach_bonus * 0.75)
@@ -629,6 +637,12 @@ func _draw_helmet(crown: Vector2, tint: Color) -> void:
 
 
 ## Whether the playing sheet's art holds the shield (a "<set>_<shield>" sheet).
+## The sword is in his hand: always in the game's own tuning; in the feel lab, in
+## a fight and for sheathe_time after it.
+func sword_out() -> bool:
+	return player.tuning.sheathe_time <= 0.0 or arms_time > 0.0
+
+
 func shield_drawn() -> bool:
 	return SHIELD_SHEETS.any(func(h: String) -> bool: return sheet.ends_with("_" + h))
 

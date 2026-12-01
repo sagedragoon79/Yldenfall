@@ -152,3 +152,26 @@ func test_feel_lab_the_game_plays_no_linking_moves() -> void:
 	p.input.move_x = -1
 	await frames(3)
 	check(p.link == "", "on the game's own numbers a reversal links nothing")
+
+
+func test_feel_lab_the_sword_is_put_away_outside_a_fight() -> void:
+	var room := make_room(FLAT)
+	var p := _lab(room)
+	await frames(6)
+	check(not p.visual.sword_out(), "standing, his hands are empty")
+	p.input.move_x = 1
+	await frames(10)
+	check(not p.visual.sword_out(), "and running")
+	p.input.move_x = 0
+	p.input.attack_pressed = true
+	await frames(1)
+	p.input.attack_pressed = false
+	await frames(2)
+	check(p.is_attacking and p.visual.sword_out(), "a swing has it in his fist")
+	await frames(60)
+	check(not p.is_attacking and p.visual.sword_out(), "and it stays out a moment after")
+	await frames(int(p.tuning.sheathe_time * 60.0))
+	check(not p.visual.sword_out(), "then it is put away")
+	var game := make_player(room, Vector2i(12, 11))
+	await frames(6)
+	check(game.visual.sword_out(), "on the game's own numbers it is always out")

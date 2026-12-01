@@ -914,7 +914,7 @@ Sean played the 128 px hero and found the run, the jump and the fights short of 
 
 The lab's shape, not yet a decision: the ground answers in one frame, both ways; a held jump is heavy off the floor and then floats through a wide top (a tap is a 48 px hop, and a held jump is no lower than 6.2's); a fall is slower than the rise, to leave time to aim; and air steering is a damp, quick to start and slow to finish.
 
-Five numbers exist for the lab and are off, at 0, in the game's own tuning:
+Six numbers exist for the lab and are off, at 0, in the game's own tuning:
 
 | Number | Game | What it is |
 | --- | --- | --- |
@@ -923,6 +923,9 @@ Five numbers exist for the lab and are off, at 0, in the game's own tuning:
 | `turn_flip` | 0 | The first part of that turn, when he still faces the way he ran |
 | `skid_time` | 0 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
 | `land_time` | 0 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
+| `sheathe_time` | 0 | Above 0, the sword is put away this long after the last swing, block, parry or riposte (2 s in the lab) |
+
+The sword put away (Sean, 2026-12-01): in the lab the hero runs, jumps and stands with empty hands, and the sword is in his fist only in a fight and for a moment after it. The shield already shows only in a block or a parry, so both are away together. It is the ground for the three weapon styles Sean wants (sword and shield, two blades, a two-handed blade): a style then only has to be drawn in its attacks.
 
 The turn, the stop and the landing are looks only: they never hold the hero or delay an input. Each is a held frame of a clip he already has (the hurt's lean, the block's brace, the crouch's bend) until it has frames of its own.
 
