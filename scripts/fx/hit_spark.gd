@@ -59,8 +59,10 @@ const STREAK_Z := -1
 ## foe still shows through the burst. Scaled with the spark (the heavy one is 1.6x).
 const BURST_LIFE := 0.1
 const BURST_RAYS := 8
+## Pass 702 (bible 12.179): the pass 700 grade read the Spires hit frame as a tangle in
+## orange and gold, and asked for a smaller burst: BURST_REACH 24 (34); the open middle stays.
 const BURST_INNER := 10.0
-const BURST_REACH := 34.0
+const BURST_REACH := 24.0
 const BURST_SHORT := 0.62
 const BURST_WIDTH := 3.0
 ## Pass 657 (bible 12.133): the pass 655 grade found the burst covered a small foe.

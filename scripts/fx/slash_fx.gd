@@ -23,9 +23,15 @@ const DENSITY := 2.0
 const LIFE := 0.12
 ## Above the hero and the foes at rest, under a foe in its hit flash (Enemy.STRUCK_Z).
 const Z := 2
-const COLOR := Color("f6eed2")
-const EDGE := Color("ffffff")
-const HEAVY := Color("ffe9a8")
+## The blade's own colour (pass 702, bible 12.179): the pass 700 grade read the Spires
+## hit frame as a tangle of hero, arc, burst and beetle in orange and gold. The smear
+## was the impact's cream and gold; it is now the cold light of steel, so the cut reads
+## apart from the warm burst where it lands. The sheet (drawn cream) is tinted by
+## BLADE; the code look draws in the same steel.
+const BLADE := Color("b4d2ff")
+const COLOR := Color("aac6e6")
+const EDGE := Color("e6f2ff")
+const HEAVY := Color("c4dcff")
 
 var _kind := "side"
 var _facing := 1
@@ -60,6 +66,7 @@ func setup(kind: String, facing: int, combo := 1, heavy := false, size := 1.0) -
 	# Under a struck foe (Enemy.STRUCK_Z, pass 599), so the foe's flash shows whole.
 	z_index = Z
 	if kind != "thrust" and uses_sheet():
+		self_modulate = BLADE
 		_sheet = HitSpark.load_sheet(HEAVY_SHEET if heavy else SHEET)
 		life = _sheet.frames.size() / float(_sheet.fps)
 		_life = life
