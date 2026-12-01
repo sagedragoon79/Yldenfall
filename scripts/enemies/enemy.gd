@@ -130,26 +130,32 @@ const GLINT_KEY := 2.0
 ## weapon and gone in its own colors by the far side of the body. The light gathers
 ## with the glint and does not pulse: a tint that blinks over a whole foe is the
 ## overlay pass 611 took off.
-const REAR_LEAN := 0.22
-const REAR_STRETCH := 0.13
+const REAR_LEAN := 0.26
+const REAR_STRETCH := 0.15
 const REAR_TIME := 0.16
 const LIGHT_REACH: Array[float] = [5.0, 8.0, 11.0, 14.0, 17.0, 20.0, 23.0]
 const LIGHT_STEP := 0.05
-## A tell closes on its point (bible 12.173, pass 696). The pass 695 grade still read
-## two wind-ups as "a tiny star flash" and "only a sparkle": at 1x the glint is a
-## dozen screen pixels. Round the glint a **ring** of `TELL_TINT` one pixel wide, with
-## a near-black keyline (`TELL_KEY`) a pixel outside it, closes from `RING_FROM` to
-## `RING_TO` (radii, world pixels, scaled to the cell like the rim, never below
-## `RING_MIN_SCALE`) over `RING_TIME`, eased out, and holds there till the blow: a
-## mark the size of a head, drawn upright over the foe, so the warning reads at a
-## thumbnail and the ring's closing is the count to the blow. And the rear (12.109)
-## is larger: `REAR_LEAN` 0.22 (0.16) and `REAR_STRETCH` 0.13 (0.09).
-const RING_FROM := 20.0
-const RING_TO := 7.0
-const RING_TIME := 0.24
-const RING_MIN_SCALE := 0.6
-const RING_ALPHA := 0.9
-const RING_KEY_ALPHA := 0.8
+## A tell runs up the body to its point (bible 12.178, pass 701; it replaced the
+## ring of 12.173). The pass 700 grade read the ring that closed on the glint as "a UI
+## marker over the foe" and asked for the telegraph in the pose and a glint on the
+## body. So nothing is drawn over the foe in the room's own pixels any more: a
+## **sheen** of `GLINT_CORE` runs along the foe's own silhouette, clipped to it, from
+## its chest (`SHEEN_CHEST` of its body's height up from its feet) out to the
+## weapon's point over `SHEEN_TIME`, eased out, and stays lit along the last
+## `SHEEN_LENGTH` of the way till the blow: light catching the arm and the blade as
+## they draw back. It is `SHEEN_DOTS` squares of `SHEEN_HALF` (world pixels, scaled to
+## the cell like the rim, never below `SHEEN_MIN_SCALE`), `SHEEN_TAIL` at the tail
+## rising to `SHEEN_ALPHA` at the head. Its run is the count to the blow; a player
+## who sees the light reach the point knows the swing is next. The rear (12.109) is
+## larger again: `REAR_LEAN` 0.26 (0.22) and `REAR_STRETCH` 0.15 (0.13).
+const SHEEN_TIME := 0.24
+const SHEEN_CHEST := 0.55
+const SHEEN_LENGTH := 0.5
+const SHEEN_DOTS := 7
+const SHEEN_HALF := 2.5
+const SHEEN_MIN_SCALE := 0.6
+const SHEEN_TAIL := 0.12
+const SHEEN_ALPHA := 0.6
 ## Where the glint sits: per sheet and wind-up animation, the striking end of the
 ## weapon (or the horn, the jaws, the fist) in the cell's own pixels, placed by eye
 ## on the frame. A list is a point per frame, for a wind-up whose weapon travels.
@@ -293,10 +299,9 @@ var _light_key_drawn := false
 ## How many pixels wide the keyline was in this foe's last sheet drawing (12.155).
 var _key_steps_drawn := 0
 var _glint_at := Vector2.ZERO
-## The radius of the tell's ring this foe's last sheet drawing wore (0: none), and
-## where its centre sat, in this node's pixels.
-var _ring_drawn := 0.0
-var _ring_at := Vector2.ZERO
+## Where the tell's sheen's head sat in this foe's last sheet drawing, 0 to 1 along
+## its run from the chest to the point (-1: none; 12.178).
+var _sheen_drawn := -1.0
 ## How far into its rear this foe's last sheet frame was drawn (0 to 1), and the
 ## most of the weapon's light that lay on it (an alpha; 0 with none).
 var _rear_drawn := 0.0
@@ -865,7 +870,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	var glint := not dead and _flash <= 0.0 and has_tell_point(sheet, anim)
 	_hit_rim_drawn = white and not _tell_drawn
 	_glint_drawn = 0.0
-	_ring_drawn = 0.0
+	_sheen_drawn = -1.0
 	_light_drawn = 0.0
 	_rear_drawn = rear_at(state_time) if glint else 0.0
 	_key_drawn = false
@@ -931,43 +936,47 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 		Sheet.draw(self, sheet, anim, f, over, true)
 	if glint:
 		_draw_body_light(sheet, anim, f)
+		_draw_sheen(sheet, anim, f)
 		_draw_glint(sheet, tell_point(sheet, anim, f), _tell_drawn)
-		var xf := _sheet_transform(offset)
-		draw_set_transform(Vector2.ZERO)
-		_draw_tell_ring(sheet, xf * _glint_at)
 	draw_set_transform(Vector2.ZERO)
 	return f
 
 
-## The radius of a tell's ring `time` seconds into a wind-up, for a foe whose squares
-## are scaled by `scale` (`tell_reach_scale`): closing from `RING_FROM` to `RING_TO`,
-## quick at first, and held there.
-static func ring_at(time: float, scale := 1.0) -> float:
-	var x := clampf(time / RING_TIME, 0.0, 1.0)
-	var k := 1.0 - (1.0 - x) * (1.0 - x)
-	return lerpf(RING_FROM, RING_TO, k) * maxf(RING_MIN_SCALE, scale)
+## How far along its run from the chest to the point a tell's sheen's head is
+## `time` seconds into a wind-up, 0 to 1: quick at first, there by `SHEEN_TIME`, held.
+static func sheen_at(time: float) -> float:
+	var x := clampf(time / SHEEN_TIME, 0.0, 1.0)
+	return 1.0 - (1.0 - x) * (1.0 - x)
 
 
-## The radius of the ring this foe's last sheet drawing wore (0 when it wore none).
-func ring_drawn() -> float:
-	return _ring_drawn
+## Where the sheen's head sat in this foe's last sheet drawing, 0 to 1 along its run
+## (-1 when it wore none).
+func sheen_drawn() -> float:
+	return _sheen_drawn
 
 
-## Where the ring's centre sat, in this node's pixels.
-func ring_at_drawn() -> Vector2:
-	return _ring_at
+## The run of a tell's sheen in the cell's own pixels: from the chest to the point.
+func sheen_path(sheet: String, anim: String, f: int) -> PackedVector2Array:
+	var s := Sheet.get_sheet(sheet)
+	var chest: Vector2 = (s.origin as Vector2) - Vector2(0.0, body_size.y * SHEEN_CHEST * float(s.density))
+	return PackedVector2Array([chest, tell_point(sheet, anim, f)])
 
 
-## The tell's ring (12.173): a gold circle one pixel wide round the glint, keyed by a
-## near-black one a pixel outside it, drawn upright in this node's pixels.
-func _draw_tell_ring(sheet: String, c: Vector2) -> void:
-	var r := roundf(ring_at(state_time, tell_reach_scale(sheet)))
-	_ring_drawn = r
-	_ring_at = c
-	var n := maxi(24, int(r * 3.0))
-	draw_arc(c, r + 1.0, 0.0, TAU, n, Color(TELL_KEY, RING_KEY_ALPHA), 1.0, false)
-	draw_arc(c, r + 2.0, 0.0, TAU, n, Color(TELL_KEY, RING_KEY_ALPHA * 0.5), 1.0, false)
-	draw_arc(c, r, 0.0, TAU, n, Color(TELL_TINT, RING_ALPHA), 1.0, false)
+## The tell's sheen (12.178): light running along the foe's own silhouette from its
+## chest to the weapon's point, drawn under the sheet's transform and clipped to the
+## frame's pixels, so it is the body that shines, not a mark over it.
+func _draw_sheen(sheet: String, anim: String, f: int) -> void:
+	var head := sheen_at(state_time)
+	var tail := maxf(0.0, head - SHEEN_LENGTH)
+	_sheen_drawn = head
+	var run := sheen_path(sheet, anim, f)
+	var s := Sheet.get_sheet(sheet)
+	var half := SHEEN_HALF * maxf(SHEEN_MIN_SCALE, tell_reach_scale(sheet)) * float(s.density)
+	for i in SHEEN_DOTS:
+		var k := float(i) / float(SHEEN_DOTS - 1)
+		var c := run[0].lerp(run[1], lerpf(tail, head, k))
+		var a := lerpf(SHEEN_TAIL, SHEEN_ALPHA, k)
+		Sheet.draw_part(self, sheet, anim, f, Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), Color(GLINT_CORE, a), true)
 
 
 ## True when `anim` of `sheet` is a wind-up with a point for the glint.
