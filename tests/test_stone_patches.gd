@@ -7,7 +7,7 @@ extends TestSuite
 const PX := TilesetFactory.TILE * TilesetFactory.DENSITY
 const ZONES := ["vorrhallow", "spires", "sunken"]
 ## Bed joints (rows of one color the width of the tile) in a patch tile.
-const BED_ROWS := {"vorrhallow": 4, "spires": 2, "sunken": 6}
+const BED_ROWS := {"vorrhallow": 4, "spires": 2, "sunken": 2}
 const ROOMS := ["vorrhallow/flooded_hall", "spires/storm_ledge", "sunken/drowned_aqueduct"]
 
 
