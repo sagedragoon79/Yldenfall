@@ -3738,6 +3738,16 @@ The grade of pass 695 named "the empty minimap". Since pass 603 the window held 
 
 Judged by eye at 1x and 2x in the Rot Dwarf Hall, Kettleforge, the veins and the plaza. `test_the_minimap_draws_each_rooms_cave` (`tests/test_systems.gd`) holds the shape to the room's tiles, the scale, and the dot inside the window from the top to the foot of the veins.
 
+### 12.177 The storm comes in gusts and sheets (pass 700)
+
+The grade of pass 695 named the sky steps' "uniform rain". Carillon's rain is the PixelLab sheet (12.71, `SheetRain`), tiled in two parallax layers that slid at one speed, at one slant and one strength across the whole screen, the same at every moment.
+
+- **Gusts.** Every 6.5 s a gust swells and passes (`SheetRain.gust`, `GUST_PERIOD`; sharpened so the calm outlasts it, with a flutter while it blows). At its height the rain leans harder along its own slant (the field is sheared by up to 0.14 px across per px down about the screen's middle row, `GUST_LEAN`), drives three times as fast (`GUST_DRIVE`), and fills in between the curtains.
+- **Curtains.** Across the screen the rain falls in heavier and lighter bands about 230 px apart (`SHEET_WIDTH`), two widths beating against each other so no two bands look alike, travelling with the wind (`SheetRain.sheet`). Each layer is drawn in 16 px columns of the sheet (`STRIP`), each as strong as its curtain: a quarter of the layer's strength between curtains in the calm (`SHEET_FLOOR`), 0.7 in a gust (`GUST_FLOOR`).
+- **No stronger than before.** A curtain at its heaviest is the layer's own alpha, so the rain still covers less than `MAX_ALPHA` of the fight (12.71). The drizzle after the Sky Spring thins it as before. A storm frame costs what it did (about 5 ms in `test_spires_rain_stays_cheap`).
+
+Judged by eye at 1x and 2x on the sky steps in a calm and at a gust's height; the leaning streaks step on the pixel grid like drawn ones. `test_the_rain_comes_in_gusts_and_sheets` (`tests/test_storm_backdrop.gd`) holds the gust's rise and fall, the curtains' spread, their travel and the gust's fill, and the harder drive in a gust.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
