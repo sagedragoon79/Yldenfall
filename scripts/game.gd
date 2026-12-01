@@ -2,11 +2,12 @@ extends Node2D
 ## Entry point: builds the pixel-art viewport, the World (rooms, player,
 ## camera) and the UI layer (HUD, dialog box, map, fades).
 ##
-## The world renders into a SubViewport at 642x362 world pixels (one spare
+## The world renders into a SubViewport at 962x542 world pixels (one spare
 ## pixel per side) times GameCamera.DETAIL, shown upscaled with sharp
 ## bilinear filtering (shaders/sharp_pixels.gdshader) and shifted by the
 ## camera's sub-pixel remainder, so scrolling is smooth while pixels stay
-## crisp. The UI draws in the main viewport at native resolution.
+## crisp. The UI draws in the main viewport at native resolution, laid out at
+## UI_SIZE and scaled up by UI_SCALE so it keeps its size on screen.
 ##
 ## Command-line options after `--`:
 ## With no options it shows the title menu (continue or new game).
@@ -77,8 +78,12 @@ const NEW_GAME_ROOM := "hearthroot/west_gate"
 ## The three journeys' save slots (Sean, 2026-10-31; bible 14). The title shows
 ## them as three flasks, never by number.
 const SAVE_SLOTS := [1, 2, 3]
-const BASE_SIZE := Vector2i(640, 360)
+const BASE_SIZE := Vector2i(GameCamera.VIEW)
 const MARGIN := 1
+## The UI is laid out at the old 640x360 view and scaled up to fill the 960x540
+## one, so the HUD, menus and screens keep the size they had (Sean, 2026-11-29).
+const UI_SIZE := Vector2(640, 360)
+const UI_SCALE := 1.5
 ## The title menu sits under the logo.
 const TITLE_PANEL := Rect2(190, 140, 260, 212)
 ## The title's boss practice row (with --practice).
@@ -148,9 +153,16 @@ func _ready() -> void:
 	display.scale = Vector2.ONE / GameCamera.DETAIL
 	add_child(display)
 
-	var ui := CanvasLayer.new()
-	ui.layer = 5
-	add_child(ui)
+	var ui_layer := CanvasLayer.new()
+	ui_layer.layer = 5
+	add_child(ui_layer)
+	# Every UI node anchors to this 640x360 frame, scaled to the view.
+	var ui := Control.new()
+	ui.name = "UI"
+	ui.size = UI_SIZE
+	ui.scale = Vector2.ONE * UI_SCALE
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(ui)
 	hud = GameHud.new()
 	ui.add_child(hud)
 	dialog = DialogBox.new()

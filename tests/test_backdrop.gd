@@ -281,7 +281,7 @@ func test_fore_ground_line_matches_the_painted_art() -> void:
 	for zone: String in ["haar", "heartwood", "spires", "evercrown", "tower"]:
 		var tex := load(Backdrop.DIR + "%s_fore.png" % zone) as Texture2D
 		var img := tex.get_image()
-		var per_world := float(img.get_height()) / Backdrop.SIZE.y
+		var per_world := float(img.get_height()) / Backdrop.NEAR_SIZE.y
 		var first_solid := -1
 		for y in img.get_height():
 			var solid := true
@@ -304,7 +304,7 @@ func test_fore_silhouettes_stay_a_low_fringe() -> void:
 		if not ResourceLoader.exists(path):
 			continue
 		var img := (load(path) as Texture2D).get_image()
-		var per_world := float(img.get_height()) / Backdrop.SIZE.y
+		var per_world := float(img.get_height()) / Backdrop.NEAR_SIZE.y
 		var top := -1
 		for y in img.get_height():
 			for x in img.get_width():
@@ -340,7 +340,7 @@ func test_the_foot_of_the_view_holds_near_masses() -> void:
 		if not ResourceLoader.exists(path):
 			continue
 		var img := (load(path) as Texture2D).get_image()
-		var per_world := float(img.get_height()) / Backdrop.SIZE.y
+		var per_world := float(img.get_height()) / Backdrop.NEAR_SIZE.y
 		var top := img.get_height()
 		for x in range(0, img.get_width(), 2):
 			for y in img.get_height():
@@ -396,7 +396,7 @@ func test_the_reveal_mask_thins_only_around_an_actor() -> void:
 	# shopkeepers and the hero. The foreground thins in a soft box around each actor
 	# (design bible 12.26); the mask mirrors shaders/fore_reveal.gdshader.
 	var holes: Array[Vector4] = [Vector4(0.5, 0.5, 10.0, 20.0)]
-	var px := Vector2(1.0, 1.0) / Backdrop.SIZE  # one world pixel in UV
+	var px := Vector2(1.0, 1.0) / Backdrop.NEAR_SIZE  # one world pixel in UV
 	check_near(Backdrop.reveal_mask(Vector2(0.5, 0.5), holes), 1.0, 0.001, "full at the actor's centre")
 	check_near(Backdrop.reveal_mask(Vector2(0.5, 0.5) + Vector2(9.5, 19.5) * px, holes), 1.0, 0.001,
 		"full anywhere inside the box")
@@ -471,10 +471,10 @@ func test_the_foreground_thins_in_front_of_actors_in_view() -> void:
 		# Where the townsperson's chest falls on the art, measured independently of
 		# holes_for: its offset from the sprite's origin in world pixels, over SIZE.
 		var chest := keeper.global_position + Vector2(0, -24)
-		var uv := (chest - sprite.global_position) / Backdrop.SIZE
+		var uv := (chest - sprite.global_position) / Backdrop.NEAR_SIZE
 		check_near(Backdrop.reveal_mask(uv, holes), 1.0, 0.001,
 			"camera at %d: the silhouettes are thinned over the townsperson" % cam_left)
-		var foe_uv := (far_foe.global_position + Vector2(0, -24) - sprite.global_position) / Backdrop.SIZE
+		var foe_uv := (far_foe.global_position + Vector2(0, -24) - sprite.global_position) / Backdrop.NEAR_SIZE
 		check_near(Backdrop.reveal_mask(foe_uv, holes), 0.0, 0.001,
 			"camera at %d: the foe off screen opens no hole (its spot on the repeating art stays whole)" % cam_left)
 		if baseline == 0:
@@ -595,7 +595,7 @@ func test_a_sunlit_zones_woods_recede_into_light() -> void:
 func _hang_rows(zone: String) -> Vector2i:
 	## The first and last rows (in world pixels) the zone's hanging art covers, or (-1, -1).
 	var img := (load(Backdrop.DIR + "%s_hang.png" % zone) as Texture2D).get_image()
-	var per_world := float(img.get_height()) / Backdrop.SIZE.y
+	var per_world := float(img.get_height()) / Backdrop.NEAR_SIZE.y
 	var first := -1
 	var last := -1
 	for y in img.get_height():
@@ -675,7 +675,7 @@ func test_the_hanging_frame_thins_over_a_hazard_in_view() -> void:
 	for h: Vector4 in mat.get_shader_parameter("holes"):
 		holes.append(h)
 	holes.resize(int(mat.get_shader_parameter("hole_count")))
-	var uv := (spike.global_position + Vector2(0, -24) - sprite.global_position) / Backdrop.SIZE
+	var uv := (spike.global_position + Vector2(0, -24) - sprite.global_position) / Backdrop.NEAR_SIZE
 	check_near(Backdrop.reveal_mask(uv, holes), 1.0, 0.001, "the frame is thinned over it")
 	for g: String in ["hazard", "enemy_projectile", "interactable", "pickup"]:
 		check(g in Backdrop.REVEAL_GROUPS, "%s joins the groups the near layers thin for" % g)

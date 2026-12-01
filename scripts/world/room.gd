@@ -25,6 +25,9 @@ var header := {}
 var size_tiles := Vector2i.ZERO
 var spawn_position := Vector2.ZERO
 var tiles: TileMapLayer
+## Tiles of solid tree drawn past each side of the room (see _build_fill).
+var fill_margin := Vector2i.ZERO
+var _fill: TileMapLayer
 var secrets: TileMapLayer
 ## Hidden planks (legend `i`), seen only through the Seer's Lens.
 var phantoms: TileMapLayer
@@ -310,6 +313,7 @@ func build(text: String) -> void:
 	room_light.decor = decor
 
 	_grow_lip()
+	_build_fill()
 
 	# Rain lands on the tops it can reach, and lightning lights them (design bible 12.107).
 	if RainLanding.falls_in(zone):
@@ -340,7 +344,7 @@ func build(text: String) -> void:
 	_deep_shade = DeepShade.new()
 	_deep_shade.name = "DeepShade"
 	add_child(_deep_shade)
-	_deep_shade.setup(_deep_solids(), size_tiles, {}, _secret_cells, zone, hash(id), true)
+	_setup_deep_shade()
 	if secrets != null and not _secret_cells.is_empty():
 		var hidden := DeepShade.new()
 		hidden.name = "DeepShade"
@@ -351,7 +355,7 @@ func build(text: String) -> void:
 	_floor_shade = FloorShade.new()
 	_floor_shade.name = "FloorShade"
 	add_child(_floor_shade)
-	_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _deep_shade.field())
+	_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
 
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
@@ -590,9 +594,9 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 		if tiles.get_cell_source_id(below) != -1:
 			_spawn(Spikes.new(), Vector2((x + 0.5) * TILE, below.y * TILE))
 	if _deep_shade != null:
-		_deep_shade.setup(_deep_solids(), size_tiles, {}, _secret_cells, zone, hash(id), true)
+		_setup_deep_shade()
 	if _floor_shade != null:
-		_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _deep_shade.field())
+		_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
 	if _soffit_shade != null:
 		_shade_soffits()
 	if _top_lip != null:
@@ -702,6 +706,118 @@ func _shade_soffits() -> void:
 	_soffit_shade.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), {}, _secret_cells)
 
 
+## Spare tiles of fill past a room the view already covers, for screen shake.
+const FILL_SPARE := 2
+
+
+## How many tiles of fill a room of `size` tiles needs past each side: enough to
+## cover the view (GameCamera.VIEW) when the camera centres a smaller room, and
+## FILL_SPARE more.
+static func margin_for(size: Vector2i) -> Vector2i:
+	var view := GameCamera.VIEW / float(TILE)
+	return Vector2i(
+		maxi(0, ceili((view.x - size.x) * 0.5)) + FILL_SPARE,
+		maxi(0, ceili((view.y - size.y) * 0.5)) + FILL_SPARE)
+
+
+func _inside(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < size_tiles.x and cell.y < size_tiles.y
+
+
+## True if a cell looks like ground. In the room, its own look; past the edge, the
+## look of the nearest edge cell, so a wall carries on as wall and a door, shaft or
+## pit as an open tunnel.
+func looks_solid(cell: Vector2i) -> bool:
+	if _inside(cell):
+		return _solid_look.has(cell)
+	var edge := Vector2i(clampi(cell.x, 0, size_tiles.x - 1), clampi(cell.y, 0, size_tiles.y - 1))
+	return _solid_look.has(edge)
+
+
+## Solid tree past the room's edges (design bible 12.1; Sean, 2026-11-29). The view
+## grew to 960x540, 60 by 34 tiles, and most rooms were built one 640x360 screen
+## (40 by 23) in size, so the camera centres them and shows past their edges. Out
+## there each edge cell carries on outward (looks_solid), drawn with the zone's own
+## ground tiles on a layer with no collision, under the deep shade, so a small room
+## reads as a chamber carved into the trunk, never a hole into nothing.
+func _build_fill() -> void:
+	fill_margin = margin_for(size_tiles)
+	_fill = TilesetFactory.layer(zone, false)
+	_fill.name = "Fill"
+	_fill.collision_enabled = false
+	add_child(_fill)
+	move_child(_fill, tiles.get_index())
+	# The look of every cell out to two past the margin, read once: 0 open,
+	# 1 solid, 2 a slope (open to _fill_depth, as _raw_depth counts it).
+	var pad := fill_margin + Vector2i(2, 2)
+	var w := size_tiles.x + pad.x * 2
+	var h := size_tiles.y + pad.y * 2
+	var look := PackedByteArray()
+	look.resize(w * h)
+	for y in h:
+		for x in w:
+			var c := Vector2i(x, y) - pad
+			if looks_solid(c):
+				look[y * w + x] = 2 if _slope_cells.has(c) else 1
+	var edges := TilesetFactory.has_edges(zone)
+	for y in range(-fill_margin.y, size_tiles.y + fill_margin.y):
+		for x in range(-fill_margin.x, size_tiles.x + fill_margin.x):
+			var cell := Vector2i(x, y)
+			var i := (y + pad.y) * w + x + pad.x
+			if look[i] == 0 or _inside(cell):
+				continue
+			var m := 0
+			for d: Array in _NEIGHBOURS:
+				var o: Vector2i = d[0]
+				if look[i + o.y * w + o.x] != 0:
+					m |= int(d[1])
+			_fill.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ground(m, cell, _fill_depth(look, w, i), edges))
+
+
+## How far the fill cell at `i` in `look` (w wide) is from open air, in tiles (1 to
+## 3), as _raw_depth counts it: a slope counts as open.
+static func _fill_depth(look: PackedByteArray, w: int, i: int) -> int:
+	for r in [1, 2]:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if look[i + dy * w + dx] != 1:
+					return r
+	return 3
+
+
+## The deep shade over the room and its fill: the room's solid cells and the fill's,
+## on a grid fill_margin larger each way, so the mass past the edges sinks into the
+## dark as the room's own deep mass does.
+func _setup_deep_shade() -> void:
+	var m := fill_margin
+	var solids := {}
+	for c: Vector2i in _deep_solids():
+		solids[c + m] = true
+	for y in range(-m.y, size_tiles.y + m.y):
+		for x in range(-m.x, size_tiles.x + m.x):
+			var c := Vector2i(x, y)
+			if not _inside(c) and looks_solid(c):
+				solids[c + m] = true
+	var skip := {}
+	for c: Vector2i in _secret_cells:
+		skip[c + m] = true
+	_deep_shade.position = -Vector2(m * TILE)
+	_deep_shade.setup(solids, size_tiles + m * 2, {}, skip, zone, hash(id), true)
+
+
+## The deep shade's field over the room alone, cut from the padded grid it is
+## built on (_setup_deep_shade), for the floor shade.
+func _room_deep_field() -> PackedFloat32Array:
+	var full := _deep_shade.field()
+	var w := size_tiles.x + fill_margin.x * 2
+	var out := PackedFloat32Array()
+	out.resize(size_tiles.x * size_tiles.y)
+	for y in size_tiles.y:
+		for x in size_tiles.x:
+			out[y * size_tiles.x + x] = full[(y + fill_margin.y) * w + x + fill_margin.x]
+	return out
+
+
 ## The cells the deep shade treats as solid: the ground look, less the slopes
 ## (half open, as `_depth` counts them).
 func _deep_solids() -> Dictionary:
@@ -779,13 +895,14 @@ func _in_patch(cell: Vector2i) -> bool:
 	return TilesetFactory.reduce_mask(_ground_mask(cell)) == TilesetFactory.FULL
 
 
-## Which of a cell's 8 neighbours look like ground. Outside the room counts as ground.
+## Which of a cell's 8 neighbours look like ground. Past the room's edge a cell
+## looks as its nearest edge cell does (looks_solid), so a wall beside a door turns
+## its lit face to the tunnel the fill carries on outward.
 func _ground_mask(cell: Vector2i) -> int:
 	var m := 0
 	for d: Array in _NEIGHBOURS:
 		var n: Vector2i = cell + d[0]
-		var outside := n.x < 0 or n.y < 0 or n.x >= size_tiles.x or n.y >= size_tiles.y
-		if outside or _solid_look.has(n):
+		if looks_solid(n):
 			m |= int(d[1])
 	return m
 

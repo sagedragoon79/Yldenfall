@@ -124,10 +124,16 @@ static func room_rect(info: Dictionary) -> Rect2:
 	return Rect2(Vector2(info.map) * CELL, Vector2(info.screens) * CELL)
 
 
+## The screen this draws on: the UI's 640x360 frame in the game (game.gd's
+## UI_SIZE, scaled to the 960x540 view), or the window it stands in alone.
+func _screen() -> Rect2:
+	return Rect2(Vector2.ZERO, get_parent_area_size())
+
+
 func _draw() -> void:
 	if not is_open or world == null or world.room == null:
 		return
-	var screen := get_viewport_rect().size
+	var screen := _screen().size
 	draw_rect(Rect2(Vector2.ZERO, screen), BACKDROP)
 	var here: Dictionary = world.catalog.get(world.room.id, {})
 	var center := screen * 0.5

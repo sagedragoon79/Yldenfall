@@ -1199,10 +1199,13 @@ func test_decor_and_backgrounds_are_drawn_at_double_density() -> void:
 	backdrop.set_zone("heartwood")
 	# Three back layers (far, ridge, mid), the foreground fringe and the hanging frame (bible 12.12, 12.11, 12.121).
 	check(backdrop.get_child_count() == 5, "the trunk has three back layers, a foreground and a frame")
+	# The near layers are painted at 2x; the far ones are the same images shown half
+	# as large again, so they frame the 960x540 view (bible 12.1, 2026-11-29).
 	for layer in backdrop.get_children():
 		var sprite := layer.get_child(0) as Sprite2D
-		check(sprite.texture.get_width() == Backdrop.SIZE.x * TilesetFactory.DENSITY, "a background is painted at %dx" % TilesetFactory.DENSITY)
-		check(sprite.texture.get_size() * sprite.scale == Backdrop.SIZE, "yet it still covers %s world pixels" % [Backdrop.SIZE])
+		var covers := Backdrop.SIZE if layer.get_index() < 3 else Backdrop.NEAR_SIZE
+		check(sprite.texture.get_width() == Backdrop.NEAR_SIZE.x * TilesetFactory.DENSITY, "a background is painted at %dx" % TilesetFactory.DENSITY)
+		check(sprite.texture.get_size() * sprite.scale == covers, "and covers %s world pixels" % [covers])
 	backdrop.queue_free()
 
 

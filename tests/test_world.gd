@@ -1107,14 +1107,18 @@ func test_hearthroot_of_old_hides_behind_the_temple() -> void:
 
 
 ## Pass 155: the NES filter's blocks are whole world pixels. The world view draws
-## at GameCamera.DETAIL with a pixel of margin (1284 x 724), so the filter takes
-## its detail from the view (2), not from the view's height over 360 (2.01).
+## at GameCamera.DETAIL with a pixel of margin (1924 x 1084), and a retro room is
+## zoomed in to 640x360, so the filter takes its detail as whole render pixels
+## over 360 (3), not the raw ratio (3.01).
 func test_the_nes_filter_blocks_on_world_pixels() -> void:
 	check(RetroFilter.detail_for(null) == 1.0, "no view: one render pixel a world pixel")
 	var vp := SubViewport.new()
-	vp.size = Vector2i(642, 362) * GameCamera.DETAIL
+	vp.size = (Vector2i(GameCamera.VIEW) + Vector2i(2, 2)) * GameCamera.DETAIL
 	arena.add_child(vp)
-	check(RetroFilter.detail_for(vp) == float(GameCamera.DETAIL), "the game's world view: %d (%.2f)" % [GameCamera.DETAIL, RetroFilter.detail_for(vp)])
+	# The camera zooms a retro room in to the 640x360 frame (World.framing_for), so
+	# a world pixel there is DETAIL x 1.5 render pixels.
+	var zoomed := GameCamera.DETAIL * GameCamera.VIEW.y / RetroFilter.VIEW_HEIGHT
+	check(RetroFilter.detail_for(vp) == zoomed, "the game's world view, zoomed: %.1f (%.2f)" % [zoomed, RetroFilter.detail_for(vp)])
 	vp.queue_free()
 	check(RetroFilter.SHADER.code.contains("block * detail"), "and a block is block x detail render pixels")
 

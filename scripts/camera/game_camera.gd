@@ -9,10 +9,14 @@ extends Camera2D
 ## image by it. The camera runs every rendered frame, interpolating the target
 ## between physics ticks, so motion stays smooth on high refresh rate displays.
 
-## Render pixels per world pixel (design bible 12.1). The world keeps its
-## 640x360 units; at 2 the camera zooms in on a 1280x720 render, so sprites
-## drawn at double density (Sheet "density") show their full detail.
+## Render pixels per world pixel (design bible 12.1). At 2 the camera zooms in
+## on a 1920x1080 render, so sprites drawn at double density (Sheet "density")
+## show their full detail, one to one on a 1080p screen.
 const DETAIL := 2
+## The view in world pixels (design bible 12.1; Sean, 2026-11-29). It was 640x360
+## until the 128 px hero filled a sixth of the screen's height; at 960x540 he
+## fills about a ninth, and a room shows 60 by 34 tiles.
+const VIEW := Vector2(960, 540)
 const DEADZONE := Vector2(16, 24)
 const LOOK_AHEAD := 48.0
 const LOOK_AHEAD_EASE := 0.4
@@ -35,7 +39,7 @@ const ZOOM_EASE := 0.6
 
 var target: Player
 ## Size of the visible area in world pixels at the normal framing.
-var view_size := Vector2(640, 360)
+var view_size := VIEW
 var bounds := Rect2()
 ## The framing now: 1 is normal, below 1 shows more of the world (WIDE).
 var frame_scale := 1.0
@@ -72,17 +76,20 @@ func _ready() -> void:
 
 
 ## Sets the room's bounds and framing. A wide room eases out to WIDE, but
-## never so far that the view would show past the room's edges.
-func set_room_limits(rect: Rect2, wide := false) -> void:
+## never so far that the view would show past the room's edges. `framing` above
+## 1 zooms in instead (a retro room keeps the 640x360 frame it was built for).
+func set_room_limits(rect: Rect2, wide := false, framing := 1.0) -> void:
 	bounds = rect
-	frame_goal = 1.0
+	frame_goal = framing
 	if wide and rect.size != Vector2.ZERO:
 		var fits := maxf(view_size.x / rect.size.x, view_size.y / rect.size.y)
 		frame_goal = clampf(maxf(WIDE, fits), WIDE, 1.0)
 	if frame_goal > frame_scale:
 		# Out of a wide room into a normal one: frame it at once, or the view
-		# would show past the smaller room's edges while it eased in.
+		# would show past the smaller room's edges while it eased in. A retro
+		# room's zoom in is framed at once the same way.
 		frame_scale = frame_goal
+		zoom = Vector2(DETAIL, DETAIL) * frame_scale
 
 
 ## The visible area in world pixels at the current framing.
@@ -158,7 +165,10 @@ func _clamp_to_bounds(c: Vector2) -> Vector2:
 	var half := visible_size() * 0.5
 	var lo := bounds.position + half
 	var hi := bounds.end - half
+	# A room narrower or shorter than the view sits in its middle, with the solid
+	# tree past its edges (Room's fill) on both sides.
+	var mid := bounds.get_center()
 	return Vector2(
-		clampf(c.x, lo.x, maxf(lo.x, hi.x)),
-		clampf(c.y, lo.y, maxf(lo.y, hi.y))
+		clampf(c.x, lo.x, hi.x) if hi.x >= lo.x else mid.x,
+		clampf(c.y, lo.y, hi.y) if hi.y >= lo.y else mid.y
 	)

@@ -237,19 +237,39 @@ static func alpha_for(level: int) -> float:
 
 
 ## The rects that paint the shade: whole cells where the step is the same over
-## the cell, otherwise runs of `GRAIN`-pixel blocks along each row.
+## the cell, otherwise runs of `GRAIN`-pixel blocks along each row. Each cell
+## samples the field as field_at does, from the 3x3 cells round it, read once per
+## cell (a room's fill past its edges made this the cost of loading it).
 static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, skip := {}) -> Array:
 	var out: Array = []
 	var per := TILE / GRAIN
+	var thresholds := PackedFloat32Array()
+	for row: Array in _BAYER:
+		for b: int in row:
+			thresholds.append((float(b) + 0.5) / 16.0 - 0.5)
+	# Where each block's centre falls between cell centres, as field_at finds it:
+	# the near cell (0 the one before, 1 this one) and how far toward the next.
+	var at := PackedInt32Array()
+	var t := PackedFloat32Array()
+	for b in per:
+		var q := (Vector2(b, b) + Vector2(0.5, 0.5)) * GRAIN / TILE - Vector2(0.5, 0.5)
+		at.append(floori(q.x) + 1)
+		t.append(q.x - floori(q.x))
+	var near := PackedFloat32Array()
+	near.resize(9)
 	for y in size.y:
 		for x in size.x:
 			var cell := Vector2i(x, y)
 			if skip.has(cell) or (not only.is_empty() and not only.has(cell)):
 				continue
+			for j in 3:
+				for i in 3:
+					near[j * 3 + i] = _cell(field, size, x - 1 + i, y - 1 + j)
+			# The cell's corners sit midway between the centres round them.
 			var lo := INF
 			var hi := -INF
-			for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-				var v := field_at(field, size, Vector2(cell) + corner)
+			for k: int in [0, 1, 3, 4]:
+				var v := lerpf(lerpf(near[k], near[k + 1], 0.5), lerpf(near[k + 3], near[k + 4], 0.5), 0.5)
 				lo = minf(lo, v)
 				hi = maxf(hi, v)
 			if hi <= 0.0:
@@ -264,14 +284,18 @@ static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, s
 				out.append([Rect2(origin, Vector2(TILE, TILE)), MAX_ALPHA * lo])
 				continue
 			for by in per:
+				var row := at[by] * 3
+				var ty := t[by]
+				var bayer := ((y * per + by) & 3) * 4
 				var run_start := 0
 				var run_level := -1
 				for bx in per + 1:
 					var lvl := -1
 					if bx < per:
-						var blk := cell * per + Vector2i(bx, by)
-						var p := (Vector2(blk) + Vector2(0.5, 0.5)) * GRAIN / TILE
-						lvl = level_at(field_at(field, size, p), blk)
+						var k := row + at[bx]
+						var tx := t[bx]
+						var v := lerpf(lerpf(near[k], near[k + 1], tx), lerpf(near[k + 3], near[k + 4], tx), ty)
+						lvl = 0 if v <= 0.0 else clampi(roundi(v * LEVELS + thresholds[bayer + ((x * per + bx) & 3)]), 0, LEVELS)
 					if lvl != run_level:
 						if run_level > 0:
 							out.append([Rect2(origin + Vector2(run_start * GRAIN, by * GRAIN),
@@ -283,6 +307,7 @@ static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, s
 
 ## The step drawn at world pixel `px` (for tests): 0 where nothing is drawn.
 func level_at_pixel(px: Vector2) -> int:
+	px -= position
 	for r: Array in _rects:
 		if (r[0] as Rect2).has_point(px):
 			return roundi(float(r[1]) / MAX_ALPHA * LEVELS)

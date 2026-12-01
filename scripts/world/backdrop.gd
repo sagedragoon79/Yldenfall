@@ -81,14 +81,20 @@ const AIR_FADE := {"ridge": 0.45, "mid": 0.3}
 const AIR_MIST := {"ridge": 0.75, "mid": 0.5}
 const MIST_FROM := 0.3
 const MIST_TO := 0.8
-const SIZE := Vector2(640, 480)
+## The far, ridge and mid layers' size in world pixels. They are painted at
+## 640x480 for the old 640x360 view and shown half as large again, so they frame
+## the 960x540 view as they framed the old one (Sean, 2026-11-29).
+const SIZE := Vector2(960, 720)
+## The near layers (the foreground fringe and the hanging frame) keep their world
+## size: they stand at the play layer's depth, so they scale with the hero, not the view.
+const NEAR_SIZE := Vector2(640, 480)
 ## A room slides a layer in steps this wide, world px (see room_shift).
 const SHIFT_STEP := 16.0
 ## Stirred into room_shift. Chosen so the two Spires rooms the grade compared
 ## (the storm ledge and the Fallen Bridge) start their islands far apart.
 const SHIFT_SALT := "#3"
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
-const OFFSET := Vector2(0, -60)
+const OFFSET := Vector2(0, -90)
 
 ## The foreground silhouette layer (design bible 12.11): the zone's dark near-black
 ## material (ferns, reeds, crystals, rubble, posts; tools/art/tilegen.py paints
@@ -141,7 +147,7 @@ const HANG_MAX_DROP := 60.0
 ## Haar's blue-grey fog turned it into pale ghosts over the darker room.
 const HANG_TINT := 0.2
 ## The height of the view at the normal framing (GameCamera.view_size.y), in world pixels.
-const VIEW_HEIGHT := 360.0
+const VIEW_HEIGHT := GameCamera.VIEW.y
 ## The foreground thins in front of actors (design bible 12.26): the groups whose
 ## members it reveals, how much of a silhouette is left in front of one, the
 ## padding around each actor's box and the soft edge beyond it (world pixels), and
@@ -257,7 +263,7 @@ static func fore_layer(a_zone: String) -> Parallax2D:
 		return null
 	var layer := Parallax2D.new()
 	layer.scroll_scale = FORE_SCROLL
-	layer.repeat_size = Vector2(SIZE.x, 0)
+	layer.repeat_size = Vector2(NEAR_SIZE.x, 0)
 	layer.repeat_times = 3
 	layer.ignore_camera_scroll = true
 	layer.z_as_relative = false
@@ -265,7 +271,7 @@ static func fore_layer(a_zone: String) -> Parallax2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = load(path)
 	# Painted at the render density (design bible 12.1): scale back to world pixels.
-	sprite.scale = SIZE / sprite.texture.get_size()
+	sprite.scale = NEAR_SIZE / sprite.texture.get_size()
 	sprite.centered = false
 	sprite.position = fore_offset(VIEW_HEIGHT)
 	sprite.material = fore_material(haze_for(a_zone))
@@ -282,14 +288,14 @@ static func hang_layer(a_zone: String) -> Parallax2D:
 		return null
 	var layer := Parallax2D.new()
 	layer.scroll_scale = HANG_SCROLL
-	layer.repeat_size = Vector2(SIZE.x, 0)
+	layer.repeat_size = Vector2(NEAR_SIZE.x, 0)
 	layer.repeat_times = 3
 	layer.ignore_camera_scroll = true
 	layer.z_as_relative = false
 	layer.z_index = FORE_Z
 	var sprite := Sprite2D.new()
 	sprite.texture = load(path)
-	sprite.scale = SIZE / sprite.texture.get_size()
+	sprite.scale = NEAR_SIZE / sprite.texture.get_size()
 	sprite.centered = false
 	sprite.material = fore_material(haze_for(a_zone), HANG_TINT)
 	layer.add_child(sprite)
@@ -304,7 +310,7 @@ static func fore_material(haze: Color = HAZE, tint: float = FORE_TINT) -> Shader
 	mat.shader = FORE_SHADER
 	mat.set_shader_parameter("haze", haze)
 	mat.set_shader_parameter("tint", tint)
-	mat.set_shader_parameter("size", SIZE)
+	mat.set_shader_parameter("size", NEAR_SIZE)
 	mat.set_shader_parameter("keep", REVEAL_KEEP)
 	mat.set_shader_parameter("soft", REVEAL_SOFT)
 	mat.set_shader_parameter("hole_count", 0)
@@ -345,7 +351,7 @@ static func holes_for(sprite: Sprite2D, boxes: Array[Rect2]) -> Array[Vector4]:
 
 ## How much of the foreground is thinned at `uv` (0 none, 1 full) by `holes`.
 ## Mirrors shaders/fore_reveal.gdshader exactly, so the tests can drive its maths.
-static func reveal_mask(uv: Vector2, holes: Array[Vector4], size: Vector2 = SIZE, soft: float = REVEAL_SOFT) -> float:
+static func reveal_mask(uv: Vector2, holes: Array[Vector4], size: Vector2 = NEAR_SIZE, soft: float = REVEAL_SOFT) -> float:
 	var m := 0.0
 	for h in holes:
 		var du := absf(fposmod(uv.x - h.x + 0.5, 1.0) - 0.5) * size.x

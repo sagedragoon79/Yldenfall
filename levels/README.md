@@ -129,7 +129,11 @@ A room's id is its path under `levels/` without `.room`, e.g. `hearthroot/gate`.
 directory is its zone folder; set `zone:` to match (it picks the map color and the area name).
 
 Rooms are at least one screen and at most 4x3 screens (design bible 3.3, pass 331): a screen
-is 40 tiles wide and 23 tall (two screens tall is 45, three 68). Most rooms are whole screens,
+is 40 tiles wide and 23 tall (two screens tall is 45, three 68). **Since 2026-11-29 the view is
+960x540, 60 by 34 tiles (design bible 12.1).** Build every new or rebuilt room at least 60x34. A
+room smaller than the view is centred, and the game draws solid tree past its edges: each edge
+cell carries on outward, so keep a room's outer ring solid except its doors, which show as
+tunnels. The map grid still counts in old 40x23 screens. Most rooms are whole screens,
 but a hall or arena may be a screen and a half wide (60 tiles), and the Heart Gate is 56; the
 camera stops at a room's edges, so a part screen only means the camera travels less.
 `tests/test_rooms.gd` (`test_every_room_keeps_the_bibles_size`) holds the bounds.

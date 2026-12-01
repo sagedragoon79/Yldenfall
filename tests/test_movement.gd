@@ -2116,7 +2116,7 @@ func test_every_camera_number_is_written_on_its_line() -> void:
 		"- **Wide camera": [GameCamera, ["WIDE", "ZOOM_EASE"]],
 		"- **Screen shake:**": [feel, ["TRAUMA_DECAY", "MAX_SHAKE_OFFSET"]],
 		"- **Hit-stop:**": [feel, ["BOSS_KILL_HITSTOP", "BOSS_KILL_SLOWMO", "BOSS_KILL_FLASH"]],
-		"### 12.1 ": [GameCamera, ["DETAIL"]],
+		"### 12.1 ": [GameCamera, ["DETAIL", "VIEW"]],
 	}
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	var homed := {}

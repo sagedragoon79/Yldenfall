@@ -127,7 +127,7 @@ func test_a_room_sinks_its_deep_mass_and_the_secret_layer_fades_its_own() -> voi
 	# Under a floor the ground stops at the floor shade's full (pass 681), a step short of the deepest.
 	var held := roundi(FloorShade.MAX_ALPHA / DeepShade.MAX_ALPHA * DeepShade.LEVELS)
 	check(shade.level_at_pixel(Vector2(3.5, 12.5) * Room.TILE) >= held, "mass far below the floor is dark")
-	check(shade.field()[12 * 16 + 3] < 1.0, "but held at the floor shade's full, not the deepest")
+	check(room._room_deep_field()[12 * 16 + 3] < 1.0, "but held at the floor shade's full, not the deepest")
 	check(shade.level_at_pixel(Vector2(3.5, 4.5) * Room.TILE) == 0, "the floor's lit edge is bare")
 	check(shade.level_at_pixel(Vector2(12.5, 2.5) * Room.TILE) == 0, "the hidden room under its cover is not darkened by the main shade")
 	check(room.secrets != null and room.secrets.get_node_or_null("DeepShade") != null, "the secret layer carries its own shade, so it fades with the cover")
