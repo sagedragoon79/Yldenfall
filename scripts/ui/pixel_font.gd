@@ -44,13 +44,14 @@ static func width(text: String, size: int) -> float:
 
 
 ## Draws `text` with its baseline at `pos` (as draw_string does), in whole UI
-## pixels, with an optional one-texel outline in `outline`.
-static func draw(ci: CanvasItem, pos: Vector2, text: String, size: int, color: Color, outline := Color(0, 0, 0, 0)) -> void:
+## pixels, with an optional one-texel outline in `outline` (or `outline_px` pixels
+## wide when given, for text drawn finer than its glyphs, like a damage number).
+static func draw(ci: CanvasItem, pos: Vector2, text: String, size: int, color: Color, outline := Color(0, 0, 0, 0), outline_px := 0.0) -> void:
 	var f := font()
 	var s := size_for(size)
 	var at := pos.round()
 	if outline.a > 0.0:
-		var k := float(scale_for(size))
+		var k := outline_px if outline_px > 0.0 else float(scale_for(size))
 		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			ci.draw_string(f, at + d * k, text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, outline)
 	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)

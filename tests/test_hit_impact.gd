@@ -73,7 +73,7 @@ func test_a_spark_bursts_wide_round_an_open_middle() -> void:
 		reach = maxf(reach, (r[1] as Vector2).length())
 		inner = minf(inner, (r[0] as Vector2).length())
 		angles.append((r[1] as Vector2).angle())
-	check(reach >= 32.0, "it reaches %.0f px out, well past the 16 px star" % reach)
+	check(reach >= 22.0, "it reaches %.0f px out, past the 16 px star (24 since pass 702)" % reach)
 	check(inner >= 9.0, "and leaves the middle open (%.0f px), so the star and the foe show" % inner)
 	var into := angles.filter(func(a: float) -> bool: return cos(a) > HitSpark.BURST_INTO).size()
 	var flank := angles.filter(func(a: float) -> bool: return cos(a) > 0.0).size()
@@ -287,3 +287,37 @@ func test_the_heros_loss_stands_over_his_head_away_from_the_blow() -> void:
 	nums = w.room.get_children().filter(func(c: Node) -> bool: return c is DamageNumber and c.kind == "hurt")
 	check(nums.size() == 3 and absf(nums[2].global_position.x - x1) < 0.5 and nums[2].global_position.y <= p.head_top() - 4.0, "a blow from no side stands over the middle of his head")
 	Settings.damage_numbers = false
+
+
+## Pass 702 (bible 12.179): the pass 700 grade read the Spires hit frame as a tangle of
+## hero, arc, burst and beetle in orange and gold, and the canopy bridge's damage number
+## as chunky. The cut is drawn in the cold light of steel, the burst is smaller, and a
+## number is drawn in the half pixels every sprite is drawn in, with a thin outline.
+func test_the_cut_reads_apart_from_the_burst_and_the_number_is_fine() -> void:
+	var slash := SlashFx.new()
+	arena.add_child(slash)
+	slash.setup("side", 1)
+	var tint := slash.self_modulate if SlashFx.uses_sheet() else SlashFx.COLOR
+	check(tint.b > tint.r + 0.1 and tint.b > tint.g, "the cut is a cool steel, not the burst's cream and gold (%s)" % tint.to_html(false))
+	check(SlashFx.HEAVY.b > SlashFx.HEAVY.r and SlashFx.EDGE.b >= SlashFx.EDGE.r, "and so are its edge and the heavy cut")
+	var spark := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	var reach: float = spark.burst_rays().map(func(r: Array) -> float: return (r[1] as Vector2).length()).max()
+	check(reach <= 26.0, "the burst reaches %.0f px, not the old 34" % reach)
+	check(reach >= 20.0, "but still stands well off the star")
+	var was := Settings.damage_numbers
+	Settings.damage_numbers = true
+	var n := DamageNumber.spawn(arena, Vector2(100, 60), 14, "heavy")
+	var cut := DamageNumber.spawn(arena, Vector2(140, 60), 6, "hit")
+	Settings.damage_numbers = was
+	await frames(1)
+	check(is_equal_approx(n.scale.x, 1.0 / GameCamera.DETAIL), "a number is drawn in half pixels (scale %.2f)" % n.scale.x)
+	var glyph := func(d: DamageNumber) -> float:
+		return 7.0 * PixelFont.scale_for(d.draw_size()) * d.scale.y
+	check(glyph.call(n) <= 14.0, "a heavy blow's glyph is %.1f world px tall, not 21" % glyph.call(n))
+	check(glyph.call(cut) >= 10.0 and glyph.call(cut) < glyph.call(n), "a cut's is %.1f, still readable and smaller" % glyph.call(cut))
+	check(DamageNumber.OUTLINE_PX * n.scale.x <= 1.0, "its outline is one world pixel, not a font texel")
+	n.queue_free()
+	cut.queue_free()
+	slash.queue_free()
+

@@ -36,7 +36,14 @@ const CLEAR := 6.0
 const AHEAD := 8.0
 const OUTLINE := Color(0.05, 0.04, 0.06)
 const COLORS := {"hit": Color("ffffff"), "heavy": Color("ffd25a"), "hurt": Color("ff5a4a"), "poison": GameHud.POISONED}
-const SIZES := {"hit": 22, "heavy": 33, "hurt": 22, "poison": 22}
+## At the game's detail (pass 702, bible 12.179): the pass 700 grade called the canopy
+## bridge's gold 14 chunky. Drawn in world pixels at three times the font, a heavy blow's
+## number was 21 px of glyph in a 3 px black outline, as tall as the mantis it stood on.
+## A number now draws in the half pixels every sprite is drawn in (GameCamera.DETAIL), so
+## SIZES are in half pixels: a cut's glyph is 10.5 world px (3x the font), a heavy blow's
+## 14 (4x), and the outline is OUTLINE_PX half pixels (1 world px), not a whole font texel.
+const SIZES := {"hit": 33, "heavy": 44, "hurt": 33, "poison": 33}
+const OUTLINE_PX := 2.0
 
 var amount := 0
 var kind := "hit"
@@ -84,6 +91,7 @@ func shown() -> bool:
 
 func _ready() -> void:
 	z_index = 20
+	scale = Vector2.ONE / GameCamera.DETAIL
 
 
 func _process(delta: float) -> void:
@@ -116,5 +124,6 @@ func _draw() -> void:
 	c.a = alpha
 	var o := OUTLINE
 	o.a = alpha
-	var at := offset() + Vector2(-PixelFont.width(text, size) * 0.5, 0)
-	PixelFont.draw(self, at, text, size, c, o)
+	# The node is drawn at half scale, so its rise is doubled back into world pixels.
+	var at := offset() * GameCamera.DETAIL + Vector2(-PixelFont.width(text, size) * 0.5, 0)
+	PixelFont.draw(self, at, text, size, c, o, OUTLINE_PX)
