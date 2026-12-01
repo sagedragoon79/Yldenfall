@@ -914,7 +914,7 @@ Sean played the 128 px hero and found the run, the jump and the fights short of 
 
 The lab's shape, not yet a decision: the ground answers in one frame, both ways; a held jump is heavy off the floor and then floats through a wide top (a tap is a 48 px hop, and a held jump is no lower than 6.2's); a fall is slower than the rise, to leave time to aim; and air steering is a damp, quick to start and slow to finish.
 
-Six numbers exist for the lab and are off, at 0, in the game's own tuning:
+Ten numbers exist for the lab and are off, at 0, in the game's own tuning:
 
 | Number | Game | What it is |
 | --- | --- | --- |
@@ -924,8 +924,16 @@ Six numbers exist for the lab and are off, at 0, in the game's own tuning:
 | `skid_time` | 0 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
 | `land_time` | 0 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
 | `sheathe_time` | 0 | Above 0, the sword is put away this long after the last swing, block, parry or riposte (2 s in the lab) |
+| `draw_time` | 0 | How long the sword takes from his back to his fist (looks only: a swing never waits for it) |
+| `sheathe_move` | 0 | How long it takes from his fist to his back |
+| `wall_cling_time` | 0 | Above 0, a wall he catches holds him still this long before the slide begins |
+| `wall_jump_once` | 0 (off) | On, a wall gives one jump until he lands or jumps from another wall |
 
 The sword put away (Sean, 2026-12-01): in the lab the hero runs, jumps and stands with empty hands, and the sword is in his fist only in a fight and for a moment after it. The shield already shows only in a block or a parry, so both are away together. It is the ground for the three weapon styles Sean wants (sword and shield, two blades, a two-handed blade): a style then only has to be drawn in its attacks.
+
+The draw and the put-away (Sean, 2026-12-01): put away, the sword rests on his back, behind him, hilt over the shoulder. A swing, block, parry or riposte brings it to his fist quickly, and the move itself never waits; when the fight is over it lifts over the shoulder and settles on his back. The blade travels alone for now: the arm that draws it has no frames yet.
+
+The lab's walls (Sean, 2026-12-01): a wall he catches holds him a moment before the slide, once for each touch of it. A wall jump throws him well clear whatever he holds (the gentler climb jump of 6.3 is gone in the lab), and the wall he jumped from is spent: it gives no second jump and gives no air moves back until he lands or jumps from another wall. So one wall is never a ladder, and a climb needs two walls. **This is against 6.3 and the rooms**: the game's rooms were built with one-wall climbs (the reachability check climbs a lone wall with the Glove), so if the rule is kept, those climbs need a second wall or a ledge. The lab's pogo also bounces higher than its first numbers, at Sean's word.
 
 The turn, the stop and the landing are looks only: they never hold the hero or delay an input. Each is a held frame of a clip he already has (the hurt's lean, the block's brace, the crouch's bend) until it has frames of its own.
 

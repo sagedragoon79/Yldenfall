@@ -175,3 +175,208 @@ func test_feel_lab_the_sword_is_put_away_outside_a_fight() -> void:
 	var game := make_player(room, Vector2i(12, 11))
 	await frames(6)
 	check(game.visual.sword_out(), "on the game's own numbers it is always out")
+
+
+## A shaft four tiles wide on the left, for wall to wall jumps.
+const SHAFT := [
+	"##############################",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#....#.......................#",
+	"#............................#",
+	"#............................#",
+	"#............................#",
+	"##############################",
+]
+
+
+## Jumps beside the left wall and holds Left until he has caught it. Returns the
+## frames the catch held him still.
+func _catch_left_wall(p: Player) -> int:
+	await frames(6)
+	p.input.move_x = -1
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(1)
+	p.input.jump_pressed = false
+	var held := 0
+	for i in 120:
+		await frames(1)
+		if p.is_wall_sliding and p.wall_cling_timer > 0.0:
+			held += 1
+		elif p.is_wall_sliding:
+			break
+	p.input.jump_held = false
+	return held
+
+
+func _press_jump(p: Player) -> void:
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(1)
+	p.input.jump_pressed = false
+
+
+func test_feel_lab_a_caught_wall_holds_before_the_slide() -> void:
+	var room := make_room(FLAT)
+	var p := make_player(room, Vector2i(1, 11), {"boots": true, "glove": true})
+	p.tuning = MovementTuning.feel_lab()
+	await frames(6)
+	p.input.move_x = -1
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(1)
+	p.input.jump_pressed = false
+	var held := 0
+	var hold_y := 0.0
+	var drift := 0.0
+	for i in 120:
+		await frames(1)
+		if p.wall_cling_timer > 0.0:
+			if held == 0:
+				hold_y = p.global_position.y
+			held += 1
+			drift = maxf(drift, absf(p.global_position.y - hold_y))
+		elif held > 0:
+			break
+	var want := int(round(p.tuning.wall_cling_time * 60.0))
+	check(absi(held - want) <= 1, "the wall holds him %d frames before the slide (%d)" % [want, held])
+	check(drift < 0.5, "and he doesn't slip in the hold (%.2f px)" % drift)
+	await frames(6)
+	check(p.is_wall_sliding and p.velocity.y > 20.0, "then he slides")
+	var game := make_player(room, Vector2i(1, 11), {"boots": true, "glove": true})
+	check(await _catch_left_wall(game) == 0, "on the game's own numbers the slide starts at once")
+
+
+func test_feel_lab_one_wall_is_not_a_ladder() -> void:
+	var room := make_room(FLAT)
+	var p := make_player(room, Vector2i(1, 11), {"boots": false, "glove": true})
+	p.tuning = MovementTuning.feel_lab()
+	var kinds := []
+	p.jumped.connect(func(kind: String) -> void: kinds.append(kind))
+	await _catch_left_wall(p)
+	var first_y := p.global_position.y
+	await _press_jump(p)
+	check(kinds == ["ground", "wall"], "the wall gives a jump (%s)" % [kinds])
+	check_near(p.velocity.x, p.tuning.wall_jump_x, 0.5, "that throws him clear at full speed with Left still held")
+	# Left stays held: he comes back to the same wall and asks again, over and over.
+	var top := first_y
+	var back := false
+	for i in 240:
+		await frames(1)
+		top = minf(top, p.global_position.y)
+		if p.wall_dir == -1 and i > 12:
+			back = true
+			if i % 6 == 0:
+				await _press_jump(p)
+		if p.is_on_floor():
+			break
+	check(back, "he comes back to the wall")
+	check(kinds == ["ground", "wall"], "and it gives no second jump (%s)" % [kinds])
+	check(p.is_on_floor(), "so he ends on the floor")
+	# With the Boots, the spent wall gives no double jump back either.
+	var b := make_player(room, Vector2i(1, 11), {"boots": true, "glove": true})
+	b.tuning = MovementTuning.feel_lab()
+	await _catch_left_wall(b)
+	await _press_jump(b)
+	var spent := false
+	for i in 120:
+		await frames(1)
+		if b.wall_dir == -1 and i > 12 and not b.is_on_floor():
+			# At the wall again, Jump is the double jump: the wall has none to give.
+			await _press_jump(b)
+			await frames(3)
+			spent = b.wall_dir == -1 and not b.has_double_jump
+			break
+	check(spent, "back at the wall he left, Jump is his double jump, and the wall doesn't give it back")
+	# On the game's own numbers the wall still climbs.
+	var game := make_player(room, Vector2i(1, 11), {"boots": false, "glove": true})
+	var gk := []
+	game.jumped.connect(func(kind: String) -> void: gk.append(kind))
+	await _catch_left_wall(game)
+	await _press_jump(game)
+	for i in 120:
+		await frames(1)
+		if game.wall_dir == -1 and i > 12:
+			await _press_jump(game)
+			break
+	check(gk.count("wall") == 2, "the game's own wall still gives a second jump (%s)" % [gk])
+
+
+func test_feel_lab_two_walls_still_climb() -> void:
+	var room := make_room(SHAFT)
+	var p := make_player(room, Vector2i(1, 21), {"boots": false, "glove": true})
+	p.tuning = MovementTuning.feel_lab()
+	var kinds := []
+	p.jumped.connect(func(kind: String) -> void: kinds.append(kind))
+	await _catch_left_wall(p)
+	var start_y := p.global_position.y
+	var top := start_y
+	# Jump from each wall as he meets it, holding toward the far one.
+	for i in 400:
+		if p.wall_dir != 0 and not p.is_on_floor() and not p.wall_spent(p.wall_dir):
+			var side := p.wall_dir
+			await _press_jump(p)
+			p.input.move_x = -side
+		await frames(1)
+		top = minf(top, p.global_position.y)
+		if kinds.count("wall") >= 4:
+			break
+	for i in 40:
+		await frames(1)
+		top = minf(top, p.global_position.y)
+	check(kinds.count("wall") >= 4, "wall to wall, each gives its jump (%s)" % [kinds])
+	check(start_y - top > 96.0, "and he climbs the shaft (%.0f px)" % (start_y - top))
+
+
+func test_feel_lab_the_sword_travels_to_his_back_and_out() -> void:
+	var room := make_room(FLAT)
+	var p := _lab(room)
+	await frames(30)
+	check_near(p.visual.sheath, 1.0, 0.001, "standing, the sword is on his back")
+	var rest: Array = p.visual.sword_place()
+	check(not rest.is_empty() and rest[2], "drawn behind him")
+	p.input.attack_pressed = true
+	await frames(1)
+	p.input.attack_pressed = false
+	await frames(2)
+	check(p.is_attacking and p.visual.sheath < 1.0, "a swing starts the draw at once")
+	await frames(int(p.tuning.draw_time * 60.0) + 2)
+	check_near(p.visual.sheath, 0.0, 0.001, "and it is in his fist within the draw")
+	var held: Array = p.visual.sword_place()
+	check(not held[2], "in front of him")
+	for i in 400:
+		await frames(1)
+		if p.visual.sheath > 0.3:
+			break
+	var k: float = p.visual.sheath
+	check(k > 0.0 and k < 1.0, "after the fight it travels to his back (%.2f)" % k)
+	var mid: Array = p.visual.sword_place()
+	check(mid[0].distance_to(rest[0]) > 1.0 and mid[0].distance_to(held[0]) > 1.0, "between his fist and his back")
+	await frames(int(p.tuning.sheathe_move * 60.0) + 2)
+	check_near(p.visual.sheath, 1.0, 0.001, "and rests there")
+	var game := make_player(room, Vector2i(12, 11))
+	await frames(10)
+	check(game.visual.sheath == 0.0 and not game.visual.sword_place()[2], "on the game's own numbers it never leaves his fist")
+
+
+func test_feel_lab_a_pogo_bounces_higher() -> void:
+	var game := MovementTuning.new()
+	var lab := MovementTuning.feel_lab()
+	check(lab.pogo_bounce > 425.0 and lab.pogo_bounce_held > lab.pogo_bounce, "the lab's pogo is raised (%.0f, %.0f held)" % [lab.pogo_bounce, lab.pogo_bounce_held])
+	check(game.pogo_bounce == 380.0 and not game.wall_jump_once and game.wall_cling_time == 0.0, "and the game's own numbers stand")

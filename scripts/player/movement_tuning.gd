@@ -148,6 +148,15 @@ extends Resource
 ## Above 0, the sword is put away this long after the last swing, block, parry or
 ## riposte, and the hero runs, jumps and stands with empty hands (Sean, 2026-12-01).
 @export var sheathe_time := 0.0
+## How long the sword takes from his back to his fist, and from his fist to his
+## back (looks only: a swing never waits for the draw).
+@export var draw_time := 0.0
+@export var sheathe_move := 0.0
+## Above 0, a wall he catches holds him still this long before the slide begins.
+@export var wall_cling_time := 0.0
+## On, a wall gives one jump: he can't jump from it again until he lands or jumps
+## from another wall, and it gives no air moves back, so one wall is never a ladder.
+@export var wall_jump_once := false
 
 
 ## The feel lab's numbers: a second tuning to play beside the game's own (F8, or
@@ -171,14 +180,24 @@ static func feel_lab() -> MovementTuning:
 	t.coyote_time = 0.08
 	# The launches set as speeds, raised to keep their heights under the heavier rise.
 	t.wall_jump_y = 425.0
-	t.pogo_bounce = 425.0
-	t.pogo_bounce_held = 465.0
+	# A wall jump throws him well clear whatever he holds, and the wall is spent.
+	t.wall_jump_x = 270.0
+	t.wall_climb_jump_x = 270.0
+	t.wall_jump_lock = 0.16
+	t.wall_climb_jump_lock = 0.16
+	t.wall_cling_time = 0.22
+	t.wall_jump_once = true
+	# Sean, 2026-12-01: "pogo could have a bit more bounce" (it was 425 and 465).
+	t.pogo_bounce = 480.0
+	t.pogo_bounce_held = 525.0
 	t.pod_bounce = 790.0
 	t.turn_time = 0.14
 	t.turn_flip = 0.07
 	t.skid_time = 0.16
 	t.land_time = 0.07
 	t.sheathe_time = 2.0
+	t.draw_time = 0.07
+	t.sheathe_move = 0.25
 	return t
 
 

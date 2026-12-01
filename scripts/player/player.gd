@@ -103,6 +103,8 @@ const CORRECTION_SLOP := 0.1
 ## (2026-11-26): at 4 it sometimes missed a frame's drop at a ramp's crest and sailed off.
 const FLOOR_SNAP := 6.0
 const WALL_NORMAL := 0.9
+## A wall met within this many px of where he last jumped off one is the same wall.
+const SAME_WALL := 12.0
 
 
 @export var tuning: MovementTuning = MovementTuning.new()
@@ -339,6 +341,13 @@ var _jump_buffer_timer := 0.0
 var _wall_coyote_timer := 0.0
 var _last_wall_dir := 0
 var _wall_stick_timer := 0.0
+## The feel lab's walls (bible 6.16). The hold left before a caught wall lets him
+## slide, whether this touch of the wall has had its hold, and the wall he last
+## jumped from (its side and where he stood), which gives no second jump.
+var wall_cling_timer := 0.0
+var _cling_spent := false
+var _spent_wall := 0
+var _spent_wall_x := 0.0
 var _control_lock_timer := 0.0
 ## False until the hero's first physics step (pass 429).
 var _woken := false
@@ -500,6 +509,7 @@ func _physics_process(delta: float) -> void:
 	if on_floor:
 		_coyote_timer = tuning.coyote_time
 		_refresh_air_moves()
+		_spent_wall = 0
 	if input.jump_pressed:
 		_jump_buffer_timer = tuning.jump_buffer_time
 
@@ -743,10 +753,25 @@ func _update_wall_contact(on_floor: bool) -> void:
 		wall_dir = 1
 	elif _wall_at(-1):
 		wall_dir = -1
-	if wall_dir != 0:
-		_last_wall_dir = wall_dir
-		_wall_coyote_timer = tuning.wall_coyote_time
-		_refresh_air_moves()
+	if wall_dir == 0:
+		_cling_spent = false
+		wall_cling_timer = 0.0
+		return
+	if _spent_wall != 0 and not wall_spent(wall_dir):
+		# Another wall: the last one is forgotten.
+		_spent_wall = 0
+	_last_wall_dir = wall_dir
+	if wall_spent(wall_dir):
+		# The wall he jumped from gives nothing back: no jump and no air moves.
+		return
+	_wall_coyote_timer = tuning.wall_coyote_time
+	_refresh_air_moves()
+
+
+## The feel lab (MovementTuning.wall_jump_once): the wall on that side is the one he
+## last jumped from, so it gives no second jump until he lands or uses another wall.
+func wall_spent(side: int) -> bool:
+	return _spent_wall == side and absf(global_position.x - _spent_wall_x) < SAME_WALL
 
 
 ## A wall, not a slope, 2 px to that side: a 45-degree slope's face is
@@ -761,6 +786,7 @@ func _apply_wall_slide() -> void:
 	is_wall_sliding = false
 	if wall_dir == 0 or is_dashing or velocity.y <= 0.0:
 		_wall_stick_timer = tuning.wall_stick_time
+		wall_cling_timer = 0.0
 		return
 	if input.move_x == wall_dir:
 		is_wall_sliding = true
@@ -771,10 +797,23 @@ func _apply_wall_slide() -> void:
 		_wall_stick_timer -= get_physics_process_delta_time()
 	else:
 		is_wall_sliding = was_sliding
+	if not is_wall_sliding:
+		wall_cling_timer = 0.0
 	if is_wall_sliding:
 		velocity.x = wall_dir * 10.0
 		velocity.y = minf(velocity.y, tuning.wall_slide_speed)
 		facing = -wall_dir
+		if not was_sliding and not _cling_spent and tuning.wall_cling_time > 0.0 and not wall_spent(wall_dir):
+			# The feel lab: he catches the wall and holds a moment before he slides,
+			# once for each touch of it.
+			_cling_spent = true
+			wall_cling_timer = tuning.wall_cling_time
+			Sfx.play(WALL_SLIDE_SOUND, 0.08, -4.0)
+		if wall_cling_timer > 0.0:
+			wall_cling_timer -= get_physics_process_delta_time()
+			# Gravity brings the next step's fall back, so the hold keeps its catch.
+			velocity.y = 0.01
+			return
 		if _dust_timer <= 0.0:
 			# Carry the overshoot so the puffs keep a true 0.06 s beat.
 			_dust_timer = 0.06 + maxf(_dust_timer, -0.06)
@@ -872,7 +911,8 @@ func _try_jump() -> void:
 		if not try_stand():
 			return
 		_do_jump()
-	elif abilities.glove and (wall_dir != 0 or _wall_coyote_timer > 0.0):
+	elif abilities.glove and (wall_dir != 0 or _wall_coyote_timer > 0.0) \
+			and not wall_spent(wall_dir if wall_dir != 0 else _last_wall_dir):
 		_do_wall_jump(wall_dir if wall_dir != 0 else _last_wall_dir)
 	elif abilities.boots and has_double_jump and not is_dashing:
 		_do_double_jump()
@@ -900,6 +940,10 @@ func _do_wall_jump(side: int) -> void:
 	_consume_jump()
 	_wall_coyote_timer = 0.0
 	is_wall_sliding = false
+	wall_cling_timer = 0.0
+	if tuning.wall_jump_once:
+		_spent_wall = side
+		_spent_wall_x = global_position.x
 	_jump_cut_available = true
 	has_double_jump = true
 	facing = away
