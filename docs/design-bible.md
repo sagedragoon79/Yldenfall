@@ -3269,7 +3269,7 @@ Judged by eye at 1x and 2x in `tower/foot`, `evercrown/veins`, `spires/sky_steps
 
 The grade of pass 650 saw "no value split between the play plane and the backdrop" (`evercrown/veins`, `tower/foot`, the Spires fight). The parallax layers behind a room sat at the value of its walls and decks, so an edge was told from the air behind it only by its lit top.
 
-- **The air darkens toward every edge** (`scripts/world/air_shade.gd`, `AirShade`). On the backdrop's side of each solid edge, plank board and hung deck, the air darkens to `MAX_ALPHA` (0.6) of a near-black at the edge and falls off with the key light from the top left (12.3): `DOWN_REACH` (16 px since pass 660, 12.136) under an underside, `SIDE_REACH` (10 px) beside a wall, `UP_REACH` (4 px) over a walking surface, whose lit top stays the brightest thing at the edge. A plank board casts from its top `BOARD_DEPTH` (5 px); a hung deck (12.128) casts from its whole cell. Slopes cast none, and the room's outside casts none.
+- **The air darkens toward every edge** (`scripts/world/air_shade.gd`, `AirShade`). On the backdrop's side of each solid edge, plank board and hung deck, the air darkens to `MAX_ALPHA` (0.6) of a near-black at the edge and falls off with the key light from the top left (12.3): `DOWN_REACH` (16 px since pass 660, 12.136) under an underside, `SIDE_REACH` (10 px) beside a wall, `UP_REACH` (4 px) over a walking surface, whose lit top stays the brightest thing at the edge. A plank board casts from its top `BOARD_DEPTH` (5 px); a hung deck (12.128) casts from its whole cell (its end cells from a diagonal since pass 703, 12.180). Slopes cast none, and the room's outside casts none.
 - **Clean steps, no dither.** The falloff is `LEVELS` (8 since pass 660, 12.136; 4 before) steps in 2-pixel blocks. A first try used `DeepShade`'s 4 x 4 ordered dither; against the Boughs' pale day air (12.112) the checker read as grime, and the clean steps read as a cast shadow in every zone.
 - **Behind everything.** It draws at `z_index` -3, behind the tiles, the set pieces, the light shafts and every actor, once per room load as one texture (a pattern per neighbourhood, cached), so it costs nothing per frame.
 
@@ -3783,6 +3783,19 @@ The grade of pass 700 read the Spires hit frame as "a tangle of hero, arc, burst
 - **A number in half pixels** (`DamageNumber`). A number is drawn in the half pixels every sprite is drawn in (`GameCamera.DETAIL`): a cut's at three times the font (10.5 world px of glyph, from 14), a heavy blow's at four (14, from 21), the hero's own losses as a cut's, and the outline is `OUTLINE_PX` half pixels (one world pixel, from two or three; `PixelFont.draw` takes an outline width).
 
 Judged by eye at 1x and 4x in the refreshed fight frames and in the thicket road and fallen bridge with numbers on. `test_the_cut_reads_apart_from_the_burst_and_the_number_is_fine` (`tests/test_hit_impact.gd`) holds the steel, the burst's reach and the numbers' scale, glyph and outline; `test_damage_numbers_show_what_each_blow_dealt` its sizes.
+
+### 12.180 A deck's ends are its own (pass 703)
+
+The grade of pass 700 read the platforms as "floating rectangles in a grid" in the burrows, the Tower foot, the sky steps and the veins. Each zone family already builds its own deck (12.153) and hangs, floats or grows it its own way (12.148, 12.165, 12.166), but every underside was still a box: cut square at both ends on the cells' grid, as deep at its ends as in its middle, and the air's shade (12.129) cast a square dark box round it.
+
+- **Each end has its own reach** (`PlankSupports.deck_ends`, `END_REACH` 6, 12, 20 or 28 px, never the same at both ends of a deck, at most a third of it), chosen from where the deck stands, so the decks of one shaft differ too.
+- **A girder or a plate girder is haunched** (the town, the Tower, the Trials): the web and the flange rise `HAUNCH` (6 px) toward each end over that end's reach, so the deck is a shallow fish belly, deepest in its middle; the end plates, the stiffeners, the rivets and the shadow follow the foot, and a hanger near an end takes the chord where it is (`deck_depth_at`).
+- **A slab is broken back** (the Spires, Vorrhallow): each end's lower course steps in by the corbel's 3 px and half its reach, and at the end with the longer reach the upper course's lowest four rows are broken off in two steps, its broken face lit toward the key light.
+- **A raft is lashed unevenly** (the Heartwood, the Boughs, the Haar, the Sunken Spring): logs within the row sit a pixel lower here and there, and a thinner outrigger log is lashed on half past the end with the longer reach.
+- **A grown shelf rounds off** (the Evercrown): its swollen underside eases into a rounded lip at each end over that end's reach.
+- **The shade follows.** A deck three cells wide or more casts from its end cells as a haunch does (12.136), so the dark under it falls off from its lower corners and is no longer a square box.
+
+Collision is untouched; it is dressing only. Judged by eye at 1x and 4x in `tower/foot`, `heartwood/grub_burrows`, `spires/sky_steps` and `evercrown/veins`. `test_plank_a_decks_ends_are_its_own` (`tests/test_plank_supports.gd`) holds it: the two reaches differ and stay within a third of the deck; each family's underside is shallower at both ends than in its middle and not a mirror; a girder is haunched; a slab's longer end is broken; a raft's outrigger juts past its end; no deck in the four named rooms is a box; and the shade under a deck's end is lighter than under its middle.
 
 ## 13. Asset Production Plan
 

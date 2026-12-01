@@ -704,7 +704,9 @@ func test_plank_a_hung_run_is_a_deck() -> void:
 		var box := _bounds(opaque)
 		check(box.position.y <= d.y + PlankSupports.DECK_WEB and box.end.y >= d.y + PlankSupports.DECK_FOOT, "%s: the girder runs from under the board to the cell's foot: %s" % [zone, box])
 		check(box.position.x <= d.left and box.end.x >= d.right, "%s: and the whole run across" % zone)
-		# One mass: every column between the board and the chord is covered.
+		# One mass: every column between the board and the chord is covered, to the cell's foot
+		# but where its ends are haunched (pass 703, 12.180).
+		var ends := PlankSupports.deck_ends(d.left, d.right, d.y)
 		var x: float = d.left + 0.5
 		while x < d.right:
 			var covered := 0.0
@@ -712,10 +714,12 @@ func test_plank_a_hung_run_is_a_deck() -> void:
 				var r: Rect2 = p[0]
 				if x >= r.position.x and x < r.end.x and r.position.y <= d.y + PlankSupports.DECK_WEB + covered:
 					covered = maxf(covered, r.end.y - d.y - PlankSupports.DECK_WEB)
-			check(covered >= PlankSupports.DECK_FOOT - PlankSupports.DECK_WEB, "%s: solid at x %s (%s px deep)" % [zone, x, covered])
+			var want := PlankSupports.haunch_foot(x, d.left, d.right, ends) - PlankSupports.DECK_WEB
+			check(covered >= want and want >= PlankSupports.DECK_FOOT - PlankSupports.HAUNCH - PlankSupports.DECK_WEB, "%s: solid at x %s (%s px deep)" % [zone, x, covered])
 			x += 8.0
-		var webs := opaque.filter(func(p: Array) -> bool: return p[1] == look.wood[2] and p[0].size.x >= d.right - d.left - 0.5)
-		check(not webs.is_empty(), "%s: a dark web across the run, so the deck stands off the backdrop" % zone)
+		var web := opaque.filter(func(p: Array) -> bool: return p[1] == look.wood[2] and is_equal_approx(p[0].position.y, d.y + PlankSupports.DECK_WEB))
+		var web_w: float = web.reduce(func(s: float, p: Array) -> float: return s + p[0].size.x, 0.0)
+		check(web_w >= d.right - d.left - 0.5, "%s: a dark web across the run, so the deck stands off the backdrop (%s px)" % [zone, web_w])
 		var bolts := opaque.filter(func(p: Array) -> bool: return p[1] == look.bolt)
 		check(bolts.size() >= 8, "%s: bolted under each trestle foot: %d" % [zone, bolts.size()])
 		var shadow := parts.filter(func(p: Array) -> bool: return p.size() > 2 and p[0].position.y >= d.y + PlankSupports.DECK_FOOT)
@@ -811,10 +815,12 @@ func test_plank_a_grown_shelf_swells_underneath() -> void:
 			if p.size() == 2 and r.position.x >= x0 and r.end.x <= x1:
 				y = maxf(y, r.end.y)
 		return y
-	var ends: float = foot.call(0.0, 4.0)
+	# Past the lip its end rounds into (pass 703, 12.180), it reaches the cell's foot.
+	var reach := PlankSupports.deck_ends(0.0, 80.0, 0.0)
+	var ends: float = foot.call(reach.x, reach.x + 4.0)
 	var mid: float = foot.call(38.0, 42.0)
 	check(ends >= PlankSupports.DECK_FOOT - 0.5, "its ends reach the cell's foot: %s" % ends)
-	check(mid >= ends + PlankSupports.DECK_SWELL - 1.0, "it is deepest at the middle: %s against %s" % [mid, ends])
+	check(mid >= PlankSupports.DECK_FOOT + PlankSupports.DECK_SWELL - 1.0 and mid >= ends, "it is deepest at the middle: %s against %s" % [mid, ends])
 	var lit := parts.filter(func(p: Array) -> bool: return p.size() == 2 and p[1] == look.wood[1])
 	var dark := parts.filter(func(p: Array) -> bool: return p.size() == 2 and p[1] == look.wood[2])
 	var area := func(a: Array) -> float: return a.reduce(func(s: float, p: Array) -> float: return s + p[0].get_area(), 0.0)
@@ -846,10 +852,93 @@ func test_plank_a_room_takes_its_decks_chord_in_stirrups() -> void:
 	arena.add_child(room)
 	var holds := room.get_node_or_null("PlankSupports") as PlankSupports
 	check(holds != null and holds.decks.size() == 1, "the room builds one deck")
-	if holds:
+	if holds and not holds.decks.is_empty():
+		var d: Dictionary = holds.decks[0]
+		var ends := PlankSupports.deck_ends(d.left, d.right, d.y)
 		for s: Dictionary in holds.supports:
 			if s.kind == "hang":
-				check(s.has("stirrup") and is_equal_approx(s.stirrup, 3.0 * T + PlankSupports.DECK_FOOT), "each hanger takes the chord at the cell's foot: %s" % [s])
+				# Under the chord where it is, haunched toward the deck's ends (pass 703).
+				var want := 3.0 * T + PlankSupports.haunch_foot(s.x, d.left, d.right, ends)
+				check(s.has("stirrup") and is_equal_approx(s.stirrup, want) and want > 3.0 * T + PlankSupports.DECK_FOOT - PlankSupports.HAUNCH - 0.5, "each hanger takes the chord where it hangs: %s" % [s])
+
+
+## Pass 703 (bible 12.180): the pass 700 grade read the hung decks as "floating rectangles in a
+## grid" (burrows, Tower foot, sky steps, veins). Each deck's two ends draw in over reaches of
+## their own, so no underside is a box cut square on the cells' grid, and the air's shade under
+## it follows.
+func test_plank_a_decks_ends_are_its_own() -> void:
+	# The bottom of the opaque parts over one column, world y, or -INF where none cover it.
+	var foot_at := func(parts: Array, x: float) -> float:
+		var y := -INF
+		for p: Array in parts:
+			var r: Rect2 = p[0]
+			if p.size() == 2 and x >= r.position.x and x < r.end.x:
+				y = maxf(y, r.end.y)
+		return y
+	# Every deck's two ends are reached differently, within a third of the deck.
+	var same := 0
+	for i in 60:
+		var left := float((i % 13) * T)
+		var right := left + float((3 + i % 7) * T)
+		var e := PlankSupports.deck_ends(left, right, float((i / 3) * T))
+		if is_equal_approx(e.x, e.y):
+			same += 1
+		check(e.x > 0.0 and e.y > 0.0 and e.x <= (right - left) / 3.0 and e.y <= (right - left) / 3.0, "a deck's ends reach in a third of it at most: %s over %s" % [e, right - left])
+	check(same == 0, "and never the same at both ends: %d of 60" % same)
+	# Each family's underside, 96 px wide: shallower at both ends than in its middle.
+	for zone: String in ["tower", "hearthroot", "spires", "evercrown"]:
+		var look: Dictionary = PlankSupports.LOOKS[zone]
+		var parts := PlankSupports.deck_parts(0.0, 96.0, 0.0, look)
+		var mid: float = foot_at.call(parts, 48.0)
+		var l: float = foot_at.call(parts, 0.5)
+		var r: float = foot_at.call(parts, 95.5)
+		check(l <= mid - 3.0 and r <= mid - 3.0, "%s: the deck draws in at both ends (%s, %s against %s)" % [zone, l, r, mid])
+		# The two ends' profiles differ: somewhere near the ends, the depth at a mirrored column does.
+		var differ := false
+		for k in 24:
+			if not is_equal_approx(foot_at.call(parts, 0.5 + k), foot_at.call(parts, 95.5 - k)):
+				differ = true
+		check(differ, "%s: and not as a mirror, each end its own" % zone)
+	# A haunched girder's foot rises HAUNCH at its end face.
+	var e0 := PlankSupports.deck_ends(0.0, 96.0, 0.0)
+	check(is_equal_approx(PlankSupports.haunch_foot(0.0, 0.0, 96.0, e0), PlankSupports.DECK_FOOT - PlankSupports.HAUNCH), "a girder is haunched at its end")
+	# A slab's corner at its longer reach is broken: open air in its upper course's lowest row.
+	var slab := PlankSupports.deck_parts(0.0, 96.0, 0.0, PlankSupports.LOOKS["spires"])
+	var corner := 0.5 if e0.x > e0.y else 95.5
+	var row := PlankSupports.DECK_CHORD - 1.5
+	var hit := slab.filter(func(p: Array) -> bool: return p.size() == 2 and p[0].has_point(Vector2(corner, row)))
+	check(hit.is_empty(), "a slab's corner is broken at its longer end: %d parts there" % hit.size())
+	# A raft's outrigger juts past its longer end.
+	var raft := PlankSupports.deck_parts(0.0, 96.0, 0.0, PlankSupports.LOOKS["heartwood"])
+	var box := _bounds(raft.filter(func(p: Array) -> bool: return p.size() == 2))
+	check(box.position.x < 0.0 or box.end.x > 96.0, "a raft's outrigger juts past its end: %s" % box)
+	# In the rooms the grade named, every deck is drawn in at its ends.
+	for path: String in ["res://levels/tower/foot.room", "res://levels/heartwood/grub_burrows.room", "res://levels/spires/sky_steps.room", "res://levels/evercrown/veins.room"]:
+		var room := Room.from_file(path)
+		arena.add_child(room)
+		var h := room.get_node_or_null("PlankSupports") as PlankSupports
+		check(h != null and not h.decks.is_empty(), "%s has decks" % path)
+		if h:
+			var look := PlankSupports.LOOKS[room.zone] as Dictionary
+			var square := 0
+			for d: Dictionary in h.decks:
+				var parts := PlankSupports.deck_parts(d.left, d.right, d.y, look)
+				var bx := _bounds(parts.filter(func(p: Array) -> bool: return p.size() == 2))
+				var c: float = (d.left + d.right) * 0.5
+				var drawn_in: bool = foot_at.call(parts, d.left + 0.5) < foot_at.call(parts, c) - 2.0 or foot_at.call(parts, d.right - 0.5) < foot_at.call(parts, c) - 2.0
+				if not drawn_in and bx.position.x >= d.left and bx.end.x <= d.right:
+					square += 1
+			check(square == 0, "%s: no deck's underside is a box (%d of %d)" % [path, square, h.decks.size()])
+			# The shade under a deck's end is lighter than under its middle (its end cells cast
+			# from a diagonal), for every deck at least three cells wide.
+			var shade := room.get_node_or_null("AirShade") as AirShade
+			for d: Dictionary in h.decks:
+				if d.right - d.left < 3.0 * T or shade == null:
+					continue
+				var below: float = d.y + T + 4.0
+				check(shade.alpha_at(Vector2(d.left + 2.0, below)) < shade.alpha_at(Vector2((d.left + d.right) * 0.5, below)), "%s: the shade under a deck's end falls off from its corner (%s)" % [path, d])
+				break
+		room.queue_free()
 
 
 func test_plank_a_hung_run_meets_its_hangers_in_a_bridle() -> void:

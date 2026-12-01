@@ -111,6 +111,15 @@ const LOG := 8.0
 const SLAB_DROP := 3.0
 ## How far a slab's corbelled foot steps in at each end, world px.
 const SLAB_STEP := 3.0
+## A deck's two ends (pass 703, bible 12.180). The pass 700 grade read the hung decks as "floating
+## rectangles in a grid" (burrows, Tower foot, sky steps, veins): every underside was cut square at
+## both ends on the cells' grid, as deep at its ends as in its middle. Each end now has its own
+## reach, one of `END_REACH` (never the same at both ends of a deck), chosen from where the deck
+## stands: a girder or truss is haunched, its foot rising `HAUNCH` px toward the end over that
+## reach; a slab's lower course breaks back and the corner at its longer reach is ragged; a raft's
+## logs sit unevenly and an outrigger log juts past its longer end; a grown shelf rounds into a lip.
+const END_REACH := [6.0, 12.0, 20.0, 28.0]
+const HAUNCH := 6.0
 ## A frame's widest bay, world px; a longer span is split into bays.
 const BAY_MAX := 48.0
 ## A frame needs this much height between board and footing, world px (a post
@@ -216,7 +225,7 @@ func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, 
 			continue
 		for d: Dictionary in decks:
 			if s.x >= d.left and s.x <= d.right and is_equal_approx(s.bottom, d.y + BOARD):
-				s["stirrup"] = d.y + PlankSupports.deck_depth(_look)
+				s["stirrup"] = d.y + PlankSupports.deck_depth_at(s.x, d, _look)
 	bridles = PlankSupports.bridle(planks, solid, size, supports)
 	queue_redraw()
 
@@ -443,23 +452,27 @@ static func hung_decks(planks: Dictionary, held: Array[Dictionary]) -> Array[Dic
 ## plates, and the shadow cast under it. A grown look (`web` frame) swells into
 ## a rounded underside instead of a chord.
 static func deck_parts(left: float, right: float, y: float, look: Dictionary) -> Array:
+	var ends := PlankSupports.deck_ends(left, right, y)
 	match String(look.get("deck", "girder")):
 		"truss":
-			return PlankSupports._truss_deck(left, right, y, look)
+			return PlankSupports._truss_deck(left, right, y, look, ends)
 		"raft":
-			return PlankSupports._raft_deck(left, right, y, look)
+			return PlankSupports._raft_deck(left, right, y, look, ends)
 		"slab":
-			return PlankSupports._slab_deck(left, right, y, look)
+			return PlankSupports._slab_deck(left, right, y, look, ends)
 	var out: Array = []
 	var w: Array = look.wood
 	var width := right - left
 	if look.get("deck", "girder") == "grown":
-		# A grown underside, deepest at the middle, its rim a shade darker, a pore here and there.
+		# A grown underside, deepest at the middle, its rim a shade darker, a pore here and there;
+		# each end rounds off into a lip over its own reach (pass 703).
 		var n := int(width)
 		for i in n:
 			var t := (i + 0.5) / maxf(width, 1.0)
-			var depth := DECK_FOOT - DECK_WEB + DECK_SWELL * sin(PI * t)
 			var x := left + i
+			var depth := DECK_FOOT - DECK_WEB + DECK_SWELL * sin(PI * t)
+			var e := PlankSupports.end_ease(x + 0.5, left, right, ends)
+			depth = maxf(2.0, roundf(depth * sqrt(1.0 - (1.0 - e) * (1.0 - e))))
 			# It faces down, away from the light: a band of the mid tone under the
 			# board, then the dark tone, so it is a shaded mass and not a flat slab.
 			var lit_h := floorf(depth * 0.3)
@@ -469,25 +482,93 @@ static func deck_parts(left: float, right: float, y: float, look: Dictionary) ->
 		for i in range(5, n - 4, 11):
 			out.append([Rect2(left + i, y + DECK_CHORD, 1.0, 1.0), look.bolt])
 		return out
-	# The web behind the plank's trestle, so the girder reads as one mass.
-	out.append([Rect2(left, y + DECK_WEB, width, DECK_CHORD - DECK_WEB), w[2]])
-	# The chord: lit top, body, dark underside.
-	out.append([Rect2(left, y + DECK_CHORD, width, DECK_FOOT - DECK_CHORD), w[1]])
-	out.append([Rect2(left, y + DECK_CHORD, width, 1.0), w[0]])
-	out.append([Rect2(left, y + DECK_FOOT - 1.0, width, 1.0), w[2]])
+	# The web behind the plank's trestle and the chord under it (lit top, body, dark underside),
+	# so the girder reads as one mass, haunched toward each end (pass 703).
+	PlankSupports._haunched(out, left, right, y, ends, w[2], w[1], w[0], w[2])
+	var flange := DECK_FOOT - DECK_CHORD
 	# A bolt under each trestle foot (one every 8 px, as the plank's grooves fall).
 	var x := left + 4.0
 	while x < right - 2.0:
-		out.append([Rect2(x, y + DECK_CHORD + 1.5, 1.0, 1.0), look.bolt])
+		out.append([Rect2(x, y + PlankSupports.haunch_foot(x + 0.5, left, right, ends) - flange + 1.5, 1.0, 1.0), look.bolt])
 		x += 8.0
-	# End plates.
+	# End plates, as deep as the haunch leaves each end.
 	for e: float in [left, right - 2.0]:
-		out.append([Rect2(e, y + DECK_WEB, 2.0, DECK_FOOT - DECK_WEB), w[1]])
-		out.append([Rect2(e, y + DECK_WEB, 0.5, DECK_FOOT - DECK_WEB), w[0]])
+		var eh := PlankSupports.haunch_foot(e + 1.0, left, right, ends) - DECK_WEB
+		out.append([Rect2(e, y + DECK_WEB, 2.0, eh), w[1]])
+		out.append([Rect2(e, y + DECK_WEB, 0.5, eh), w[0]])
 	# The shadow it casts on the air under it, falling off.
-	out.append([Rect2(left + 1.0, y + DECK_FOOT, width - 2.0, DECK_SHADOW * 0.5), w[2], 0.45])
-	out.append([Rect2(left + 2.0, y + DECK_FOOT + DECK_SHADOW * 0.5, width - 4.0, DECK_SHADOW * 0.5), w[2], 0.2])
+	PlankSupports._haunch_shadow(out, left, right, y, ends, w[2])
 	return out
+
+
+## Each end's reach, (left, right), world px (pass 703): picked from where the deck stands, never
+## the same at both ends, and never more than a third of the deck.
+static func deck_ends(left: float, right: float, y: float) -> Vector2:
+	var h := absi(hash(Vector3i(roundi(left), roundi(right), roundi(y))))
+	var n := END_REACH.size()
+	var a := h % n
+	var b := (a + 1 + (h / n) % (n - 1)) % n
+	var cap := maxf(2.0, floorf((right - left) / 3.0))
+	var ra := minf(END_REACH[a], cap)
+	var rb := minf(END_REACH[b], cap)
+	# A short deck caps both long reaches alike: the end that drew the longer one keeps the cap,
+	# and the other takes half of it.
+	if is_equal_approx(ra, rb):
+		if END_REACH[a] > END_REACH[b]:
+			rb = floorf(rb * 0.5)
+		else:
+			ra = floorf(ra * 0.5)
+	return Vector2(ra, rb)
+
+
+## How far in from its nearer end a column at `x` stands, against that end's reach: 0 at the
+## end's face, 1 at its reach and past it.
+static func end_ease(x: float, left: float, right: float, ends: Vector2) -> float:
+	var t := 1.0
+	if ends.x > 0.0 and x - left < ends.x:
+		t = minf(t, (x - left) / ends.x)
+	if ends.y > 0.0 and right - x < ends.y:
+		t = minf(t, (right - x) / ends.y)
+	return clampf(t, 0.0, 1.0)
+
+
+## A haunched deck's foot at column `x`, below its cell's top, world px: the cell's foot in the
+## middle, rising `HAUNCH` toward each end over that end's reach.
+static func haunch_foot(x: float, left: float, right: float, ends: Vector2) -> float:
+	return DECK_FOOT - roundf(HAUNCH * (1.0 - PlankSupports.end_ease(x, left, right, ends)))
+
+
+## A haunched web and flange: a rect per run of columns at one depth. The web in `web` from under
+## the board, then the flange in `body`, lit `lit` along its top and `foot` along its underside.
+static func _haunched(out: Array, left: float, right: float, y: float, ends: Vector2, web: String, body: String, lit: String, foot: String) -> void:
+	var flange := DECK_FOOT - DECK_CHORD
+	var x := left
+	while x < right:
+		var f := PlankSupports.haunch_foot(x + 0.5, left, right, ends)
+		var run := 1.0
+		while x + run < right and is_equal_approx(PlankSupports.haunch_foot(x + run + 0.5, left, right, ends), f):
+			run += 1.0
+		out.append([Rect2(x, y + DECK_WEB, run, f - flange - DECK_WEB), web])
+		out.append([Rect2(x, y + f - flange, run, flange), body])
+		out.append([Rect2(x, y + f - flange, run, 1.0), lit])
+		out.append([Rect2(x, y + f - 1.0, run, 1.0), foot])
+		x += run
+
+
+## The soft shadow a haunched deck casts on the air under it, following its foot, falling off.
+static func _haunch_shadow(out: Array, left: float, right: float, y: float, ends: Vector2, hex: String) -> void:
+	var x := left + 1.0
+	while x < right - 1.0:
+		var f := PlankSupports.haunch_foot(x + 0.5, left, right, ends)
+		var run := 1.0
+		while x + run < right - 1.0 and is_equal_approx(PlankSupports.haunch_foot(x + run + 0.5, left, right, ends), f):
+			run += 1.0
+		out.append([Rect2(x, y + f, run, DECK_SHADOW * 0.5), hex, 0.45])
+		var x0 := maxf(x, left + 2.0)
+		var x1 := minf(x + run, right - 2.0)
+		if x1 > x0:
+			out.append([Rect2(x0, y + f + DECK_SHADOW * 0.5, x1 - x0, DECK_SHADOW * 0.5), hex, 0.2])
+		x += run
 
 
 ## How far under its cell's top a deck's underside reaches, where a hanger's stirrup takes it, world px.
@@ -500,42 +581,48 @@ static func deck_depth(look: Dictionary) -> float:
 	return DECK_FOOT
 
 
+## How far under deck `d`'s cell top its underside reaches at column `x`, where a hanger there
+## takes it: a haunched deck is shallower toward its ends (pass 703).
+static func deck_depth_at(x: float, d: Dictionary, look: Dictionary) -> float:
+	if String(look.get("deck", "girder")) in ["girder", "truss"]:
+		return PlankSupports.haunch_foot(x, d.left, d.right, PlankSupports.deck_ends(d.left, d.right, d.y))
+	return PlankSupports.deck_depth(look)
+
+
 ## An iron plate girder (pass 676): a dark web as deep as the cell, a lit zigzag of
 ## stiffeners riveted at each node, a heavy bottom flange in the hanger's iron, end
 ## posts, and the shadow under it.
-static func _truss_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+static func _truss_deck(left: float, right: float, y: float, look: Dictionary, ends := Vector2.ZERO) -> Array:
 	var out: Array = []
-	var width := right - left
 	var top := y + DECK_WEB
-	out.append([Rect2(left, top, width, DECK_FOOT - DECK_WEB), look.dark])
-	# The flange: lit top, the iron's mid tone, a dark foot.
-	out.append([Rect2(left, y + DECK_CHORD, width, DECK_FOOT - DECK_CHORD), look.mid])
-	out.append([Rect2(left, y + DECK_CHORD, width, 1.0), look.lit])
-	out.append([Rect2(left, y + DECK_FOOT - 1.0, width, 1.0), look.dark])
+	var flange := DECK_FOOT - DECK_CHORD
+	# The web, and the flange (lit top, the iron's mid tone, a dark foot), haunched toward each end (pass 703).
+	PlankSupports._haunched(out, left, right, y, ends, look.dark, look.mid, look.lit, look.dark)
 	# The stiffeners: one diagonal per 8 px bay, alternating, from under the board to the flange.
-	var h := y + DECK_CHORD - top
 	var bay := 0
 	var x := left + 2.0
 	while x + 8.0 <= right - 1.0:
 		for i in 8:
 			var t := (i + 0.5) / 8.0
+			var h := y + PlankSupports.haunch_foot(x + i + 0.5, left, right, ends) - flange - top
 			var dy := floorf((t if bay % 2 == 0 else 1.0 - t) * (h - 1.0))
 			out.append([Rect2(x + i, top + dy, 1.0, 1.0), look.mid])
 			if dy >= 1.0:
 				out.append([Rect2(x + i, top + dy - 1.0, 1.0, 1.0), look.lit])
-		out.append([Rect2(x - 0.5, top + (0.0 if bay % 2 == 0 else h - 2.0), 1.0, 1.0), look.bolt])
+		var hn := y + PlankSupports.haunch_foot(x, left, right, ends) - flange - top
+		out.append([Rect2(x - 0.5, top + (0.0 if bay % 2 == 0 else hn - 2.0), 1.0, 1.0), look.bolt])
 		bay += 1
 		x += 8.0
 	# Rivets along the flange, one under each trestle foot.
 	x = left + 4.0
 	while x < right - 2.0:
-		out.append([Rect2(x, y + DECK_CHORD + 1.5, 1.0, 1.0), look.bolt])
+		out.append([Rect2(x, y + PlankSupports.haunch_foot(x + 0.5, left, right, ends) - flange + 1.5, 1.0, 1.0), look.bolt])
 		x += 8.0
 	for e: float in [left, right - 2.0]:
-		out.append([Rect2(e, top, 2.0, DECK_FOOT - DECK_WEB), look.mid])
-		out.append([Rect2(e, top, 0.5, DECK_FOOT - DECK_WEB), look.lit])
-	out.append([Rect2(left + 1.0, y + DECK_FOOT, width - 2.0, DECK_SHADOW * 0.5), look.dark, 0.45])
-	out.append([Rect2(left + 2.0, y + DECK_FOOT + DECK_SHADOW * 0.5, width - 4.0, DECK_SHADOW * 0.5), look.dark, 0.2])
+		var eh := PlankSupports.haunch_foot(e + 1.0, left, right, ends) - DECK_WEB
+		out.append([Rect2(e, top, 2.0, eh), look.mid])
+		out.append([Rect2(e, top, 0.5, eh), look.lit])
+	PlankSupports._haunch_shadow(out, left, right, y, ends, look.dark)
 	return out
 
 
@@ -543,25 +630,40 @@ static func _truss_deck(left: float, right: float, y: float, look: Dictionary) -
 ## log ends, `LOG` across, each a dark rim, the timber's face and a lit growth ring
 ## toward the key light, so its underside is scalloped; a rope lashing runs along
 ## their tops, and each log casts its own shadow.
-static func _raft_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+static func _raft_deck(left: float, right: float, y: float, look: Dictionary, ends := Vector2.ZERO) -> Array:
 	var out: Array = []
 	var w: Array = look.wood
 	var top := y + DECK_WEB
 	var rows := [4.0, 6.0, 8.0, 8.0, 8.0, 8.0, 6.0, 4.0]
 	var n := maxi(1, int(floorf((right - left) / LOG)))
 	var pad := ((right - left) - n * LOG) * 0.5
+	# Pass 703: lashed logs sit unevenly, some a pixel lower than their neighbours.
+	var h := absi(hash(Vector2i(roundi(left), roundi(y))))
 	for k in n:
 		var cx := left + pad + (k + 0.5) * LOG
+		var sag := 1.0 if k > 0 and k < n - 1 and (h >> (k % 24)) & 1 == 1 else 0.0
 		for i in rows.size():
 			var rw: float = rows[i]
-			out.append([Rect2(cx - rw * 0.5, top + i, rw, 1.0), w[2]])
+			out.append([Rect2(cx - rw * 0.5, top + sag + i, rw, 1.0), w[2]])
 			if i > 0 and i < rows.size() - 1:
-				out.append([Rect2(cx - rw * 0.5 + 1.0, top + i, rw - 2.0, 1.0), w[1]])
+				out.append([Rect2(cx - rw * 0.5 + 1.0, top + sag + i, rw - 2.0, 1.0), w[1]])
 		# The end grain: a lit ring on its upper left, a dark heart.
-		out.append([Rect2(cx - 2.0, top + 2.0, 2.0, 1.0), w[0]])
-		out.append([Rect2(cx - 3.0, top + 3.0, 1.0, 2.0), w[0]])
-		out.append([Rect2(cx - 0.5, top + 3.5, 1.0, 1.0), w[2]])
-		out.append([Rect2(cx - 2.0, top + LOG, 4.0, DECK_SHADOW * 0.5), w[2], 0.4])
+		out.append([Rect2(cx - 2.0, top + sag + 2.0, 2.0, 1.0), w[0]])
+		out.append([Rect2(cx - 3.0, top + sag + 3.0, 1.0, 2.0), w[0]])
+		out.append([Rect2(cx - 0.5, top + sag + 3.5, 1.0, 1.0), w[2]])
+		out.append([Rect2(cx - 2.0, top + sag + LOG, 4.0, DECK_SHADOW * 0.5), w[2], 0.4])
+	# An outrigger (pass 703): a thinner log lashed on half past the end with the longer reach and
+	# a pixel lower, so the raft's end is not cut square under its board.
+	if right - left >= LOG * 3.0 and ends != Vector2.ZERO:
+		var ox := left - 1.0 if ends.x > ends.y else right + 1.0
+		var small := [3.0, 5.0, 6.0, 6.0, 5.0, 3.0]
+		for i in small.size():
+			var sw: float = small[i]
+			out.append([Rect2(ox - sw * 0.5, top + 1.0 + i, sw, 1.0), w[2]])
+			if i > 0 and i < small.size() - 1:
+				out.append([Rect2(ox - sw * 0.5 + 1.0, top + 1.0 + i, sw - 2.0, 1.0), w[1]])
+		out.append([Rect2(ox - 1.5, top + 2.0, 1.0, 1.0), w[0]])
+		out.append([Rect2(ox - 1.5, top + 1.0 + small.size(), 3.0, DECK_SHADOW * 0.5), w[2], 0.4])
 	# The lashing: a rope over the logs' tops, under the board, in the hanger's lay.
 	out.append([Rect2(left, top, right - left, 1.0), look.mid])
 	var x := left + 1.0
@@ -575,13 +677,16 @@ static func _raft_deck(left: float, right: float, y: float, look: Dictionary) ->
 ## past it, the lower course stepped in `SLAB_STEP` at each end like a corbel, lit
 ## along its top and its left face, mortar joints staggered course by course, and
 ## the shadow under its narrower foot.
-static func _slab_deck(left: float, right: float, y: float, look: Dictionary) -> Array:
+static func _slab_deck(left: float, right: float, y: float, look: Dictionary, ends := Vector2.ZERO) -> Array:
 	var out: Array = []
 	var f: Array = look.foot
 	var top := y + DECK_WEB
 	var mid := y + DECK_CHORD - 1.0
 	var foot := y + DECK_FOOT + SLAB_DROP
-	var courses := [[left, right, top, mid], [left + SLAB_STEP, right - SLAB_STEP, mid, foot]]
+	# Pass 703: each end's lower course breaks back by half its own reach past the corbel's step.
+	var in_l := SLAB_STEP + floorf(ends.x * 0.5)
+	var in_r := SLAB_STEP + floorf(ends.y * 0.5)
+	var courses := [[left, right, top, mid], [left + in_l, right - in_r, mid, foot]]
 	for ci in courses.size():
 		var c: Array = courses[ci]
 		var x0: float = c[0]
@@ -603,8 +708,52 @@ static func _slab_deck(left: float, right: float, y: float, look: Dictionary) ->
 	while bx < right - 6.0:
 		out.append([Rect2(bx, mid - 0.5, 2.0, 1.0), look.bolt])
 		bx += 16.0
-	out.append([Rect2(left + SLAB_STEP + 1.0, foot, right - left - SLAB_STEP * 2.0 - 2.0, DECK_SHADOW * 0.5), f[2], 0.45])
-	out.append([Rect2(left + SLAB_STEP + 2.0, foot + DECK_SHADOW * 0.5, right - left - SLAB_STEP * 2.0 - 4.0, DECK_SHADOW * 0.5), f[2], 0.2])
+	out.append([Rect2(left + in_l + 1.0, foot, right - left - in_l - in_r - 2.0, DECK_SHADOW * 0.5), f[2], 0.45])
+	out.append([Rect2(left + in_l + 2.0, foot + DECK_SHADOW * 0.5, right - left - in_l - in_r - 4.0, DECK_SHADOW * 0.5), f[2], 0.2])
+	return PlankSupports._broken_corner(out, left, right, mid, ends, f)
+
+
+## A slab's broken corner (pass 703): at the end with the longer reach, the upper course's lowest
+## four rows step in, 2 px then 4 px, cut out of its rects so the corner is open air, and the
+## broken face is lit where it looks toward the key light (the left) and dark where it looks away.
+static func _broken_corner(parts: Array, left: float, right: float, mid: float, ends: Vector2, f: Array) -> Array:
+	if maxf(ends.x, ends.y) < 8.0 or right - left < 48.0:
+		return parts
+	var at_left := ends.x > ends.y
+	var steps := [[mid - 4.0, 2.0], [mid - 2.0, 4.0]]
+	var out: Array = []
+	for p: Array in parts:
+		var r: Rect2 = p[0]
+		if r.end.y <= mid - 4.0 or r.position.y >= mid:
+			out.append(p)
+			continue
+		var tail := p.slice(1)
+		var y0 := r.position.y
+		if y0 < mid - 4.0:
+			out.append([Rect2(r.position.x, y0, r.size.x, mid - 4.0 - y0)] + tail)
+			y0 = mid - 4.0
+		for st: Array in steps:
+			var sy: float = st[0]
+			var cut: float = st[1]
+			var ry0 := maxf(y0, sy)
+			var ry1 := minf(r.end.y, sy + 2.0)
+			if ry1 <= ry0:
+				continue
+			var x0 := r.position.x
+			var x1 := r.end.x
+			if at_left:
+				x0 = maxf(x0, left + cut)
+			else:
+				x1 = minf(x1, right - cut)
+			if x1 > x0:
+				out.append([Rect2(x0, ry0, x1 - x0, ry1 - ry0)] + tail)
+		if r.end.y > mid:
+			out.append([Rect2(r.position.x, mid, r.size.x, r.end.y - mid)] + tail)
+	for st: Array in steps:
+		var sy: float = st[0]
+		var cut: float = st[1]
+		var fx := left + cut if at_left else right - cut - 1.0
+		out.append([Rect2(fx, sy, 1.0, 2.0), f[0] if at_left else f[2]])
 	return out
 
 
