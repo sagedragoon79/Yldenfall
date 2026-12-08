@@ -914,7 +914,7 @@ Sean played the 128 px hero and found the run, the jump and the fights short of 
 
 The lab's shape, not yet a decision: the ground answers in one frame, both ways; a held jump is heavy off the floor and then floats through a wide top (a tap is a 48 px hop, and a held jump is no lower than 6.2's); a fall is slower than the rise, to leave time to aim; and air steering is a damp, quick to start and slow to finish.
 
-Ten numbers exist for the lab and are off, at 0, in the game's own tuning:
+Fourteen numbers exist for the lab and change nothing in the game's own tuning:
 
 | Number | Game | What it is |
 | --- | --- | --- |
@@ -928,6 +928,12 @@ Ten numbers exist for the lab and are off, at 0, in the game's own tuning:
 | `sheathe_move` | 0 | How long it takes from his fist to his back |
 | `wall_cling_time` | 0 | Above 0, a wall he catches holds him still this long before the slide begins |
 | `wall_jump_once` | 0 (off) | On, a wall gives one jump until he lands or jumps from another wall |
+| `wall_cling_ease` | 0 | Above 0, the slide eases out of that hold over this long (0.33 s in lab B) |
+| `two_arc` | 0 (off) | On, the rise changes from heavy to light gravity inside the frame, and a fall is always light |
+| `door_rise` | 0 | Above 0, the upward speed through a floor door from below, in place of the game's (614 in lab A, 900 in lab B) |
+| `knock_lift` | 1 | Multiplies a blow's upward throw on dry land (1.375 in lab B) |
+
+**Lab B (Sean, 2026-12-08)** is `MovementTuning.feel_lab_b()`: everything above, with the jump and wall slide measured from Belmont's Curse. F8 cycles the game's feel, lab A (the setting above) and lab B; `--feel=lab-b` starts on it. The jump launches at 630.11 px/s against 4110.70 px/s^2 and goes light (0.2667 of that) below 294.05 px/s while Jump is held, and for the whole fall: 72 px held and about 43 px tapped. A caught wall holds 0.17 s, eases over 0.33 s, then creeps at 38 px/s. The wall jump (573), pogo (660, 712 held), pod (1086) and door speeds are raised so each reaches lab A's height, in less time. In both lab settings a spent wall is also forgotten in water, on a ladder and through a door.
 
 The sword put away (Sean, 2026-12-01): in the lab the hero runs, jumps and stands with empty hands, and the sword is in his fist only in a fight and for a moment after it. The shield already shows only in a block or a parry, so both are away together. It is the ground for the three weapon styles Sean wants (sword and shield, two blades, a two-handed blade): a style then only has to be drawn in its attacks.
 

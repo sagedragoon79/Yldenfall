@@ -2079,7 +2079,8 @@ func test_every_movement_number_is_written_where_it_belongs() -> void:
 		"6.12": ["sap_speed", "sap_jump"],
 		"6.15": ["crouch_height", "crouch_creep_speed"],
 		"6.16": ["air_sharpness", "turn_time", "turn_flip", "skid_time", "land_time", "sheathe_time",
-			"draw_time", "sheathe_move", "wall_cling_time", "wall_jump_once"],
+			"draw_time", "sheathe_move", "wall_cling_time", "wall_jump_once", "wall_cling_ease", "two_arc",
+			"door_rise", "knock_lift"],
 	}
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	var six := bible.get_slice("## 6. Movement", 1).get_slice("\n## 7. ", 0)

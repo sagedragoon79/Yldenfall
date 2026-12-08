@@ -380,3 +380,78 @@ func test_feel_lab_a_pogo_bounces_higher() -> void:
 	var lab := MovementTuning.feel_lab()
 	check(lab.pogo_bounce > 425.0 and lab.pogo_bounce_held > lab.pogo_bounce, "the lab's pogo is raised (%.0f, %.0f held)" % [lab.pogo_bounce, lab.pogo_bounce_held])
 	check(game.pogo_bounce == 380.0 and not game.wall_jump_once and game.wall_cling_time == 0.0, "and the game's own numbers stand")
+
+
+## How far up a launch carries him, in px, over the next two seconds.
+func _rise(p: Player, from_y: float) -> float:
+	var top := from_y
+	for i in 120:
+		await frames(1)
+		top = minf(top, p.global_position.y)
+		if i > 3 and p.velocity.y > 0.0:
+			break
+	return from_y - top
+
+
+## [wall jump, pogo, pod] rises in px on a tuning, with Jump held or not.
+func _launches(tuning: MovementTuning, held: bool) -> Array:
+	var room := make_room(FLAT)
+	var p := make_player(room, Vector2i(1, 11), {"boots": false, "glove": true})
+	p.tuning = tuning
+	await _catch_left_wall(p)
+	var y := p.global_position.y
+	await _press_jump(p)
+	p.input.jump_held = held
+	var wall: float = await _rise(p, y)
+	var out := [wall]
+	for pogo: bool in [true, false]:
+		var q := make_player(room, Vector2i(14, 11))
+		q.tuning = tuning
+		await frames(6)
+		q.input.jump_held = held
+		var from := q.global_position.y
+		if pogo:
+			q._pogo_bounce()
+		else:
+			q.pod_launch()
+		out.append(await _rise(q, from))
+		q.queue_free()
+	p.queue_free()
+	return out
+
+
+func test_feel_lab_b_jumps_as_high_in_less_time() -> void:
+	var room := make_room(FLAT)
+	var p := make_player(room, Vector2i(6, 11))
+	p.tuning = MovementTuning.feel_lab_b()
+	check_near(p.tuning.gravity, 4110.7, 0.5, "the heavy gravity off the ground")
+	check_near(p.tuning.jump_velocity, 630.11, 0.1, "and its launch")
+	var held: float = await _jump_apex(p, 90)
+	await frames(4)
+	var tap: float = await _jump_apex(p, 1)
+	check_near(held, 72.0, 2.0, "held, it reaches the game's jump height (%.1f)" % held)
+	check_near(tap, 43.0, 3.0, "a tap is a short hop (%.1f)" % tap)
+
+
+func test_feel_lab_b_keeps_the_first_settings_launch_heights() -> void:
+	for held: bool in [true, false]:
+		var a: Array = await _launches(MovementTuning.feel_lab(), held)
+		var b: Array = await _launches(MovementTuning.feel_lab_b(), held)
+		for i in 3:
+			var what: String = ["wall jump", "pogo", "pod"][i]
+			check(absf(a[i] - b[i]) <= 5.0, "the %s rises the same, Jump %s (A %.1f, B %.1f)" % [what, "held" if held else "let go", a[i], b[i]])
+
+
+func test_feel_lab_b_a_caught_wall_eases_into_a_creep() -> void:
+	var room := make_room(["######", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#",
+		"#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "######"])
+	var p := make_player(room, Vector2i(1, 15), {"boots": false, "glove": true})
+	p.tuning = MovementTuning.feel_lab_b()
+	var held: int = await _catch_left_wall(p)
+	check(absi(held - 10) <= 1, "the catch holds him 10 frames (%d)" % held)
+	p.input.move_x = -1
+	await frames(4)
+	var early := p.velocity.y
+	await frames(30)
+	check(early < 20.0, "it leaves the hold gently (%.1f px/s)" % early)
+	check_near(p.velocity.y, 38.0, 1.0, "and settles to a creep (%.1f px/s)" % p.velocity.y)

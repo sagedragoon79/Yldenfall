@@ -345,6 +345,8 @@ var _wall_stick_timer := 0.0
 ## slide, whether this touch of the wall has had its hold, and the wall he last
 ## jumped from (its side and where he stood), which gives no second jump.
 var wall_cling_timer := 0.0
+## What is left of the ease out of that hold (MovementTuning.wall_cling_ease).
+var _cling_ease_left := 0.0
 var _cling_spent := false
 var _spent_wall := 0
 var _spent_wall_x := 0.0
@@ -550,6 +552,7 @@ func _physics_process(delta: float) -> void:
 	swimming = in_water
 	if swimming:
 		_refresh_air_moves()
+		_spent_wall = 0
 		# Water is footing for coyote time (pass 111): bobbing at the surface
 		# lifts the body clear of the water for a few frames, and a jump pressed
 		# then still jumps out at once.
@@ -787,6 +790,7 @@ func _apply_wall_slide() -> void:
 	if wall_dir == 0 or is_dashing or velocity.y <= 0.0:
 		_wall_stick_timer = tuning.wall_stick_time
 		wall_cling_timer = 0.0
+		_cling_ease_left = 0.0
 		return
 	if input.move_x == wall_dir:
 		is_wall_sliding = true
@@ -799,21 +803,26 @@ func _apply_wall_slide() -> void:
 		is_wall_sliding = was_sliding
 	if not is_wall_sliding:
 		wall_cling_timer = 0.0
+		_cling_ease_left = 0.0
 	if is_wall_sliding:
 		velocity.x = wall_dir * 10.0
-		velocity.y = minf(velocity.y, tuning.wall_slide_speed)
 		facing = -wall_dir
 		if not was_sliding and not _cling_spent and tuning.wall_cling_time > 0.0 and not wall_spent(wall_dir):
 			# The feel lab: he catches the wall and holds a moment before he slides,
 			# once for each touch of it.
 			_cling_spent = true
 			wall_cling_timer = tuning.wall_cling_time
+			_cling_ease_left = tuning.wall_cling_ease
 			Sfx.play(WALL_SLIDE_SOUND, 0.08, -4.0)
 		if wall_cling_timer > 0.0:
 			wall_cling_timer -= get_physics_process_delta_time()
 			# Gravity brings the next step's fall back, so the hold keeps its catch.
 			velocity.y = 0.01
 			return
+		if _cling_ease_left > 0.0:
+			velocity.y *= MovementTuning.cling_ease(1.0 - _cling_ease_left / tuning.wall_cling_ease)
+			_cling_ease_left -= get_physics_process_delta_time()
+		velocity.y = minf(velocity.y, tuning.wall_slide_speed)
 		if _dust_timer <= 0.0:
 			# Carry the overshoot so the puffs keep a true 0.06 s beat.
 			_dust_timer = 0.06 + maxf(_dust_timer, -0.06)
@@ -1031,6 +1040,7 @@ func _try_grab_ladder(on_floor: bool) -> bool:
 	is_wall_sliding = false
 	is_gliding = false
 	_refresh_air_moves()
+	_spent_wall = 0
 	_coyote_timer = 0.0
 	Sfx.play("ladder", 0.1, -4.0)
 	return true
@@ -1092,7 +1102,32 @@ func _ladder_rung_sound(_delta: float) -> void:
 
 # --- Gravity --------------------------------------------------------------------
 
+## MovementTuning.two_arc: rising, the gravity is heavy until the climb slows into
+## the apex band, and only a held Jump buys the light arc through the top. A tap
+## stays heavy all the way up, and a fall is always light. The change happens inside
+## the frame, so the apex is the same at every physics step.
+func _apply_two_arc_gravity(delta: float) -> void:
+	var g := tuning.gravity * gravity_scale
+	if velocity.y >= 0.0:
+		velocity.y += g * tuning.fall_gravity_multiplier * delta
+	elif not input.jump_held:
+		velocity.y += g * delta
+	else:
+		var speed := -velocity.y
+		if speed > tuning.apex_threshold and g > 0.0:
+			var heavy := minf((speed - tuning.apex_threshold) / g, delta)
+			velocity.y += g * heavy
+			velocity.y += g * tuning.apex_gravity_multiplier * (delta - heavy)
+		else:
+			velocity.y += g * tuning.apex_gravity_multiplier * delta
+	var max_fall := tuning.max_fast_fall_speed if input.down else tuning.max_fall_speed
+	velocity.y = minf(velocity.y, max_fall * gravity_scale)
+
+
 func _apply_gravity(delta: float, on_floor: bool) -> void:
+	if tuning.two_arc:
+		_apply_two_arc_gravity(delta)
+		return
 	var g := tuning.gravity
 	if not on_floor and input.jump_held and absf(velocity.y) < tuning.apex_threshold:
 		g *= tuning.apex_gravity_multiplier
@@ -2218,7 +2253,8 @@ func take_damage(amount: int, from_hazard := false, knock_dir := 0, kind := "") 
 	if from_hazard:
 		set_back()
 	elif knock_dir != 0:
-		velocity = Vector2(knock_dir * combat.hurt_knockback.x, -combat.hurt_knockback.y)
+		var lift := 1.0 if swimming else tuning.knock_lift
+		velocity = Vector2(knock_dir * combat.hurt_knockback.x, -combat.hurt_knockback.y * lift)
 		_control_lock_timer = combat.hurt_control_lock
 		_control_blend_timer = 0.0
 	health_changed.emit(hp, max_hp)
@@ -2625,6 +2661,8 @@ func teleport(pos: Vector2) -> void:
 	if cloak:
 		cloak.snap()
 	_refresh_air_moves()
+	_spent_wall = 0
+	_cling_spent = false
 
 
 ## Puts you in the next room at a door's far side, moving at `vel` (pass 443).

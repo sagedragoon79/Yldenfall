@@ -157,6 +157,15 @@ extends Resource
 ## On, a wall gives one jump: he can't jump from it again until he lands or jumps
 ## from another wall, and it gives no air moves back, so one wall is never a ladder.
 @export var wall_jump_once := false
+## Above 0, the slide eases out of that hold over this long (cling_ease).
+@export var wall_cling_ease := 0.0
+## On, the rise changes from heavy to light gravity inside the frame it crosses
+## apex_threshold, and a fall is always the light one (Belmont's Curse's two arcs).
+@export var two_arc := false
+## Above 0, the upward speed through a floor door from below, in place of World.RISE_SPEED.
+@export var door_rise := 0.0
+## Multiplies a blow's upward throw on dry land.
+@export var knock_lift := 1.0
 
 
 ## The feel lab's numbers: a second tuning to play beside the game's own (F8, or
@@ -191,6 +200,7 @@ static func feel_lab() -> MovementTuning:
 	t.pogo_bounce = 480.0
 	t.pogo_bounce_held = 525.0
 	t.pod_bounce = 790.0
+	t.door_rise = 614.0
 	t.turn_time = 0.14
 	t.turn_flip = 0.07
 	t.skid_time = 0.16
@@ -199,6 +209,40 @@ static func feel_lab() -> MovementTuning:
 	t.draw_time = 0.07
 	t.sheathe_move = 0.25
 	return t
+
+
+## The lab's second setting (Sean, 2026-12-08): feel_lab() with Belmont's Curse's
+## snappier jump and its wall slide, which eases out of the catch into a slow creep.
+## The wall jump, pogo, pod, door and knock-back speeds are raised so each still
+## reaches the first setting's height under the heavier rise.
+static func feel_lab_b() -> MovementTuning:
+	var t := feel_lab()
+	# A 630.11 px/s launch against 4110.70 px/s^2, written as a height and a time.
+	t.jump_time_to_apex = 630.11 / 4110.70
+	t.jump_height = 630.11 * t.jump_time_to_apex / 2.0
+	t.two_arc = true
+	t.apex_threshold = 294.05
+	t.apex_gravity_multiplier = 0.2667
+	t.fall_gravity_multiplier = 0.2667
+	t.max_fall_speed = 640.0
+	t.max_fast_fall_speed = 760.0
+	t.wall_cling_time = 0.17
+	t.wall_cling_ease = 0.33
+	t.wall_slide_speed = 38.0
+	t.wall_jump_y = 573.0
+	t.pogo_bounce = 660.0
+	t.pogo_bounce_held = 712.0
+	t.pod_bounce = 1086.0
+	t.door_rise = 900.0
+	t.knock_lift = 1.375
+	return t
+
+
+## The way out of the catch, from 0 to 1: a Hermite curve with both tangents at 2,
+## so it leaves the hold gently and arrives at the slide gently.
+static func cling_ease(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return clampf(2.0 * u * u * u - 3.0 * u * u + 2.0 * u, 0.0, 1.0)
 
 
 var gravity: float:

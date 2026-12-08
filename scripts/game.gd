@@ -32,7 +32,7 @@ extends Node2D
 ##                              open a menu before the screenshot
 ##   --cursor=N                 with --open: put the menu's cursor on row N
 ##   --carry=A,B                carry rings (elf), keys (copper_key) and shards (potion_shard), for screenshots
-##   --feel=lab                 start on the feel lab's movement (F8 switches)
+##   --feel=lab|lab-b           start on a feel lab setting (F8 cycles the game's, lab A, lab B)
 ##   --gold=N                   start with N gold (for screenshots)
 ##   --dye=ID                   wear a cloak dye (data/items.json, kind "dye")
 ##   --hair=ID                  color the hair (PlayerVisual.HAIR, e.g. copper)
@@ -62,6 +62,8 @@ extends Node2D
 ##   --poisoned                 start poisoned
 ##   --flags=A,B                set world flags first, e.g. spring:heartwood
 ##   --trial=ID[,SECONDS]       run that Ringreader Trial's clock from here (SECONDS on it), e.g. walls,12.3
+##                              on its own (no --room) it also runs the trial: its room, its start marker and
+##                              the abilities its course is built for, as the Ringreader would hand them over
 ##   --rush=N[,SECONDS]         be on boss N (from 0) of a boss rush begun at the Ringreader (SECONDS on its clock)
 ##   --practice[=N]             show the title's Boss practice row (development); =N starts guardian N's practice
 ##                              (=list: the list, =report: a made-up report, for screenshots)
@@ -104,8 +106,9 @@ var picker: SlotPicker
 var ending: EndingScreen
 var fader: ColorRect
 var debug_hud: DebugHud
-## The feel lab is on (set_feel_lab), and its tag on screen.
-var feel_lab := false
+## Which movement the hero is on (set_feel): 0 the game's, 1 the feel lab, 2 the
+## lab's second setting. And the lab's tag on screen.
+var feel := 0
 var _feel_tag: Label
 
 var room: Room:
@@ -208,6 +211,17 @@ func _ready() -> void:
 		for flag: String in String(_args.get("flags", "")).split(",", false):
 			GameState.set_flag(flag)
 		_start(room_id, at)
+	elif _args.has("trial") and not Trials.find(String(_args["trial"]).split(",")[0]).is_empty():
+		# Run a trial from the command line, standing in for the walk to the Ringreader:
+		# its own room, its start marker, and the abilities its course is built for
+		# (Trials.LIST `needs`), so a course can be played without a save that has them.
+		var trial := Trials.find(String(_args["trial"]).split(",")[0])
+		GameState.new_game()
+		for flag: String in String(_args.get("flags", "")).split(",", false):
+			GameState.set_flag(flag)
+		for a: String in trial.get("needs", ["glove"]):
+			GameState.data.abilities[a] = true
+		_start(String(trial.room), Trials.start_pos(FileAccess.get_file_as_string(World.room_path(String(trial.room)))))
 	elif String(_args.get("practice", "")).is_valid_int():
 		_practice_fight(clampi(int(_args["practice"]), 0, BossRush.ORDER.size() - 1))
 	elif _args.get("practice", "") == "list":
@@ -800,8 +814,8 @@ func _debug_open() -> void:
 		return
 	if _args.has("gold"):
 		player.gold = int(_args["gold"])
-	if _args.get("feel", "") == "lab":
-		set_feel_lab(true)
+	if _args.has("feel"):
+		set_feel(1 + ["lab", "lab-b"].find(String(_args["feel"])))
 	if _args.has("hp"):
 		player.hp = int(_args["hp"])
 	if _args.has("ointments"):
@@ -903,21 +917,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_torrent"):
 		_toggle("torrent")
 	elif event.is_action_pressed("debug_feel"):
-		set_feel_lab(not feel_lab)
+		set_feel((feel + 1) % 3)
 	elif event.is_action_pressed("debug_reset"):
 		debug_reset()
 	elif event.is_action_pressed("debug_hud"):
 		debug_hud.visible = not debug_hud.visible
 
 
-## The feel lab (F8, or `--feel=lab`): the hero moves on MovementTuning.feel_lab()
-## in place of the game's own numbers, to play the two side by side.
-func set_feel_lab(on: bool) -> void:
-	feel_lab = on
+## The feel lab (F8, or `--feel=lab` and `--feel=lab-b`): the hero moves on
+## MovementTuning.feel_lab() or feel_lab_b() in place of the game's own numbers,
+## to play them side by side.
+func set_feel(which: int) -> void:
+	feel = which
 	if player != null:
-		player.tuning = MovementTuning.feel_lab() if on else MovementTuning.new()
+		player.tuning = [MovementTuning.new, MovementTuning.feel_lab, MovementTuning.feel_lab_b][which].call()
 		player.link = ""
-	Sfx.play("pogo" if on else "land")
+	Sfx.play("land" if which == 0 else "pogo")
 	if _feel_tag == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 11
@@ -928,9 +943,10 @@ func set_feel_lab(on: bool) -> void:
 		_feel_tag.add_theme_color_override("font_color", Color("f0c02e"))
 		_feel_tag.add_theme_color_override("font_outline_color", Color("1d1a2b"))
 		_feel_tag.add_theme_constant_override("outline_size", 4)
-		_feel_tag.text = "FEEL LAB  (F8: back to the game's feel)"
 		layer.add_child(_feel_tag)
-	_feel_tag.visible = on
+	_feel_tag.text = ["", "FEEL LAB A  (F8: lab B)",
+		"FEEL LAB B: snappy jump, slow wall creep  (F8: the game's feel)"][which]
+	_feel_tag.visible = which != 0
 
 
 ## The debug reset (F5): health, magic and Sapflasks refilled, and the hero

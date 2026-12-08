@@ -41,7 +41,7 @@ that blocks you, and say so in the report.
 | F1 / F2 / F3 / F4 / F7 | Toggle Climbing Glove / Delver's Pick / Featherstep Boots / Elven Stride / Torrent |
 | F5 | Refill health, magic and potions, and go back to where you enter the room |
 | F6 | Debug HUD (speeds, state, room) |
-| F8 | Feel lab: switch the hero between the game's movement and the lab's (a tag shows while the lab is on) |
+| F8 | Feel lab: cycle the hero through the game's movement, lab A and lab B (a tag shows which lab is on) |
 
 ## Launch options
 
@@ -54,7 +54,8 @@ Make a shortcut to the exe and add options after ` -- ` in its Target, for examp
 | `--room=ZONE/ROOM` | Start a new game in that room (names are the files under `levels/`) |
 | `--flags=a,b` | With `--room`, set story flags first |
 | `--gold=N`, `--xp=N` | Give gold or experience at start |
-| `--feel=lab` | Start on the feel lab's movement |
+| `--feel=lab`, `--feel=lab-b` | Start on feel lab A or B |
+| `--trial=ID` | Start a Ringreader Trial with its abilities (`walls`, `edges`, `thorns`, `winds`, `stillness`, `falling`) |
 | `--room=gym/gym` | The movement and combat test gym |
 
 ## Feedback
