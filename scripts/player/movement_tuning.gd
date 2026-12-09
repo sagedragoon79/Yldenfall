@@ -197,8 +197,9 @@ static func feel_lab() -> MovementTuning:
 	t.wall_cling_time = 0.22
 	t.wall_jump_once = true
 	# Sean, 2026-12-01: "pogo could have a bit more bounce" (it was 425 and 465).
-	t.pogo_bounce = 480.0
-	t.pogo_bounce_held = 525.0
+	# And 2026-12-08: 15% more height (it was 480 and 525), about 56 px, 95 held.
+	t.pogo_bounce = 513.5
+	t.pogo_bounce_held = 586.0
 	t.pod_bounce = 790.0
 	t.door_rise = 614.0
 	t.turn_time = 0.14
@@ -230,8 +231,8 @@ static func feel_lab_b() -> MovementTuning:
 	t.wall_cling_ease = 0.33
 	t.wall_slide_speed = 38.0
 	t.wall_jump_y = 573.0
-	t.pogo_bounce = 660.0
-	t.pogo_bounce_held = 712.0
+	t.pogo_bounce = 715.0
+	t.pogo_bounce_held = 770.0
 	t.pod_bounce = 1086.0
 	t.door_rise = 900.0
 	t.knock_lift = 1.375

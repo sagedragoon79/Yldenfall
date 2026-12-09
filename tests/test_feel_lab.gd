@@ -380,6 +380,11 @@ func test_feel_lab_a_pogo_bounces_higher() -> void:
 	var lab := MovementTuning.feel_lab()
 	check(lab.pogo_bounce > 425.0 and lab.pogo_bounce_held > lab.pogo_bounce, "the lab's pogo is raised (%.0f, %.0f held)" % [lab.pogo_bounce, lab.pogo_bounce_held])
 	check(game.pogo_bounce == 380.0 and not game.wall_jump_once and game.wall_cling_time == 0.0, "and the game's own numbers stand")
+	# Sean, 2026-12-08: 15% higher than the 49 px and 82 px it reached.
+	var tap: Array = await _launches(lab, false)
+	var held: Array = await _launches(lab, true)
+	check_near(tap[1], 49.0 * 1.15, 1.0, "a pogo rises 15%% higher (%.1f px)" % tap[1])
+	check_near(held[1], 82.3 * 1.15, 1.0, "and so does one with Jump held (%.1f px)" % held[1])
 
 
 ## How far up a launch carries him, in px, over the next two seconds.
