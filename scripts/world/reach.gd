@@ -34,7 +34,7 @@ const BOOT_JUMP := {0: 7, 1: 7, 2: 7, 3: 6, 4: 6, 5: 5, 6: 3, 7: 2}
 ## rows up 136 px, each with a margin.
 const TOUCH_RISE := 6
 const BOOT_TOUCH_RISE := 8
-## Off a bounce-pod (legend `@`): pod_bounce 600 rises about nine tiles in play.
+## Off a bounce-pod (legend `@`): pod_bounce 850 rises about nine tiles in play.
 const POD_JUMP := {0: 5, 1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 4, 7: 3}
 ## Inside wrong gravity (legend `v`, GravityDrift.PULL 0.4) a jump rises about 11
 ## tiles and hangs long; past the plain envelope the column must stay drift up to

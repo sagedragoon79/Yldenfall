@@ -20,6 +20,21 @@ const FLAT := [
 ]
 
 
+## A hero with the linking moves, the put-away sword and the wall rules switched off,
+## to show each switch still does what it says.
+func _plain(room: Room, cell: Vector2i, abilities := {}) -> Player:
+	var p := make_player(room, cell, abilities)
+	var t := MovementTuning.new()
+	t.turn_time = 0.0
+	t.skid_time = 0.0
+	t.land_time = 0.0
+	t.sheathe_time = 0.0
+	t.wall_cling_time = 0.0
+	t.wall_jump_once = false
+	p.tuning = t
+	return p
+
+
 func _lab(room: Room) -> Player:
 	var p := make_player(room, Vector2i(6, 11))
 	p.tuning = MovementTuning.feel_lab()
@@ -47,8 +62,8 @@ func _jump_apex(p: Player, hold: int) -> float:
 
 func test_feel_lab_leaves_the_games_numbers_alone() -> void:
 	var game := MovementTuning.new()
-	check(game.air_sharpness == 0.0 and game.turn_time == 0.0 and game.skid_time == 0.0 and game.land_time == 0.0,
-		"the game's own tuning has every lab move off")
+	check(game.air_sharpness > 0.0 and game.turn_time > 0.0 and game.skid_time > 0.0 and game.land_time > 0.0,
+		"since 2026-12-10 the lab's setting is the game's own")
 	var lab := MovementTuning.feel_lab()
 	check(lab.run_speed == game.run_speed, "the lab runs at the game's pace")
 
@@ -70,14 +85,12 @@ func test_feel_lab_ground_answers_at_once() -> void:
 
 func test_feel_lab_a_held_jump_floats_as_high_as_the_games() -> void:
 	var room := make_room(FLAT)
-	var game := make_player(room, Vector2i(6, 11))
-	var game_apex: float = await _jump_apex(game, 90)
-	game.queue_free()
+	var game_apex := 72.0
 	var p := _lab(room)
 	var held: float = await _jump_apex(p, 90)
 	await frames(4)
 	var tap: float = await _jump_apex(p, 1)
-	check(held >= game_apex - 1.0, "held, the lab's jump is no lower than the game's (%.1f, the game %.1f)" % [held, game_apex])
+	check(held >= 64.0 + 3.0, "held, the jump clears four tiles with room to spare (%.1f)" % held)
 	check(held <= game_apex + 8.0, "nor much higher, so rooms keep their shape (%.1f)" % held)
 	check(tap < held * 0.72, "a tap is a short hop (%.1f of %.1f)" % [tap, held])
 
@@ -145,13 +158,13 @@ func test_feel_lab_links_a_turn_a_stop_and_a_landing() -> void:
 
 func test_feel_lab_the_game_plays_no_linking_moves() -> void:
 	var room := make_room(FLAT)
-	var p := make_player(room, Vector2i(6, 11))
+	var p := _plain(room, Vector2i(6, 11))
 	await frames(6)
 	p.input.move_x = 1
 	await frames(12)
 	p.input.move_x = -1
 	await frames(3)
-	check(p.link == "", "on the game's own numbers a reversal links nothing")
+	check(p.link == "", "with the link times at 0 a reversal links nothing")
 
 
 func test_feel_lab_the_sword_is_put_away_outside_a_fight() -> void:
@@ -172,9 +185,9 @@ func test_feel_lab_the_sword_is_put_away_outside_a_fight() -> void:
 	check(not p.is_attacking and p.visual.sword_out(), "and it stays out a moment after")
 	await frames(int(p.tuning.sheathe_time * 60.0))
 	check(not p.visual.sword_out(), "then it is put away")
-	var game := make_player(room, Vector2i(12, 11))
+	var game := _plain(room, Vector2i(12, 11))
 	await frames(6)
-	check(game.visual.sword_out(), "on the game's own numbers it is always out")
+	check(game.visual.sword_out(), "with sheathe_time at 0 it is always out")
 
 
 ## A shaft four tiles wide on the left, for wall to wall jumps.
@@ -259,8 +272,8 @@ func test_feel_lab_a_caught_wall_holds_before_the_slide() -> void:
 	check(drift < 0.5, "and he doesn't slip in the hold (%.2f px)" % drift)
 	await frames(6)
 	check(p.is_wall_sliding and p.velocity.y > 20.0, "then he slides")
-	var game := make_player(room, Vector2i(1, 11), {"boots": true, "glove": true})
-	check(await _catch_left_wall(game) == 0, "on the game's own numbers the slide starts at once")
+	var game := _plain(room, Vector2i(1, 11), {"boots": true, "glove": true})
+	check(await _catch_left_wall(game) == 0, "with wall_cling_time at 0 the slide starts at once")
 
 
 func test_feel_lab_one_wall_is_not_a_ladder() -> void:
@@ -305,7 +318,7 @@ func test_feel_lab_one_wall_is_not_a_ladder() -> void:
 			break
 	check(spent, "back at the wall he left, Jump is his double jump, and the wall doesn't give it back")
 	# On the game's own numbers the wall still climbs.
-	var game := make_player(room, Vector2i(1, 11), {"boots": false, "glove": true})
+	var game := _plain(room, Vector2i(1, 11), {"boots": false, "glove": true})
 	var gk := []
 	game.jumped.connect(func(kind: String) -> void: gk.append(kind))
 	await _catch_left_wall(game)
@@ -315,7 +328,7 @@ func test_feel_lab_one_wall_is_not_a_ladder() -> void:
 		if game.wall_dir == -1 and i > 12:
 			await _press_jump(game)
 			break
-	check(gk.count("wall") == 2, "the game's own wall still gives a second jump (%s)" % [gk])
+	check(gk.count("wall") == 2, "with wall_jump_once off the wall gives a second jump (%s)" % [gk])
 
 
 func test_feel_lab_two_walls_still_climb() -> void:
@@ -370,16 +383,16 @@ func test_feel_lab_the_sword_travels_to_his_back_and_out() -> void:
 	check(mid[0].distance_to(rest[0]) > 1.0 and mid[0].distance_to(held[0]) > 1.0, "between his fist and his back")
 	await frames(int(p.tuning.sheathe_move * 60.0) + 2)
 	check_near(p.visual.sheath, 1.0, 0.001, "and rests there")
-	var game := make_player(room, Vector2i(12, 11))
+	var game := _plain(room, Vector2i(12, 11))
 	await frames(10)
-	check(game.visual.sheath == 0.0 and not game.visual.sword_place()[2], "on the game's own numbers it never leaves his fist")
+	check(game.visual.sheath == 0.0 and not game.visual.sword_place()[2], "with sheathe_time at 0 it never leaves his fist")
 
 
 func test_feel_lab_a_pogo_bounces_higher() -> void:
 	var game := MovementTuning.new()
 	var lab := MovementTuning.feel_lab()
 	check(lab.pogo_bounce > 425.0 and lab.pogo_bounce_held > lab.pogo_bounce, "the lab's pogo is raised (%.0f, %.0f held)" % [lab.pogo_bounce, lab.pogo_bounce_held])
-	check(game.pogo_bounce == 380.0 and not game.wall_jump_once and game.wall_cling_time == 0.0, "and the game's own numbers stand")
+	check(game.pogo_bounce == lab.pogo_bounce and game.wall_jump_once and game.wall_cling_time > 0.0, "and they are the game's own")
 	# Sean, 2026-12-08: 15% higher than the 49 px and 82 px it reached.
 	var tap: Array = await _launches(lab, false)
 	var held: Array = await _launches(lab, true)

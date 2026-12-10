@@ -1011,8 +1011,8 @@ func test_sap_never_holds_a_dash_and_lets_go_at_its_edge() -> void:
 			left = true
 			break
 	check(left, "and wading on, you reach the pool's edge")
-	await frames(12)
-	check(not p.in_sap and is_equal_approx(p.velocity.x, p.tuning.run_speed), "where the run comes back at once (%.0f)" % p.velocity.x)
+	await frames(40)
+	check(not p.in_sap and absf(p.velocity.x - p.tuning.run_speed) < 1.0, "where the run comes back (%.0f)" % p.velocity.x)
 
 
 ## Bible 4.2 (pass 249): in the source game a keeper stood before each spring. Each

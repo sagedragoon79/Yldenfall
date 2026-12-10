@@ -777,6 +777,12 @@ func wall_spent(side: int) -> bool:
 	return _spent_wall == side and absf(global_position.x - _spent_wall_x) < SAME_WALL
 
 
+## Standing against a wall on that side: within a pixel of it.
+func _pressed_to_wall(side: float) -> bool:
+	var hit := KinematicCollision2D.new()
+	return test_move(global_transform, Vector2(side, 0), hit) and absf(hit.get_normal().x) > WALL_NORMAL
+
+
 ## A wall, not a slope, 2 px to that side: a 45-degree slope's face is
 ## floor, so it never catches you in a slide (design bible 6.1, pass 115).
 func _wall_at(side: int) -> bool:
@@ -872,11 +878,16 @@ func _horizontal_step(delta: float, on_floor: bool) -> void:
 		accel = tuning.air_accel if input.move_x != 0 else tuning.air_decel
 	_link_run(on_floor, held_low)
 
+	if on_floor and target != 0.0 and _pressed_to_wall(signf(target)):
+		# A run answers in one frame (6.1), so a run held into a wall would drive the body
+		# into it at full speed every step; the engine's floor snap then takes the wall's
+		# tile seams for floor. He stands against it instead.
+		target = 0.0
 	if _control_lock_timer > 0.0:
 		accel = 0.0
 	elif _control_blend_timer > 0.0:
 		accel *= 1.0 - _control_blend_timer / tuning.wall_jump_blend
-	if not on_floor and tuning.air_sharpness > 0.0 and accel > 0.0:
+	if not on_floor and not swimming and tuning.air_sharpness > 0.0 and accel > 0.0:
 		# The feel lab's air: a damp, quick to start and slow to finish.
 		var share := 1.0 - exp(-tuning.air_sharpness * delta)
 		if _control_blend_timer > 0.0:

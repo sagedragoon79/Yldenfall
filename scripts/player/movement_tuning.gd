@@ -24,6 +24,13 @@ extends Resource
 @export_group("Jump")
 @export var jump_height := 48.0
 @export var jump_time_to_apex := 0.21
+## What those numbers measure in play at 60 Hz, recorded because every room's reach is
+## built on them (tests hold them): a held jump's rise and the time it takes, and a tap's
+## rise. `jump_height` and `jump_time_to_apex` set the launch and the heavy gravity; the
+## wide, light top (`apex_threshold`, `apex_gravity_multiplier`) carries a held jump on.
+@export var full_jump_height := 68.6
+@export var full_jump_time := 0.42
+@export var tap_jump_height := 44.3
 @export var fall_gravity_multiplier := 0.3
 @export var jump_cut_multiplier := 1.0
 @export var apex_threshold := 215.0
@@ -80,11 +87,11 @@ extends Resource
 ## The hit-stop a pogo lands with (bible 6.6), so each bounce reads as a strike.
 @export var pogo_hitstop := 0.045
 ## A bounce-pod's launch (High Boughs): about 9 tiles of rise.
-@export var pod_bounce := 790.0
+@export var pod_bounce := 850.0
 @export var slash_active := 0.10
 @export var down_strike_active := 0.14
 @export var attack_cooldown := 0.28
-@export var slash_recoil := 120.0
+@export var slash_recoil := 240.0
 
 @export_group("Swimming")
 ## Deep water (the Sunken Spring, bible 6.8): the body floats up toward the
@@ -165,7 +172,7 @@ extends Resource
 ## Above 0, the upward speed through a floor door from below, in place of World.RISE_SPEED.
 @export var door_rise := 614.0
 ## Multiplies a blow's upward throw on dry land.
-@export var knock_lift := 1.0
+@export var knock_lift := 1.4
 
 
 ## The feel lab's numbers: a second tuning to play beside the game's own (F8, or

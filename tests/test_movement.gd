@@ -130,8 +130,8 @@ func test_full_jump_height_and_apex_time() -> void:
 			min_y = p.global_position.y
 			apex_frame = i
 	var t := p.tuning
-	check_near(start_y - min_y, t.jump_height, 3.0, "full jump height (px)")
-	check_near(apex_frame / 60.0, t.jump_time_to_apex, 0.07, "time to apex (s)")
+	check_near(start_y - min_y, t.full_jump_height, 1.5, "full jump height (px)")
+	check_near(apex_frame / 60.0, t.full_jump_time, 0.035, "time to apex (s)")
 	check(p.is_on_floor(), "lands again")
 
 
@@ -149,7 +149,8 @@ func test_tap_jump_is_short() -> void:
 		await frames(1)
 		min_y = minf(min_y, p.global_position.y)
 	var h := start_y - min_y
-	check(h > 10.0 and h < 26.0, "tap jump height between 10 and 26 px (got %.1f)" % h)
+	check_near(h, p.tuning.tap_jump_height, 1.5, "a tap is the short hop, about 44 px")
+	check(h < p.tuning.full_jump_height - 16.0, "a tile and more under a held jump (got %.1f)" % h)
 
 
 func test_fall_speed_caps() -> void:
@@ -178,11 +179,11 @@ func test_coyote_time_allows_late_jump() -> void:
 	var p := make_player(room, Vector2i(2, 3), {"boots": false})
 	await _settle(p)
 	await _walk_off_ledge(p)
-	await frames(4)  # 5 frames off the ledge = 0.083 s < 0.10 s coyote
+	await frames(3)  # 4 frames off the ledge = 0.067 s < 0.08 s coyote
 	p.input.jump_pressed = true
 	p.input.jump_held = true
 	await frames(1)
-	check(p.velocity.y < -300.0, "jump 5 frames after leaving the ledge (vy %.1f)" % p.velocity.y)
+	check(p.velocity.y < -300.0, "jump 4 frames after leaving the ledge (vy %.1f)" % p.velocity.y)
 
 
 func test_coyote_time_expires() -> void:
@@ -395,7 +396,7 @@ func test_wrong_gravity_lifts_a_jump_and_slows_a_fall() -> void:
 			break
 	var rise := start_y - min_y
 	check(rise >= 9.5 * Room.TILE, "a jump in the drift rises past nine tiles (%d px)" % rise)
-	check(rise > p.tuning.jump_height * 2.0, "over twice a normal jump")
+	check(rise > p.tuning.full_jump_height * 2.0, "over twice a normal jump")
 	check(fastest <= p.tuning.max_fall_speed * GravityDrift.PULL + 1.0, "and the fall drifts (%d px/s)" % fastest)
 	check(p.is_on_floor(), "it lands again")
 	# Outside the pocket, the jump is a plain jump.
@@ -409,7 +410,7 @@ func test_wrong_gravity_lifts_a_jump_and_slows_a_fall() -> void:
 	for i in 70:
 		await frames(1)
 		min_y = minf(min_y, q.global_position.y)
-	check_near(start_y - min_y, q.tuning.jump_height, 3.0, "outside it a jump is a normal jump")
+	check_near(start_y - min_y, q.tuning.full_jump_height, 3.0, "outside it a jump is a normal jump")
 
 
 ## Bible 12.16: the drift pocket is drawn as a feathered shaft of light, not a
@@ -595,7 +596,7 @@ func test_sap_numbers_match_bible_6_12() -> void:
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 6.12 Sap") and bible.contains("| Run | 50% of the pace"), "the bible has the sap section and its numbers")
 	# A jump at 72% of its speed rises about half as high: (0.72)^2 of 72 px.
-	check(absf(t.jump_height * t.sap_jump * t.sap_jump - 37.3) < 0.5, "about 37 px, a little over two tiles")
+	check(absf(t.jump_velocity * t.sap_jump - 329.1) < 0.5, "a jump in sap leaves at 329 px/s")
 
 
 func test_swim_numbers_match_the_bible() -> void:
@@ -631,7 +632,7 @@ const LIP_FACE := 160.0
 func test_movement_numbers_match_bible_6_2_to_6_6() -> void:
 	var t := MovementTuning.new()
 	# 6.2
-	check_near(t.coyote_time, 0.10, 0.0001, "coyote time")
+	check_near(t.coyote_time, 0.08, 0.0001, "coyote time")
 	check_near(t.jump_buffer_time, 0.12, 0.0001, "jump buffer")
 	check(t.corner_correction_px == 6, "corner correction 6 px")
 	check(t.ledge_correction_px == 4, "ledge correction 4 px")
@@ -639,16 +640,16 @@ func test_movement_numbers_match_bible_6_2_to_6_6() -> void:
 	# 6.3
 	check_near(t.wall_slide_speed, 90.0, 0.0001, "wall slide speed")
 	check_near(t.wall_stick_time, 0.08, 0.0001, "wall stick")
-	check_near(t.wall_jump_x, 220.0, 0.0001, "wall jump outward")
-	check_near(t.wall_jump_y, 380.0, 0.0001, "wall jump up")
-	check_near(t.wall_climb_jump_x, 120.0, 0.0001, "climb jump outward")
-	check_near(t.wall_jump_lock, 0.10, 0.0001, "wall jump input lock")
-	check_near(t.wall_climb_jump_lock, 0.06, 0.0001, "climb jump input lock")
+	check_near(t.wall_jump_x, 270.0, 0.0001, "wall jump outward")
+	check_near(t.wall_jump_y, 425.0, 0.0001, "wall jump up")
+	check_near(t.wall_climb_jump_x, 270.0, 0.0001, "climb jump outward")
+	check_near(t.wall_jump_lock, 0.16, 0.0001, "wall jump input lock")
+	check_near(t.wall_climb_jump_lock, 0.16, 0.0001, "climb jump input lock")
 	check_near(t.wall_jump_blend, 0.10, 0.0001, "control blends back over 0.10 s")
 	check_near(t.wall_coyote_time, 0.08, 0.0001, "wall coyote")
 	# 6.4
 	check_near(t.double_jump_height, 48.0, 0.0001, "double jump height")
-	check_near(t.double_jump_velocity, 326.0, 1.0, "double jump velocity")
+	check_near(t.double_jump_velocity, 457.0, 1.0, "double jump velocity")
 	# 6.5
 	check_near(t.dash_speed, 380.0, 0.0001, "dash speed")
 	check_near(t.dash_time, 0.15, 0.0001, "dash time")
@@ -658,8 +659,8 @@ func test_movement_numbers_match_bible_6_2_to_6_6() -> void:
 	check_near(t.ground_dash_snap, 10.0, 0.0001, "ground dash snap")
 	check_near(t.dash_buffer_time, 0.10, 0.0001, "dash buffer")
 	# 6.6
-	check_near(t.pogo_bounce, 380.0, 0.0001, "pogo bounce")
-	check_near(t.pogo_bounce_held, 420.0, 0.0001, "pogo bounce, jump held")
+	check_near(t.pogo_bounce, 513.5, 0.0001, "pogo bounce")
+	check_near(t.pogo_bounce_held, 586.0, 0.0001, "pogo bounce, jump held")
 	check_near(t.down_strike_active, 0.14, 0.0001, "down-strike active")
 	# Pass 256: the swing's own timing, in the tuning since the prototype but
 	# never in 6.6's table nor held by a test.
@@ -669,12 +670,12 @@ func test_movement_numbers_match_bible_6_2_to_6_6() -> void:
 	# Pass 208: the rest of 6.6 and 6.10, until now only read back from the
 	# tuning by their play tests, and the pogo's hit-stop, a literal in the player.
 	check_near(t.pogo_hitstop, 0.045, 0.0001, "pogo hit-stop 45 ms")
-	check_near(t.pod_bounce, 600.0, 0.0001, "bounce-pod launch")
+	check_near(t.pod_bounce, 850.0, 0.0001, "bounce-pod launch")
 	# 6.10
 	check_near(t.glide_fall_speed, 60.0, 0.0001, "glide fall speed")
 	check_near(t.glide_brake, 1500.0, 0.0001, "glide brake")
 	# 5.3, the slash's push back
-	check_near(t.slash_recoil, 120.0, 0.0001, "slash recoil")
+	check_near(t.slash_recoil, 240.0, 0.0001, "slash recoil")
 
 
 ## Pass 256: an up-slash cuts for `slash_active` and the next swing waits out
@@ -734,19 +735,22 @@ func test_movement_numbers_match_bible_6_1_and_6_2() -> void:
 	var t := MovementTuning.new()
 	# 6.1
 	check_near(t.run_speed, 165.0, 0.0001, "max run speed")
-	check_near(t.ground_accel, 1800.0, 0.0001, "ground acceleration")
-	check_near(t.ground_decel, 2600.0, 0.0001, "ground deceleration")
-	check_near(t.turn_multiplier, 1.6, 0.0001, "turnaround boost")
+	check_near(t.ground_accel, 100000.0, 0.0001, "ground acceleration: a run in one frame")
+	check_near(t.ground_decel, 100000.0, 0.0001, "ground deceleration: a stop in one frame")
+	check_near(t.turn_multiplier, 1.0, 0.0001, "no turnaround boost: a turn is a frame already")
 	# 6.2
-	check_near(t.jump_height, 72.0, 0.0001, "full jump height")
-	check_near(t.jump_time_to_apex, 0.36, 0.0001, "time to apex")
-	check_near(t.gravity, 1111.0, 1.0, "rising gravity, derived 2h/t^2")
-	check_near(t.jump_velocity, 400.0, 0.5, "jump velocity, derived 2h/t")
-	check_near(t.fall_gravity_multiplier, 1.6, 0.0001, "falling gravity x 1.6")
-	check_near(t.jump_cut_multiplier, 0.45, 0.0001, "jump cut x 0.45")
-	check_near(t.apex_threshold, 40.0, 0.0001, "apex hang below 40 px/s")
-	check_near(t.apex_gravity_multiplier, 0.5, 0.0001, "apex hang x 0.5")
-	check_near(t.max_fall_speed, 520.0, 0.0001, "max fall speed")
+	check_near(t.jump_height, 48.0, 0.0001, "the launch arc's height")
+	check_near(t.full_jump_height, 68.6, 0.0001, "a held jump's rise")
+	check_near(t.full_jump_time, 0.42, 0.0001, "and its time to the top")
+	check_near(t.tap_jump_height, 44.3, 0.0001, "a tap's rise")
+	check_near(t.jump_time_to_apex, 0.21, 0.0001, "the launch arc's time")
+	check_near(t.gravity, 2177.0, 1.0, "rising gravity, derived 2h/t^2")
+	check_near(t.jump_velocity, 457.0, 0.5, "jump velocity, derived 2h/t")
+	check_near(t.fall_gravity_multiplier, 0.3, 0.0001, "falling gravity x 0.3")
+	check_near(t.jump_cut_multiplier, 1.0, 0.0001, "no jump cut: letting go only ends the float")
+	check_near(t.apex_threshold, 215.0, 0.0001, "the float below 215 px/s")
+	check_near(t.apex_gravity_multiplier, 0.28, 0.0001, "the float x 0.28")
+	check_near(t.max_fall_speed, 560.0, 0.0001, "max fall speed")
 	check_near(t.max_fast_fall_speed, 620.0, 0.0001, "max fall speed holding Down")
 	check_near(t.air_accel, 1400.0, 0.0001, "air acceleration")
 	check_near(t.air_decel, 900.0, 0.0001, "air deceleration")
@@ -778,8 +782,8 @@ func test_a_turn_brakes_harder_than_letting_go() -> void:
 			check(turned > 0 and turned <= 9, "a turn is at full speed the other way within 9 frames (got %d)" % turned)
 		room.free()
 	var t := MovementTuning.new()
-	check_near(drops[0], t.ground_decel / 60.0, 0.5, "letting go brakes at the deceleration")
-	check_near(drops[1], t.ground_decel * t.turn_multiplier / 60.0, 0.5, "a turn brakes at 1.6x it")
+	check_near(drops[0], t.run_speed, 0.5, "letting go stops him in one frame")
+	check_near(drops[1], t.run_speed * 2.0, 0.5, "and a turn is a full run the other way in one frame")
 
 
 ## Bible 6.2: letting go of Jump on the way up keeps 0.45 of the rise.
@@ -811,6 +815,9 @@ func test_a_fall_pulls_harder_and_down_falls_faster() -> void:
 		for i in 40:
 			var before := p.velocity.y
 			p.input.down = down
+			if i == 8:
+				# A fall this light takes most of a second to reach its limit, so start it there.
+				p.velocity.y = 700.0
 			await frames(1)
 			if not down and pull == 0.0 and before > 100.0 and p.velocity.y < p.tuning.max_fall_speed:
 				pull = p.velocity.y - before
@@ -818,8 +825,8 @@ func test_a_fall_pulls_harder_and_down_falls_faster() -> void:
 		fastest.append(top)
 		room.free()
 	var t := MovementTuning.new()
-	check_near(pull, t.gravity * t.fall_gravity_multiplier / 60.0, 0.5, "a fall pulls at 1.6x the rising gravity")
-	check_near(fastest[0], t.max_fall_speed, 0.01, "a fall tops out at 520 px/s")
+	check_near(pull, t.gravity * t.fall_gravity_multiplier / 60.0, 0.5, "a fall pulls at 0.3 of the rising gravity")
+	check_near(fastest[0], t.max_fall_speed, 0.01, "a fall tops out at 560 px/s")
 	check_near(fastest[1], t.max_fast_fall_speed, 0.01, "holding Down it tops out at 620 px/s")
 
 
@@ -839,12 +846,12 @@ func _jump_after_ledge(k: int) -> bool:
 
 
 func test_coyote_time_is_a_tenth_of_a_second() -> void:
-	# 0.10 s is 6 frames: a jump on the 6th frame off the ledge still counts.
+	# 0.08 s is 4.8 frames: a jump on the 4th frame off the ledge still counts.
 	var last := 0
-	for k in range(4, 10):
+	for k in range(2, 10):
 		if await _jump_after_ledge(k):
 			last = k
-	check(last == 6, "the last frame a ledge jump counts is the 6th, 0.10 s (got %d)" % last)
+	check(last == 4, "the last frame a ledge jump counts is the 4th: 0.08 s is 4.8 frames (got %d)" % last)
 
 
 ## Drops from row 4 onto FLAT's floor with Jump pressed `early` frames before
@@ -979,10 +986,10 @@ func _jump_after_one_way_edge(k: int) -> bool:
 ## Bible 6.2: coyote time off a one-way platform's end is the same 0.10 s.
 func test_coyote_time_off_a_one_way_platform() -> void:
 	var last := 0
-	for k in range(4, 10):
+	for k in range(2, 10):
 		if await _jump_after_one_way_edge(k):
 			last = k
-	check(last == 6, "the last frame a jump off a one-way's end counts is the 6th (got %d)" % last)
+	check(last == 4, "the last frame a jump off a one-way's end counts is the 4th (got %d)" % last)
 
 
 ## Falls past the end of ONE_WAY_LEDGE's platform with the feet `d` px under its
@@ -1079,7 +1086,7 @@ func test_coyote_time_holds_in_a_wind_current() -> void:
 		if p.velocity.y < -300.0:
 			last = k
 		room.free()
-	check(last == 6, "off a ledge into the wind, the 6th frame is still the last (got %d)" % last)
+	check(last == 4, "off a ledge into the wind, the 4th frame is still the last (got %d)" % last)
 
 
 ## Bible 8.9: in a drift pocket you fall slowly, but the jump buffer is still 0.12 s.
@@ -1918,7 +1925,7 @@ func test_wading_neither_slows_nor_floats_nor_hides_the_spikes() -> void:
 		swam = swam or p.swimming
 		min_y = minf(min_y, p.global_position.y)
 	p.input.jump_held = false
-	check_near(start_y - min_y, t.jump_height, 3.0, "a jump out of the water rises its full height (px)")
+	check_near(start_y - min_y, t.full_jump_height, 3.0, "a jump out of the water rises its full height (px)")
 	check(not swam, "and never takes a stroke")
 	# The pit under the surface: water to the spikes, and the spikes still bite.
 	var pit := Vector2i(27, 20)
@@ -2065,6 +2072,7 @@ func test_every_movement_number_is_written_where_it_belongs() -> void:
 		"6.1": ["run_speed", "ground_accel", "ground_decel", "turn_multiplier", "walk_fraction", "walk_tilt", "run_tilt", "stick_vertical_angle"],
 		"6.2": ["jump_height", "jump_time_to_apex", "fall_gravity_multiplier", "jump_cut_multiplier", "apex_threshold",
 			"apex_gravity_multiplier", "max_fall_speed", "max_fast_fall_speed", "air_accel", "air_decel", "coyote_time",
+			"full_jump_height", "full_jump_time", "tap_jump_height",
 			"jump_buffer_time", "corner_correction_px", "ledge_correction_px", "head_correction_px", "gravity", "jump_velocity"],
 		"6.3": ["wall_slide_speed", "wall_stick_time", "wall_jump_x", "wall_jump_y", "wall_climb_jump_x", "wall_jump_lock",
 			"wall_climb_jump_lock", "wall_jump_blend", "wall_coyote_time"],
@@ -2294,7 +2302,7 @@ func test_every_held_button_answers_on_its_frame() -> void:
 		await frames(1)
 		min_y = minf(min_y, p.global_position.y)
 	var h := start_y - min_y
-	check(h > 10.0 and h < 26.0, "a tap hops about 18 px (%.1f)" % h)
+	check_near(h, t.tap_jump_height, 1.5, "a tap hops about 44 px")
 	room.free()
 	# Held over the top, Jump halves gravity while |vy| < 40 px/s.
 	room = make_room(FLAT)
@@ -2308,7 +2316,7 @@ func test_every_held_button_answers_on_its_frame() -> void:
 		if absf(vy) < t.apex_threshold - g and absf(p.velocity.y) < t.apex_threshold and not p.is_on_floor():
 			hang = p.velocity.y - vy
 			break
-	check_near(hang, g * t.apex_gravity_multiplier, 0.5, "held Jump hangs at the apex at half gravity (%.2f)" % hang)
+	check_near(hang, g * t.apex_gravity_multiplier, 0.5, "held Jump floats through the top at 0.28 of gravity (%.2f)" % hang)
 	release_for_real(["jump"])
 	room.free()
 	# Down held through a fall tops out at 620 px/s, and let go, falls back to 520.
@@ -2317,7 +2325,10 @@ func test_every_held_button_answers_on_its_frame() -> void:
 	p.input = PlayerInput.new()
 	Input.action_press("move_down")
 	var top := 0.0
-	for i in 40:
+	for i in 12:
+		if i == 6:
+			# A fall this light takes most of a second to reach its limit, so start it there.
+			p.velocity.y = 700.0
 		await frames(1)
 		top = maxf(top, p.velocity.y)
 		if top >= t.max_fast_fall_speed:
@@ -2325,7 +2336,7 @@ func test_every_held_button_answers_on_its_frame() -> void:
 	check_near(top, t.max_fast_fall_speed, 0.01, "Down held falls at 620 px/s")
 	release_for_real(["move_down"])
 	await frames(1)
-	check_near(p.velocity.y, t.max_fall_speed, 0.01, "let go, the fall drops back to 520 px/s on its frame")
+	check_near(p.velocity.y, t.max_fall_speed, 0.01, "let go, the fall drops back to 560 px/s on its frame")
 	room.free()
 	var line := FileAccess.get_file_as_string("res://docs/design-bible.md").get_slice("\n### 6.7 ", 1).get_slice("- **Input", 1).get_slice("\n", 0)
 	check(line.contains("`test_every_held_button_answers_on_its_frame`"), "6.7's Input line names the test")
@@ -2449,10 +2460,10 @@ func _real_buffered_landing(early: int, land: int) -> bool:
 
 func test_the_timing_windows_hold_through_the_real_controller() -> void:
 	var last := 0
-	for k in range(4, 10):
+	for k in range(2, 10):
 		if await _real_jump_after_ledge(k):
 			last = k
-	check(last == 6, "pressed for real, the last frame a ledge jump counts is the 6th, 0.10 s (got %d)" % last)
+	check(last == 4, "pressed for real, the last frame a ledge jump counts is the 4th, 0.08 s (got %d)" % last)
 	var room := make_room(FLAT)
 	var p := make_player(room, Vector2i(10, 4), {"boots": false})
 	var land := 0
@@ -2492,7 +2503,7 @@ func test_running_sliding_and_gliding_through_the_real_controller() -> void:
 	Input.action_press("move_left")
 	await frames(1)
 	var turn_brake := before - p.velocity.x
-	check_near(turn_brake, t.ground_decel * t.turn_multiplier / 60.0, 0.5, "Left held turns at 1.6x the brake (%.1f a frame)" % turn_brake)
+	check_near(turn_brake, t.run_speed * 2.0, 0.5, "Left held is a full run the other way in a frame (%.1f)" % turn_brake)
 	release_for_real(["move_left"])
 	var stop := 0
 	while absf(p.velocity.x) > 0.0 and stop < 30:
@@ -2784,7 +2795,7 @@ func test_a_press_in_hitstop_is_kept_once() -> void:
 	# the shortest hop in play, the one-frame flick, never lower (pass 486).
 	var flick: float = seen["play jump flick"].y
 	var tap: float = seen["hitstop jump tap"].y
-	check(flick > 10.0 and flick < seen["play jump tap"].y, "in play a flick is the shortest hop (%.1f px, a tap %.1f)" % [flick, seen["play jump tap"].y])
+	check(flick > 10.0 and flick <= seen["play jump tap"].y + 0.5, "in play a flick is the tap's hop (%.1f px, a tap %.1f)" % [flick, seen["play jump tap"].y])
 	check(absf(tap - flick) <= 1.0, "a tap in hitstop is that hop, no lower (%.1f px, a flick %.1f)" % [tap, flick])
 	# In slow motion a held jump and a dash still go as far, within a step;
 	# a tap there is shorter in game time, so it is a lower hop, never none.

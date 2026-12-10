@@ -123,7 +123,7 @@ func _ready() -> void:
 		suite.runner = self
 		for m in suite.get_method_list():
 			var name: String = m["name"]
-			if not name.begins_with("test_") or (_filter != "" and not name.contains(_filter)):
+			if not name.begins_with("test_") or (_filter != "" and not Array(_filter.split(",")).any(func(part: String) -> bool: return name.contains(part))):
 				continue
 			var arena := Node2D.new()
 			add_child(arena)

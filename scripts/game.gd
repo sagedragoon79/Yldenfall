@@ -106,8 +106,8 @@ var picker: SlotPicker
 var ending: EndingScreen
 var fader: ColorRect
 var debug_hud: DebugHud
-## Which movement the hero is on (set_feel): 0 the game's, 1 the feel lab, 2 the
-## lab's second setting. And the lab's tag on screen.
+## Which movement the hero is on (set_feel): 0 the game's (lab A since 2026-12-10),
+## 1 lab B. And the lab's tag on screen.
 var feel := 0
 var _feel_tag: Label
 
@@ -815,7 +815,7 @@ func _debug_open() -> void:
 	if _args.has("gold"):
 		player.gold = int(_args["gold"])
 	if _args.has("feel"):
-		set_feel(1 + ["lab", "lab-b"].find(String(_args["feel"])))
+		set_feel(1 if String(_args["feel"]) == "lab-b" else 0)
 	if _args.has("hp"):
 		player.hp = int(_args["hp"])
 	if _args.has("ointments"):
@@ -917,20 +917,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_torrent"):
 		_toggle("torrent")
 	elif event.is_action_pressed("debug_feel"):
-		set_feel((feel + 1) % 3)
+		set_feel((feel + 1) % 2)
 	elif event.is_action_pressed("debug_reset"):
 		debug_reset()
 	elif event.is_action_pressed("debug_hud"):
 		debug_hud.visible = not debug_hud.visible
 
 
-## The feel lab (F8, or `--feel=lab` and `--feel=lab-b`): the hero moves on
-## MovementTuning.feel_lab() or feel_lab_b() in place of the game's own numbers,
-## to play them side by side.
+## The feel lab (F8, or `--feel=lab-b`): the hero moves on MovementTuning.feel_lab_b()
+## in place of the game's own numbers (lab A, design bible 6.16), to play them side by side.
 func set_feel(which: int) -> void:
 	feel = which
 	if player != null:
-		player.tuning = [MovementTuning.new, MovementTuning.feel_lab, MovementTuning.feel_lab_b][which].call()
+		player.tuning = [MovementTuning.new, MovementTuning.feel_lab_b][which].call()
 		player.link = ""
 	Sfx.play("land" if which == 0 else "pogo")
 	if _feel_tag == null:
@@ -944,8 +943,7 @@ func set_feel(which: int) -> void:
 		_feel_tag.add_theme_color_override("font_outline_color", Color("1d1a2b"))
 		_feel_tag.add_theme_constant_override("outline_size", 4)
 		layer.add_child(_feel_tag)
-	_feel_tag.text = ["", "FEEL LAB A  (F8: lab B)",
-		"FEEL LAB B: snappy jump, slow wall creep  (F8: the game's feel)"][which]
+	_feel_tag.text = ["", "FEEL LAB B: snappy jump, slow wall creep  (F8: the game's feel)"][which]
 	_feel_tag.visible = which != 0
 
 

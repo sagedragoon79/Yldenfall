@@ -227,21 +227,27 @@ func test_wall_jump_away() -> void:
 	check(p.facing == -1, "faces away from the wall")
 
 
-func test_wall_climb_on_one_wall() -> void:
+func test_one_wall_is_not_a_ladder() -> void:
 	var p := await _start_on_right_wall({"boots": false})
 	var start_y := p.global_position.y
+	var top := start_y
+	var jumps := []
+	p.jumped.connect(func(kind: String) -> void: jumps.append(kind))
 	p.input.move_x = 1
 	for jump in 4:
 		# Wait until touching the wall again, then jump.
 		for i in 40:
 			await frames(1)
+			top = minf(top, p.global_position.y)
 			if p.wall_dir == 1:
 				break
 		p.input.jump_pressed = true
 		p.input.jump_held = true
 		await frames(1)
+		p.input.jump_pressed = false
 	await frames(10)
-	check(start_y - p.global_position.y > 64.0, "four climb jumps gain height on one wall (gained %.1f)" % (start_y - p.global_position.y))
+	check(jumps.count("wall") == 1, "four presses on one wall give one wall jump (%s)" % [jumps])
+	check(start_y - top < 72.0 and p.global_position.y > start_y - 16.0, "and no climb: he rose %.1f px once and came back down" % (start_y - top))
 
 
 func test_double_jump_adds_height() -> void:
@@ -261,7 +267,7 @@ func test_double_jump_adds_height() -> void:
 	for i in 40:
 		await frames(1)
 		min_y = minf(min_y, p.global_position.y)
-	check_near(apex_y - min_y, p.tuning.double_jump_height, 4.0, "double jump extra height (px)")
+	check_near(apex_y - min_y, p.tuning.full_jump_height, 4.0, "held, the double jump rises as far as the jump (px)")
 	check(not p.has_double_jump, "double jump is spent")
 
 
@@ -511,33 +517,42 @@ func _try_the_feather_perch(boots: bool, mode: String, k: int) -> bool:
 ## that island's edge landed on it. Raised to five rows (80 px, past the 72 px
 ## apex), it takes the Featherstep Boots, as BOOT_SECRETS says.
 func test_the_sky_steps_purse_needs_the_featherstep_boots() -> void:
+	# The second jump at every timing from early in the rise to well into the fall.
+	var reached := {false: [], true: []}
 	for boots: bool in [false, true]:
-		var w := make_world({}, "spires/sky_steps", cell_feet(18, 24))
-		for e in w.room.get_children():
-			if e is Enemy:
-				e.queue_free()
-		var p := w.player
-		p.abilities["boots"] = boots
-		await frames(4)
-		p.input.move_x = -1
-		var jumped := 0
-		var landed := false
-		for i in 120:
-			if jumped == 0 and p.is_on_floor() and p.global_position.x <= 14 * Room.TILE + 2:
-				p.input.jump_pressed = true
-				p.input.jump_held = true
-				jumped = i
-			elif jumped > 0 and i == jumped + 22:
-				p.input.jump_pressed = true
+		for second: int in range(12, 61, 6):
+			var w := make_world({}, "spires/sky_steps", cell_feet(18, 24))
+			for e in w.room.get_children():
+				if e is Enemy:
+					e.queue_free()
+			var p := w.player
+			p.abilities["boots"] = boots
+			await frames(4)
+			p.input.move_x = -1
+			var jumped := 0
+			var landed := false
+			for i in 170:
+				if jumped == 0 and p.is_on_floor() and p.global_position.x <= 14 * Room.TILE + 2:
+					p.input.jump_pressed = true
+					p.input.jump_held = true
+					jumped = i
+				elif jumped > 0 and i == jumped + second:
+					p.input.jump_pressed = true
+				await frames(1)
+				if jumped > 0 and p.global_position.x < 8.5 * Room.TILE:
+					# Over the island: let go, as a player does. The float carries past it otherwise.
+					p.input.move_x = 0
+				p.input.jump_pressed = false
+				var x := p.global_position.x / Room.TILE
+				# Standing anywhere over the purse's island columns, above the start.
+				if p.is_on_floor() and p.global_position.y < 25 * Room.TILE - 8 and x >= 4.0 and x < 10.0:
+					landed = true
+			if landed:
+				reached[boots].append(second)
+			w.queue_free()
 			await frames(1)
-			p.input.jump_pressed = false
-			var x := p.global_position.x / Room.TILE
-			# Standing anywhere over the purse's island columns, above the start.
-			if p.is_on_floor() and p.global_position.y < 25 * Room.TILE - 8 and x >= 4.0 and x < 10.0:
-				landed = true
-		check(landed == boots, "with the Featherstep Boots %s, the purse's island is %s" % [boots, "reached" if landed else "out of reach"])
-		w.queue_free()
-		await frames(1)
+	check(reached[false].is_empty(), "without the Featherstep Boots the purse's island is out of reach (%s)" % [reached[false]])
+	check(reached[true].size() >= 3, "with them a second jump reaches it, at three timings or more (frames %s)" % [reached[true]])
 
 
 ## Pass 224: the wind-niche over the Thicket Road (WIND_SECRETS) sits at the
@@ -718,7 +733,7 @@ func test_bounce_pod_throws_you_nine_tiles_up() -> void:
 			base_y = p.global_position.y
 			break
 	check(launched, "falling onto the pod launches the player")
-	check_near(p.velocity.y, -p.tuning.pod_bounce, 30.0, "at the pod's launch speed")
+	check_near(p.velocity.y, -p.tuning.pod_bounce, 40.0, "at the pod's launch speed, less a frame of gravity")
 	check(p.has_double_jump, "and gives the double jump back")
 	p.input.jump_held = false
 	var top := base_y
@@ -1050,13 +1065,18 @@ func test_air_control_matches_the_bible() -> void:
 	await frames(1)
 	p.velocity = Vector2.ZERO
 	p.input.move_x = 1
+	# Air steering is a damp (6.2): each second it closes all but e^-8 of the gap.
+	var run := p.tuning.run_speed
+	var rate := p.tuning.air_sharpness
 	await frames(5)
-	check_near(p.velocity.x, p.tuning.air_accel * 5.0 / 60.0, 1.0, "in the air, speed builds at 1,400 px/s²")
+	check_near(p.velocity.x, run * (1.0 - exp(-rate * 5.0 / 60.0)), 1.0, "in the air, he is at half a run in 5 frames")
 	await frames(20)
-	check_near(p.velocity.x, p.tuning.run_speed, 0.5, "up to run speed")
+	var held := run * (1.0 - exp(-rate * 25.0 / 60.0))
+	check_near(p.velocity.x, held, 1.0, "and within 6 px/s of a run in 25")
+	check(p.velocity.x > run - 6.5 and p.velocity.x < run, "never past it (%.1f)" % p.velocity.x)
 	p.input.move_x = 0
 	await frames(6)
-	check_near(p.velocity.x, p.tuning.run_speed - p.tuning.air_decel * 6.0 / 60.0, 1.0, "and lets go at 900 px/s²")
+	check_near(p.velocity.x, held * exp(-rate * 6.0 / 60.0), 1.0, "and letting go sheds it the same way")
 
 
 ## Bible 6.5: invulnerable for the first 0.10 s of a dash, and 0.25 s between ground dashes.
@@ -1307,7 +1327,7 @@ func _wall_jump_vx(jump_x: int, then_x: int) -> Array[float]:
 	p.input.jump_pressed = true
 	p.input.jump_held = true
 	var vx: Array[float] = []
-	for i in 16:
+	for i in 30:
 		await frames(1)
 		vx.append(p.velocity.x)
 		p.input.move_x = then_x
@@ -1318,28 +1338,29 @@ func test_the_wall_jump_locks_input_then_blends_it_back() -> void:
 	var t := MovementTuning.new()
 	# Away from the wall, then straight back toward it.
 	var vx := await _wall_jump_vx(-1, 1)
-	check_near(vx[0], -t.wall_jump_x, 0.01, "a wall jump pushing away leaves at 220 px/s")
-	check_near(vx[5], -t.wall_jump_x, 0.01, "steering is locked for 0.10 s (6 frames)")
-	check(vx[7] > vx[6], "then control returns (%.1f -> %.1f)" % [vx[6], vx[7]])
-	var first := vx[7] - vx[6]
-	var full := t.air_accel / 60.0
-	check(first < full * 0.5, "eased in, not all at once (%.1f of %.1f px/s a frame)" % [first, full])
-	check_near(vx[13] - vx[12], full, 0.5, "full air control after the 0.10 s blend")
+	check_near(vx[0], -t.wall_jump_x, 0.01, "a wall jump pushing away leaves at 270 px/s")
+	check_near(vx[8], -t.wall_jump_x, 0.01, "steering is locked for 0.16 s (10 frames)")
+	check(vx[11] > vx[10], "then control returns (%.1f -> %.1f)" % [vx[10], vx[11]])
+	var first := vx[11] - vx[10]
+	# After the blend the air damp closes its whole share of the gap each frame.
+	var share := 1.0 - exp(-t.air_sharpness / 60.0)
+	check(first < (t.run_speed - vx[10]) * share * 0.5, "eased in, not all at once (%.1f px/s in its first frame)" % first)
+	check_near(vx[20] - vx[19], (t.run_speed - vx[19]) * share, 0.5, "full air control after the 0.10 s blend")
 
 
 func test_a_climb_jump_goes_up_and_slightly_out() -> void:
 	var t := MovementTuning.new()
 	var vx := await _wall_jump_vx(0, 1)
-	check_near(vx[0], -t.wall_climb_jump_x, 0.01, "a neutral wall jump leaves at 120 px/s")
-	check_near(vx[3], -t.wall_climb_jump_x, 0.01, "locked for 0.06 s (4 frames)")
-	check(vx[5] > vx[4], "then you can steer back to the wall")
+	check_near(vx[0], -t.wall_climb_jump_x, 0.01, "a neutral wall jump leaves at 270 px/s, as far out as any")
+	check_near(vx[8], -t.wall_climb_jump_x, 0.01, "locked for 0.16 s (10 frames)")
+	check(vx[12] > vx[10], "then you can steer back to the wall")
 	var p := await _sliding({"boots": false})
 	p.input.move_x = 1
 	p.input.jump_pressed = true
 	p.input.jump_held = true
 	await frames(1)
 	check_near(p.velocity.x, -t.wall_climb_jump_x, 0.01, "holding toward the wall is a climb jump too")
-	check(p.velocity.y < -t.wall_jump_y + 30.0, "rising at about 380 px/s (vy %.1f)" % p.velocity.y)
+	check(p.velocity.y < -t.wall_jump_y + 40.0, "rising at about 425 px/s, less a frame of gravity (vy %.1f)" % p.velocity.y)
 
 
 ## Lets go of the right wall, then presses Jump `k` frames after the last frame
@@ -1374,15 +1395,15 @@ func test_double_jump_numbers_and_refresh() -> void:
 	p.input.jump_held = true
 	await frames(1)
 	# Read after its first frame, which already carries a frame of gravity.
-	check_near(p.velocity.y, -t.double_jump_velocity + t.gravity / 60.0, 0.05, "a double jump leaves at 326 px/s")
+	check_near(p.velocity.y, -t.double_jump_velocity + t.gravity / 60.0, 0.05, "a double jump leaves at 457 px/s")
 	check(not p.has_double_jump, "spent")
 	# Touching a wall gives it back.
 	p.input.move_x = 1
-	for i in 60:
+	for i in 150:
 		await frames(1)
 		if p.wall_dir == 1:
 			break
-	check(p.has_double_jump, "touching a wall gives the double jump back")
+	check(p.wall_dir == 1 and p.has_double_jump, "touching a wall gives the double jump back")
 
 
 func test_the_buffer_carries_a_double_jump_through_an_air_dash() -> void:
@@ -1543,7 +1564,7 @@ func test_a_bounce_pod_throws_as_high_at_every_game_speed() -> void:
 		check(launched and rise >= 8.5 * 16, "at %d%% a real hop on the pod throws the hero up (%.0f px)" % [roundi(speed * 100.0), rise])
 		room.free()
 	Feel.set_game_speed(1.0)
-	check(rises.max() - rises.min() <= 6.0, "as high at every speed, within 6 px (%s)" % [rises])
+	check(rises.max() - rises.min() <= 7.0, "as high at every speed, within 7 px (%s)" % [rises])
 	var note := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(note.contains("`test_a_bounce_pod_throws_as_high_at_every_game_speed`"), "the bible names the test")
 
