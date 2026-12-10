@@ -499,8 +499,9 @@ func _foot_spot(reach: Reach) -> String:
 
 
 func test_checker_respects_walls() -> void:
-	# A sanity check on a tiny pair of rooms: a 6-tile wall can't be jumped
-	# without the glove, but can be climbed with it.
+	# A sanity check on a tiny pair of rooms: a 6-tile wall can't be jumped. The
+	# glove alone can't climb it either, since a wall gives one jump (bible 6.3):
+	# it takes a facing wall to climb against, or the Boots' second jump.
 	var rows := grid_rows(30, 23)
 	put_tiles(rows, 3, 19, "P")
 	put_tiles(rows, 14, 13, "#", 3, 7)
@@ -511,7 +512,18 @@ func test_checker_respects_walls() -> void:
 	check(not bare.touchable(n0, "t/wall", 22, 19), "a 6-tile wall stops a bare jump")
 	var gloved := Reach.new(texts, {"glove": true})
 	var n1 := gloved.reachable(gloved.spot_of("t/wall", "P"))
-	check(gloved.touchable(n1, "t/wall", 22, 19), "the glove climbs it")
+	check(not gloved.touchable(n1, "t/wall", 22, 19), "one wall is no ladder")
+	var booted := Reach.new(texts, {"glove": true, "boots": true})
+	var n2 := booted.reachable(booted.spot_of("t/wall", "P"))
+	check(booted.touchable(n2, "t/wall", 22, 19), "the Boots clear a lone wall")
+	var facing := grid_rows(30, 23)
+	put_tiles(facing, 3, 19, "P")
+	put_tiles(facing, 14, 13, "#", 3, 7)
+	put_tiles(facing, 8, 6, "#", 1, 10)
+	put_tiles(facing, 22, 19, "L")
+	var pair := Reach.new({"t/wall": room_text(["name: Wall"], facing)}, {"glove": true})
+	var n3 := pair.reachable(pair.spot_of("t/wall", "P"))
+	check(pair.touchable(n3, "t/wall", 22, 19), "a facing wall makes the climb")
 
 
 func test_checker_wont_climb_through_thorns() -> void:
