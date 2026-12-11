@@ -147,8 +147,8 @@
       {
         "name": "Charge",
         "tell": "It crouches and scrapes the floor, dust spurting behind it, for 0.85 s (0.64 s), with a roar.",
-        "effect": "It barrels across the hall at 250 px/s (300 below half) for up to 3 s; body contact 20. If it meets a wall it is stunned for 1.8 s and the shock drops three rocks (four below half), one over you.",
-        "counter": "Jump it or get onto a ledge, then punish the stun: every blow lands in full while it is dazed."
+        "effect": "It barrels across the hall at 250 px/s (300 below half) for up to 3 s; body contact 20. If it meets a wall it is stunned for 1.8 s and the shock drops three rocks (four below half), one over you. Slumped against the wall, and for the 0.7 s it takes to rise, it does not hurt to touch.",
+        "counter": "Jump it (press with it 70 to 150 px off) or get onto a ledge, then punish the stun: every blow lands in full while it is dazed. From the ledge beside the wall, drop through (Down + Jump) or step off the end onto it: five or six cuts fit in one stun. Step back as it rises."
       },
       {
         "name": "Rockfall",
@@ -158,12 +158,12 @@
       },
       {
         "name": "Body contact",
-        "tell": "Always on.",
-        "effect": "20 on touch.",
-        "counter": "Do not stand inside it."
+        "tell": "On whenever it is on its feet.",
+        "effect": "20 on touch. None while it is slumped against a wall or rising from the slump.",
+        "counter": "Do not stand inside it once it is up."
       }
     ],
-    "strategy": "Its rock halves every blow except one from above or while it is stunned, and it cannot be parried at all, so the fight is won two ways: strike down onto its helm from above, or bait the charge into a wall. Stand far away to draw the charge, jump it or step onto a ledge, and the golem rams the wall behind you: you then have 1.8 s of full-damage blows, but check the dust for falling rocks first. Up close, the fists-up pose is the warning to back off and hop the two shockwaves. Below half everything comes faster and the pounds drop rocks too. The mistakes that kill are trading side blows at half damage, standing under a rock shadow while punishing the stun, and trying to parry.",
+    "strategy": "Its rock halves every blow except one from above or while it is stunned, and it cannot be parried at all, so the fight is won two ways: strike down onto its helm from above, or bait the charge into a wall. Stand far away to draw the charge, jump it or step onto a ledge, and the golem rams the wall behind you: you then have 1.8 s of full-damage blows on a golem that is safe to touch, but check the dust for falling rocks first. Bait it from the ledge by a wall: from mid-hall only two cuts fit, and from the far half none. Up close, the fists-up pose is the warning to back off and hop the two shockwaves. Below half everything comes faster and the pounds drop rocks too. The mistakes that kill are trading side blows at half damage, standing under a rock shadow while punishing the stun, and trying to parry.",
     "prompts": [
       {
         "style": "pixel",

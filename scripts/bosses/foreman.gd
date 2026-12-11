@@ -11,6 +11,7 @@ extends Enemy
 ## - Charge (far): crouches and scrapes (tell), then barrels across the hall.
 ##   If it meets a wall it is stunned, and the shock shakes rocks loose from the
 ##   ceiling (each marks its spot before it falls). Jump it or get onto a ledge.
+##   Slumped there it does not hurt to touch until it has risen (pass 709).
 ## Its rock halves every blow except one from above or while it is stunned.
 ## Below half health (phase 2) its tells are shorter (never under
 ## Enemy.MIN_TELEGRAPH), it charges faster, and its pound also shakes rocks down.
@@ -42,18 +43,25 @@ const THROW_FLIGHT := 0.8
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.2
 const ARMOR := 0.5
+## What its rock does to a hero who touches it, on its feet.
+const CONTACT := 20
 
 ## The hall's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 608, 256)
 var phase := 1
 var _since_charge := 0
+## Slumped against the wall it ran into, lamp dark (pass 709): from the crash until it is
+## back on its feet (the stun and the 0.7 s it takes to rise), its rock does not hurt to
+## touch. It lies in the 64 px between a ledge's end and the wall, so a hero who steps off
+## the ledge to cut it lands on it.
+var _slumped := false
 var _last := ""
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 20
+	contact_damage = CONTACT
 	gold_min = 60
 	gold_max = 80
 	xp = 120
@@ -124,6 +132,9 @@ func stagger() -> void:
 
 func _think(_delta: float) -> void:
 	velocity.x = 0.0
+	if _slumped and not state in ["stunned", "recover"]:
+		_slumped = false
+	contact_damage = 0 if _slumped else CONTACT
 	match state:
 		"dormant":
 			pass
@@ -227,6 +238,8 @@ func _throw() -> void:
 
 func _hit_wall() -> void:
 	set_state("stunned")
+	_slumped = true
+	contact_damage = 0
 	Sfx.play("break", 0.0, 3.0)
 	Feel.hitstop(0.08)
 	Feel.add_trauma(0.7)
