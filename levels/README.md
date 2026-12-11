@@ -187,6 +187,10 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   gate tile (veil, bramble, cracked stone, amber), or for the Featherstep Boots a rise of 5 rows or
   more over every footing within reach, with no wall to climb (a single jump tops out at 4.5),
   and prove it with a real jump in `tests/` (pass 219).
+- One turn of the Stillstone carries four footholds of time-locked water (`f`), no more (pass 705).
+  Give a taller fall a dry niche four rows tall, its floor level with a foothold, every four
+  footholds or fewer, and end a climb level with a foothold (a step, not another jump). Add each
+  new leg to `LEGS` in `tests/test_stillstone_climbs.gd`, which plays it in the real room.
 - A ceiling is a few large shapes (design bible 12.104): its underside changes direction once in
   seven columns at most, one form is plainly the largest, and no two forms of one size stand side
   by side. Lay the haunches with `python3 tools/levels/haunches.py` after reshaping one.

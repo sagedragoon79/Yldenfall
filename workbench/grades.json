@@ -832,5 +832,31 @@
    "UI and menus": 6.0,
    "Atmosphere and lighting": 5.5
   }
+ },
+ {
+  "t": "Nov 30, 9:20 AM",
+  "overall": 5.6,
+  "note": "Pass 695 spread (the same rooms as pass 690: the Hearthroot plaza, the grub burrows, the marsh road, the canopy bridge, the Tower foot, the sky steps, the Evercrown veins, the Sunken Spring's source hall; the Hearthroot arms shop; three fight frames with the HUD: the Heartwood tell, the Spires hit, the flooded hall's tell), a fresh strict grader. 5.6 (4.9 at pass 690). Art and cohesion 6.0 (4.5), environments 6.0 (5.5), characters and foes 4.8 (4.0), combat readability 4.5 (4.0), UI 6.3 (6.0), atmosphere 6.1 (5.5). Best frame: the Hearthroot plaza (fountain house, layered city, lamps and god rays). No longer named: the small starburst and no impact frame (\"the hit spark lands well\"), red-brick foreground blocks, sky-steps platforms in three materials. Named, in order: the flooded hall's tell unreadable (a muddy grey foe, a tiny star flash, lost against the pink spikes and water line); the Heartwood knight's windup only a small sparkle, matching the gate behind; the sword a flat plank (held); the hero tiny and low-contrast (held); the marsh road's dithered halos and murk (held); the flooded hall's water band a flat cyan strip with a hard top edge; the bee's scale and rendering off the cast; the empty minimap; the sky steps' thorn columns still read as one stamp, near-identical platforms, uniform rain; the veins one purple with no focal point; the Tower foot's block stack with a repeated glyph and the snake on the pole; blocky stair-step cave edges and the source hall's brick at a different pixel scale.",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.0,
+   "Characters and foes": 4.8,
+   "Combat readability": 4.5,
+   "UI and menus": 6.3,
+   "Atmosphere and lighting": 6.1
+  }
+ },
+ {
+  "t": "Nov 30, 11:40 PM",
+  "overall": 6.2,
+  "note": "Pass 700 spread (the same rooms as pass 695: the Hearthroot plaza, the grub burrows, the marsh road, the canopy bridge, the Tower foot, the sky steps, the Evercrown veins, the Sunken Spring's source hall; the Hearthroot arms shop; three fight frames with the HUD: the Heartwood tell, the Spires hit, the flooded hall's tell), a fresh strict grader. First grade with the 128 px hero (PR #769). 6.2 (5.6 at pass 695). Art and cohesion 6.0 (6.0), environments 6.0 (6.0), characters and foes 6.5 (4.8), combat readability 6.0 (4.5), UI 7.0 (6.3), atmosphere 6.0 (6.1). Best frame: the Heartwood tell (the root-split gate, glowing mushrooms and root lights as one lit space). No longer named: uniform rain, the bee's scale, the flat tide band as a top item. Named, in order: the marsh road's dithered halos and flat wall (held); the hero's scale and detail density against 32 px tiles and smaller foes; the Spires hit frame a tangle of hero, arc, burst and beetle in orange and gold, and a chunky damage number on the canopy bridge; the tell's gold ring reads as a UI marker over the foe; platforms as floating rectangles in a grid (burrows, Tower foot, sky steps, veins); stair-stepped border edges (canopy bridge) and the source hall's noisy brick; no focal light or rim light in the Tower foot, veins and flooded hall; the sky steps' orange wall thorns; the shop panel covering 60 percent with a tiny portrait; small, low-detail foes and people against the hero; the source hall's flat cyan water; the minimap's shapes with no outline or bright pip.",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.0,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.0,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.0
+  }
  }
 ]

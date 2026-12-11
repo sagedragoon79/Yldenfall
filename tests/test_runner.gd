@@ -85,6 +85,7 @@ const SUITES := [
 	preload("res://tests/test_backdrop_room_shift.gd"),
 	preload("res://tests/test_view.gd"),
 	preload("res://tests/test_feel_lab.gd"),
+	preload("res://tests/test_stillstone_climbs.gd"),
 ]
 
 var _passed := 0
