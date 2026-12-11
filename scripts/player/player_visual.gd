@@ -286,7 +286,8 @@ func _physics_process(delta: float) -> void:
 		sheet = sheet_for(anim)
 		frame = 0
 	var linked := link_frame(player, pose)
-	if not linked.is_empty() and Sheet.has_anim(sheet_for(linked[0]), linked[0]):
+	# A flick or cut already playing keeps its clip, and a set shows only the link frames it has.
+	if not linked.is_empty() and not (anim in FINISH and not finished()) and _has_link(linked):
 		anim = linked[0]
 		sheet = sheet_for(anim)
 		frame = linked[1]
@@ -472,6 +473,18 @@ static func wall_offset(p: Player) -> float:
 ## from the wall so a wall jump or a swing still goes outward (playtest). The
 ## 128 px hero clings facing the camera with the wall at the left of its art
 ## (Sean, 2026-11-26), so it is drawn mirrored when the wall is on the right.
+## Whether the worn set can show a link frame: the clip, that frame of it, and (for a
+## layered body) the points its gear hangs from.
+static func _has_link(linked: Array) -> bool:
+	var name := sheet_for(linked[0])
+	if not Sheet.has_anim(name, linked[0]):
+		return false
+	var frames: Array = Sheet.get_sheet(name).animations[linked[0]].frames
+	if int(linked[1]) >= frames.size():
+		return false
+	return not body_sets or (frames[linked[1]] as Dictionary).has("hand")
+
+
 ## The clip and frame a linking move shows now, or nothing.
 static func link_frame(p: Player, body_pose: String) -> Array:
 	if p.link == "" or not body_pose in LINKABLE:

@@ -566,6 +566,11 @@ func test_every_room_boots_and_the_player_lands() -> void:
 		w.start(id)
 		w.player.input.scripted = true
 		await frames(40)
+		# Polesend's ceiling door is sixteen tiles up: the fall takes most of a second.
+		for f in 40:
+			if w.player.is_on_floor():
+				break
+			await frames(1)
 		var p := w.player
 		if p.dead or p.hp < p.max_hp or not p.is_on_floor() or w.room.id != id:
 			bad.append("%s (on floor %s, hp %d, in %s)" % [id, p.is_on_floor(), p.hp, w.room.id])
