@@ -586,6 +586,8 @@ func test_reveal_bursts_out_and_withdraws() -> void:
 func test_tail_damage_staggers_him() -> void:
 	var setup := _boss_world()
 	var boss: Gnarlmaw = setup[1]
+	# On the low ledge, over the lunge: on the floor the body killed him before the stagger ran out.
+	(setup[0] as World).player.teleport(cell_feet(4, 13))
 	await frames(2)
 	boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
 	var stuck := await _until(func() -> bool: return boss.state == "stuck", 400)
