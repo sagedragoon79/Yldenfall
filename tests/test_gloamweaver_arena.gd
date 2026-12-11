@@ -1,0 +1,388 @@
+extends TestSuite
+## Gloamweaver's chapel on the new movement (pass 711, design bible 6.16 and 8.3). A scripted
+## hero with what the critical path gives by her chapel (the Climbing Glove, the Rune Dagger
+## and the Delver's Pick) plays, with the real controller in the real sealed arena, each
+## thing the fight asks of him: a side ledge climbed off its wall, the sweep walked out of or
+## jumped, the pounce left behind, the web's thread stepped out of, and the one opening: the
+## widow fallen from the vault. The arena held. Two things in the fight did not. Her web
+## caught him and did nothing: its pull was a tug he walked out of, and it let go on its own.
+## Now it holds him, a slash cuts it and she falls with it and lies open, and uncut she rides
+## it down onto him. And fallen she still hurt to touch, so running in to the opening cost a
+## hit: fallen, and until she is on her legs again, she does not.
+
+const ARENA_ROOM := "haar/sunken_chapel"
+const FLOOR_Y := 320.0
+const SIDE_Y := 240.0
+const MID_Y := 176.0
+const WIDTH := 960.0
+const HP := 9999
+
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await frames(1)
+	return cond.call()
+
+func _boss_world() -> Array:
+	var w := make_world({}, ARENA_ROOM)
+	await frames(3)
+	var p := w.player
+	p.max_hp = HP
+	p.hp = HP
+	for k: String in p.abilities:
+		p.abilities[k] = k in ["glove", "delvers_pick", "rune_dagger"]
+	p.teleport(cell_feet(10, 19))
+	var f: Gloamweaver = null
+	for i in 60:
+		await frames(1)
+		f = runner.get_tree().get_first_node_in_group("boss") as Gloamweaver
+		if f != null:
+			break
+	await _until(func() -> bool: return f.state == "stalk", 300)
+	f.set_state("dormant")
+	return [w, f]
+
+func _still(p: Player) -> void:
+	p.input.move_x = 0
+	p.input.down = false
+	p.input.up = false
+	p.input.attack_pressed = false
+	p.input.jump_pressed = false
+	p.input.jump_held = false
+
+func _place(f: Gloamweaver, p: Player, fx: float, px: float, py: float, phase := 1, ceil := false) -> void:
+	f.on_ceiling = ceil
+	f.global_position = Vector2(fx, f.ceiling_y() if ceil else f.floor_y())
+	f.set_state("dormant")
+	f.hp = Gloamweaver.MAX_HP
+	f.phase = phase
+	p.teleport(Vector2(px, py))
+	_still(p)
+	await frames(20)
+	p.hp = HP
+
+func _climb(p: Player, side: int, wait: int, hold: int) -> Vector2:
+	p.input.move_x = side
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	var kicked := false
+	var touched := -1
+	for i in 150:
+		await frames(1)
+		p.input.jump_pressed = false
+		if not kicked and p.wall_dir == side and not p.is_on_floor():
+			if touched < 0:
+				touched = i
+			if i - touched >= wait:
+				p.input.jump_pressed = true
+				p.input.move_x = hold
+				kicked = true
+		if i > 6 and p.is_on_floor():
+			break
+	_still(p)
+	return p.global_position
+
+
+## Closes on the fallen widow, stops `stop` px from her middle and cuts until she stirs.
+## Returns [cuts landed, health dealt].
+func _punish(p: Player, f: Gloamweaver, stop: float) -> Array:
+	var hp0 := f.hp
+	var last := f.hp
+	var hits := 0
+	var fr := 0
+	while f.state == "dropped" and fr < 200:
+		var dx := f.global_position.x - p.global_position.x
+		var toward := int(signf(dx)) if absf(dx) > 1.0 else p.facing
+		if absf(dx) > stop:
+			p.input.move_x = toward
+			p.input.attack_pressed = false
+		else:
+			p.input.move_x = toward if p.facing != toward else 0
+			p.input.attack_pressed = fr % 2 == 0
+		await frames(1)
+		fr += 1
+		if f.hp < last:
+			hits += 1
+			last = f.hp
+	_still(p)
+	return [hits, hp0 - f.hp]
+
+
+## Hangs her from the vault at `fx` and throws a web at the hero where he stands.
+func _web(f: Gloamweaver, p: Player, fx: float, px: float) -> void:
+	await _place(f, p, fx, px, FLOOR_Y, 2, true)
+	f.web_target = p.global_position + Vector2(0, -16)
+	f.set_state("web_tell")
+
+
+## The side ledges stand 80 px over the floor against a 68.6 px jump, so each is climbed off
+## the wall beside it. A wall jump throws him 110 to 200 px clear, and the ledges run from 80
+## to 208 px off their walls: let go or held toward the ledge, he lands on it.
+func test_a_side_ledge_is_climbed_off_its_wall() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	for side: int in [-1, 1]:
+		var name := "west" if side < 0 else "east"
+		var made := 0
+		var tried := 0
+		var back := 0
+		for start: Array in [[45.0, false, [4, 6, 10, 16]], [90.0, true, [0, 2, 6, 10]]]:
+			for wait: int in start[2]:
+				for hold: int in [-1, 0, 1]:
+					var sx: float = start[0] if side < 0 else WIDTH - float(start[0])
+					await _place(f, p, 480.0, sx, FLOOR_Y)
+					if start[1]:
+						p.input.move_x = side
+						await _until(func() -> bool: return (p.global_position.x - (62.0 if side < 0 else WIDTH - 62.0)) * side > 0.0, 120)
+					var at := await _climb(p, side, wait, hold)
+					var on := absf(at.y - SIDE_Y) < 1.0
+					if hold == side:
+						back += 1 if on else 0
+					else:
+						tried += 1
+						made += 1 if on else 0
+		check(made == tried and tried == 16, "%s ledge: a jump at the wall and a wall jump lands on it, standing or running, kicked early or late, let go or held toward it (%d of %d)" % [name, made, tried])
+		check(back == 0, "steering back at the wall he comes down beside it, short of the ledge (%d landed)" % back)
+	await _place(f, p, 480.0, 150.0, FLOOR_Y)
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(1)
+	p.input.jump_pressed = false
+	await frames(8)
+	await _until(func() -> bool: return p.is_on_floor(), 90)
+	_still(p)
+	check(absf(p.global_position.y - FLOOR_Y) < 1.0, "a jump straight up from beneath a side ledge comes back to the floor")
+	# The high ledge in the middle is 160 px off and 64 px up: out of reach at her chapel.
+	for from: float in [200.0, 215.0, 222.0]:
+		await _place(f, p, 480.0, 110.0, SIDE_Y)
+		p.input.move_x = 1
+		await _until(func() -> bool: return p.global_position.x >= from, 120)
+		p.input.jump_pressed = true
+		p.input.jump_held = true
+		for i in 120:
+			await frames(1)
+			p.input.jump_pressed = false
+			if i > 6 and p.is_on_floor():
+				break
+		_still(p)
+		check(absf(p.global_position.y - FLOOR_Y) < 1.0, "a running jump off the side ledge's end at x %d does not make the high ledge: it is the Featherstep Boots' (lands at %.0f, %.0f)" % [from, p.global_position.x, p.global_position.y])
+
+
+## The sweep reaches 62 px along the floor and 28 px up it: walked out of from its far half,
+## or jumped from anywhere in it. In phase 3 its tell is 0.41 s and the jump must come early.
+func test_the_sweep_is_walked_out_of_or_jumped() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	for phase: int in [1, 3]:
+		var walked := 0
+		var jumped := 0
+		for d: float in [50.0, 66.0]:
+			for react: int in ([0, 10, 20] if phase == 1 else [0, 10]):
+				await _place(f, p, 480.0, 480.0 - d, FLOOR_Y, phase)
+				f.facing = -1
+				f.set_state("sweep_tell")
+				await frames(react)
+				p.input.move_x = -1
+				await _until(func() -> bool: return f.state == "recover", 200)
+				_still(p)
+				walked += 1 if p.hp == HP else 0
+		for d: float in [30.0, 50.0, 66.0]:
+			for react: int in ([10, 16, 22, 28] if phase == 1 else [10, 16]):
+				await _place(f, p, 480.0, 480.0 - d, FLOOR_Y, phase)
+				f.facing = -1
+				f.set_state("sweep_tell")
+				await frames(react)
+				p.input.jump_pressed = true
+				p.input.jump_held = true
+				await frames(1)
+				p.input.jump_pressed = false
+				await _until(func() -> bool: return f.state == "recover", 200)
+				_still(p)
+				jumped += 1 if p.hp == HP else 0
+		check(walked == (6 if phase == 1 else 4), "phase %d: from 50 px or more he walks out of the sweep (%d)" % [phase, walked])
+		check(jumped == (12 if phase == 1 else 6), "phase %d: a jump clears it from 30 to 66 px off (%d)" % [phase, jumped])
+		await _place(f, p, 480.0, 440.0, FLOOR_Y, phase)
+		f.facing = -1
+		f.set_state("sweep_tell")
+		await _until(func() -> bool: return f.state == "recover", 200)
+		check(p.hp < HP, "phase %d: standing in it, he is swept (lost %d)" % [phase, HP - p.hp])
+
+
+## The pounce lands where he stood as its tell ended: he walks on, away from her.
+func test_the_pounce_is_walked_away_from_and_a_ledge_is_no_perch() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	for phase: int in [1, 3]:
+		var clear := 0
+		for d: float in [100.0, 200.0, 300.0]:
+			for react: int in [0, 15, 30]:
+				await _place(f, p, 600.0, 600.0 - d, FLOOR_Y, phase)
+				f.facing = -1
+				f.set_state("pounce_tell")
+				await frames(react)
+				p.input.move_x = -1
+				await _until(func() -> bool: return f.state == "recover", 200)
+				_still(p)
+				clear += 1 if p.hp == HP else 0
+		check(clear == 9, "phase %d: walking away from her, 0 to 0.5 s into the tell, the pounce lands behind him (%d of 9)" % [phase, clear])
+		await _place(f, p, 600.0, 400.0, FLOOR_Y, phase)
+		f.facing = -1
+		f.set_state("pounce_tell")
+		await _until(func() -> bool: return f.state == "recover", 200)
+		check(p.hp < HP, "phase %d: standing still, she lands on him (lost %d)" % [phase, HP - p.hp])
+	# A side ledge is no rest: she pounces from under it and her leap carries her up to him.
+	await _place(f, p, 700.0, 150.0, SIDE_Y, 1)
+	f.set_state("stalk")
+	await _until(func() -> bool: return p.hp < HP, 900)
+	check(p.hp < HP, "a hero who stands on a side ledge in phase 1 is reached within 15 s (lost %d)" % (HP - p.hp))
+
+
+## The web. Its thread marks where he stands for 0.6 s; he steps out of it. Caught, the
+## strand holds him: he cannot walk out of it. A slash cuts it and she falls with it, limp,
+## and lies open where she lands; uncut, she rides it down onto him.
+func test_the_web_is_stepped_out_of_or_cut() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	var free := 0
+	for dx: float in [0.0, 80.0, 160.0]:
+		for react: int in [0, 15, 30]:
+			await _web(f, p, 480.0, 480.0 - dx)
+			await frames(react)
+			p.input.move_x = -1
+			var caught := false
+			for i in 200:
+				await frames(1)
+				if f.state == "reel":
+					caught = true
+				if f.state == "hang" or caught:
+					break
+			_still(p)
+			free += 0 if caught else 1
+			f.set_state("dormant")
+	check(free == 9, "a hero who walks on, 0 to 0.5 s into the thread, is not caught (%d of 9)" % free)
+	# Caught, he is held: walking against the strand he is still drawn in.
+	await _web(f, p, 480.0, 360.0)
+	var held := await _until(func() -> bool: return f.state == "reel", 200)
+	check(held, "standing in the thread, he is caught")
+	var x0 := p.global_position.x
+	p.input.move_x = -1
+	await frames(30)
+	check(f.state == "reel" and p.global_position.x > x0 - 20.0, "walking against the strand for half a second he gets nowhere (%.0f px)" % (x0 - p.global_position.x))
+	check(not f.reel_taut(), "the strand is not yet taut")
+	_still(p)
+	await _until(func() -> bool: return f.reel_taut(), 60)
+	check(f.reel_taut() and Gloamweaver.REEL_TIME - f.state_time >= Enemy.MIN_TELEGRAPH - 0.02, "taut, it shivers for the last %.2f s: the tell that she is coming down it" % (Gloamweaver.REEL_TIME - f.state_time))
+	# Uncut, she rides it down onto him, and lands on her legs: no opening.
+	var rode := await _until(func() -> bool: return f.state == "ride", 60)
+	var to := p.global_position.x
+	await _until(func() -> bool: return f.state != "ride", 120)
+	check(rode and f.state == "recover" and absf(f.global_position.x - to) < 4.0 and absf(f.global_position.y - f.floor_y()) < 1.0, "uncut, she rides the strand down onto where it held him (%s at %.0f, him at %.0f)" % [f.state, f.global_position.x, to])
+	check(p.hp < HP and not f.punishable() and not f.limp and f.contact_damage == Gloamweaver.CONTACT, "and he is struck by a widow on her legs, with no opening (lost %d)" % (HP - p.hp))
+	await _until(func() -> bool: return f.state == "climb", 120)
+	check(f.state == "climb", "then she climbs back to the vault")
+	# A run from the moment she lets go is out from under her.
+	await _web(f, p, 480.0, 360.0)
+	await _until(func() -> bool: return f.state == "ride", 300)
+	p.input.move_x = -1
+	await _until(func() -> bool: return f.state != "ride", 120)
+	_still(p)
+	check(p.hp == HP, "a hero who runs the frame she lets go is out from under her (lost %d)" % (HP - p.hp))
+	f.set_state("dormant")
+	# Cut, she falls with it, wherever he stands, and it costs him nothing.
+	for dx: float in [0.0, 60.0, 120.0, 165.0]:
+		for late: int in [0, 20, 45]:
+			await _web(f, p, 480.0, 480.0 - dx)
+			await _until(func() -> bool: return f.state == "reel", 200)
+			await frames(late)
+			p.input.attack_pressed = true
+			var fell := await _until(func() -> bool: return f.state == "drop", 8)
+			_still(p)
+			check(fell and f.limp and f.contact_damage == 0, "%d px off, a slash %d frames into the reel cuts the strand and she falls, limp" % [dx, late])
+			var x := p.global_position.x
+			await frames(3)
+			check(absf(p.global_position.x - x) < 2.0, "and the pull stops")
+			await _until(func() -> bool: return f.state == "dropped", 120)
+			check(f.punishable() and p.hp == HP, "she lies open where she hung, and the fall costs him nothing (lost %d)" % (HP - p.hp))
+			var r := await _punish(p, f, 44.0)
+			check(int(r[0]) >= 3 and p.hp == HP, "he runs to her and cuts her %d times before she stirs, three or more (lost %d)" % [r[0], HP - p.hp])
+			f.set_state("dormant")
+	# The Stride's dash still breaks free, and fells nothing.
+	await _web(f, p, 480.0, 360.0)
+	await _until(func() -> bool: return f.state == "reel", 200)
+	p.abilities.stride = true
+	p.input.dash_pressed = true
+	await frames(2)
+	p.input.dash_pressed = false
+	check(f.state == "hang" and not f.limp, "with the Stride, a dash breaks the strand and she stays in the vault (%s)" % f.state)
+	p.abilities.stride = false
+
+
+## The opening. She shivers 0.6 s over him and drops; he steps out and cuts her where she
+## lies. Fallen, she does not hurt to touch, until she is on her legs again.
+func test_the_fallen_widow_does_not_hurt_to_touch() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	check(f.contact_damage == Gloamweaver.CONTACT and Gloamweaver.CONTACT == 18, "on her legs she hurts to touch (%d)" % f.contact_damage)
+	for phase: int in [2, 3]:
+		for react: int in [0, 10, 20, 30]:
+			await _place(f, p, 480.0, 480.0, FLOOR_Y, 2, true)
+			f.set_state("drop_tell")
+			f.phase = phase
+			await frames(react)
+			p.input.move_x = -1
+			await _until(func() -> bool: return absf(p.global_position.x - 480.0) > 70.0 or f.state == "dropped", 200)
+			p.input.move_x = 0
+			await _until(func() -> bool: return f.state == "dropped", 200)
+			check(p.hp == HP and f.limp and f.contact_damage == 0, "phase %d: stepping out %d frames into her shiver, the drop misses, and she lies limp" % [phase, react])
+			# He runs right into her and cuts from inside her legs.
+			var r := await _punish(p, f, 10.0)
+			check(int(r[0]) >= 4 and p.hp == HP, "he runs in until he stands in her and cuts %d times, unhurt (lost %d)" % [r[0], HP - p.hp])
+			var full := roundi(p.slash_damage * p.melee_mult * Gloamweaver.DROPPED_BONUS)
+			check(int(r[1]) >= (full - 1) * int(r[0]), "each cut lands at one and a half (%d dealt)" % r[1])
+			f.set_state("dormant")
+	# Standing under the drop still costs him, and so does the falling body.
+	await _place(f, p, 480.0, 480.0, FLOOR_Y, 2, true)
+	f.set_state("drop_tell")
+	await _until(func() -> bool: return f.state == "dropped", 200)
+	check(p.hp < HP, "standing under her shiver, she lands on him (lost %d)" % (HP - p.hp))
+	# Phase 2: he stands in her as she gathers herself and climbs; she hurts again in the vault.
+	await _place(f, p, 480.0, 560.0, FLOOR_Y, 2, true)
+	f.set_state("drop_tell")
+	await _until(func() -> bool: return f.state == "dropped", 200)
+	p.teleport(Vector2(480.0, FLOOR_Y))
+	await _until(func() -> bool: return f.state == "climb", 200)
+	await frames(20)
+	check(p.hp == HP and f.limp, "standing in her as she lies and as she starts up her thread costs nothing (lost %d)" % (HP - p.hp))
+	await _until(func() -> bool: return f.state == "hang", 200)
+	await frames(2)
+	check(not f.limp and f.contact_damage == Gloamweaver.CONTACT, "hanging in the vault again, she hurts to touch")
+	f.set_state("dormant")
+	# Phase 3: she gathers her legs for 0.65 s, still harmless, then stalks and hurts.
+	await _place(f, p, 480.0, 560.0, FLOOR_Y, 2, true)
+	f.set_state("drop_tell")
+	f.phase = 3
+	await _until(func() -> bool: return f.state == "dropped", 200)
+	p.teleport(Vector2(480.0, FLOOR_Y))
+	await _until(func() -> bool: return f.state == "recover", 200)
+	await frames(roundi(Gloamweaver.RECOVER * 60.0) - 4)
+	check(f.state == "recover" and p.hp == HP, "phase 3: gathering her legs under her, she still costs nothing to stand in")
+	await _until(func() -> bool: return f.state == "stalk", 30)
+	await _until(func() -> bool: return p.hp < HP, 90)
+	check(f.contact_damage == Gloamweaver.CONTACT and p.hp < HP, "stalking again, the widow he stands in hurts (lost %d)" % (HP - p.hp))
+	# A recovery that follows no fall (after a sweep) hurts to touch as ever.
+	await _place(f, p, 480.0, 700.0, FLOOR_Y, 1)
+	f.set_state("recover")
+	await frames(3)
+	check(f.contact_damage == Gloamweaver.CONTACT and not f.limp, "a recovery that follows no fall hurts to touch as ever")

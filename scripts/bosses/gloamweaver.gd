@@ -10,9 +10,12 @@ extends Enemy
 ## (close) or rears and pounces at where you stand.
 ## Phase 2 (below 66%): she climbs to the vault and hangs there. She drops web
 ## lines: a thread flickers toward you (the tell), then a strand shoots along
-## it; if it catches you it reels you toward her (a slash cuts the strand, as
-## does the Elven Stride's dash once you have it, pass 236). Or she
-## shivers and drops on you, and lies stunned where she lands, open to blows.
+## it; if it catches you it holds you and reels you in under her. A slash
+## cuts the strand and she falls with it, limp, and lies open where she lands
+## (pass 711); uncut, she rides it down onto you. The Elven Stride's dash
+## breaks free once you have it (pass 236). Or she shivers and drops on you,
+## and lies stunned where she lands, open to blows. Fallen, she does not hurt
+## to touch until she is on her legs again (pass 711).
 ## Phase 3 (below 30%, or every lantern broken): she comes down for good, fully
 ## visible, fast and desperate: tells are a quarter shorter, never under
 ## Enemy.MIN_TELEGRAPH.
@@ -52,7 +55,13 @@ const WEB_TELL := 0.6
 const WEB_SPEED := 420.0
 const WEB_RANGE := 360.0
 const REEL_TIME := 0.9
+## The strand drags the hero along the floor to the spot under her: nine tenths
+## of his run, so walking against it he all but stands still (pass 711).
 const REEL_PULL := 150.0
+## Nearer under her than this, the strand only holds.
+const REEL_SLACK := 6.0
+## Her body's touch, on her legs. Fallen (`limp`), it is 0.
+const CONTACT := 18
 const DROP_TELL := 0.6
 const DROP_SPEED := 560.0
 const DROPPED_TIME := 1.3
@@ -92,12 +101,15 @@ var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _last := ""
 var _next_hang := "web"
+## Fallen from the vault and not yet on her legs: cut loose and falling, lying
+## stunned, and gathering herself after. She does not hurt to touch (pass 711).
+var limp := false
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 18
+	contact_damage = CONTACT
 	gold_min = 70
 	gold_max = 90
 	xp = 160
@@ -199,7 +211,7 @@ func _check_phase() -> void:
 		phase = 3
 		Sfx.play("wail", 0.0, 4.0)
 		Feel.add_trauma(0.3)
-		if on_ceiling and state not in ["drop", "dropped"]:
+		if on_ceiling and state not in ["drop", "dropped", "ride"]:
 			_start_drop()
 	elif phase == 1 and f <= PHASES[0]:
 		phase = 2
@@ -223,6 +235,9 @@ func stagger() -> void:
 
 func _think(delta: float) -> void:
 	velocity = Vector2.ZERO
+	if limp and not state in ["drop", "dropped", "climb", "recover"]:
+		limp = false
+	contact_damage = 0 if limp else CONTACT
 	match state:
 		"dormant":
 			pass
@@ -307,15 +322,35 @@ func _think(delta: float) -> void:
 				set_state("hang")
 		"reel":
 			var p := player()
-			if p == null or p.dead or p.is_dashing or state_time >= REEL_TIME:
+			if p == null or p.dead or p.is_dashing:
 				set_state("hang")
 			elif p.is_attacking:
-				# A slash cuts the strand: the Stride lies a zone past her (pass 236).
-				set_state("hang")
+				# A slash cuts the strand (the Stride lies a zone past her, pass 236),
+				# and she falls with it, limp (pass 711).
+				limp = true
+				contact_damage = 0
+				_start_drop()
 				Sfx.play("web_catch", 0.05, 6.0)
+			elif state_time >= REEL_TIME:
+				# Uncut, she rides the strand down onto where it holds him.
+				_from = global_position
+				_to = Vector2(clampf(p.global_position.x, arena.position.x + 30.0, arena.end.x - 30.0), floor_y())
+				set_state("ride")
+				Sfx.play("dash", 0.05, -2.0)
 			else:
 				web_tip = p.global_position + Vector2(0, -16)
-				p.pull = (center() - web_tip).normalized() * REEL_PULL
+				var dx := global_position.x - p.global_position.x
+				if absf(dx) > REEL_SLACK:
+					p.pull = Vector2(signf(dx) * REEL_PULL, 0.0)
+		"ride":
+			var k := clampf(state_time * DROP_SPEED / maxf(_from.distance_to(_to), 1.0), 0.0, 1.0)
+			global_position = _from.lerp(_to, k)
+			if k >= 1.0:
+				on_ceiling = false
+				set_state("recover")
+				Sfx.play("heavy", 0.05, 2.0)
+				Feel.add_trauma(0.45)
+				hit_player_in_rect(Rect2(global_position - Vector2(30, 14), Vector2(60, BODY_H + 14)), SWEEP_DAMAGE, false)
 		"drop_tell":
 			if state_time >= tell(DROP_TELL):
 				_start_drop()
@@ -328,11 +363,15 @@ func _think(delta: float) -> void:
 				set_state("dropped")
 				Sfx.play("heavy", 0.05, 2.0)
 				Feel.add_trauma(0.45)
-				hit_player_in_rect(Rect2(global_position - Vector2(30, 14), Vector2(60, BODY_H + 14)), SWEEP_DAMAGE, false)
+				if not limp:
+					hit_player_in_rect(Rect2(global_position - Vector2(30, 14), Vector2(60, BODY_H + 14)), SWEEP_DAMAGE, false)
+				limp = true
+				contact_damage = 0
 		"dropped":
 			if state_time >= DROPPED_TIME:
 				if phase == 3:
-					set_state("stalk")
+					# She gathers her legs under her before she stalks again.
+					set_state("recover")
 				else:
 					_start_climb()
 		_:
@@ -355,6 +394,12 @@ func _start_climb() -> void:
 	_from = global_position
 	set_state("climb")
 	Sfx.play("skitter", 0.1, -2.0)
+
+
+## The reel's last stretch: the strand is taut, she shivers, and her shadow
+## gathers where it holds the hero. The tell that she is coming down it.
+func reel_taut() -> bool:
+	return state == "reel" and state_time >= REEL_TIME - Enemy.MIN_TELEGRAPH
 
 
 func _start_drop() -> void:
@@ -430,10 +475,11 @@ func _draw() -> void:
 	if state == "dying":
 		a = 1.0 - clampf(state_time / DYING_TIME, 0.0, 1.0) * 0.8
 		white = int(state_time * 12.0) % 2 == 0
-	var jitter := Vector2(randf_range(-1, 1), 0).round() if state in ["drop_tell", "dying"] else Vector2.ZERO
+	var jitter := Vector2(randf_range(-1, 1), 0).round() if state in ["drop_tell", "dying"] or reel_taut() else Vector2.ZERO
 	draw_set_transform(jitter, 0.0, Vector2(facing, flip))
 	if Sheet.exists(SHEET):
-		if on_ceiling or state == "climb":
+		# Falling, she has let her thread go (it ran on through the floor, pass 711).
+		if (on_ceiling or state == "climb") and not state in ["drop", "ride"]:
 			_seg(Vector2(0, -BODY_H * 2), Vector2(0, -BODY_H * 2 - 400), WEB, a * 0.5, 1.0)
 		# The sheet's origin is at her feet, BODY_H below her middle (above it, hanging).
 		draw_set_transform(jitter + Vector2(0, BODY_H * flip), 0.0, Vector2(facing, flip))
@@ -512,7 +558,7 @@ func sheet_anim() -> String:
 			return "sweep_tell"
 		"web":
 			return "sweep"
-		"drop":
+		"drop", "ride":
 			return "pounce"
 		"flinch":
 			return "pounce_tell"
@@ -562,14 +608,19 @@ func _draw_web() -> void:
 		if int(state_time * 14.0) % 2 == 0:
 			var to := (web_target - center()).normalized() * WEB_RANGE
 			_seg(Vector2.ZERO, to * 2.0, WEB, 0.35, 1.0)
+	elif state == "ride":
+		# The strand she comes down, to where it held him.
+		_seg(Vector2.ZERO, (_to + Vector2(0, BODY_H - 16.0) - global_position) * 2.0, WEB, 0.95, 2.0)
 	elif state == "web" or state == "reel":
 		_seg(Vector2.ZERO, (web_tip - global_position) * 2.0, WEB, 0.95, 2.0)
 		draw_circle(web_tip - global_position, 2.0, Color(WEB, 0.9))
-	if state == "drop_tell":
-		# Her shadow on the floor below marks where she'll land.
+	if state == "drop_tell" or reel_taut():
+		# Her shadow on the floor marks where she'll land: below her, or, riding
+		# the strand, where it holds the hero.
 		var y := arena.end.y - global_position.y - 1.0
 		var w := 26.0 + 8.0 * sin(state_time * 20.0)
-		draw_rect(Rect2(-w, y - 2.0, w * 2.0, 3.0), Color(OUTLINE, 0.55))
+		var x := web_tip.x - global_position.x if state == "reel" else 0.0
+		draw_rect(Rect2(x - w, y - 2.0, w * 2.0, 3.0), Color(OUTLINE, 0.55))
 
 
 ## A line between two points in world pixels.
