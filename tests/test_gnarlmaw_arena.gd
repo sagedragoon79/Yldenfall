@@ -1,0 +1,373 @@
+extends TestSuite
+## Gnarlmaw's arena on the new movement (pass 708, design bible 6.16 and 8.1). A scripted
+## hero with the Climbing Glove and nothing else (what the critical path gives by the Root
+## Chamber) plays, with the real controller in the real room, each thing the fight asks of
+## a jump: the ledges climbed off their walls, a floor lunge dodged from anywhere, the
+## dangling tail cut from the floor. And the thing it asked that no jump could do: reach
+## the tail of a biting lunge, which lay across the room behind 550 px of body. The biting
+## lunge now comes back out of the wall he went into, and its tail rests by the hero.
+
+const ARENA_ROOM := "heartwood/root_chamber"
+
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await frames(1)
+	return cond.call()
+
+
+func _boss_world() -> Array:
+	var w := make_world({}, ARENA_ROOM, cell_feet(4, 19))
+	GameState.set_flag("boss:gnarlmaw")
+	var boss := Gnarlmaw.new()
+	boss.room = w.room
+	w.room.add_child(boss)
+	var p := w.player
+	p.max_hp = 9999
+	p.hp = 9999
+	p.abilities.glove = true
+	p.abilities.boots = false
+	p.abilities.stride = false
+	p.abilities.delvers_pick = false
+	return [w, boss]
+
+
+func _still(p: Player) -> void:
+	p.input.move_x = 0
+	p.input.down = false
+	p.input.up = false
+	p.input.attack_pressed = false
+	p.input.jump_pressed = false
+	p.input.jump_held = false
+
+
+## Climbs from where he stands to the ledge whose top is `top_y`, off the wall on `side`
+## (-1 west, 1 east): a jump toward the wall, a wall jump `wait` frames after he touches it.
+## Returns the frames it took, or -1.
+func _climb(p: Player, side: int, top_y: float, wait: int) -> int:
+	_still(p)
+	p.input.move_x = side
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	var touched := -1
+	var kicked := false
+	for f in 150:
+		await frames(1)
+		p.input.jump_pressed = false
+		if not kicked and p.wall_dir == side and not p.is_on_floor():
+			if touched < 0:
+				touched = f
+			if f - touched >= wait:
+				p.input.jump_pressed = true
+				kicked = true
+				p.input.move_x = 0
+		elif kicked and p.velocity.y > 0.0:
+			p.input.move_x = 0
+		if f > 4 and p.is_on_floor():
+			_still(p)
+			return f if absf(p.global_position.y - top_y) < 2.0 else -1
+	_still(p)
+	return -1
+
+
+## Walks to the wall on `side` along the row he stands on, then climbs to `top_y`.
+func _walk_and_climb(p: Player, side: int, top_y: float) -> int:
+	_still(p)
+	p.input.move_x = side
+	var wall_x := 62.0 if side < 0 else 578.0
+	await _until(func() -> bool: return (p.global_position.x - wall_x) * side > 0.0, 120)
+	return await _climb(p, side, top_y, 2)
+
+
+## Down + Jump through the ledge he stands on; true when he lands on a lower row.
+func _drop(p: Player) -> bool:
+	var from_y := p.global_position.y
+	_still(p)
+	p.input.down = true
+	await frames(1)
+	p.input.jump_pressed = true
+	await frames(2)
+	_still(p)
+	return await _until(func() -> bool: return p.is_on_floor() and p.global_position.y > from_y + 40.0, 90)
+
+
+## Faces `x` and swings until `until` is true or `n` frames pass; returns the health the boss lost.
+func _swing(p: Player, boss: Gnarlmaw, x: float, n: int) -> int:
+	var before := boss.hp
+	_still(p)
+	p.input.move_x = int(signf(x - p.global_position.x))
+	await frames(2)
+	_still(p)
+	for f in n:
+		if boss.state != "stuck" and boss.state != "dangle":
+			break
+		p.input.attack_pressed = f % 4 == 0
+		await frames(1)
+	_still(p)
+	return before - boss.hp
+
+
+func _row_y(row: int) -> float:
+	return (row + 1) * float(Room.TILE)
+
+
+## The ledges stand five and six rows apart (80 and 96 px) against a 68.6 px jump: each is a
+## jump to the wall and a wall jump back over the ledge, early or late, and nothing else.
+func test_the_ledges_are_climbed_off_their_walls() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var p := w.player
+	await frames(5)
+	var slowest := 0
+	for side: int in [-1, 1]:
+		for leg: Array in [["the floor to the low ledge", 19, 13], ["the low ledge to the high ledge", 13, 8]]:
+			var col := 3 if side < 0 else 36
+			var made := []
+			for wait: int in [0, 2, 4, 6, 8]:
+				p.teleport(cell_feet(col, int(leg[1])))
+				_still(p)
+				await frames(20)
+				var fr := await _climb(p, side, _row_y(int(leg[2])), wait)
+				if fr > 0:
+					made.append(wait)
+					slowest = maxi(slowest, fr)
+			check(made.size() == 5, "%s wall: %s is climbed with the wall jump pressed 0 to 8 frames after the touch (%s)" % ["west" if side < 0 else "east", leg[0], made])
+	check(slowest <= 72, "the slowest of those climbs lands within 1.2 s (%d frames)" % slowest)
+	# Without the Glove the low ledge is out of reach: the fight tests the wall jump (8.1).
+	p.abilities.glove = false
+	p.teleport(cell_feet(3, 19))
+	_still(p)
+	await frames(20)
+	check(await _climb(p, -1, _row_y(13), 2) < 0, "without the Climbing Glove the low ledge is not reached")
+	check(_row_y(19) - _row_y(13) > p.tuning.full_jump_height and _row_y(13) - _row_y(8) > p.tuning.full_jump_height, "both steps are taller than a jump")
+	w.queue_free()
+	await frames(2)
+
+
+## A lunge that passes through bursts from the far wall: from anywhere on the floor there is
+## time to run to the nearer wall and climb over it.
+func test_a_floor_lunge_is_dodged_from_anywhere_on_the_floor() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	await frames(5)
+	for col: int in [3, 8, 12, 16, 19, 20, 23, 27, 31, 36]:
+		var side := -1 if col < 20 else 1
+		p.teleport(cell_feet(col, 19))
+		_still(p)
+		p.hp = p.max_hp
+		await frames(20)
+		boss._lair = 0
+		boss._start_lunge(Gnarlmaw.FLOOR_LANE, false)
+		check(signf(boss._rail_dir.x) == side, "from column %d he bursts from the far wall" % col)
+		var fr := await _walk_and_climb(p, side, _row_y(13))
+		await _until(func() -> bool: return boss.state == "rest", 600)
+		check(fr > 0 and p.hp == p.max_hp, "from column %d the hero runs to the nearer wall and climbs over the lunge unhurt (lost %d)" % [col, p.max_hp - p.hp])
+		boss.state_time = -5.0
+	# Standing still on the floor, it lands.
+	p.teleport(cell_feet(12, 19))
+	_still(p)
+	await frames(20)
+	boss._lair = 0
+	boss._start_lunge(Gnarlmaw.FLOOR_LANE, false)
+	await _until(func() -> bool: return boss.state == "rest", 600)
+	check(p.hp < p.max_hp, "a hero who stays on the floor is hit")
+	w.queue_free()
+	await frames(2)
+
+
+## Phase 1 as it is played, on both sides of the room. The first lunge is dodged on the
+## nearer ledge and passes into the wall beside it. The second, the bite, comes back out of
+## that wall under the hero's feet, and its tail comes to rest past the end of his ledge: he
+## steps off beside it and cuts it until it staggers. Until pass 708 the bite came from the
+## far wall like the first, so the tail lay across the room with the whole body between.
+func test_the_biting_lunge_comes_back_out_of_the_wall_he_went_into() -> void:
+	for side: int in [-1, 1]:
+		var s := _boss_world()
+		var w: World = s[0]
+		var boss: Gnarlmaw = s[1]
+		var p := w.player
+		var name := "west" if side < 0 else "east"
+		var wall_x := Gnarlmaw.ARENA.position.x if side < 0 else Gnarlmaw.ARENA.end.x
+		await frames(5)
+		p.teleport(cell_feet(8 if side < 0 else 31, 19))
+		await frames(10)
+		boss._next_move()
+		check(boss.state == "lunge_tell" and not boss._stuck_lunge and signf(boss._rail_dir.x) == side, "%s: the first lunge passes through, from the far wall" % name)
+		var fr := await _walk_and_climb(p, side, _row_y(13))
+		check(fr > 0, "%s: the hero climbs to the low ledge" % name)
+		var second := await _until(func() -> bool: return boss.state == "lunge_tell" and boss._stuck_lunge, 900)
+		check(second and signf(boss._rail_dir.x) == -side, "%s: the bite bursts from the wall he went into, beside the hero" % name)
+		var stuck := await _until(func() -> bool: return boss.state == "stuck", 600)
+		check(stuck and p.hp == p.max_hp, "%s: it passes under the ledge and the hero is unhurt (lost %d)" % [name, p.max_hp - p.hp])
+		var tail := boss.tail_position()
+		check_near(absf(tail.x - wall_x), Gnarlmaw.TAIL_REST_FLOOR, 4.0, "%s: the tail's tip rests TAIL_REST_FLOOR from the wall he came out of" % name)
+		check(absf(boss.head_position().x - wall_x) > Gnarlmaw.ARENA.size.x, "%s: the head is in the far wall" % name)
+		for i in range(Gnarlmaw.SEGMENTS - Gnarlmaw.TAIL_SEGMENTS, Gnarlmaw.SEGMENTS):
+			check(boss.segments[i].active, "%s: sac %d is in the room" % [name, i])
+		# He steps off the ledge's end and lands beside the tail, not on it.
+		var hp_before := p.hp
+		_still(p)
+		p.input.move_x = -side
+		await _until(func() -> bool: return not p.is_on_floor(), 60)
+		_still(p)
+		var down := await _until(func() -> bool: return p.is_on_floor() and p.global_position.y > 310.0, 90)
+		check(down and p.hp == hp_before, "%s: stepping off the ledge's end lands on clear floor beside the tail (x %.0f, lost %d)" % [name, p.global_position.x, hp_before - p.hp])
+		check(boss.state == "stuck" and boss.state_time < 1.2, "%s: with most of the %.1f s still to go (%.2f s in)" % [name, Gnarlmaw.STUCK_TIME, boss.state_time])
+		var dealt := 0
+		var staggered := false
+		for n in 12:
+			dealt += await _swing(p, boss, tail.x, 20)
+			staggered = staggered or boss.stagger_left > 0.0
+			if boss.state != "stuck":
+				break
+		check(dealt >= Gnarlmaw.STAGGER_POISE and staggered, "%s: his cuts land on the tail and stagger him in the one window (%d dealt)" % [name, dealt])
+		check(p.hp == hp_before, "%s: and the hero is unhurt beside it (lost %d)" % [name, hp_before - p.hp])
+		# The third is a passing lunge again, and it too comes the way he went.
+		var third := await _until(func() -> bool: return boss.state == "lunge_tell", 900)
+		check(third and not boss._stuck_lunge and signf(boss._rail_dir.x) == side, "%s: the third lunge passes through from the far wall, the one he left by" % name)
+		w.queue_free()
+		await frames(2)
+	check(Gnarlmaw.TAIL_REST - Gnarlmaw.TAIL_RADIUS >= 6 * Room.TILE + Player.BODY_SIZE.x + 8.0, "over the pit the sacs lie clear of the ledges' end by more than the hero's width")
+	check(Gnarlmaw.TAIL_REST_FLOOR - Gnarlmaw.TAIL_RADIUS >= 6 * Room.TILE + 4 * Room.TILE, "over the floor they leave four tiles to land on past the ledge's end")
+
+
+## A bite out of the wall beside a hero who stands on the floor: the 0.9 s of cracks are
+## time to climb it, pressed at once or a third of a second late.
+func test_a_burst_from_the_wall_beside_him_leaves_time_to_climb() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	await frames(5)
+	for wait: int in [0, 10, 20]:
+		for col: int in [2, 5]:
+			p.teleport(cell_feet(col, 19))
+			_still(p)
+			p.hp = p.max_hp
+			await frames(20)
+			boss._lair = -1
+			boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
+			await frames(wait)
+			var fr := await _climb(p, -1, _row_y(13), 0)
+			await _until(func() -> bool: return boss.state == "stuck", 300)
+			check(fr > 0 and p.hp == p.max_hp, "from column %d, starting %d frames into the tell, he is over it (lost %d)" % [col, wait, p.max_hp - p.hp])
+			boss.state_time = 99.0
+			await _until(func() -> bool: return boss.state == "rest", 900)
+			boss.state_time = -5.0
+	p.teleport(cell_feet(5, 19))
+	_still(p)
+	await frames(20)
+	boss._lair = -1
+	boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
+	await _until(func() -> bool: return boss.state == "stuck", 300)
+	check(p.hp < p.max_hp, "standing still beside the wall, he is hit")
+	w.queue_free()
+	await frames(2)
+
+
+## Phase 3, played from the west ledges over the pit. Every lunge bites, so each comes out
+## of the wall the last went into: the walls alternate, and every second lunge leaves its
+## tail on the hero's side, past the end of the ledge or the stub on that lane. The hero
+## reads the lane from the cracks, stands off it, then goes to the row beside the tail.
+func test_phase_three_leaves_every_second_tail_on_the_heros_side() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	await frames(5)
+	p.teleport(cell_feet(5, 13))
+	await frames(10)
+	boss.hp = int(Gnarlmaw.MAX_HP * 0.29)
+	boss._next_move()
+	check(boss.state == "roar" and boss.phase == 3, "below 30% he roars into phase 3")
+	var row := 13
+	var dirs := []
+	var near_lanes := {}
+	for n in 6:
+		var tell := await _until(func() -> bool: return boss.state == "lunge_tell", 900)
+		if not check(tell and boss._stuck_lunge, "lunge %d bites" % (n + 1)):
+			break
+		var lane := boss._rail_from.y
+		var near := boss._rail_dir.x > 0.0
+		dirs.append(int(signf(boss._rail_dir.x)))
+		var hp_before := p.hp
+		# Off the lane: the low ledge is swept by the low lane, the stub by the floor lane.
+		if lane == Gnarlmaw.LOW_LANE and row == 13:
+			check(await _drop(p), "lunge %d: Down and Jump drops him from the low ledge to the stub" % (n + 1))
+			row = 19
+		elif lane == Gnarlmaw.HIGH_LANE and row == 8:
+			check(await _drop(p), "lunge %d: Down and Jump drops him from the high ledge to the low" % (n + 1))
+			row = 13
+		elif lane == Gnarlmaw.FLOOR_LANE and row == 19:
+			check(await _walk_and_climb(p, -1, _row_y(13)) > 0, "lunge %d: he climbs from the stub to the low ledge" % (n + 1))
+			row = 13
+		await _until(func() -> bool: return boss.state == "stuck", 600)
+		check(p.hp == hp_before, "lunge %d (%s lane, from the %s wall): dodged (lost %d)" % [n + 1, lane, "near" if near else "far", hp_before - p.hp])
+		if near:
+			var tail := boss.tail_position()
+			check_near(tail.x - Gnarlmaw.ARENA.position.x, Gnarlmaw.TAIL_REST, 4.0, "lunge %d: the tail rests past the ledges' end on his side" % (n + 1))
+			# To the row beside the tail: the ledge on its lane, or the stub for the floor's.
+			var rows := [8, 13, 19]
+			var want: int = rows[[Gnarlmaw.HIGH_LANE, Gnarlmaw.LOW_LANE, Gnarlmaw.FLOOR_LANE].find(lane)]
+			while row != want:
+				var next: int = rows[rows.find(row) + (1 if want > row else -1)]
+				if next > row:
+					await _drop(p)
+				else:
+					await _walk_and_climb(p, -1, _row_y(next))
+				row = next
+			_still(p)
+			p.input.move_x = 1
+			await _until(func() -> bool: return p.global_position.x > 104.0, 60)
+			_still(p)
+			var dealt := await _swing(p, boss, tail.x, 70)
+			near_lanes[lane] = dealt
+			check(dealt >= 16, "lunge %d: from the %s his blade reaches the tail, twice or more (%d dealt)" % [n + 1, ["high ledge", "low ledge", "stub"][rows.find(row)], dealt])
+			check(p.hp == hp_before, "lunge %d: and he is unhurt beside it (lost %d)" % [n + 1, hp_before - p.hp])
+			boss.hp = int(Gnarlmaw.MAX_HP * 0.29)
+			boss.stagger_left = 0.0
+		await _until(func() -> bool: return boss.state != "stuck", 600)
+	check(dirs == [-1, 1, -1, 1, -1, 1], "the walls alternate, the first from the far wall (%s)" % [dirs])
+	check(near_lanes.size() == 3, "over six lunges each of the three lanes leaves a tail on his side (%s)" % [near_lanes.keys()])
+	w.queue_free()
+	await frames(2)
+
+
+## The dangling tail hangs with its tip 160 px over the floor: a jump's upward cut reaches it
+## from under it, and the hero comes down unhurt.
+func test_the_dangling_tail_is_cut_from_the_floor() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	p.teleport(cell_feet(20, 19))
+	await frames(5)
+	boss._start_dangle()
+	await _until(func() -> bool: return boss.state == "dangle", 400)
+	var landed := []
+	for at: int in [8, 10, 12, 14, 16, 18]:
+		p.teleport(Vector2(boss._target_x, 320.0))
+		_still(p)
+		await frames(10)
+		boss.state_time = 0.0
+		var b := boss.hp
+		p.input.jump_pressed = true
+		p.input.jump_held = true
+		for f in 50:
+			if f == at:
+				p.input.attack_pressed = true
+				p.input.up = true
+			await frames(1)
+			p.input.jump_pressed = false
+			p.input.attack_pressed = false
+		_still(p)
+		if boss.hp < b:
+			landed.append(at)
+	check(landed.size() >= 3, "an upward cut pressed 8 to 18 frames into a jump reaches the tail over three presses or more (%s)" % [landed])
+	check(p.hp == p.max_hp, "and the hero never touches it (lost %d)" % (p.max_hp - p.hp))
+	w.queue_free()
+	await frames(2)

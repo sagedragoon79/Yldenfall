@@ -245,7 +245,7 @@ func test_stuck_lunge_leaves_the_tail_by_the_entry_wall() -> void:
 	check(stuck, "the second kind of lunge bites into the far wall")
 	# The player is on the left, so it came from the right wall.
 	var tail := boss.tail_position()
-	check(tail.x > Gnarlmaw.ARENA.end.x - 140.0 and tail.x < Gnarlmaw.ARENA.end.x, "the tail is near the wall it came from (x %.0f)" % tail.x)
+	check(tail.x > Gnarlmaw.ARENA.end.x - Gnarlmaw.TAIL_REST_FLOOR - 8.0 and tail.x < Gnarlmaw.ARENA.end.x, "the tail is near the wall it came from, TAIL_REST_FLOOR in (x %.0f)" % tail.x)
 	check(boss.segments[Gnarlmaw.SEGMENTS - 1].active, "the tail can be hit")
 	check(boss.head_position().x < Gnarlmaw.ARENA.position.x + 4.0, "the head is in the far wall (x %.0f)" % boss.head_position().x)
 	var free := await _until(func() -> bool: return boss.state == "rest", 400)
@@ -586,6 +586,8 @@ func test_reveal_bursts_out_and_withdraws() -> void:
 func test_tail_damage_staggers_him() -> void:
 	var setup := _boss_world()
 	var boss: Gnarlmaw = setup[1]
+	# On the low ledge, over the lunge: on the floor the body killed him before the stagger ran out.
+	(setup[0] as World).player.teleport(cell_feet(4, 13))
 	await frames(2)
 	boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
 	var stuck := await _until(func() -> bool: return boss.state == "stuck", 400)

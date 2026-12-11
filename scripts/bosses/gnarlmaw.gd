@@ -9,11 +9,14 @@ extends Node2D
 ## the walls. Segments inside a wall or the ceiling are switched off.
 ##
 ## Phase 1: bursts from a wall and lunges along the floor (climb the walls to
-## dodge); every second lunge it bites into the far wall and is stuck, with its
-## tail (the weak point) near the wall it came from.
+## dodge); every second lunge it comes back out of the wall it went into, bites
+## into the far wall and is stuck, with its tail (the weak point) past the end of
+## the ledges on the wall it came from: beside the hero who dodged the first.
 ## Phase 2 (below 60%): burrows into the ceiling, rains sap clumps that harden
 ## into platforms, dangles its tail, and plunges at the player.
-## Phase 3 (below 30%): tears the floor away and lunges along the wall ledges.
+## Phase 3 (below 30%): tears the floor away and lunges along the wall ledges,
+## each lunge out of the wall the last one went into, so every second one leaves
+## its tail on the hero's side of the pit.
 ##
 ## The fight opens with a reveal: the head bursts out of the far wall, roars
 ## under a name card, and withdraws. Stagger: STAGGER_POISE tail damage within
@@ -49,6 +52,15 @@ const LUNGE_TELL := 0.9
 const PLUNGE_TELL := 0.8
 const DANGLE_TELL := 0.8
 const STUCK_TIME := 2.6
+## Where a biting lunge leaves the tail's tip: this far into the room from the wall he
+## burst from. The ledges on that wall end 96 px in. Over the whole floor (phases 1 and
+## 2) the sacs lie 72 px past that end, room for a hero who steps off the ledge to land
+## beside them. Over the pit (phase 3) they lie as near the ledge's and the stub's end
+## as leaves a body's width clear, since he can step no nearer: in reach of a blade.
+const TAIL_REST_FLOOR := 184.0
+const TAIL_REST := 136.0
+## How far inside the wall the head waits before a lunge.
+const LUNGE_START := 40.0
 const STUCK_TIME_P3 := 3.2
 const DANGLE_TIME := 4.0
 const PLUNGE_HOLD := 0.6
@@ -140,6 +152,13 @@ var _head_stop := 0.0
 var _moves := 0
 var _lane_index := 0
 var _stuck_lunge := false
+## The wall he last went into (-1 west, 1 east, 0 the ceiling or not yet known): a
+## biting lunge comes back out of it.
+var _lair := 0
+## Rail distance at which a biting lunge's head meets the far wall (the crash), before
+## it chews on in to `_head_stop`.
+var _bite_s := 0.0
+var _bitten := false
 var _target_x := 0.0
 var _rain_left := 0
 var _rain_timer := 0.0
@@ -284,6 +303,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				_head_s = INTRO_REACH * (1.0 - clampf((state_time - hold_end) / INTRO_WITHDRAW, 0.0, 1.0))
 			if state_time >= hold_end + INTRO_WITHDRAW:
+				_lair = -int(signf(_rail_dir.x))
 				_hide_body()
 				_next_move()
 		"rest":
@@ -300,14 +320,18 @@ func _physics_process(delta: float) -> void:
 				_set_state("lunge")
 		"lunge":
 			_head_s += LUNGE_SPEED * delta
-			if _stuck_lunge and _head_s >= _head_stop:
-				_head_s = _head_stop
+			if _stuck_lunge and not _bitten and _head_s >= _bite_s:
+				# The head meets the wall: the crash, and it chews on in.
+				_bitten = true
 				Feel.add_trauma(0.55)
 				Feel.rumble(0.8, 0.5, 0.25)
 				Sfx.play("crumble", 0.05)
 				_wall_debris(head_position())
+			if _stuck_lunge and _head_s >= _head_stop:
+				_head_s = _head_stop
 				_set_state("stuck")
 			elif state_time > 0.5 and _all_hidden():
+				_lair = int(signf(_rail_dir.x))
 				_set_state("rest")
 		"stuck":
 			if int(state_time * 4.0) != int((state_time - delta) * 4.0):
@@ -318,6 +342,7 @@ func _physics_process(delta: float) -> void:
 		"withdraw":
 			_head_s += WITHDRAW_SPEED * delta
 			if _all_hidden():
+				_lair = int(signf(_rail_dir.x))
 				_set_state("rest")
 		"roar":
 			Feel.add_trauma(delta * 0.8)
@@ -420,21 +445,35 @@ func _next_move() -> void:
 			_lane_index += 1
 
 
-## Bursts from the wall on the far side from the player and lunges along `lane`.
+## Lunges along `lane`. A lunge that passes through bursts from the wall on the far side
+## from the player. A biting lunge comes back out of the wall he last went into (in phase
+## 1 the wall beside the ledge the first lunge was dodged on), so its tail comes to rest
+## by the hero; out of the ceiling, with no such wall, it too takes the far one.
 func _start_lunge(lane: float, stuck: bool) -> void:
 	var from_right := _player_x() < ARENA.get_center().x
-	var start_x := ARENA.end.x + 40.0 if from_right else ARENA.position.x - 40.0
+	if stuck and _lair != 0:
+		from_right = _lair > 0
+	var start_x := ARENA.end.x + LUNGE_START if from_right else ARENA.position.x - LUNGE_START
 	_set_rail(Vector2(start_x, lane), Vector2.LEFT if from_right else Vector2.RIGHT, 0.0)
-	# A stuck lunge stops with the head bitten into the far wall.
+	# A biting lunge meets the far wall and chews on in until the tail's tip rests
+	# TAIL_REST (over the pit) or TAIL_REST_FLOOR from the wall he came out of.
 	var far_x := ARENA.position.x - 8.0 if from_right else ARENA.end.x + 8.0
-	_head_stop = absf(far_x - start_x)
+	_bite_s = absf(far_x - start_x)
+	_bitten = false
+	_head_stop = LUNGE_START + tail_rest() + (SEGMENTS - 1) * SPACING
 	_stuck_lunge = stuck
 	_set_state("lunge_tell")
 	# The wall cracks where it will burst out.
 	Sfx.play("crumble", 0.1, -8.0)
 
 
+## How far from the wall he burst from a biting lunge's tail comes to rest.
+func tail_rest() -> float:
+	return TAIL_REST if phase >= 3 else TAIL_REST_FLOOR
+
+
 func _start_rain() -> void:
+	_lair = 0
 	_rain_left = RAIN_CLUMPS
 	_rain_timer = 0.3
 	Sfx.play("rumble", 0.05)
@@ -456,6 +495,7 @@ func _drop_clump() -> void:
 
 ## The tail drops out of the ceiling above the player and hangs there.
 func _start_dangle() -> void:
+	_lair = 0
 	_target_x = clampf(_player_x(), ARENA.position.x + 70.0, ARENA.end.x - 70.0)
 	# The rail runs up from the tail's lowest point; the head is far up in the ceiling.
 	var tail_len := (SEGMENTS - 1) * SPACING
@@ -467,6 +507,7 @@ func _start_dangle() -> void:
 
 
 func _start_plunge() -> void:
+	_lair = 0
 	_target_x = clampf(_player_x(), ARENA.position.x + 30.0, ARENA.end.x - 30.0)
 	var top := ARENA.position.y - HEAD_RADIUS * 1.5
 	_set_rail(Vector2(_target_x, top), Vector2.DOWN, 0.0)

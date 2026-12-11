@@ -19,7 +19,7 @@
       },
       {
         "name": "Phase 1 (full to 60%)",
-        "text": "He lunges along the floor from the wall on the far side from you. Every second lunge he bites into the far wall and stays stuck for 2.6 s with his amber tail beside the wall he came from, then roars and withdraws. Rests 0.6 s between moves."
+        "text": "He lunges along the floor in pairs. The first comes from the wall on the far side from you and passes through into the wall beside your ledge. The second comes back out of that wall under your feet, bites into the far wall and stays stuck for 2.6 s with his amber tail 184 px into the room from the wall he came out of, past the end of your ledge, then roars and withdraws. Rests 0.6 s between moves."
       },
       {
         "name": "Phase 2 (below 60%)",
@@ -27,7 +27,7 @@
       },
       {
         "name": "Phase 3 (below 30%)",
-        "text": "A 1.6 s roar while amber cracks spread across the floor, then the floor between columns 7 and 32 falls away. He lunges along three lanes in turn (ledge height, high, then floor level), and every lunge ends bitten into the far wall, now for 3.2 s. Rests are shorter (0.36 s)."
+        "text": "A 1.6 s roar while amber cracks spread across the floor, then the floor between columns 7 and 32 falls away. He lunges along three lanes in turn (ledge height, high, then floor level), and every lunge ends bitten into the far wall, now for 3.2 s. Each comes out of the wall the last one went into, so the walls alternate (the first from the far wall) and every second lunge leaves its tail on your side of the pit, 136 px from the wall, just past the end of the ledge or stub on its lane. Rests are shorter (0.36 s)."
       }
     ],
     "attacks": [
@@ -35,13 +35,13 @@
         "name": "Wall lunge",
         "tell": "The wall he will burst from glows amber and cracks, spitting debris, for 0.9 s while the head pushes out a little; a crumble sound, then a roar.",
         "effect": "The head charges straight across the room at 360 px/s along the floor (or a ledge lane in phase 3) with the body following the same line; every segment hurts 20 on contact.",
-        "counter": "Climb the wall ledges and wall-jump over the body; read which wall glows, since he always comes from the side away from you."
+        "counter": "Climb the wall ledges and wall-jump over the body; read which wall glows. A passing lunge comes from the side away from you, and a biting one comes back out of the wall he last went into."
       },
       {
         "name": "Stuck bite",
         "tell": "Every second lunge in phase 1, every lunge in phase 3: the head does not stop at the wall but bites into it with a crash and a hard shake.",
         "effect": "He is pinned for 2.6 s (3.2 s in phase 3), thrashing, then roars and withdraws at 300 px/s.",
-        "counter": "Run to the wall he came from and strike the amber tail sacs, the only part that takes full damage. 48 tail damage in one window staggers him."
+        "counter": "The tail lies past the end of the ledges on the wall he came out of, which is your wall. Step off your ledge beside it (in phase 3, stand at the end of the ledge or stub on its lane) and strike the amber tail sacs, the only part that takes full damage. 48 tail damage in one window staggers him."
       },
       {
         "name": "Sap rain",
