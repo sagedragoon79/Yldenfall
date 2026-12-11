@@ -1015,7 +1015,7 @@ Each boss has: a pre-fight arena reveal, 2 or 3 phases, an ability it tests, a "
 | Boss | Opening |
 | --- | --- |
 | Gnarlmaw | his plates cracked by a stagger |
-| Durgan | the drill stuck in a wall or the floor, where the hull does not hurt to touch until it has pulled free (pass 710) |
+| Durgan | the drill stuck in a wall or the floor (harmless to touch, pass 710) |
 | Gloamweaver | fallen from the vault |
 | The Haar Wyrm | a head sagging after its breath, or doused on the cistern's lip |
 | Snapcrown | the jaws hanging open |
