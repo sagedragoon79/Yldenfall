@@ -1042,7 +1042,8 @@ func test_gloamweaver_climbs_and_reels_you_in_on_a_web() -> void:
 
 ## Pass 236: her web was broken only by a dash, and the dash is the Elven
 ## Stride's, found a zone past her. With only what the player holds at her
-## chapel (the Glove and the Delver's Pick), a slash cuts the strand.
+## chapel (the Glove and the Delver's Pick), a slash cuts the strand. Since
+## pass 711 she falls with it and lies open (tests/test_gloamweaver_arena.gd).
 func test_a_slash_cuts_ripasheikus_web() -> void:
 	var setup := await _widow_world()
 	var w: World = setup[0]
@@ -1065,7 +1066,7 @@ func test_a_slash_cuts_ripasheikus_web() -> void:
 	check(r.state == "reel" and not p.is_dashing, "without the Stride a dash does nothing")
 	p.input.attack_pressed = true
 	var cut := await _until(func() -> bool: return r.state != "reel", 6)
-	check(cut and r.state == "hang", "a slash cuts the strand (%s)" % r.state)
+	check(cut and r.state == "drop" and r.limp, "a slash cuts the strand, and she falls with it (pass 711; %s)" % r.state)
 	var x := p.global_position.x
 	await frames(20)
 	check(absf(p.global_position.x - x) < 24.0, "and the pull stops (%.1f px)" % absf(p.global_position.x - x))

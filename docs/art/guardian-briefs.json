@@ -311,7 +311,7 @@
       },
       {
         "name": "Phase 2 (below 66%)",
-        "text": "She climbs to the vault (1 s, untouchable) and hangs upside down, creeping over you at 70 px/s. Once over you (or after waiting long enough) she alternates a web line and a drop. After each drop she climbs back up."
+        "text": "She climbs to the vault (1 s, untouchable) and hangs upside down, creeping over you at 70 px/s. Once over you (or after waiting long enough) she alternates a web line and a drop. After each fall, her own or one you cut her into, she climbs back up."
       },
       {
         "name": "Phase 3 (below 30%, or all four lanterns broken)",
@@ -334,13 +334,13 @@
       {
         "name": "Web line",
         "tell": "Phase 2: a thread flickers from her toward you for 0.6 s.",
-        "effect": "A strand shoots along it at 420 px/s for up to 360 px. If it catches you it reels you toward her for 0.9 s at 150 px/s.",
-        "counter": "Step off the line, or slash to cut the strand (the Elven Stride's dash also breaks it)."
+        "effect": "A strand shoots along it at 420 px/s for up to 360 px. If it catches you it holds you for 0.9 s and drags you along the floor to the spot under her at 150 px/s; you cannot walk out of it. For its last 0.35 s it is taut: she shivers and her shadow gathers at your feet. Then she rides it down onto you for 20 and lands on her legs, with no opening.",
+        "counter": "Step off the line, or better, let it catch you and slash: the cut strand drops her, limp and harmless, where she hung, and she lies open for 1.3 s (pass 711). If you miss the cut, run the moment she lets go. The Elven Stride's dash breaks free but fells nothing."
       },
       {
         "name": "Drop",
         "tell": "Phase 2: she shivers for 0.6 s and a shadow marks the floor below her.",
-        "effect": "She falls at 560 px/s and lands for 20 in a 60 px span, then lies stunned on the floor for 1.3 s taking 1.5x damage.",
+        "effect": "She falls at 560 px/s and lands for 20 in a 60 px span, then lies stunned on the floor for 1.3 s taking 1.5x damage. Fallen, she does not hurt to touch until she is on her legs again (pass 711).",
         "counter": "Get out of the shadow, then punish: this is her opening."
       },
       {
@@ -352,11 +352,11 @@
       {
         "name": "Body contact",
         "tell": "Always on.",
-        "effect": "18 on touch.",
-        "counter": "Keep to her sides and wait for a tell."
+        "effect": "18 on touch, on her legs or hanging. None while she lies fallen.",
+        "counter": "Keep to her sides and wait for a tell; run right in when she is down."
       }
     ],
-    "strategy": "Fight by her light. Her lanterns are separate targets that break in one blow each; break them early, since each one costs her 18 HP, makes her flinch, and leaves her a little more visible for the rest of the fight. On the floor, the rear means sweep (close) or pounce (far): step away from the sweep, and move off your spot during a pounce's rear. In phase 2 she hangs from the vault; side-step the web thread or slash the strand the moment it catches you, and when she shivers, get out of the shadow and punish her where she lands for 1.5x damage. Breaking all four lanterns ends phase 2 early and brings her down for good. In phase 3 she is visible but fast, so wait for each shortened tell. The mistakes that kill are swinging blind into the fog, staying on the web line, and standing under the shadow.",
+    "strategy": "Fight by her light. Her lanterns are separate targets that break in one blow each; break them early, since each one costs her 18 HP, makes her flinch, and leaves her a little more visible for the rest of the fight. On the floor, the rear means sweep (close) or pounce (far): step away from the sweep, and move off your spot during a pounce's rear. In phase 2 she hangs from the vault; keep your blade ready: let the web catch you and slash the strand, and she falls with it and lies open; leave it uncut and she rides it down onto you. When she shivers over you, get out of the shadow and punish her where she lands for 1.5x damage. Fallen, she is safe to stand in. Breaking all four lanterns ends phase 2 early and brings her down for good. In phase 3 she is visible but fast, so wait for each shortened tell. The mistakes that kill are swinging blind into the fog, standing held on an uncut strand, and standing under the shadow.",
     "prompts": [
       {
         "style": "pixel",
@@ -382,7 +382,7 @@
       "levels/haar/sunken_chapel.room",
       "workbench/catalog/foes/gloamweaver.png"
     ],
-    "notes": "Code: in phase 2 the web and the drop strictly alternate; a lantern can't deal the killing blow (her HP stops at 1). The pounce has no damage of its own; it is her 18 contact damage. The web does no damage, it only reels."
+    "notes": "Code: in phase 2 the web and the drop strictly alternate; a lantern can't deal the killing blow (her HP stops at 1). The pounce has no damage of its own; it is her 18 contact damage. The web does no damage itself: it holds, and uncut she rides it down for 20 (state `ride`). `limp` is true from a cut or a landing until she hangs or stalks again, and zeroes her contact damage. tests/test_gloamweaver_arena.gd plays the arena on the new movement."
   },
   {
     "id": "haar_wyrm",
