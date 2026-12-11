@@ -6,11 +6,15 @@ extends Enemy
 ##
 ## Its only hitbox is the head (a BossSegment). The shell turns most of a blow;
 ## after a bite the jaws hang open on the leaf (the weak point) and every blow
-## lands in full.
-## - Bite (close): the head rears back, jaws parting (tell), then lunges down
-##   at where you stand. Parry it and the head lies open longer.
-## - Vine whip (far): a vine coils at the root (tell), then lashes along the
-##   leaf on your side. Jump it, or stride through it (the dash's invulnerability).
+## lands in full. Hanging open, and until the head is drawn back up, it does not
+## hurt to touch (pass 712): the way to the opening costs nothing.
+## - Bite (close): the head rears back, jaws parting, and holds them wide for a
+##   beat (tell); then it lunges down at where you stood as they stopped. Step
+##   or stride out from under it. Parry it and the head lies open longer.
+## - Vine whip (far): a vine coils at the root and a runner creeps out along the
+##   leaf on your side, as far as the lash will reach (tell); then the lash runs
+##   out along it from the root, and strikes only where it has come. Jump it, or
+##   stride into it as it arrives (the dash's invulnerability).
 ## - Seed spit (far): the bulb swells (tell) and spits three seeds in arcs.
 ## Phase 2 (below half): tells a fifth shorter (never under Enemy.MIN_TELEGRAPH),
 ## and every other bite tears a chunk out of the leaf where it lands, leaving a
@@ -45,6 +49,9 @@ const IDLE_TIME := 0.9
 const BITE_RANGE := 110.0
 const BITE_TELL := 0.55
 const BITE_TIME := 0.18
+## The jaws hold wide for this last part of the bite's tell (pass 712), and where you
+## stand as they stop is where they fall: a step taken by then leaves them behind.
+const BITE_LOCK := 0.1
 const GAPE_TIME := 1.3
 ## A parried bite leaves the jaws open this much longer.
 const GAPE_PARRIED := 0.9
@@ -52,6 +59,11 @@ const RETRACT_TIME := 0.4
 const WHIP_TELL := 0.6
 const WHIP_TIME := 0.35
 const WHIP_REACH := 170.0
+## The lash runs out from the root to its full reach in this long (pass 712), and
+## strikes only as far as it has come; it lies along the leaf for the rest of WHIP_TIME.
+const WHIP_OUT := 0.175
+## What the head costs to touch while it sways or rears (not as it bites or hangs open).
+const HEAD_TOUCH := 10
 const SPIT_TELL := 0.5
 const SPIT_FLIGHT := 0.8
 const BROOD_TELL := 0.7
@@ -97,6 +109,8 @@ var open := 0.0
 var _bites := 0
 var _last := ""
 var _hit_done := false
+## The bite's aim is taken (the last BITE_LOCK of its tell).
+var _aimed := false
 var _gape_for := GAPE_TIME
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
@@ -179,6 +193,15 @@ func gaping() -> bool:
 	return state == "gape"
 
 
+## The jaws hanging open on the leaf, and the head being drawn back up from it,
+## do not hurt to touch (pass 712): the hero who runs in a step too far to the
+## one opening pays nothing for it. Nor does the head as it falls: the bite is
+## the blow, and a stride through it is not then charged for the shell behind
+## the teeth. Swaying or rearing, the head costs HEAD_TOUCH.
+func harmless_to_touch() -> bool:
+	return state in ["bite", "gape", "retract"]
+
+
 ## A blow on the head: full while the jaws hang open, else the shell turns most of it.
 func hit_segment(seg: BossSegment, damage: int, dir: Vector2) -> void:
 	if seg != head or state in ["dormant", "intro", "dying", "dead"]:
@@ -215,6 +238,13 @@ func stagger() -> void:
 func _think(delta: float) -> void:
 	velocity = Vector2.ZERO
 	head.flash -= delta
+	_act(delta)
+	# After the state has moved on, so the jaws are harmless from the frame they land.
+	if head.active:
+		head.contact_damage = 0 if harmless_to_touch() else HEAD_TOUCH
+
+
+func _act(delta: float) -> void:
 	match state:
 		"dormant":
 			head.global_position = rest_point() + Vector2(0, 60)
@@ -225,7 +255,7 @@ func _think(delta: float) -> void:
 			open = 0.3 * k
 			if state_time >= INTRO_TIME:
 				head.set_active(true)
-				head.contact_damage = 10
+				head.contact_damage = HEAD_TOUCH
 				set_state("idle")
 		"idle":
 			face_player()
@@ -252,12 +282,19 @@ func _think(delta: float) -> void:
 				_uproot()
 				set_state("idle")
 		"bite_tell":
-			var k := clampf(state_time / tell(BITE_TELL), 0.0, 1.0)
+			# It rears, jaws parting, then holds them wide and still: the aim is taken.
+			var aim := tell(BITE_TELL) - BITE_LOCK
+			var k := clampf(state_time / aim, 0.0, 1.0)
 			open = k
 			head.global_position = _from.lerp(rest_point() + Vector2(-facing * 18.0, -16.0), k)
+			if state_time >= aim:
+				if not _aimed:
+					_aimed = true
+					_to = _bite_target()
+				head.global_position += Vector2(sin(state_time * 90.0) * 1.5, 0)
 			if state_time >= tell(BITE_TELL):
-				_to = _bite_target()
-				_from = head.global_position
+				_aimed = false
+				_from = rest_point() + Vector2(-facing * 18.0, -16.0)
 				_root_from = global_position.x
 				_root_to = _root_from
 				if uprooted:
@@ -386,8 +423,15 @@ func bite_rect() -> Rect2:
 
 ## The lash runs along the leaf on the player's side of the root.
 func whip_rect() -> Rect2:
-	var x0 := global_position.x + (12.0 if _whip_dir > 0 else -12.0 - WHIP_REACH)
-	return Rect2(x0, floor_y() - 14.0, WHIP_REACH, 14.0)
+	var reach := whip_reach()
+	var x0 := global_position.x + (12.0 if _whip_dir > 0 else -12.0 - reach)
+	return Rect2(x0, floor_y() - 14.0, reach, 14.0)
+
+
+## How far the lash has run out (px): all of WHIP_REACH once WHIP_OUT has passed,
+## and the whole of it while the runner only marks where it will go.
+func whip_reach() -> float:
+	return WHIP_REACH * (clampf(state_time / WHIP_OUT, 0.0, 1.0) if state == "whip" else 1.0)
 
 
 ## Tears a chunk out of the leaf where the jaws came down (bible 8.5 phase 2),
@@ -624,13 +668,16 @@ func _draw_whip(t: float) -> void:
 	var s := float(_whip_dir)
 	if state == "whip_tell":
 		var k := clampf(state_time / tell(WHIP_TELL), 0.0, 1.0)
+		_draw_runner(s, WHIP_REACH * clampf(k * 1.6, 0.0, 1.0), int(state_time * 16.0) % 2 == 0)
 		for i in 10:
 			var a := i * 0.7 + k * 3.0
 			var p := Vector2(s * (14 + cos(a) * 8.0 * (1.0 - i / 12.0)), -10 + sin(a) * 8.0 - i)
 			draw_circle(p, 3.0, OUTLINE)
 			draw_circle(p, 2.0, STEM_LIGHT if int(state_time * 16.0) % 2 == 0 else STEM)
 	elif state == "whip":
-		var k := clampf(state_time / WHIP_TIME * 2.0, 0.0, 1.0)
+		var k := whip_reach() / WHIP_REACH
+		if k < 1.0:
+			_draw_runner(s, WHIP_REACH, false)
 		var n := 24
 		for i in n:
 			var u := i / float(n - 1)
@@ -642,6 +689,30 @@ func _draw_whip(t: float) -> void:
 			draw_circle(p, 2.0, STEM)
 			if i % 4 == 2:
 				draw_circle(p + Vector2(0, -3), 1.2, PETAL)
+		# The lash's head, where it strikes next: a knot the size of a fist.
+		var tip := Vector2(s * (12 + WHIP_REACH * k), -6)
+		draw_circle(tip, 5.0, OUTLINE)
+		draw_circle(tip, 4.0, PETAL_LIGHT)
+
+
+## The runner that creeps out along the leaf before the lash: a low ridge with a
+## thorn every few pixels and a curled bud at its tip, out to `reach` px. It marks
+## where the lash will run and how far, and hurts nothing.
+func _draw_runner(s: float, reach: float, lit: bool) -> void:
+	if reach < 4.0:
+		return
+	var a := Vector2(s * 12.0, -2.0)
+	var b := Vector2(s * (12.0 + reach), -2.0)
+	draw_line(a, b, OUTLINE, 4.0)
+	draw_line(a + Vector2(0, -0.5), b + Vector2(0, -0.5), STEM_LIGHT if lit else STEM, 2.0)
+	var x := 10.0
+	while x < reach - 4.0:
+		var q := Vector2(s * (12.0 + x), -4.0)
+		draw_colored_polygon(PackedVector2Array([q + Vector2(-2, 0), q + Vector2(2, 0), q + Vector2(s * 1.0, -4.0)]), OUTLINE)
+		draw_line(q, q + Vector2(s * 0.5, -2.5), PETAL_LIGHT if lit else PETAL, 1.0)
+		x += 16.0
+	draw_circle(b + Vector2(0, -2), 4.0, OUTLINE)
+	draw_circle(b + Vector2(0, -2), 3.0, PETAL_LIGHT if lit else PETAL)
 
 
 static func _hex(c: Vector2, r: float) -> PackedVector2Array:

@@ -502,7 +502,7 @@
     "reward": "The Bloom Wilts",
     "kind": "guardian",
     "lore": "A carnivorous flower the size of a house, rooted in the middle of a giant leaf over open sky east of the Windloft. Nothing grows up there but the Bloom. It guards the way east toward Carillon; its fall gives a skill point, a large purse and the open east door.",
-    "look": "A house-sized carnivorous plant. A long green stem of knobbly segments rises from two great leaves spread at its root, up to a head held about three hero-heights over the leaf: a turtle-shell bulb of dark green hexagonal plates with a gold rim along the jaw line, white teeth, a deep red maw and a single yellow eye, ringed by spiky pink petals. At rest the head sways gently. Winding up it rears back with its jaws parting, swells its bulb, coils a vine at the root, or flares and spins its petals. After a bite the jaws hang wide open on the leaf. In phase 3 it rips its roots out and scuttles after you on them, hopping in behind its bites. Its brood, the Mothlings, are violet imps the size of a hand with pink petal wings.",
+    "look": "A house-sized carnivorous plant. A long green stem of knobbly segments rises from two great leaves spread at its root, up to a head held about three hero-heights over the leaf: a turtle-shell bulb of dark green hexagonal plates with a gold rim along the jaw line, white teeth, a deep red maw and a single yellow eye, ringed by spiky pink petals. At rest the head sways gently. Winding up it rears back with its jaws parting, swells its bulb, coils a vine at the root and sends a thorned runner out along the leaf, or flares and spins its petals. After a bite the jaws hang wide open on the leaf. In phase 3 it rips its roots out and scuttles after you on them, hopping in behind its bites. Its brood, the Mothlings, are violet imps the size of a hand with pink petal wings.",
     "arena_text": "The Crown-Leaf is a screen and a half wide (60x23 tiles): a single giant leaf over open sky, the Bloom rooted in its middle. Bounce pods sit near both ends of the leaf, high perches (about seven tiles wide, nine tiles up) stand on the walls at each end, and two short ledges float about six tiles up on either side of the middle. The way in from the Windloft is through an elven veil you must dash, and the east door leads on toward Carillon (the Storm Ledge). In phase 2 bites tear four-tile gaps in the leaf with thorns below; in phase 3 the whole leaf is cut loose and falls through the sky, with wind and torn leaves rushing up past it. Leaf green, sky blue and cloud white.",
     "phases": [
       {
@@ -525,15 +525,15 @@
     "attacks": [
       {
         "name": "Bite",
-        "tell": "The head rears back with jaws parting for 0.55 s (0.44 s from phase 2).",
-        "effect": "It lunges down where you stand for 24 (parryable), then the jaws hang open on the leaf for 1.3 s (2.2 s if parried). From phase 2 every other bite tears a four-tile gap in the leaf where it lands.",
-        "counter": "Step out of the bite, then strike the open jaws, the one time blows land in full."
+        "tell": "The head rears back with jaws parting for 0.55 s (0.44 s from phase 2). For the last 0.1 s the jaws hold wide and still with a tremble: its aim is taken.",
+        "effect": "It lunges down where you stood as the jaws stopped, for 24 (parryable), then the jaws hang open on the leaf for 1.3 s (2.2 s if parried). From phase 2 every other bite tears a four-tile gap in the leaf where it lands.",
+        "counter": "Be moving away by the time the jaws stop, or stride away; then run in and strike the open jaws, the one time blows land in full. They cost nothing to touch."
       },
       {
         "name": "Vine whip",
-        "tell": "A vine coils at the root for 0.6 s (0.48 s).",
-        "effect": "It lashes 170 px along the leaf on your side for 16; too long to parry.",
-        "counter": "Jump it, or dash through it on the Stride's invulnerability."
+        "tell": "A vine coils at the root for 0.6 s (0.48 s) while a thin thorned runner creeps out low along the leaf on your side, to a pink bud 170 px off: it marks the reach and hurts nothing.",
+        "effect": "The lash runs out along the runner from the root in 0.175 s, a pale knot at its head, and strikes only as far as it has come, for 16; it lies there until 0.35 s. Too long to parry.",
+        "counter": "Jump it, or dash into it as its head arrives, on the Stride's invulnerability."
       },
       {
         "name": "Seed spit",
@@ -561,9 +561,9 @@
       },
       {
         "name": "Head contact",
-        "tell": "Always on.",
-        "effect": "The head hurts 10 on touch; the shell turns 70% of a blow while the jaws are shut.",
-        "counter": "Hit only the open jaws."
+        "tell": "While the head sways or rears.",
+        "effect": "The head hurts 10 on touch; as it bites, hangs open and is drawn back up it costs nothing. The shell turns 70% of a blow while the jaws are shut.",
+        "counter": "Hit only the open jaws; run right in on them."
       }
     ],
     "strategy": "Only the head can be struck, and the shell turns most of a blow, so bait bites: stand within about seven tiles, step back as the head rears, and hit the open jaws during the 1.3 s they hang on the leaf. A parry on the bite keeps them open 0.9 s longer. At range it whips (jump or dash through) and spits seeds (move or parry). From phase 2 watch where bites land, since every other one tears a thorny gap: air-dash or bounce across and keep striking from the edge. Kill the Mothlings while they climb after a dive, because while they fly the Bloom only whips and spits and never opens its jaws. In phase 3 the falling leaf makes jumps floaty; let it chase, dodge under or dash through the hop-bite and punish the jaws. The mistakes that kill are swinging at the closed shell, standing in the whip's reach, and falling into the thorn gaps.",

@@ -22,6 +22,8 @@ extends Node
 ##   --when=hit|tell     a fight frame: save once the hero's blade lands on something
 ##                       (hit: a HitSpark and the swing's smear, from a real swing, see --shot-attack) or a foe
 ##                       winds up an attack (tell), --after=N frames later (default 2).
+##                       --when=state:NAME saves once a foe or guardian is in that state
+##                       (state:whip, state:gape), --after=N frames later.
 ##                       --frames is then the longest it waits (give it 600 or so); if
 ##                       the moment never comes nothing is saved and the exit code is 3.
 
@@ -122,6 +124,12 @@ func _process(_delta: float) -> void:
 ## blade is in the air and the swing's smear is showing. "tell": a living foe is in
 ## a wind-up state.
 static func moment(tree: SceneTree, what: String) -> bool:
+	if what.begins_with("state:"):
+		# A named state of any foe or guardian (pass 712): a blow in flight, an opening.
+		for e in tree.get_nodes_in_group("enemy") + tree.get_nodes_in_group("boss"):
+			if e is Enemy and not e.dead and e.state == what.trim_prefix("state:"):
+				return true
+		return false
 	match what:
 		"hit":
 			# The blow lands on the swing's first step, the game holds for the hitstop
@@ -140,7 +148,8 @@ static func moment(tree: SceneTree, what: String) -> bool:
 					if c is HitSpark:
 						return true
 		"tell":
-			for e in tree.get_nodes_in_group("enemy"):
+			# A guardian struck only through its segments (Snapcrown, pass 712) is in "boss", not "enemy".
+			for e in tree.get_nodes_in_group("enemy") + tree.get_nodes_in_group("boss"):
 				if e is Enemy and not e.dead and (TELLS.has(e.state) or e.state.ends_with("_tell")):
 					return true
 	return false
