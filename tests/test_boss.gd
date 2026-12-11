@@ -4828,7 +4828,7 @@ func test_every_opening_the_table_names_a_parry_for_opens_on_a_parry() -> void:
 	check(at >= 0, "bible 8 has the openings table")
 	var parried := {}
 	var rows := 0
-	for line: String in bible.substr(at, 2500).split("\n"):
+	for line: String in bible.substr(at, 3000).split("\n"):
 		var cells := line.split("|")
 		if cells.size() != 4 or not line.begins_with("| ") or line.begins_with("| Boss") or line.begins_with("| ---"):
 			continue
