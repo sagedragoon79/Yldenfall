@@ -206,7 +206,7 @@
     "kind": "guardian",
     "lore": "A dwarf champion fused with a mining engine, piloting a walking siege drill. The dwarf inside is still conscious and begs to be stopped, held in his seat by a harness of the Everbloom's crystal. Beating him frees Kettleforge and gives the Sun Seed and a skill point.",
     "look": "A walking siege drill a little taller than the hero and twice as wide: a riveted barrel hull of rust-red and copper plate with brass gauges and portholes, standing on two jointed piston legs with broad iron feet. A ribbed bronze drill cone juts from the front. Two exhaust stacks rise from the back of the top, and a glass dome cockpit sits on top with the dwarf hunched inside. It walks with a heavy rocking gait, spins the drill up with dust spurting behind it, rears back to stomp, and crawls straight up walls on the drill's grip. Stuck, the drill is buried in the stone with the hull rocking. In phase 3 the cockpit has burst open and a harness of glowing magenta crystal binds the dwarf, the brightest thing on it.",
-    "arena_text": "The Kettleforge Lift is one screen (40x23 tiles): a lift platform in a tall elevator shaft, flat iron floor, a ledge on each side about six tiles up (good for dodging a charge or a dive), doors at both ends (west to the Kettleforge Gate, east to Kettleforge). From phase 2 the lift rises: girders and cable marks stream down the shaft wall behind the fight, and debris falls every 2.4 s. Iron, rust and lamp-orange light.",
+    "arena_text": "The Kettleforge Lift is one screen (40x23 tiles): a lift platform in a tall elevator shaft, flat iron floor, a hanging ledge on each side six tiles up, ten tiles long and two tiles from its wall, climbed with a jump at the wall and a wall jump (a charge passes under it), doors at both ends (west to the Kettleforge Gate, east to Kettleforge). From phase 2 the lift rises: girders and cable marks stream down the shaft wall behind the fight, and debris falls every 2.4 s. Iron, rust and lamp-orange light.",
     "phases": [
       {
         "name": "Reveal (1.6 s)",
@@ -229,8 +229,8 @@
       {
         "name": "Drill charge",
         "tell": "The drill spins up for 0.8 s (0.64 s from phase 2) with dust spurting behind it and a rising whir.",
-        "effect": "It rams across the lift at 270 px/s for up to 3 s, 24 on the drill. If it hits a wall the drill sticks for 1.5 s.",
-        "counter": "Jump it or step onto a side ledge; then strike the stuck drill, which takes every blow in full."
+        "effect": "It rams across the lift at 270 px/s for up to 3 s, 24 on the drill. If it hits a wall the drill sticks for 1.5 s, and the hull does not hurt to touch until it has pulled free.",
+        "counter": "Jump it (press with the drill 100 to 165 px off) or climb a side ledge off its wall; then strike the stuck drill, which takes every blow in full. From the ledge, drop through onto it."
       },
       {
         "name": "Stomp",
@@ -241,7 +241,7 @@
       {
         "name": "Climb and dive",
         "tell": "Phase 2 on, every third attack: it runs to the wall behind it and climbs; at the top it marks your spot on the floor for 0.7 s (0.56 s).",
-        "effect": "It dives drill-first at the mark at 380 px/s, 24, throws shockwaves both ways on landing and sticks in the floor for 1.1 s.",
+        "effect": "It dives drill-first at the mark at 380 px/s, 24, throws shockwaves both ways on landing and sticks in the floor for 1.1 s, harmless to touch. It dives through the side ledges.",
         "counter": "Leave the mark, hop the shockwaves, and punish the buried drill."
       },
       {
@@ -253,7 +253,7 @@
       {
         "name": "Body contact",
         "tell": "Always on.",
-        "effect": "20 on touch. The hull lets only a quarter of a side blow through; it never staggers from a parry.",
+        "effect": "20 on touch while it is on its feet; nothing while the drill is stuck or pulling free. The hull lets only a quarter of a side blow through; it never staggers from a parry.",
         "counter": "Fight from above."
       }
     ],

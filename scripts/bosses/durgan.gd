@@ -6,7 +6,8 @@ extends Enemy
 ## The iron hull shrugs off sword blows from the side (a quarter gets through).
 ## Its exhaust stacks and cockpit are on top: strike down onto it, bouncing off
 ## the vents with the Delver's Pick, to deal full damage. Driving the drill into a
-## wall or the floor leaves it stuck and open to any blow.
+## wall or the floor leaves it stuck and open to any blow, and harmless to touch
+## until it has pulled free.
 ##
 ## Phase 1: drill charges (spins up, then rams across the shaft) and stomps
 ##   (rears up, then slams a shockwave out each way).
@@ -31,6 +32,8 @@ const DIVE_TELL := 0.7
 const DRILL_SPEED := 270.0
 const DRILL_MAX := 3.0
 const DRILL_DAMAGE := 24
+## What the hull costs to touch, on its feet. Buried, it costs nothing (pass 710).
+const CONTACT := 20
 const SLAM_DAMAGE := 22
 const SLAM_RANGE := 90.0
 const STUCK_TIME := 1.5
@@ -59,12 +62,15 @@ var _since_climb := 0
 var _last := ""
 var _debris_timer := 0.0
 var _stuck_for := STUCK_TIME
+## True from the moment the drill is driven in until the machine walks again: the stuck
+## time and the recovery after it. The hull does not hurt to touch then (pass 710).
+var _buried := false
 var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 20
+	contact_damage = CONTACT
 	gold_min = 120
 	gold_max = 160
 	xp = 300
@@ -143,7 +149,7 @@ func take_hit(damage: int, dir: Vector2) -> void:
 		GameState.toast.emit("The lift lurches upward!")
 	elif phase == 2 and health_fraction() <= PHASES[1]:
 		phase = 3
-		uses_gravity = true
+		_ground()
 		set_state("opening")
 		Sfx.play("break", 0.0, 4.0)
 		Feel.add_trauma(0.6)
@@ -161,6 +167,12 @@ func stagger() -> void:
 
 
 func _think(delta: float) -> void:
+	# Buried in the wall or the floor, and until it has pulled free, the hull is the
+	# opening: the ledge over the wall it rams ends above it, and a drop from there
+	# came down on it for 20 every time (pass 710, design bible 8.2).
+	if _buried and not state in ["stuck", "recover"]:
+		_buried = false
+	contact_damage = 0 if _buried else CONTACT
 	if not state in ["climb", "dive_tell", "dive"]:
 		velocity.x = 0.0
 	if rising and state != "dormant":
@@ -230,12 +242,16 @@ func _think(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if state_time >= tell(DIVE_TELL):
 				set_state("dive")
+				# It dives through the side ledges, which are planks to it: a mark under or
+				# past one used to end the dive on the ledge, out of the hero's reach (pass 710).
+				collision_mask = 0
 				Sfx.play("whir", 0.0, 4.0)
 		"dive":
 			velocity = (dive_target - global_position).normalized() * DIVE_SPEED
 			hit_player_in_rect(drill_rect(), DRILL_DAMAGE, false)
-			if is_on_floor() or global_position.y >= dive_target.y - 1.0 or state_time > 1.5:
-				uses_gravity = true
+			if global_position.y >= dive_target.y - 1.0 or state_time > 1.5:
+				_ground()
+				global_position = dive_target
 				velocity = Vector2.ZERO
 				_shockwaves(global_position)
 				_bury(DIVE_STUCK)
@@ -297,9 +313,17 @@ func _shockwaves(at: Vector2) -> void:
 		w.global_position = Vector2(at.x + dir * 30.0, arena.end.y)
 
 
+## Back under gravity and the room's walls, after a climb or a dive.
+func _ground() -> void:
+	uses_gravity = true
+	collision_mask = Player.LAYER_WORLD
+
+
 ## Drives the drill in: stuck for `time`, open to any blow.
 func _bury(time: float) -> void:
 	_stuck_for = time
+	_buried = true
+	contact_damage = 0
 	set_state("stuck")
 	Sfx.play("break", 0.0, 3.0)
 	Feel.hitstop(0.08)
@@ -344,7 +368,7 @@ func die() -> void:
 	set_state("dying")
 	dead = true
 	rising = false
-	uses_gravity = true
+	_ground()
 	collision_layer = 0
 	velocity = Vector2.ZERO
 	Feel.boss_kill(1.0)
