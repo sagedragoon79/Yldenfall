@@ -73,6 +73,19 @@ const STRIKE_FRAME := {"slash1": 1, "slash2": 1, "slash3": 2, "slash_up": 1}
 ## Poses an unfinished swing may play over.
 ## The speed share (MovementTuning.speed_fraction) at or under which moving is a walk.
 const WALK_POSE := 0.7
+## The feel lab's linking moves (Player.link) show over these poses only, as held
+## frames of clips the hero has, until each has a clip of its own: a turn leans
+## back on his heels, a stop braces behind the shield, a landing bends the knees.
+const LINKABLE := ["idle", "walk", "run"]
+const LINK_FRAMES := {"turn": ["hurt", 2], "skid": ["block", 1], "land": ["crouch", 0]}
+## The poses that have the sword out, beside every attack (MovementTuning.sheathe_time).
+const ARMED := ["block", "parry", "riposte"]
+## The sword on his back (the feel lab): its grip from the frame's back point, the
+## angle it hangs at (hilt over the shoulder, point down and behind), and how far it
+## lifts on its way there.
+const SHEATH_GRIP := Vector2(4.0, -6.0)
+const SHEATH_ANGLE := 118.0
+const SHEATH_LIFT := 6.0
 const OVERRIDABLE := ["idle", "walk", "run", "rise", "apex", "fall", "crouch"]
 ## The crouch's own clips (bible 6.15): the held pose and its low cut. Until a
 ## set has them, the crouch plays its idle (and the low cut its first slash)
@@ -124,6 +137,11 @@ var squash_scale := Vector2.ONE
 ## The placeholder crouch's squat (CROUCH_SHAPE), eased in and out.
 var crouch_scale := Vector2.ONE
 var pose := "idle"
+## Seconds until the sword is put away (MovementTuning.sheathe_time).
+var arms_time := 0.0
+## Where the sword is in the feel lab: 0 in his fist, 1 on his back, and between
+## them on its way (the draw takes draw_time, the put-away sheathe_move).
+var sheath := 0.0
 ## The animation playing, its time and the frame shown.
 var anim := "idle"
 var anim_time := 0.0
@@ -250,6 +268,29 @@ func _physics_process(delta: float) -> void:
 	anim_time += delta * rate
 	sheet = sheet_for(anim)
 	frame = Sheet.frame_at(sheet, anim, anim_time)
+	if pose.begins_with("attack_") or pose in ARMED:
+		arms_time = player.tuning.sheathe_time
+	else:
+		arms_time = maxf(arms_time - delta, 0.0)
+	if player.tuning.sheathe_time <= 0.0:
+		sheath = 0.0
+	elif arms_time > 0.0:
+		var dt := player.tuning.draw_time
+		sheath = 0.0 if dt <= 0.0 else maxf(sheath - delta / dt, 0.0)
+	else:
+		var st := player.tuning.sheathe_move
+		sheath = 1.0 if st <= 0.0 else minf(sheath + delta / st, 1.0)
+	if pose == "wall" and player.wall_cling_timer > 0.0 and Sheet.has_anim(sheet_for("wall_cling"), "wall_cling"):
+		# The feel lab's catch: the cling's reach, held, before the slide.
+		anim = "wall_cling"
+		sheet = sheet_for(anim)
+		frame = 0
+	var linked := link_frame(player, pose)
+	# A flick or cut already playing keeps its clip, and a set shows only the link frames it has.
+	if not linked.is_empty() and not (anim in FINISH and not finished()) and _has_link(linked):
+		anim = linked[0]
+		sheet = sheet_for(anim)
+		frame = linked[1]
 	if forced != "":
 		var parts := forced.split(":")
 		anim = parts[0]
@@ -432,9 +473,34 @@ static func wall_offset(p: Player) -> float:
 ## from the wall so a wall jump or a swing still goes outward (playtest). The
 ## 128 px hero clings facing the camera with the wall at the left of its art
 ## (Sean, 2026-11-26), so it is drawn mirrored when the wall is on the right.
+## Whether the worn set can show a link frame: the clip, that frame of it, and (for a
+## layered body) the points its gear hangs from.
+static func _has_link(linked: Array) -> bool:
+	var name := sheet_for(linked[0])
+	if not Sheet.has_anim(name, linked[0]):
+		return false
+	var frames: Array = Sheet.get_sheet(name).animations[linked[0]].frames
+	if int(linked[1]) >= frames.size():
+		return false
+	return not body_sets or (frames[linked[1]] as Dictionary).has("hand")
+
+
+## The clip and frame a linking move shows now, or nothing.
+static func link_frame(p: Player, body_pose: String) -> Array:
+	if p.link == "" or not body_pose in LINKABLE:
+		return []
+	var f: Array = LINK_FRAMES[p.link].duplicate()
+	if p.link == "land":
+		f[1] = p.link_tier
+	return f
+
+
 static func look_dir(p: Player) -> int:
 	if p.is_wall_sliding and p.wall_dir != 0:
 		return -p.wall_dir if armor_sheet() == HERO_SHEET else p.wall_dir
+	if p.link == "turn" and p.link_timer > p.tuning.turn_time - p.tuning.turn_flip and current_pose(p) in LINKABLE:
+		# The first of a turn still faces the way he ran.
+		return -p.facing
 	return p.facing
 
 
@@ -542,6 +608,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		tint = tint.lerp(Color(1.6, 1.5, 1.1), 0.7 * k)
 	drawn_tint = tint
+	# On his back, the sword is behind him.
+	_draw_sword(tint, true)
 	Sheet.draw(self, sheet, anim, frame, tint, false)
 	var oint := player.ointment_left
 	if oint > 0.0:
@@ -564,17 +632,41 @@ func _draw() -> void:
 		_draw_helmet(Vector2(crown[0], crown[1]), tint)
 	if anim in ["block", "parry"] and not shield_drawn():
 		_draw_shield(off, tint)
-	if info.has("blade"):
-		if hero:
-			# The Elven Short Sword, drawn as pixels through the fist (Sean, 2026-11-28).
-			HeroSword.draw(self, hand, deg_to_rad(float(info.blade)), tint, player.reach_bonus * 0.75)
-		else:
-			_draw_blade(hand, deg_to_rad(float(info.blade)), BLADE_LENGTH + player.reach_bonus * 0.75, tint)
+	_draw_sword(tint, false)
 	if anim == "drink" and not info.get("art_prop", false):
 		var vial := off if hero else hand
 		draw_rect(Rect2(vial + Vector2(-2, -6), Vector2(4, 6)), OUTLINE)
 		draw_rect(Rect2(vial + Vector2(-1, -5), Vector2(2, 4)), POTION * tint)
 		draw_rect(Rect2(vial + Vector2(-1, -5), Vector2(1, 1)), GLASS * tint)
+
+
+## Where the sword is drawn now: [its grip, its angle in radians, behind the body],
+## or nothing on a frame that shows no weapon (a cling, a death). In the feel lab it
+## travels between the fist and its place on his back (`sheath`).
+func sword_place() -> Array:
+	var info := frame_info()
+	if not info.has("blade"):
+		return []
+	var hand := Vector2(info.hand[0], info.hand[1])
+	var angle := deg_to_rad(float(info.blade))
+	if sheath <= 0.0 or not info.has("back"):
+		return [hand, angle, false]
+	var rest := Vector2(info.back[0], info.back[1]) + SHEATH_GRIP
+	# Eased, and lifted over the shoulder on the way.
+	var k := smoothstep(0.0, 1.0, sheath)
+	var at := hand.lerp(rest, k) + Vector2(0.0, -SHEATH_LIFT * sin(k * PI))
+	return [at, lerp_angle(angle, deg_to_rad(SHEATH_ANGLE), k), sheath >= 0.5]
+
+
+func _draw_sword(tint: Color, behind: bool) -> void:
+	var place := sword_place()
+	if place.is_empty() or place[2] != behind:
+		return
+	if sheet == HERO_SHEET:
+		# The Elven Short Sword, drawn as pixels through the fist (Sean, 2026-11-28).
+		HeroSword.draw(self, place[0], place[1], tint, player.reach_bonus * 0.75)
+	else:
+		_draw_blade(place[0], place[1], BLADE_LENGTH + player.reach_bonus * 0.75, tint)
 
 
 func _draw_blade(hand: Vector2, angle: float, length: float, tint: Color) -> void:
@@ -606,6 +698,12 @@ func _draw_helmet(crown: Vector2, tint: Color) -> void:
 
 
 ## Whether the playing sheet's art holds the shield (a "<set>_<shield>" sheet).
+## The sword is in his hand: always in the game's own tuning; in the feel lab, in
+## a fight and for sheathe_time after it.
+func sword_out() -> bool:
+	return player.tuning.sheathe_time <= 0.0 or arms_time > 0.0
+
+
 func shield_drawn() -> bool:
 	return SHIELD_SHEETS.any(func(h: String) -> bool: return sheet.ends_with("_" + h))
 

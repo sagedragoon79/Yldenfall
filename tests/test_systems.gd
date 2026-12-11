@@ -2235,14 +2235,19 @@ func test_the_ring_of_stillness_is_climbed_in_frozen_moments() -> void:
 	p.input.stillstone_pressed = true
 	await frames(1)
 	p.input.stillstone_pressed = false
-	# A short hop from each foothold to the next, three rows up.
+	# The first foothold stands four rows over the floor, a full held jump; the rest
+	# are three rows apart, a shorter hop each, and the whole climb fits one turn of the glass.
 	var top := INF
 	var hop := -100
+	var hold := 26
 	for f in 140:
+		if p.is_on_floor() and p.global_position.y <= 40.0 * Room.TILE + 2.0:
+			break
 		if p.is_on_floor() and f > hop + 3:
 			hop = f
+			hold = 26 if p.global_position.y > 52.0 * Room.TILE else 15
 		p.input.jump_pressed = f == hop
-		p.input.jump_held = f < hop + 15
+		p.input.jump_held = f < hop + hold
 		await frames(1)
 		top = minf(top, p.global_position.y)
 	p.input.jump_held = false

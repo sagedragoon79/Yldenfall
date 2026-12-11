@@ -8,7 +8,7 @@ extends RefCounted
 ## standing spot: room, tile column x and the tile row y holding the feet, with
 ## BODY_ROWS clear tiles for the body and support below. Moves are walking, walking
 ## off ledges (with some drift), jumps within the safe envelope, doors, with
-## the Climbing Glove climbing any wall face, and with the Delver's Pick pogo bounces
+## the Climbing Glove jumping off walls (one jump each, so a climb needs two), and with the Delver's Pick pogo bounces
 ## off spikes and thorn bulbs (see drop()), and with the Featherstep Boots a higher,
 ## longer jump (BOOT_JUMP), and from a bounce-pod a much higher one (POD_JUMP), and with the Elven
 ## Stride an air dash at the top of each (STRIDE_REACH). Numbers are a little under
@@ -34,7 +34,7 @@ const BOOT_JUMP := {0: 7, 1: 7, 2: 7, 3: 6, 4: 6, 5: 5, 6: 3, 7: 2}
 ## rows up 136 px, each with a margin.
 const TOUCH_RISE := 6
 const BOOT_TOUCH_RISE := 8
-## Off a bounce-pod (legend `@`): pod_bounce 600 rises about nine tiles in play.
+## Off a bounce-pod (legend `@`): pod_bounce 850 rises about nine tiles in play.
 const POD_JUMP := {0: 5, 1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 4, 7: 3}
 ## Inside wrong gravity (legend `v`, GravityDrift.PULL 0.4) a jump rises about 11
 ## tiles and hangs long; past the plain envelope the column must stay drift up to
@@ -61,6 +61,18 @@ const POD_CATCH := 9
 ## With the Elven Stride: dash_speed 380 for 0.15 s is about 3.5 tiles, held level.
 const STRIDE_REACH := 3
 const DROP_DRIFT := 4
+## A held wall jump (bible 6.3) rises 91 px in play; the model takes four rows of it.
+const WALL_RISE := 4
+## Facing walls climb with up to 9 clear columns between them in play; the model
+## takes 8 (seven columns across from the body's own).
+const SHAFT_ACROSS := 7
+## With the Boots, a ground jump, a wall jump and the second jump clear a lone wall
+## of 10 tiles in play: from a catch four rows up, five more.
+const BOOT_WALL_RISE := 5
+## Where a wall jump can land, rise -> columns across: it throws him out harder than a
+## jump from the floor carries him (270 px/s against a 165 px/s run), so up to three
+## rows of rise it reaches six columns; at its very top it keeps the floor jump's two.
+const WALL_LAND := {0: 6, 1: 6, 2: 6, 3: 6, 4: 2}
 const RISE_FROM_FLOOR_DOOR := 4
 ## Slopes (`/`, `\`) count as whole blocks: a ramp reads as a stair of
 ## one-tile steps, which the model climbs with hops, so it never claims more.
@@ -478,35 +490,80 @@ func _jump_from(out: Array, r: String, x: int, y: int, s: int) -> void:
 					out.append(key(r, cx, land))
 
 
-## With the glove: jump at a wall (straight up, or one column over), then climb
-## that column while a wall is beside it, and jump off from any height reached.
+## With the glove (bible 6.3): jump at a wall (straight up, or one column over)
+## and jump off it. A wall gives one jump, so height past that comes only from a
+## facing wall within SHAFT_ACROSS columns, then the first wall again, and so on.
 func _add_climbs(out: Array, r: String, x: int, y: int) -> void:
 	for cx: int in [x, x - 1, x + 1]:
 		for lift in range(0, 5):
 			var y0 := y - lift
 			if not body_clear(r, cx, y0) or not body_clear(r, x, y0):
 				break
-			out.append_array(_climb(r, cx, y0))
+			for s: int in [-1, 1]:
+				if _wall_beside(r, cx, y0, s):
+					out.append_array(_climb(r, cx, y0, s))
 
 
-## Everywhere a climb up column cx from row y0 leads (memoized: many nearby
-## spots start the same climb).
-func _climb(r: String, cx: int, y0: int) -> Array:
-	var k := key(r, cx, y0)
+## A wall to catch on side s of a body with its feet in row y of column x.
+func _wall_beside(r: String, x: int, y: int, s: int) -> bool:
+	return solid(r, x + s, y - 2) and not _body_hurts(r, x, y)
+
+
+## Everywhere the wall on side s, caught at (cx0, y0), leads: wall to facing wall
+## for as long as there is one (memoized: many nearby spots start the same climb).
+func _climb(r: String, cx0: int, y0: int, s0: int) -> Array:
+	var k := "%s|%d|%d|%d" % [r, cx0, y0, s0]
 	if _climbs.has(k):
 		return _climbs[k]
 	var out := []
-	var yy := y0
-	while body_clear(r, cx, yy - 1) and not _body_hurts(r, cx, yy - 1) \
-			and (solid(r, cx - 1, yy - 2) or solid(r, cx + 1, yy - 2)):
-		yy -= 1
-		if standable(r, cx, yy):
-			out.append(key(r, cx, yy))
-		for s: int in [-1, 1]:
-			_add_jumps(out, r, cx, yy, s)
-	# Reaching a ceiling door by climbing.
-	if yy <= 3:
-		_door_at(out, r, cx, 0)
+	var seen := {Vector3i(cx0, y0, s0): true}
+	var queue: Array[Vector3i] = [Vector3i(cx0, y0, s0)]
+	while not queue.is_empty():
+		var c: Vector3i = queue.pop_back()
+		var cx := c.x
+		var y := c.y
+		var s := c.z
+		if standable(r, cx, y):
+			out.append(key(r, cx, y))
+		# Reaching a ceiling door by climbing.
+		if y <= 3:
+			_door_at(out, r, cx, 0)
+		# The jump off this wall: up WALL_RISE rows at most, thrown away from it.
+		for rise in range(0, WALL_RISE + 1):
+			var top := y - rise
+			if not body_clear(r, cx, top) or _body_hurts(r, cx, top):
+				break
+			if top <= 3:
+				_door_at(out, r, cx, 0)
+			for dx in range(0, SHAFT_ACROSS + 1):
+				var nx := cx - s * dx
+				if not body_clear(r, nx, top) or _body_hurts(r, nx, top):
+					break
+				if dx > 0 and dx <= int(WALL_LAND[rise]):
+					if standable(r, nx, top):
+						out.append(key(r, nx, top))
+					else:
+						var land := drop(r, nx, top)
+						if land >= 0:
+							out.append(key(r, nx, land))
+				if _wall_beside(r, nx, top, -s):
+					var next := Vector3i(nx, top, -s)
+					if not seen.has(next):
+						seen[next] = true
+						queue.append(next)
+					break
+		# With the Boots, the second jump gets back over the lip of the same wall.
+		if abilities.get("boots", false):
+			for rise in range(1, BOOT_WALL_RISE + 1):
+				var top := y - rise
+				if not body_clear(r, cx, top) or _body_hurts(r, cx, top):
+					break
+				for dx in range(1, 3):
+					var nx := cx + s * dx
+					if not body_clear(r, nx, top):
+						break
+					if standable(r, nx, top):
+						out.append(key(r, nx, top))
 	_climbs[k] = out
 	return out
 

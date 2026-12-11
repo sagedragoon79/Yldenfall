@@ -1590,7 +1590,7 @@ func test_the_plume_rolls_the_floor_straight_across_the_sunken_cistern() -> void
 		check(not plume.rect().intersects(p.body_rect()), "so the plume rolls over him")
 	# And he can get out again with one jump.
 	# The lip is drawn behind him and holds nothing, so the jump only has to clear the pit.
-	check(pit.size.y < p.tuning.jump_height, "one jump clears the pit (%.0f px under a %.0f px jump)" % [pit.size.y, p.tuning.jump_height])
+	check(pit.size.y < p.tuning.full_jump_height, "one jump clears the pit (%.0f px under a %.0f px jump)" % [pit.size.y, p.tuning.full_jump_height])
 
 
 func test_the_geyser_fires_a_locked_straight_line() -> void:
@@ -4081,11 +4081,15 @@ func test_drowned_warden_undertow_drags_you_in_then_slams() -> void:
 		tell += 1
 		await frames(1)
 	check(tell / 60.0 >= Enemy.MIN_TELEGRAPH, "its chest opens on the light first (%d frames)" % tell)
+	var hp := p.hp
 	await _until(func() -> bool: return b.state == "slam_tell", 120)
 	check(p.global_position.x < x0 - 40.0, "the current drags you toward it (%d px)" % (x0 - p.global_position.x))
-	var hp := p.hp
+	# The heavier fall plunges him deep enough to brush the Warden on the way in, so
+	# the slam may meet a hero already hurt: it must cover him, and he must be hurt.
+	await _until(func() -> bool: return b.state == "slam", 60)
+	check(b.slam_rect().intersects(p.body_rect()), "and the slam comes down around him (%s in %s)" % [p.body_rect(), b.slam_rect()])
 	await _until(func() -> bool: return b.state == "recover", 60)
-	check(p.hp < hp, "and the slam lands around it (%d)" % (hp - p.hp))
+	check(p.hp < hp, "and he is hurt for it (%d)" % (hp - p.hp))
 
 
 func test_drowned_warden_roars_into_each_phase() -> void:

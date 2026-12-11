@@ -3317,7 +3317,7 @@ func test_thrust_lunge_rides_slopes_and_steps_off_ledges() -> void:
 			break
 	check(off_speed >= 0.0 and off_speed <= p.tuning.run_speed + 0.5, "the lunge ends at the lip and you step off at no more than a run (%.0f px/s)" % off_speed)
 	var past := p.global_position.x - 15 * Room.TILE
-	check(p.is_on_floor() and past < 32.0, "and lands within two tiles of it (%.0f px out; a full-speed lunge flew 67)" % past)
+	check(p.is_on_floor() and past < 48.0, "and lands within three tiles of it (%.0f px out; the fall is slower since 2026-12-10, and a full-speed lunge flies twice as far)" % past)
 
 
 ## Executioner (pass 163, bible 9): the Blade branch's ninth node, after Thrust.

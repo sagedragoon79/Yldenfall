@@ -103,9 +103,17 @@ const CORRECTION_SLOP := 0.1
 ## (2026-11-26): at 4 it sometimes missed a frame's drop at a ramp's crest and sailed off.
 const FLOOR_SNAP := 6.0
 const WALL_NORMAL := 0.9
+## A wall met within this many px of where he last jumped off one is the same wall.
+const SAME_WALL := 12.0
 
 
 @export var tuning: MovementTuning = MovementTuning.new()
+## The feel lab's linking move showing now ("turn", "skid", "land" or none), the
+## time it has left, and a landing's weight (0 light to 2 heavy).
+var link := ""
+var link_timer := 0.0
+var link_tier := 0
+var _link_speed := 0.0
 @export var combat: CombatTuning = CombatTuning.new()
 
 var input := PlayerInput.new()
@@ -333,6 +341,15 @@ var _jump_buffer_timer := 0.0
 var _wall_coyote_timer := 0.0
 var _last_wall_dir := 0
 var _wall_stick_timer := 0.0
+## The feel lab's walls (bible 6.16). The hold left before a caught wall lets him
+## slide, whether this touch of the wall has had its hold, and the wall he last
+## jumped from (its side and where he stood), which gives no second jump.
+var wall_cling_timer := 0.0
+## What is left of the ease out of that hold (MovementTuning.wall_cling_ease).
+var _cling_ease_left := 0.0
+var _cling_spent := false
+var _spent_wall := 0
+var _spent_wall_x := 0.0
 var _control_lock_timer := 0.0
 ## False until the hero's first physics step (pass 429).
 var _woken := false
@@ -494,6 +511,7 @@ func _physics_process(delta: float) -> void:
 	if on_floor:
 		_coyote_timer = tuning.coyote_time
 		_refresh_air_moves()
+		_spent_wall = 0
 	if input.jump_pressed:
 		_jump_buffer_timer = tuning.jump_buffer_time
 
@@ -534,6 +552,7 @@ func _physics_process(delta: float) -> void:
 	swimming = in_water
 	if swimming:
 		_refresh_air_moves()
+		_spent_wall = 0
 		# Water is footing for coyote time (pass 111): bobbing at the surface
 		# lifts the body clear of the water for a few frames, and a jump pressed
 		# then still jumps out at once.
@@ -737,10 +756,31 @@ func _update_wall_contact(on_floor: bool) -> void:
 		wall_dir = 1
 	elif _wall_at(-1):
 		wall_dir = -1
-	if wall_dir != 0:
-		_last_wall_dir = wall_dir
-		_wall_coyote_timer = tuning.wall_coyote_time
-		_refresh_air_moves()
+	if wall_dir == 0:
+		_cling_spent = false
+		wall_cling_timer = 0.0
+		return
+	if _spent_wall != 0 and not wall_spent(wall_dir):
+		# Another wall: the last one is forgotten.
+		_spent_wall = 0
+	_last_wall_dir = wall_dir
+	if wall_spent(wall_dir):
+		# The wall he jumped from gives nothing back: no jump and no air moves.
+		return
+	_wall_coyote_timer = tuning.wall_coyote_time
+	_refresh_air_moves()
+
+
+## The feel lab (MovementTuning.wall_jump_once): the wall on that side is the one he
+## last jumped from, so it gives no second jump until he lands or uses another wall.
+func wall_spent(side: int) -> bool:
+	return _spent_wall == side and absf(global_position.x - _spent_wall_x) < SAME_WALL
+
+
+## Standing against a wall on that side: within a pixel of it.
+func _pressed_to_wall(side: float) -> bool:
+	var hit := KinematicCollision2D.new()
+	return test_move(global_transform, Vector2(side, 0), hit) and absf(hit.get_normal().x) > WALL_NORMAL
 
 
 ## A wall, not a slope, 2 px to that side: a 45-degree slope's face is
@@ -755,6 +795,8 @@ func _apply_wall_slide() -> void:
 	is_wall_sliding = false
 	if wall_dir == 0 or is_dashing or velocity.y <= 0.0:
 		_wall_stick_timer = tuning.wall_stick_time
+		wall_cling_timer = 0.0
+		_cling_ease_left = 0.0
 		return
 	if input.move_x == wall_dir:
 		is_wall_sliding = true
@@ -765,10 +807,28 @@ func _apply_wall_slide() -> void:
 		_wall_stick_timer -= get_physics_process_delta_time()
 	else:
 		is_wall_sliding = was_sliding
+	if not is_wall_sliding:
+		wall_cling_timer = 0.0
+		_cling_ease_left = 0.0
 	if is_wall_sliding:
 		velocity.x = wall_dir * 10.0
-		velocity.y = minf(velocity.y, tuning.wall_slide_speed)
 		facing = -wall_dir
+		if not was_sliding and not _cling_spent and tuning.wall_cling_time > 0.0 and not wall_spent(wall_dir):
+			# The feel lab: he catches the wall and holds a moment before he slides,
+			# once for each touch of it.
+			_cling_spent = true
+			wall_cling_timer = tuning.wall_cling_time
+			_cling_ease_left = tuning.wall_cling_ease
+			Sfx.play(WALL_SLIDE_SOUND, 0.08, -4.0)
+		if wall_cling_timer > 0.0:
+			wall_cling_timer -= get_physics_process_delta_time()
+			# Gravity brings the next step's fall back, so the hold keeps its catch.
+			velocity.y = 0.01
+			return
+		if _cling_ease_left > 0.0:
+			velocity.y *= MovementTuning.cling_ease(1.0 - _cling_ease_left / tuning.wall_cling_ease)
+			_cling_ease_left -= get_physics_process_delta_time()
+		velocity.y = minf(velocity.y, tuning.wall_slide_speed)
 		if _dust_timer <= 0.0:
 			# Carry the overshoot so the puffs keep a true 0.06 s beat.
 			_dust_timer = 0.06 + maxf(_dust_timer, -0.06)
@@ -816,12 +876,49 @@ func _horizontal_step(delta: float, on_floor: bool) -> void:
 			accel = tuning.ground_decel
 	else:
 		accel = tuning.air_accel if input.move_x != 0 else tuning.air_decel
+	_link_run(on_floor, held_low)
 
+	if on_floor and target != 0.0 and _pressed_to_wall(signf(target)):
+		# A run answers in one frame (6.1), so a run held into a wall would drive the body
+		# into it at full speed every step; the engine's floor snap then takes the wall's
+		# tile seams for floor. He stands against it instead.
+		target = 0.0
 	if _control_lock_timer > 0.0:
 		accel = 0.0
 	elif _control_blend_timer > 0.0:
 		accel *= 1.0 - _control_blend_timer / tuning.wall_jump_blend
-	velocity.x = move_toward(velocity.x, target, accel * delta)
+	if not on_floor and not swimming and tuning.air_sharpness > 0.0 and accel > 0.0:
+		# The feel lab's air: a damp, quick to start and slow to finish.
+		var share := 1.0 - exp(-tuning.air_sharpness * delta)
+		if _control_blend_timer > 0.0:
+			share *= 1.0 - _control_blend_timer / tuning.wall_jump_blend
+		velocity.x = lerpf(velocity.x, target, share)
+	else:
+		velocity.x = move_toward(velocity.x, target, accel * delta)
+
+
+## The feel lab's linking moves (MovementTuning.turn_time and after): a turn, a
+## braced stop and a landing bend, shown by PlayerVisual over the idle and the run.
+## They are looks only and never hold the hero.
+func _link_run(on_floor: bool, held_low: bool) -> void:
+	link_timer = maxf(link_timer - get_physics_process_delta_time(), 0.0)
+	if link_timer <= 0.0:
+		link = ""
+	if not on_floor or held_low:
+		if link != "land":
+			link = ""
+		_link_speed = 0.0
+		return
+	var speed := absf(velocity.x)
+	if tuning.turn_time > 0.0 and input.move_x != 0 and speed > 80.0 and signf(velocity.x) != input.move_x:
+		link = "turn"
+		link_timer = tuning.turn_time
+	elif tuning.skid_time > 0.0 and input.move_x == 0 and _link_speed > 0.0 and speed > 100.0 and link != "turn":
+		link = "skid"
+		link_timer = tuning.skid_time
+	elif link == "skid" and input.move_x != 0:
+		link = ""
+	_link_speed = speed if input.move_x != 0 else 0.0
 
 
 # --- Jumping --------------------------------------------------------------------
@@ -834,7 +931,8 @@ func _try_jump() -> void:
 		if not try_stand():
 			return
 		_do_jump()
-	elif abilities.glove and (wall_dir != 0 or _wall_coyote_timer > 0.0):
+	elif abilities.glove and (wall_dir != 0 or _wall_coyote_timer > 0.0) \
+			and not wall_spent(wall_dir if wall_dir != 0 else _last_wall_dir):
 		_do_wall_jump(wall_dir if wall_dir != 0 else _last_wall_dir)
 	elif abilities.boots and has_double_jump and not is_dashing:
 		_do_double_jump()
@@ -862,6 +960,10 @@ func _do_wall_jump(side: int) -> void:
 	_consume_jump()
 	_wall_coyote_timer = 0.0
 	is_wall_sliding = false
+	wall_cling_timer = 0.0
+	if tuning.wall_jump_once:
+		_spent_wall = side
+		_spent_wall_x = global_position.x
 	_jump_cut_available = true
 	has_double_jump = true
 	facing = away
@@ -949,6 +1051,7 @@ func _try_grab_ladder(on_floor: bool) -> bool:
 	is_wall_sliding = false
 	is_gliding = false
 	_refresh_air_moves()
+	_spent_wall = 0
 	_coyote_timer = 0.0
 	Sfx.play("ladder", 0.1, -4.0)
 	return true
@@ -1010,7 +1113,32 @@ func _ladder_rung_sound(_delta: float) -> void:
 
 # --- Gravity --------------------------------------------------------------------
 
+## MovementTuning.two_arc: rising, the gravity is heavy until the climb slows into
+## the apex band, and only a held Jump buys the light arc through the top. A tap
+## stays heavy all the way up, and a fall is always light. The change happens inside
+## the frame, so the apex is the same at every physics step.
+func _apply_two_arc_gravity(delta: float) -> void:
+	var g := tuning.gravity * gravity_scale
+	if velocity.y >= 0.0:
+		velocity.y += g * tuning.fall_gravity_multiplier * delta
+	elif not input.jump_held:
+		velocity.y += g * delta
+	else:
+		var speed := -velocity.y
+		if speed > tuning.apex_threshold and g > 0.0:
+			var heavy := minf((speed - tuning.apex_threshold) / g, delta)
+			velocity.y += g * heavy
+			velocity.y += g * tuning.apex_gravity_multiplier * (delta - heavy)
+		else:
+			velocity.y += g * tuning.apex_gravity_multiplier * delta
+	var max_fall := tuning.max_fast_fall_speed if input.down else tuning.max_fall_speed
+	velocity.y = minf(velocity.y, max_fall * gravity_scale)
+
+
 func _apply_gravity(delta: float, on_floor: bool) -> void:
+	if tuning.two_arc:
+		_apply_two_arc_gravity(delta)
+		return
 	var g := tuning.gravity
 	if not on_floor and input.jump_held and absf(velocity.y) < tuning.apex_threshold:
 		g *= tuning.apex_gravity_multiplier
@@ -1625,6 +1753,10 @@ func _after_move(pre_velocity: Vector2, delta: float) -> void:
 		if global_position.y - _air_top_y >= BIG_DROP and impact > 450.0:
 			Feel.add_trauma(0.12)
 			Feel.rumble(0.35, 0.15, 0.08)
+		if tuning.land_time > 0.0 and impact > 120.0:
+			link = "land"
+			link_tier = 0 if k < 0.55 else (1 if global_position.y - _air_top_y < BIG_DROP else 2)
+			link_timer = tuning.land_time * (link_tier + 1)
 		landed.emit(impact)
 		_peak_fall_speed = 0.0
 		_air_top_y = INF
@@ -2132,7 +2264,8 @@ func take_damage(amount: int, from_hazard := false, knock_dir := 0, kind := "") 
 	if from_hazard:
 		set_back()
 	elif knock_dir != 0:
-		velocity = Vector2(knock_dir * combat.hurt_knockback.x, -combat.hurt_knockback.y)
+		var lift := 1.0 if swimming else tuning.knock_lift
+		velocity = Vector2(knock_dir * combat.hurt_knockback.x, -combat.hurt_knockback.y * lift)
 		_control_lock_timer = combat.hurt_control_lock
 		_control_blend_timer = 0.0
 	health_changed.emit(hp, max_hp)
@@ -2539,6 +2672,8 @@ func teleport(pos: Vector2) -> void:
 	if cloak:
 		cloak.snap()
 	_refresh_air_moves()
+	_spent_wall = 0
+	_cling_spent = false
 
 
 ## Puts you in the next room at a door's far side, moving at `vel` (pass 443).

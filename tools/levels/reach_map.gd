@@ -1,50 +1,46 @@
 extends Node
-## Prints rooms with the reach checker's standing spots marked, for building and fixing
-## layouts (pass 508). Each reachable standing spot shows as `▪` over the room's grid; every
-## other cell keeps its legend character. Abilities are a comma list (as in tests/test_reachability.gd).
-##
-## Usage: <godot> --headless --path . res://tools/levels/reach_map.tscn -- [<room> ...] [--abilities=glove,boots]
-## With no rooms named it lists the rooms those abilities never reach. `--alone` maps one room by
-## itself from its own start (`P`), as the trials are checked.
-
+## Prints the rooms named after `--` with the spots the reach checker stands on marked
+## `+`, for one ability set (a development tool for layout work):
+##   godot --headless --path . res://tools/levels/reach_map.tscn -- glove,delvers_pick room/a room/b [from=room/a]
+## With no rooms, prints the rooms not reached at all.
 
 func _ready() -> void:
-	var rooms: Array[String] = []
-	var abilities := {"glove": true}
-	var alone := false
-	for arg: String in OS.get_cmdline_user_args():
-		if arg == "--alone":
-			alone = true
-		elif arg.begins_with("--abilities="):
-			abilities = {}
-			for a in arg.trim_prefix("--abilities=").split(",", false):
-				abilities[a] = true
-		else:
-			rooms.append(arg)
+	var args := OS.get_cmdline_user_args()
+	var set := {}
+	for a: String in String(args[0]).split(","):
+		set[a] = true
 	var texts := {}
 	for zone: String in DirAccess.get_directories_at("res://levels"):
-		if zone in World.OFF_MAP:
-			continue
-		for file: String in DirAccess.get_files_at("res://levels/" + zone):
-			if file.ends_with(".room"):
-				texts[zone + "/" + file.trim_suffix(".room")] = FileAccess.get_file_as_string("res://levels/%s/%s" % [zone, file])
-	if alone:
-		# Just the named room, from its own start (a Ringreader trial, off the map).
-		texts = {rooms[0]: FileAccess.get_file_as_string("res://levels/%s.room" % rooms[0])}
-	var reach := Reach.new(texts, abilities, not alone)
-	var nodes := reach.reachable(reach.spot_of(rooms[0] if alone else "hearthroot/west_gate", "P"))
-	if rooms.is_empty():
-		# No rooms named: list the rooms these abilities never reach.
-		var seen := {}
-		for k: String in nodes:
-			seen[Reach.unkey(k)[0]] = true
-		print("not reached: ", reach.rooms.keys().filter(func(id: String) -> bool: return not seen.has(id)))
-	for id in rooms:
-		var g: Array[String] = reach.rooms[id].grid
-		print("== %s (%s)" % [id, ", ".join(abilities.keys())])
-		for y in g.size():
+		for f: String in DirAccess.get_files_at("res://levels/" + zone):
+			if f.ends_with(".room"):
+				texts[zone + "/" + f.trim_suffix(".room")] = FileAccess.get_file_as_string("res://levels/%s/%s" % [zone, f])
+	var reach := Reach.new(texts, set, true)
+	# `from=room` (or `from=room,x,y`) as the last argument starts there instead of at the game's start.
+	var start := reach.spot_of("hearthroot/west_gate", "P")
+	if String(args[-1]).begins_with("from="):
+		var f := String(args[-1]).trim_prefix("from=").split(",")
+		start = Reach.key(f[0], int(f[1]), int(f[2])) if f.size() == 3 else reach.spot_of(f[0], "P")
+		args.remove_at(args.size() - 1)
+	var nodes := reach.reachable(start)
+	var by_room := {}
+	for k: String in nodes:
+		var u := Reach.unkey(k)
+		if not by_room.has(u[0]):
+			by_room[u[0]] = {}
+		by_room[u[0]][Vector2i(u[1], u[2])] = true
+	if args.size() == 1:
+		var out := []
+		for id: String in texts:
+			if not by_room.has(id):
+				out.append(id)
+		print("not reached: ", out)
+	for i in range(1, args.size()):
+		var id := String(args[i])
+		print("== ", id, "  (", by_room.get(id, {}).size(), " spots)")
+		var grid: Array[String] = reach.rooms[id].grid
+		for y in grid.size():
 			var row := ""
-			for x in g[y].length():
-				row += "▪" if nodes.has(Reach.key(id, x, y)) else g[y][x]
-			print("%3d %s" % [y, row])
+			for x in grid[y].length():
+				row += "+" if by_room.get(id, {}).has(Vector2i(x, y)) and grid[y][x] == "." else grid[y][x]
+			print("%2d %s" % [y, row])
 	get_tree().quit()

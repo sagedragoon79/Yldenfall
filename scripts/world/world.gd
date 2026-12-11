@@ -572,7 +572,8 @@ func _place_at_door(door: Dictionary, vel: Vector2) -> void:
 			# would otherwise float you straight back up through it.
 			vel.y = maxf(vel.y, TOP_ARRIVE_FALL)
 		"bottom":
-			vel.y = RISE_SPEED
+			var rise: float = player.tuning.door_rise
+			vel.y = -rise if rise > 0.0 else RISE_SPEED
 		"inner":
 			vel = Vector2.ZERO
 	player.arrive_through_door(pos, vel, door.edge in ["left", "right"])
