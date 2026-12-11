@@ -72,6 +72,8 @@ const GEYSER_LOCK := 0.45
 ## The fog's wind-up is long on purpose: it is the time to get water in.
 const FOG_TELL := 3.0
 const PLUME_BREATHE := 0.6
+## How far in front of the plume head, along the floor, its cloud starts.
+const PLUME_START := 20.0
 const SAG_TIME := 1.6
 const RISE_TIME := 0.5
 ## Between one head's breath and the next.
@@ -694,7 +696,7 @@ func _tell(h: HydraHead, k: float) -> void:
 				b.left = arena.position.x
 				b.right = arena.end.x
 				get_parent().add_child(b)
-				b.global_position = Vector2(h.global_position.x + _face(h) * 20.0, ground_at(h.global_position.x))
+				b.global_position = Vector2(h.global_position.x + _face(h) * PLUME_START, ground_at(h.global_position.x))
 				Sfx.play("haar_breath", 0.08, 0.0)
 				Feel.add_trauma(0.2)
 				h.set_mode("breathe")
@@ -747,6 +749,19 @@ func _breathe_hold(h: HydraHead, k: float) -> void:
 			finished = h.mode_time >= HydraFog.FILL + HydraFog.BURN
 	if finished:
 		h.set_mode("sag")
+
+
+## The bank of steam that gathers on the floor through the plume's wind-up (pass 707,
+## design bible 8.4), `k` of the way through it: it stands where the cloud will start, on
+## the side it will roll to, and swells until it is the fresh cloud's own size, so the
+## plume grows out of its tell. Before, the tell was a 5 px strip under the head, which
+## said nothing of how tall the cloud is or which way it goes.
+func plume_bank(h: HydraHead, k: float) -> Rect2:
+	var x := h.global_position.x + _face(h) * PLUME_START
+	var grow := smoothstep(0.0, 1.0, clampf(k, 0.0, 1.0))
+	var w := SteamBreath.WIDTH * SteamBreath.SPREAD_START * lerpf(0.4, 1.0, grow)
+	var tall := SteamBreath.HEIGHT * SteamBreath.RISE_START * lerpf(0.25, 1.0, grow)
+	return Rect2(x - w * 0.5, ground_at(x) - tall, w, tall)
 
 
 ## Where a head's breath leaves its jaws.
@@ -976,11 +991,38 @@ func _draw_tells(t: float) -> void:
 	var k := clampf(h.mode_time / tell(_tell_of(h)), 0.0, 1.0)
 	match h.breath:
 		HydraHead.PLUME:
-			# Steam gathers on the ground below before the plume pours down.
-			var gx := h.global_position.x - global_position.x
-			var gy := ground_at(h.global_position.x) - global_position.y
-			var w := 10.0 + 30.0 * k
-			draw_rect(Rect2(gx - w, gy - 5.0, w * 2.0, 5.0), Color(STEAM, 0.6))
+			# The cloud is born on the floor through the wind-up (`plume_bank`): steam
+			# drips from the jaws, banks up where the plume will start, and creeps along
+			# the floor the way it will roll.
+			var bank := plume_bank(h, k)
+			bank.position -= global_position
+			var dir := _face(h)
+			var m := mouth_of(h) - global_position
+			var top := Vector2(bank.get_center().x, bank.position.y)
+			for i in 7:
+				var ph := fmod(t * 1.6 + i / 7.0, 1.0)
+				var at := m.lerp(top, ph * ph) + Vector2(sin(t * 5.0 + i * 1.9) * 2.0, 0.0)
+				draw_circle(at, 1.5 + 2.5 * ph, Color(SteamBreath.STEAM_EDGE, 0.55 * (0.4 + 0.6 * k)))
+				draw_circle(at - Vector2(0.5, 0.5), 0.8 + 1.6 * ph, Color(SteamBreath.STEAM, 0.6 * (0.4 + 0.6 * k)))
+			var reach := 18.0 + 52.0 * k
+			var lead := bank.end.x if dir > 0.0 else bank.position.x
+			for i in 4:
+				var ph := fmod(t * 0.9 + i * 0.25, 1.0)
+				var len := 8.0 + 6.0 * (1.0 - ph)
+				var x0 := lead + dir * ph * reach
+				draw_rect(Rect2(minf(x0, x0 + dir * len), bank.end.y - 3.0 - (i % 2) * 2.0, len, 2.0), Color(SteamBreath.STEAM, 0.7 * k * (1.0 - ph)))
+			var n := 5
+			var r := bank.size.y * 0.5
+			for i in n:
+				var q := float(i) / (n - 1)
+				var roll := t * 2.2 * dir + i * 0.9
+				var c := Vector2(bank.position.x + r * 0.6 + q * (bank.size.x - r * 1.2) + sin(roll) * 1.5, bank.end.y - r * (0.85 + 0.15 * sin(roll * 1.3)))
+				var hot := q if dir > 0.0 else 1.0 - q
+				draw_circle(c + Vector2(0, 1.5), r + 1.5, Color(SteamBreath.STEAM_DARK, 0.55))
+				draw_circle(c, r, Color(SteamBreath.STEAM_EDGE, 0.95))
+				draw_circle(c - Vector2(1.0, r * 0.25), r * 0.75, Color(SteamBreath.STEAM.lerp(SteamBreath.STEAM_HOT, hot * 0.6), 0.95))
+				draw_circle(c - Vector2(r * 0.3, r * 0.45), r * 0.3, Color(Color.WHITE, 0.6))
+			draw_rect(Rect2(bank.position.x, bank.end.y - 3.0, bank.size.x, 3.0), Color(SteamBreath.STEAM, 0.75))
 		HydraHead.GEYSER:
 			# The line it will fire along: a thin spray, solid once it locks.
 			var m := mouth_of(h) - global_position

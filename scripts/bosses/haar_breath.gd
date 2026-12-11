@@ -9,14 +9,18 @@ extends Node2D
 ## What its blow is made of (design bible 5.6).
 const DAMAGE_KIND := DamageKind.FIRE
 const WIDTH := 56.0
-## The tallest it billows: under a single jump's apex (movement_tuning jump_height, 72 px).
-const HEIGHT := 56.0
+## The tallest it billows. Pass 707: 48 px (it was 56), and 78 px wide at its broadest (it
+## was 90), so one running jump of the 68.6 px, 0.21 s jump clears it over a window of
+## eleven frames or more; at 56 by 90 the window was two (tests/test_wyrm_arena.gd).
+const HEIGHT := 48.0
 const SPEED := 105.0
 const LIFE := 4.8
 const DAMAGE := 14
 ## How the cloud swells as it rolls: a burst at the jaws, broad and heavy after.
 const SPREAD_START := 0.5
-const SPREAD_END := 1.6
+const SPREAD_END := 1.4
+## How tall it stands as it leaves the jaws, as a share of HEIGHT.
+const RISE_START := 0.55
 const STEAM := Color("eef2f1")
 const STEAM_HOT := Color("fff3e0")
 const STEAM_EDGE := Color("aebcc0")
@@ -56,7 +60,7 @@ func _ground(x: float) -> float:
 ## The hurt rect: as wide as it has billowed, never taller than a jump clears.
 func rect() -> Rect2:
 	var w := WIDTH * spread()
-	var h := HEIGHT * lerpf(0.55, 1.0, minf(_k() * 2.5, 1.0))
+	var h := HEIGHT * lerpf(RISE_START, 1.0, minf(_k() * 2.5, 1.0))
 	var g := _ground(global_position.x)
 	return Rect2(global_position.x - w * 0.5, g - h, w, h)
 
@@ -83,7 +87,7 @@ func _draw() -> void:
 	var a := rise * fade
 	var s := spread()
 	var w := WIDTH * s
-	var h := HEIGHT * lerpf(0.55, 1.0, minf(k * 2.5, 1.0))
+	var h := HEIGHT * lerpf(RISE_START, 1.0, minf(k * 2.5, 1.0))
 	# Heavy rolling billows: a dense bank of overlapping cloud, darker and ashy
 	# underneath, each billow turning over toward the way it rolls.
 	var n := 9
