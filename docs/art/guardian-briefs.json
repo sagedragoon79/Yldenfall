@@ -418,9 +418,9 @@
     "attacks": [
       {
         "name": "Plume (west head)",
-        "tell": "0.9 s: a hiss, the head rears and steam gathers on the floor below it.",
-        "effect": "It vents a heavy grey-white cloud that rolls along the floor toward you at 105 px/s for 4.8 s, under a jump's height, straight across the grate. 14 damage once, can't be parried.",
-        "counter": "Jump it, stand on a platform, or drop through the grate into the cistern (standing on the bed, your head is under the floor). On the grate it catches you like the floor."
+        "tell": "0.9 s: a hiss, the head rears, steam drips from its jaws and banks up on the floor where the cloud will start, on the side it will roll to, swelling to the fresh cloud's size while wisps creep along the floor the way it will go.",
+        "effect": "It vents a heavy grey-white cloud that rolls along the floor toward you at 105 px/s for 4.8 s, 48 px tall and up to 78 px wide, straight across the grate. 14 damage once, can't be parried.",
+        "counter": "Run at it and jump it (a jump on the spot comes down in it; the Boots' second jump clears it on the spot), stand on a platform, or drop through the grate into the cistern (standing on the bed, your head is under the floor). On the grate it catches you like the floor."
       },
       {
         "name": "Geyser (east head)",
