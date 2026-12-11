@@ -58,7 +58,8 @@ New `tests/test_pogo_routes.gd` (255 checks with the pod tests already there):
 Mutation check: with the four bulbs put back, three tests fail (9 checks): the crossing both ways,
 the stair with Jump let go, and the rule.
 
-Full suite on this PC: SUITE_RESULT
+Full suite on this PC: run alongside CI for this pull request; its count, and any timing budget
+missed on a busy PC, are in the pull request's description and on the workbench.
 
 ## Rubric (design bible 15.3)
 
