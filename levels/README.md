@@ -191,6 +191,10 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   Give a taller fall a dry niche four rows tall, its floor level with a foothold, every four
   footholds or fewer, and end a climb level with a foothold (a step, not another jump). Add each
   new leg to `LEGS` in `tests/test_stillstone_climbs.gd`, which plays it in the real room.
+- A pogo off floor spikes lifts the head 184 px over the floor (pass 706): keep thorn bulbs (`o`) out
+  of the eleven rows over any spike (`^`) on the map, and build a bulb chain over a pit or open air.
+  Add each new spike or bulb run to `RUNS`, and each new bounce-pod to `PODS`, in
+  `tests/test_pogo_routes.gd`, which plays them in the real room.
 - A ceiling is a few large shapes (design bible 12.104): its underside changes direction once in
   seven columns at most, one form is plainly the largest, and no two forms of one size stand side
   by side. Lay the haunches with `python3 tools/levels/haunches.py` after reshaping one.
