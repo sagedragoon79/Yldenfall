@@ -1,0 +1,347 @@
+extends TestSuite
+## The Drowned Warden's Wellspring on the new movement (pass 716, design bible 6.16 and
+## 8.10). A scripted hero with what the critical path gives by then (the Glove, the Rune
+## Dagger, the Delver's Pick, the Featherstep Boots, the Deluge, the Elven Stride,
+## Emberfall, the Tempest Lance, Wisplight, the Seer's Lens, the Stillstone and the
+## Severance; with the dagger in his off hand he has no shield) plays, with the real
+## controller in the real sealed room, each thing the fight asks of him. The wave (a jump
+## from an island, a dive from the water), the geyser (a step aside) and the undertow (a
+## run or a jump away) held. Four things did not, all older than the new jump. The back
+## of either ledge was out of reach of everything it had for the first two thirds of its
+## life: its wave breaks over the steps and across the ledge now. Hanging open after a
+## geyser it cost a touch, and a swimmer's cut passed under its feet: it costs nothing and
+## hangs in his reach. And the thrust's aim set with nothing to mark it, 0.14 s before the
+## blow in the third phase: it sets 0.25 s before in every phase, along a drawn line.
+
+const HP := 9999
+const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone", "severance"]
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await frames(1)
+	return cond.call()
+
+var _last: World = null
+
+func _world() -> Array:
+	if _last != null and is_instance_valid(_last):
+		_last.free()
+		await frames(2)
+	TimeStop.reset()
+	var w := make_world({}, "sunken/wellspring")
+	_last = w
+	await frames(3)
+	var p := w.player
+	p.max_hp = HP
+	p.hp = HP
+	for k: String in p.abilities:
+		p.abilities[k] = k in KIT
+	p.teleport(cell_feet(6, 14))
+	var b: DrownedWarden = null
+	for i in 60:
+		await frames(1)
+		for c in w.room.get_children():
+			if c is DrownedWarden:
+				b = c
+		if b != null:
+			break
+	await _until(func() -> bool: return b.state == "wade", 300)
+	return [w, b]
+
+func _still(p: Player) -> void:
+	p.input.move_x = 0
+	p.input.down = false
+	p.input.up = false
+	p.input.attack_pressed = false
+	p.input.jump_pressed = false
+	p.input.jump_held = false
+	p.input.dash_pressed = false
+	p.input.spell_pressed = false
+	p.input.block_pressed = false
+	p.input.block_held = false
+
+func _jump(p: Player) -> void:
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(1)
+	p.input.jump_pressed = false
+
+## Stands him at `at` for `secs` with the Warden in `phase`. Returns [what it cost him,
+## the states the Warden went through].
+func _stand(at: Vector2, phase: int, secs: float) -> Array:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = phase
+	p.teleport(at)
+	await frames(5)
+	p.hp = HP
+	var seen := {}
+	for i in int(secs * 60.0):
+		_still(p)
+		await frames(1)
+		seen[b.state] = true
+	return [HP - p.hp, seen]
+
+
+## The back of each ledge, where nothing reached: the wave comes over the steps and
+## across it, and the Warden does not stab at a hero its trident cannot reach.
+func test_no_ledge_is_out_of_its_reach() -> void:
+	for spot: Array in [["the entry ledge", cell_feet(2, 14)], ["the far ledge", cell_feet(57, 14)]]:
+		for phase in [1, 2]:
+			var r := await _stand(spot[1], phase, 12.0)
+			check(int(r[0]) > 0, "standing at the back of %s in phase %d costs him (%d in 12 s)" % [spot[0], phase, r[0]])
+			check(not r[1].has("thrust_tell"), "and it does not thrust at a hero out of the trident's reach (%s)" % [r[1].keys()])
+
+
+## A wave raised by hand, running `dir` from `from_x`, with the Warden asleep.
+func _wave(w: World, b: DrownedWarden, from_x: float, dir: float) -> TidalWave:
+	var t := TidalWave.new()
+	t.dir = dir
+	t.lane = Vector2(-400, 1400)
+	w.room.add_child(t)
+	t.global_position = Vector2(from_x, b.surface_y)
+	return t
+
+
+## He stands at `at`; a wave runs west at him from the pool, and he jumps `lead` frames
+## before it arrives (never, under 0). Returns [what it cost, the wave's foot as it passed
+## him, whether it was gone by the end].
+func _jump_wave(at: Vector2, lead: int) -> Array:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.set_state("dormant")
+	b.global_position.x = 44 * Room.TILE
+	p.teleport(at)
+	await frames(5)
+	p.hp = HP
+	var t := _wave(s[0], b, 30 * Room.TILE, -1.0)
+	var jumped := false
+	var foot := 0.0
+	for i in 260:
+		_still(p)
+		if is_instance_valid(t):
+			var gap := (t.global_position.x - p.global_position.x) / TidalWave.SPEED * 60.0
+			if lead >= 0 and not jumped and gap <= lead:
+				jumped = true
+				p.input.jump_pressed = true
+			if absf(gap) < 1.0:
+				foot = t.global_position.y
+		p.input.jump_held = jumped
+		await frames(1)
+	_still(p)
+	return [HP - p.hp, foot, not is_instance_valid(t)]
+
+
+func test_the_wave_crosses_the_ledge_and_a_jump_clears_it() -> void:
+	var ledge := cell_feet(2, 14)
+	var r := await _jump_wave(ledge, -1)
+	check(int(r[0]) > 0, "a wave reaches a hero standing at the back of the ledge (%d)" % r[0])
+	check_near(float(r[1]), ledge.y, 1.0, "its foot on the ledge's stone as it passes him")
+	check(r[2], "and it breaks on the wall behind him")
+	for lead in [16, 24, 32]:
+		r = await _jump_wave(ledge, lead)
+		check(int(r[0]) == 0, "a jump %d frames ahead of it clears it on the ledge (%d)" % [lead, r[0]])
+	r = await _jump_wave(cell_feet(11, 17), -1)
+	check(int(r[0]) > 0, "it catches him on the step (%d)" % r[0])
+	check_near(float(r[1]), cell_feet(11, 17).y, 1.0, "its foot on the step")
+	var island := cell_feet(21, 19)
+	r = await _jump_wave(island, -1)
+	check(int(r[0]) > 0, "and on an island, level with the water (%d)" % r[0])
+	check_near(float(r[1]), island.y, 1.0, "where it runs on the surface")
+	for lead in [16, 24, 32]:
+		r = await _jump_wave(island, lead)
+		check(int(r[0]) == 0, "a jump %d frames ahead clears it on the island (%d)" % [lead, r[0]])
+
+
+## From the water the wave is dived under, begun as the arms go up.
+func test_the_wave_is_dived_under_from_its_tell() -> void:
+	for dive in [false, true]:
+		var s := await _world()
+		var p: Player = s[0].player
+		var b: DrownedWarden = s[1]
+		b.set_state("recover")
+		b.global_position.x = 40 * Room.TILE
+		p.teleport(Vector2(27 * Room.TILE, b.surface_y + 10.0))
+		for i in 120:
+			b.state_time = 0.0
+			await frames(1)
+		p.hp = HP
+		b.set_state("wave_tell")
+		var passed := false
+		for i in 300:
+			_still(p)
+			p.input.down = dive
+			if b.state == "wave":
+				b.set_state("dormant")
+			await frames(1)
+			for c in s[0].room.get_children():
+				if c is TidalWave and (c as TidalWave).global_position.x < p.global_position.x - 40.0:
+					passed = true
+			if passed:
+				break
+		_still(p)
+		check(passed, "the wave runs past him")
+		if dive:
+			check(p.hp == HP, "a dive begun as its arms go up takes him under the wave (%d)" % (HP - p.hp))
+		else:
+			check(p.hp < HP, "floating at the surface, the wave takes him (%d)" % (HP - p.hp))
+
+
+## The thrust at a hero on the east island, from the pool's middle. `act` begins `before`
+## seconds ahead of the blow. Returns what it cost him.
+func _thrust(phase: int, act: String, before: float) -> int:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = phase
+	b.global_position.x = 30 * Room.TILE
+	p.teleport(cell_feet(37, 19))
+	await frames(5)
+	p.hp = HP
+	p.facing = -1
+	b.set_state("thrust_tell")
+	await frames(maxi(0, roundi((b.tell(DrownedWarden.THRUST_TELL) - before) * 60.0)))
+	for i in 80:
+		_still(p)
+		match act:
+			"jump":
+				p.input.jump_pressed = i == 0
+				p.input.jump_held = i < 30
+			"run":
+				p.input.move_x = 1
+		await frames(1)
+		if b.state == "recover":
+			break
+	_still(p)
+	return HP - p.hp
+
+
+func test_the_thrusts_aim_sets_a_quarter_second_before_the_blow_in_every_phase() -> void:
+	for phase in [1, 2, 3]:
+		check(await _thrust(phase, "stand", 0.0) > 0, "phase %d: stood in, the thrust lands" % phase)
+		for before in [0.25, 0.15, 0.05]:
+			var cost := await _thrust(phase, "jump", before)
+			check(cost == 0, "phase %d: a jump %.2f s before the blow, once the line shows, clears it (%d)" % [phase, before, cost])
+		check(await _thrust(phase, "jump", 0.4) > 0, "phase %d: a jump before the aim sets is followed up" % phase)
+		check(await _thrust(phase, "run", 0.4) == 0, "phase %d: backing out of its reach from the tell's start clears it" % phase)
+	# The aim holds from the set to the blow, and the line runs the thrust's whole reach.
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = 3
+	b.global_position.x = 30 * Room.TILE
+	p.teleport(cell_feet(37, 19))
+	await frames(5)
+	b.set_state("thrust_tell")
+	check(not b.aim_set(), "the aim follows him as the tell begins")
+	await _until(func() -> bool: return b.aim_set(), 60)
+	var left := b.tell(DrownedWarden.THRUST_TELL) - b.state_time
+	check_near(left, DrownedWarden.AIM_SET, 0.02, "it sets %.2f s before the blow in the third phase" % DrownedWarden.AIM_SET)
+	var aim := b.aim
+	var line := b.thrust_line()
+	check_near((line[1] as Vector2).distance_to(line[0]), DrownedWarden.THRUST_REACH, 0.5, "its line runs as far as the trident reaches")
+	p.teleport(cell_feet(37, 14))
+	await _until(func() -> bool: return b.state == "thrust", 60)
+	check(b.aim == aim, "and the set aim does not follow him after that")
+
+
+## The geyser at a hero at `at`: he steps aside as the water boils, then goes in to `stop`
+## px and cuts while it hangs open. Returns [cuts, what it cost him].
+func _geyser(at: Vector2, stop: float) -> Array:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = 2
+	b.global_position.x = 30 * Room.TILE
+	b.set_state("recover")
+	p.teleport(at)
+	for i in 120:
+		b.state_time = 0.0
+		await frames(1)
+	p.hp = HP
+	b.set_state("dive")
+	await _until(func() -> bool: return b.state == "geyser_tell", 200)
+	var gx := b.global_position.x
+	var cuts := 0
+	var last := b.hp
+	var fr := 0
+	while b.state in ["geyser_tell", "geyser", "exposed"] and fr < 400:
+		_still(p)
+		if b.state != "exposed":
+			if absf(p.global_position.x - gx) < 40.0:
+				p.input.move_x = 1
+		else:
+			var dx := b.global_position.x - p.global_position.x
+			var toward := int(signf(dx))
+			p.input.move_x = toward if (absf(dx) > stop or p.facing != toward) else 0
+			p.input.attack_pressed = fr % 2 == 0
+		await frames(1)
+		fr += 1
+		if b.hp < last:
+			cuts += 1
+			last = b.hp
+	_still(p)
+	return [cuts, HP - p.hp]
+
+
+func test_hanging_open_it_costs_nothing_to_touch_and_a_swimmer_cuts_it() -> void:
+	var r := await _geyser(cell_feet(21, 19), 4.0)
+	check(int(r[0]) >= 4 and int(r[1]) == 0, "from an island: a step aside, then %d cuts right against it, for nothing (%d)" % [r[0], r[1]])
+	r = await _geyser(Vector2(27 * Room.TILE, 330), 4.0)
+	check(int(r[0]) >= 3 and int(r[1]) == 0, "from the water: a stroke aside, then %d cuts swimming against it, for nothing (%d)" % [r[0], r[1]])
+	# Wading, its touch costs; reeling from a parry, it does not.
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.set_state("recover")
+	b.global_position.x = 22 * Room.TILE
+	p.teleport(cell_feet(21, 19))
+	b.state_time = 0.0
+	await frames(20)
+	check(p.hp < HP, "on its feet its touch costs him (%d)" % (HP - p.hp))
+	await _until(func() -> bool: return not p.invulnerable, 180)
+	b.set_state("thrust")
+	b.stagger()
+	b.global_position.x = 22 * Room.TILE
+	p.teleport(cell_feet(21, 19))
+	p.hp = HP
+	await frames(30)
+	check(b.state == "staggered" and p.hp == HP, "reeling, it costs nothing to stand against (%d)" % (HP - p.hp))
+
+
+## The undertow: stood in, it drags him under the slam; a run from an island or a jump up
+## from the step gets him out of it.
+func _undertow(at: Vector2, boss_x: float, act: String) -> int:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = 3
+	b.global_position.x = boss_x
+	p.teleport(at)
+	await frames(20)
+	p.hp = HP
+	b.set_state("undertow_tell")
+	var fr := 0
+	while b.state in ["undertow_tell", "undertow", "slam_tell", "slam"] and fr < 400:
+		_still(p)
+		if act != "stand":
+			p.input.move_x = 1
+		if act == "jump":
+			p.input.jump_pressed = p.is_on_floor()
+			p.input.jump_held = true
+		await frames(1)
+		fr += 1
+	_still(p)
+	return HP - p.hp
+
+
+func test_the_undertow_is_run_from_or_jumped_out_of() -> void:
+	var mid := 30.0 * Room.TILE
+	check(await _undertow(cell_feet(38, 19), mid, "stand") > 0, "stood in on an island, the undertow and the slam cost him")
+	check(await _undertow(cell_feet(38, 19), mid, "run") == 0, "a run away from the island clears them")
+	check(await _undertow(Vector2(34 * Room.TILE, 330), mid, "run") == 0, "and so does a swim away")
+	check(await _undertow(cell_feet(48, 17), 46.0 * Room.TILE, "jump") == 0, "from the step, a jump up onto the ledge and on clears them")

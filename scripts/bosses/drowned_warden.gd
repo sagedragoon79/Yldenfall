@@ -9,11 +9,14 @@ extends Enemy
 ##
 ## Its attacks, each with a tell of at least Enemy.MIN_TELEGRAPH:
 ## - Thrust (near): it draws the trident back, aimed at you, the tines
-##   glowing (tell), then drives it out along that line. Parry it and it
-##   reels, open to every blow.
-## - Wave (far, and every few attacks): it raises both arms and the water
-##   churns (tell), then a wave runs across the surface toward you. Jump it, or
-##   dive under it. In the third phase a second wave follows from the far side.
+##   glowing (tell). For the tell's last AIM_SET the aim is set and a line of
+##   the spring's light runs out along it as far as the trident will reach;
+##   then it drives it out along that line. Parry it and it reels, open to
+##   every blow; without a shield, back out of its reach or jump the line.
+## - Wave (out of the trident's reach, and every few attacks): it raises both
+##   arms and the water churns (tell), then a wave runs across the surface
+##   toward you, over the steps and across the ledge. Jump it, or dive under
+##   it. In the third phase a second wave follows from the far side.
 ## - Geyser (phase 2+): it sinks out of sight and stalks you under the water,
 ##   a trail of bubbles the only sign. The water boils under you (tell), then
 ##   it bursts up through the spot in a column of water, and hangs there,
@@ -22,7 +25,8 @@ extends Enemy
 ##   current drags you toward it; then it raises the trident (tell) and slams
 ##   down around itself. The slam can be parried.
 ## Its stone turns half of every blow from the front; from above, from behind,
-## reeling or hanging after a geyser, it takes them all. At two-thirds and
+## reeling or hanging after a geyser, it takes them all, and costs nothing to
+## touch. At two-thirds and
 ## one-third of its life it roars and the next phase begins.
 
 signal defeated
@@ -35,6 +39,9 @@ const WADE_SPEED := 46.0
 const WADE_TIME := [1.1, 0.9, 0.7]
 const THRUST_RANGE := 190.0
 const THRUST_TELL := 0.6
+## How long before the thrust the aim sets and its line shows, in every phase (pass 716;
+## it was the tell's last three tenths, 0.14 s in the third phase, with nothing to mark it).
+const AIM_SET := 0.25
 const THRUST_TIME := 0.22
 const THRUST_REACH := 150.0
 const THRUST_DAMAGE := 18
@@ -47,6 +54,10 @@ const GEYSER_TIME := 0.3
 const GEYSER_WIDTH := 44.0
 const GEYSER_DAMAGE := 20
 const EXPOSED := 1.3
+## How far under the surface its feet hang while it is exposed (pass 716). The spout had
+## left them 10 px over it, and a swimmer's cut passed 2 px under them: the opening
+## could be cut from an island and not from the water it rose out of.
+const HANG_DEPTH := 6.0
 const UNDERTOW_TELL := 0.6
 const UNDERTOW_TIME := 1.4
 const UNDERTOW_PULL := 85.0
@@ -59,6 +70,8 @@ const RECOVER := 0.7
 const STAGGER := 1.4
 const ROAR := 1.0
 const ARMOR := 0.5
+## What its touch costs, when it costs anything (harmless_to_touch).
+const TOUCH := 14
 const INTRO_TIME := 1.8
 const DYING_TIME := 2.0
 ## How far its feet stand below the surface while it wades, and while it lurks.
@@ -93,7 +106,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 14
+	contact_damage = TOUCH
 	gold_min = 200
 	gold_max = 260
 	xp = 600
@@ -138,6 +151,36 @@ func punishable() -> bool:
 
 func open() -> bool:
 	return state in ["staggered", "exposed"]
+
+
+## Reeling from a parry or hanging on the geyser's last push, it is the fight's opening,
+## and a hero who stays in it to the end is not charged for standing there (pass 716).
+func harmless_to_touch() -> bool:
+	return open()
+
+
+## Set with the state, not a frame after it, so the frame a parry opens it is free too.
+func set_state(new_state: String) -> void:
+	super.set_state(new_state)
+	contact_damage = 0 if harmless_to_touch() else TOUCH
+
+
+## The thrust's aim has set: the trident no longer follows you, and its line shows.
+func aim_set() -> bool:
+	return state == "thrust_tell" and state_time >= tell(THRUST_TELL) - AIM_SET
+
+
+## Where the thrust will run, from its fist to the end of its reach (room pixels).
+func thrust_line() -> Array:
+	return [hand(), hand() + aim * THRUST_REACH]
+
+
+## Whether the trident can reach the hero from where it stands.
+func in_thrust_reach() -> bool:
+	var p := player()
+	if p == null:
+		return false
+	return hand().distance_to(p.body_rect().get_center()) <= THRUST_REACH
 
 
 func submerged() -> bool:
@@ -198,8 +241,8 @@ func _think(delta: float) -> void:
 			if state_time >= WADE_TIME[phase - 1]:
 				_choose(absf(dx))
 		"thrust_tell":
-			# It tracks you for most of the tell, then the aim sets.
-			if state_time < tell(THRUST_TELL) * 0.7:
+			# It tracks you, then the aim sets for the tell's last AIM_SET.
+			if not aim_set():
 				face_player()
 				aim = _aim_at_player()
 			if state_time >= tell(THRUST_TELL):
@@ -248,7 +291,7 @@ func _think(delta: float) -> void:
 				Sfx.play("flood", 0.0, 0.0)
 				Feel.add_trauma(0.4)
 		"geyser":
-			global_position.y = lerpf(surface_y + LURK_DEPTH, surface_y - 10.0, minf(1.0, state_time / GEYSER_TIME))
+			global_position.y = lerpf(surface_y + LURK_DEPTH, surface_y + HANG_DEPTH, minf(1.0, state_time / GEYSER_TIME))
 			if not _struck and hit_player_in_rect(geyser_rect(), GEYSER_DAMAGE, false) != "":
 				_struck = true
 			if state_time >= GEYSER_TIME:
@@ -301,7 +344,10 @@ func _think(delta: float) -> void:
 
 func _choose(dist: float) -> void:
 	_count += 1
-	var pick := "thrust" if dist <= THRUST_RANGE else "wave"
+	face_player()
+	# It does not stab at a hero the trident cannot reach (the back of a ledge): the
+	# wave goes where he stands.
+	var pick := "thrust" if dist <= THRUST_RANGE and in_thrust_reach() else "wave"
 	if _count % 3 == 0:
 		pick = "wave"
 		if phase >= 2:
@@ -366,7 +412,8 @@ func slam_rect() -> Rect2:
 func _raise_wave(dir: float, from_x: float) -> void:
 	var w := TidalWave.new()
 	w.dir = dir
-	w.lane = lane + Vector2(-160.0, 160.0)
+	# It runs until it breaks on a wall (TidalWave._ground).
+	w.lane = lane + Vector2(-400.0, 400.0)
 	get_parent().add_child(w)
 	w.global_position = Vector2(from_x + dir * 30.0, surface_y)
 	Sfx.play("flood", 0.1, -6.0)
@@ -497,6 +544,16 @@ func _draw() -> void:
 		draw_line(tip - dir * 4.0 + side_v * k * 7.0, base + dir * 12.0, OUTLINE, 4.0)
 		draw_line(tip - dir * 4.0 + side_v * k * 7.0, base + dir * 12.0, LAMP if glow else BRONZE_LIGHT, 2.0)
 	draw_line(tip - dir * 4.0 + side_v * -7.0, tip - dir * 4.0 + side_v * 7.0, BRONZE, 3.0)
+	if aim_set():
+		# The aim is set: a line of the spring's light as far as the thrust will reach,
+		# brightening to the blow, with a mark at its end.
+		var k := clampf((state_time - (tell(THRUST_TELL) - AIM_SET)) / AIM_SET, 0.0, 1.0)
+		var from := Vector2(22, -62)
+		var to := from + dir * THRUST_REACH / SCALE
+		draw_line(tip + dir * 12.0, to, Color(LAMP, 0.5 + 0.4 * k), 2.0)
+		draw_line(tip + dir * 12.0, to, Color(LAMP_CORE, 0.4 + 0.5 * k), 1.0)
+		draw_line(to - side_v * 6.0, to + side_v * 6.0, Color(LAMP_CORE, 0.6 + 0.4 * k), 2.0)
+		draw_circle(to, 2.5, Color(LAMP_CORE, 0.6 + 0.4 * k))
 	_rect(-26, -70 + bob - raise * 22.0, 8, 16, STONE_DARK)
 	draw_circle(fist, 6.0, STONE)
 	if state in ["exposed", "geyser"]:

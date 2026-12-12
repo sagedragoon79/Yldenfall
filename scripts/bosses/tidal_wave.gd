@@ -4,12 +4,20 @@ extends Node2D
 ## runs across the surface of the Wellspring. It hits anything at the surface or
 ## standing level with it, once, for DAMAGE; jump it, or dive under it. It can't
 ## be parried. The origin is on the surface at its foot.
+##
+## It does not stop at the pool's edge (pass 716): it breaks over the steps and
+## washes across the ledge beyond, its foot on the stone, until it meets a wall.
+## The ledges were out of reach of everything the Warden had.
 
 const SPEED := 230.0
 const HEIGHT := 40.0
 ## How far below the surface it reaches (a body deeper than this is safe).
 const DEPTH := 24.0
 const WIDTH := 28.0
+## How high over the surface it can climb (the ledges stand 80 px over the Wellspring), and
+## how fast its foot rises onto a step or falls back to the water.
+const CLIMB_MAX := 96.0
+const CLIMB_SPEED := 600.0
 const DAMAGE := 16
 const FOAM := Color("e8fff8")
 const WATER := Color("5ac8d0")
@@ -21,6 +29,8 @@ var lane := Vector2(0, 640)
 var speed := SPEED
 var _hit := false
 var _t := 0.0
+## The water's surface: where it was raised.
+var _surface := INF
 
 
 func _ready() -> void:
@@ -37,6 +47,14 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	global_position.x += dir * speed * delta
+	if _surface == INF:
+		_surface = global_position.y
+	var foot := _ground()
+	if foot == INF:
+		# A wall: it breaks there.
+		queue_free()
+		return
+	global_position.y = move_toward(global_position.y, foot, CLIMB_SPEED * delta)
 	# It rises out of the water over its first tenth of a second.
 	if not _hit and _t > 0.1:
 		var p := get_tree().get_first_node_in_group("player") as Player
@@ -46,6 +64,19 @@ func _physics_process(delta: float) -> void:
 	if global_position.x < lane.x - WIDTH or global_position.x > lane.y + WIDTH:
 		queue_free()
 	queue_redraw()
+
+
+## The top of whatever stands in the water under it: the surface, a step or a ledge. INF at a wall.
+func _ground() -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return _surface
+	var y := _surface
+	while room.is_solid_at(Vector2(global_position.x, y - 1.0)):
+		y -= Room.TILE
+		if y < _surface - CLIMB_MAX:
+			return INF
+	return y
 
 
 func _draw() -> void:

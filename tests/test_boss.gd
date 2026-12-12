@@ -4822,7 +4822,7 @@ func test_every_opening_the_table_names_a_parry_for_opens_on_a_parry() -> void:
 	const BY_NAME := {
 		"The Bark Knight Captain": "bark_captain", "The Marsh Hag Matriarch": "hag_matriarch",
 		"The Clockwork Alpha": "clockwork_alpha", "Thane Vorrund": "thane_vorrund", "The Likeness": "likeness",
-		"The Everbloom, phase 1": "everbloom_avatar", "The Foreman": "foreman",
+		"The Everbloom, phase 1": "everbloom_avatar", "The Foreman": "foreman", "The Drowned Warden": "drowned_warden",
 	}
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	var at := bible.find("**The openings, as built (pass 163):**")
@@ -4929,7 +4929,10 @@ func test_every_guardian_opens_without_a_shield() -> void:
 ## first, arguments]. Each is how the fight itself enters that tell.
 const DRIVEN_TELLS := {
 	"foreman": [["_choose", {"_last": "", "_since_charge": 0}, [100.0]]],
-	"drowned_warden": [["_choose", {"phase": 3, "_count": 3}, [300.0]]],
+	# The hero stands at the door, at the back of the ledge, where the trident cannot reach, and
+	# the Warden no longer thrusts at air (pass 716): its thrust is driven from beside him.
+	"drowned_warden": [["_choose", {"phase": 3, "_count": 3}, [300.0]],
+		["_choose", {"phase": 1, "_count": 0, "global_position": Vector2(120, 346)}, [100.0]]],
 	"thane_vorrund": [["_open", {}, ["burst_tell", "burst"]]],
 	"likeness": [["_tell", {}, ["cast_tell"]], ["_tell", {}, ["dash_tell"]]],
 }
