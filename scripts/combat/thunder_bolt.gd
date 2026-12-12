@@ -9,6 +9,10 @@ const SIZE := Vector2(12, 6)
 const LIFE := 0.7
 ## How far the bolt leaps to a conduit.
 const ARC := 72.0
+## A conduit this far behind the bolt still takes it. The bolt leaves the caster 12 px
+## ahead and a step on, so one cast standing at a conduit, facing either way, wakes it
+## (pass 713: at 8 px a cast from beside the coil flew past it and the mana was spent).
+const BEHIND := 24.0
 ## Forked Storm (skill): leaps from the struck foe to this many more within
 ## CHAIN_REACH of the last, each for CHAIN_DAMAGE of the bolt's damage. The arcs
 ## fall from above, past shields.
@@ -71,7 +75,7 @@ func _conduit_in_reach() -> Conduit:
 		if c.powered:
 			continue
 		var off := c.spark_point() - global_position
-		if off.x * dir < -8.0:
+		if off.x * dir < -BEHIND:
 			continue
 		var d := off.length()
 		if d <= best_d:

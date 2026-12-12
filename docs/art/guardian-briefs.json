@@ -613,7 +613,7 @@
     "phases": [
       {
         "name": "Phase 1 (full to 50%)",
-        "text": "It circles in the sky for 1.6 s between moves and alternates a feather volley with a dive bomb. In the air it is cloud: blows land at 30%. Wake all three conduits with Tempest Lance and it is struck down, stunned for 4.5 s and taking full damage, then shakes the charge off, the conduits go dead and it climbs again."
+        "text": "It circles in the sky for 1.6 s between moves and alternates a feather volley with a dive bomb. In the air it is cloud: blows land at 30%. Wake all three conduits with Tempest Lance and it is struck down, stunned for 4.5 s and taking full damage, then shakes the charge off, the conduits go dead and it climbs again, harmless to touch until it is back in the sky. Circling, it passes clear over a hero standing on the middle island."
       },
       {
         "name": "Phase 2 (below 50%)",
@@ -633,9 +633,9 @@
       },
       {
         "name": "Dive bomb",
-        "tell": "It rises, screaming, and fixes on you for 0.65 s.",
-        "effect": "It stoops through where you stood and carries 60 px past it, 22 damage, unparryable, then climbs back to the sky.",
-        "counter": "Dash through it with the Stride or step out of the line before it commits."
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run.",
+        "effect": "A steep stoop, 0.5 s long, through where you stood as the tell ended and 60 px past it, 22 damage, unparryable, then it climbs back to the sky and costs nothing to touch as it climbs.",
+        "counter": "Step out from under it, either way, before the stoop begins, or dash through it with the Stride."
       },
       {
         "name": "Storm bolt (phase 2+)",
@@ -656,7 +656,7 @@
         "counter": "Keep clear of its body between moves."
       }
     ],
-    "strategy": "Skyrend is a Tempest Lance fight. Side blows against the cloud only land at 30%, so the real damage comes from grounding it: cast Tempest Lance at each conduit from its island or from beneath it (the bolt leaps to a dead conduit within 72 px) until all three are lit, then spend the 4.5 s stun hitting as hard as you can. Between groundings, read the volley's wide wings (slip the fan or parry a feather back) and the dive's scream (dash through it). In phase 2 stay on the floor so the storm wakes conduits for you, but light at least one yourself in time, because a lone lit conduit drains after 6 s. Standing high on the islands draws the bolts onto you. In phase 3, ride each updraft and pogo its head. The mistakes that kill are climbing during the storm and waking conduits one by one too slowly.",
+    "strategy": "Skyrend is a Tempest Lance fight. Side blows against the cloud only land at 30%, so the real damage comes from grounding it: cast Tempest Lance at each conduit from the top of its island, anywhere on it (the bolt leaps to a dead conduit within 72 px; from the floor it passes too far under) until all three are lit, then spend the 4.5 s stun hitting as hard as you can. Between groundings, read the volley's wide wings (slip the fan or parry a feather back) and the dive's scream (step out from under it or dash through it). In phase 2 stay on the floor so the storm wakes conduits for you, but light at least one yourself in time, because a lone lit conduit drains after 6 s. Standing high on the islands draws the bolts onto you. In phase 3, ride each updraft and pogo its head. The mistakes that kill are climbing during the storm and waking conduits one by one too slowly.",
     "prompts": [
       {
         "style": "pixel",

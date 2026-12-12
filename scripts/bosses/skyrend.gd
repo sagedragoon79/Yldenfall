@@ -10,8 +10,12 @@ extends Enemy
 ## go dead, and it climbs back into the storm.
 ## - Feather volley: it hangs in the air and throws its wings wide (tell), then
 ##   flings a fan of five storm feathers. A parried feather flies back at it.
-## - Dive bomb: it rises, screaming, and fixes on you (tell), then stoops through
-##   where you stood and climbs away. Can't be parried; stride through it.
+## - Dive bomb: it comes over you, rises, screaming, and fixes on you (tell), then
+##   stoops through where you stood and climbs away. Can't be parried; step out
+##   from under it or stride through it. It never stoops from further to one side
+##   than DIVE_REACH, so the stoop is always steep (pass 713).
+## Circling, it flies clear over a hero standing on the middle island, and it costs
+## nothing to touch as it climbs away from a dive or rises from the floor (pass 713).
 ## Phase 2 (below half): the storm breaks. Every few seconds a bolt marks the
 ## tallest point and strikes it: you, if you stand up on an island or a landing,
 ## or else one of the dead conduits, which wakes it. Stay low and let the storm
@@ -35,6 +39,15 @@ const VOLLEY_TELL := 0.6
 const VOLLEY_FEATHERS := 5
 const VOLLEY_FAN := 0.22
 const DIVE_TELL := 0.65
+## The furthest to one side of you it stoops from. Past this it comes over first.
+const DIVE_REACH := 140.0
+## How fast it comes over (px/s), and the longest it takes about it.
+const DIVE_SEEK := 340.0
+const DIVE_SEEK_MAX := 2.4
+## How fast it keeps over you through the tell: more than a run, less than a stride.
+const DIVE_FOLLOW := 200.0
+## How far over the arena's top the dive's tell may carry it.
+const DIVE_RISE := 30.0
 const DIVE_TIME := 0.5
 const CLIMB_TIME := 0.9
 const FALL_TIME := 0.5
@@ -62,6 +75,17 @@ const DRAIN_TIME := 6.0
 const ELEVATED := 3.0 * 16.0
 const DIVE_DAMAGE := 22
 const TOUCH_DAMAGE := 14
+## Its circling path: the middle of its figure of eight below the arena's top, how far it
+## bobs either side of that, and how far it swoops down once it is out past the middle
+## island (between SKY_HIGH and SKY_LOW of the eight's half width). High over the middle
+## island, its body passes clear of a hero standing anywhere on it (SKY_CLEAR px over his
+## head or more); low over the lanes, a dagger thrown up from the floor still reaches it.
+const SKY_DROP := 6.0
+const SKY_BOB := 14.0
+const SKY_SAG := 60.0
+const SKY_HIGH := 0.36
+const SKY_LOW := 0.46
+const SKY_CLEAR := 8.0
 ## Share of a blow that gets through its cloud while it flies.
 const CLOUD := 0.3
 ## How far past the target the dive carries on.
@@ -172,8 +196,21 @@ func airborne() -> bool:
 
 ## Where it likes to fly: a slow figure-eight across the sky over the islands.
 func sky_point() -> Vector2:
-	var c := Vector2(arena.get_center().x, arena.position.y + 52.0)
-	return c + Vector2(sin(_clock * 0.7) * arena.size.x * 0.36, sin(_clock * 1.4) * 22.0)
+	var c := Vector2(arena.get_center().x, arena.position.y + SKY_DROP)
+	var out := sin(_clock * 0.7)
+	return c + Vector2(out * arena.size.x * 0.36, sin(_clock * 1.4) * SKY_BOB + smoothstep(SKY_HIGH, SKY_LOW, absf(out)) * SKY_SAG)
+
+
+## Touching it costs nothing: on the floor, holding the gale, and as it lifts away from a
+## dive or from the floor. Those two leave from beside the hero who answered them: a dive
+## strided through, a grounded bird cut until it rose.
+func harmless_to_touch() -> bool:
+	return not airborne() or state.begins_with("gale") or state in ["climb", "rise"]
+
+
+## Where it stoops from: over the hero, or DIVE_REACH to the side of him it is on.
+func dive_station(px: float) -> float:
+	return clampf(global_position.x, px - DIVE_REACH, px + DIVE_REACH)
 
 
 func floor_y() -> float:
@@ -238,7 +275,7 @@ func stagger() -> void:
 
 func _think(delta: float) -> void:
 	_clock += delta
-	contact_damage = TOUCH_DAMAGE if airborne() and not state.begins_with("gale") else 0
+	contact_damage = 0 if harmless_to_touch() else TOUCH_DAMAGE
 	if phase >= 2:
 		_drain(delta)
 		# It draws the storm into its wings while it holds the gale.
@@ -270,9 +307,23 @@ func _think(delta: float) -> void:
 			if state_time >= tell(VOLLEY_TELL):
 				_volley()
 				set_state("circle")
+		"dive_seek":
+			# Too far to one side for a steep stoop: it comes over him first.
+			face_player()
+			var sp := player()
+			var gap := (dive_station(sp.global_position.x) - global_position.x) if sp != null else 0.0
+			velocity = Vector2(clampf(gap * 8.0, -DIVE_SEEK, DIVE_SEEK), (sky_point().y - global_position.y) * 2.5)
+			if _check_grounding():
+				return
+			if absf(gap) < 4.0 or state_time >= DIVE_SEEK_MAX:
+				_begin_dive_tell()
 		"dive_tell":
 			face_player()
-			velocity = Vector2(0, -40.0)
+			# It keeps over him as he runs, but a stride leaves it behind.
+			var tp := player()
+			var drift := (dive_station(tp.global_position.x) - global_position.x) if tp != null else 0.0
+			var lift := -40.0 if global_position.y > arena.position.y - DIVE_RISE else 0.0
+			velocity = Vector2(clampf(drift * 8.0, -DIVE_FOLLOW, DIVE_FOLLOW), lift)
 			if _check_grounding():
 				return
 			if state_time >= tell(DIVE_TELL):
@@ -422,11 +473,18 @@ func _choose() -> void:
 	if pick == "gale":
 		_begin_gale(p.global_position.x)
 		return
-	set_state(pick + "_tell")
 	if pick == "volley":
+		set_state("volley_tell")
 		Sfx.play("screech", 0.05, 2.0)
+	elif absf(dive_station(p.global_position.x) - global_position.x) >= 4.0:
+		set_state("dive_seek")
 	else:
-		Sfx.play("screech", 0.05, 4.0)
+		_begin_dive_tell()
+
+
+func _begin_dive_tell() -> void:
+	set_state("dive_tell")
+	Sfx.play("screech", 0.05, 4.0)
 
 
 ## It flies to the lane nearest x and beats its wings: dust stirs where the wind will rise.
