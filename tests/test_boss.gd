@@ -2848,7 +2848,7 @@ func test_thane_vorrunds_shards_are_a_stair_while_time_stands_still() -> void:
 	var shards: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is CrystalShard)
 	await frames(int((CrystalShard.GLOW + ThaneVorrund.SHARD_STAGGER * (ThaneVorrund.SHARDS - 1)) * 60) + 20)
 	var ys: Array = shards.map(func(s: CrystalShard) -> float: return s.global_position.y)
-	check(ys[0] < ys[1] and ys[1] < ys[2] and ys[2] < ys[3], "rising, the shards nearest the throne are highest: a stair (%s)" % [ys])
+	check(ys[0] < ys[1] and ys[1] < ys[2], "rising, the shards nearest the throne are highest: a stair (%s)" % [ys])
 	TimeStop.start()
 	await frames(2)
 	var s: CrystalShard = shards[2]

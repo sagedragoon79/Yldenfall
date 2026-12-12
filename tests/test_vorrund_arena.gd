@@ -1,0 +1,375 @@
+extends TestSuite
+## Thane Vorrund's Hall of Still Water on the new movement (pass 714, design bible 6.16 and
+## 8.7). A scripted hero with what the critical path gives by the throne (the Glove, the Rune
+## Dagger, the Delver's Pick, the Featherstep Boots, the Deluge, the Elven Stride, Emberfall,
+## the Tempest Lance, Wisplight, the Seer's Lens and the Stillstone) plays, with the real
+## controller in the real sealed arena, each thing the fight asks of him. The leap (a step
+## away, then a jump over its wave), the cracked king's line of spikes (a jump as the axe
+## comes down) and the reeling king's cuts held. Three things did not. The stair of held
+## shards was four footholds and then 120 px of dais to his crown: lab A's jump floats, one
+## turn of the glass carries four footholds and no more (pass 705), and the crown was a
+## fifth. It is three shards now, and he stands at the dais's front, so his crown is the
+## fourth. Thrown from the throne he slid 470 px down the hall at 260 px/s for as long as
+## he lay open, and a hero who ran at 165 landed no cut: he lies where he lands now, at the
+## dais's foot, and the opening is counted from there. And reeling or fallen, the one
+## opening, he cost 16 to touch: he costs nothing.
+
+const HP := 9999
+const FLOOR_Y := 320.0
+const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone"]
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await frames(1)
+	return cond.call()
+
+func _world() -> Array:
+	TimeStop.reset()
+	var w := make_world({}, "vorrhallow/throne_hall")
+	await frames(3)
+	var p := w.player
+	p.max_hp = HP
+	p.hp = HP
+	for k: String in p.abilities:
+		p.abilities[k] = k in KIT
+	p.teleport(cell_feet(10, 19))
+	var b: ThaneVorrund = null
+	for i in 60:
+		await frames(1)
+		b = runner.get_tree().get_first_node_in_group("boss") as ThaneVorrund
+		if b != null:
+			break
+	await _until(func() -> bool: return b.state == "walk", 300)
+	return [w, b]
+
+func _still(p: Player) -> void:
+	p.input.move_x = 0
+	p.input.down = false
+	p.input.up = false
+	p.input.attack_pressed = false
+	p.input.jump_pressed = false
+	p.input.jump_held = false
+	p.input.dash_pressed = false
+	p.input.spell_pressed = false
+	p.input.stillstone_pressed = false
+
+func _shards(w: World) -> Array:
+	var out := []
+	for c in w.room.get_children():
+		if c is CrystalShard and not c.is_queued_for_deletion():
+			out.append(c)
+	out.sort_custom(func(a: CrystalShard, c: CrystalShard) -> bool: return a.global_position.x > c.global_position.x)
+	return out
+
+## Puts him on the throne, warded, with no guard to come, and the hero at `x` on the floor.
+func _throne(w: World, b: ThaneVorrund, x: float) -> void:
+	TimeStop.reset()
+	var p := w.player
+	for c in w.room.get_children():
+		if c is CrystalShard or c is ShadeKnight:
+			c.queue_free()
+	b.phase = 2
+	b.hp = 150
+	b.guards_called = ThaneVorrund.GUARDS
+	b._stagger = 0.0
+	b.collision_mask = Player.LAYER_WORLD
+	b.global_position = b.seat()
+	b.velocity = Vector2.ZERO
+	b.set_state("ward")
+	b._wave = 0.0
+	p.teleport(Vector2(x, FLOOR_Y))
+	p.velocity = Vector2.ZERO
+	_still(p)
+	await frames(10)
+	await _until(func() -> bool: return not p.invulnerable, 120)
+	p.hp = HP
+
+## One climb: he waits by the stair's foot, turns the glass `turn` frames after the crown
+## blazes out (the summon), and climbs: each foothold in turn, then up and over onto the
+## crown. He is not perfect: he gives away `start_lag` frames after the turn and `lag` on
+## every landing. Returns [thrown, frames from the turn, hp lost at the blow, hp lost by
+## the time the king is up again, a note, the footholds' tops].
+func _climb(w: World, b: ThaneVorrund, turn: int, boots := true, trace := false, start_lag := 12, lag := 6) -> Array:
+	var foot := b.dais.position.x - 24.0 - ThaneVorrund.SHARD_STEP * (ThaneVorrund.SHARDS - 1) - 44.0
+	await _throne(w, b, foot)
+	var p := w.player
+	p.abilities["boots"] = boots
+	b._wave = ThaneVorrund.WAVE_GAP
+	await _until(func() -> bool: return b.state == "summon_tell", 30)
+	await _until(func() -> bool: return b.state == "ward", 60)
+	await frames(turn)
+	p.input.stillstone_pressed = true
+	await frames(1)
+	p.input.stillstone_pressed = false
+	var sh := _shards(w)
+	var tops: Array[float] = []
+	var xs: Array[float] = []
+	for s: CrystalShard in sh:
+		tops.append(s.global_position.y - CrystalShard.SIZE.y * 0.5 if s.state == "rise" else 9999.0)
+		xs.append(s.global_position.x)
+	var crown_y := b.global_position.y - b.body_size.y
+	var f := 0
+	var landed := start_lag - lag
+	var was_floor := true
+	var dj := false
+	var need_dj := false
+	var note := ""
+	var hp_at_blow := -1
+	var goal := -1  # the foothold he has jumped for (-1 none, -2 the crown)
+	while f < 200:
+		var pos := p.global_position
+		var on := p.is_on_floor()
+		if on and not was_floor:
+			landed = f
+			dj = false
+			goal = -1
+		was_floor = on
+		if b.state == "fallen":
+			hp_at_blow = HP - p.hp
+			break
+		# Time running again breaks the stair, not a leap already made: he is done when he
+		# is back on the ground with no stair.
+		if not TimeStop.active() and f > 5 and (on or goal != -2):
+			note = "time ran on at (%.0f, %.0f)" % [pos.x, pos.y]
+			break
+		_still(p)
+		if on:
+			var cur := sh.size()
+			for i in sh.size():
+				if absf(pos.x - xs[i]) < 16.0 and absf(pos.y - tops[i]) < 3.0:
+					cur = i
+			if cur == 0:
+				if f >= landed + lag:
+					goal = -2
+					need_dj = pos.y - crown_y > 54.0
+					p.input.jump_pressed = true
+					p.input.jump_held = true
+			else:
+				# The next foothold up, in order; one that has not broken out of the floor is passed by.
+				var next := cur - 1
+				while next > 0 and pos.y - tops[next] < 4.0:
+					next -= 1
+				if pos.x < xs[next] - 46.0:
+					p.input.move_x = 1
+				elif f >= landed + lag:
+					goal = next
+					need_dj = pos.y - tops[next] > 56.0
+					p.input.move_x = 1
+					p.input.jump_pressed = true
+					p.input.jump_held = true
+		elif goal >= 0:
+			var ahead := pos.x + p.velocity.x * 0.12
+			p.input.move_x = 0 if absf(xs[goal] - ahead) < 3.0 else int(signf(xs[goal] - ahead))
+			# He lets Jump go once his feet are over the foothold: a held jump floats.
+			p.input.jump_held = pos.y > tops[goal] - 8.0
+			if need_dj and not dj and p.velocity.y >= -10.0:
+				p.input.jump_pressed = true
+				dj = true
+		elif goal == -2:
+			# Straight up beside his ward, then over onto the crown.
+			var dx := b.global_position.x - pos.x
+			var over := pos.y < crown_y - 4.0
+			if over:
+				p.input.move_x = 1 if dx > 4.0 else (-1 if dx < -4.0 else 0)
+			else:
+				p.input.move_x = 0 if absf(xs[0] - pos.x) < 3.0 else int(signf(xs[0] - pos.x))
+			p.input.jump_held = true
+			if need_dj and not dj and p.velocity.y >= -10.0:
+				p.input.jump_pressed = true
+				dj = true
+			if over and absf(dx) < 26.0:
+				p.input.down = true
+				p.input.attack_pressed = f % 2 == 0
+		if trace and f % 3 == 0 and f > 60:
+			print("  f=%d pos=(%.0f,%.0f) on=%s goal=%d mx=%d jp=%s vy=%.0f dn=%s lost=%d" % [f, pos.x, pos.y, on, goal, p.input.move_x, p.input.jump_pressed, p.velocity.y, p.input.down, HP - p.hp])
+		await frames(1)
+		f += 1
+	_still(p)
+	var thrown := b.state == "fallen"
+	p.abilities["boots"] = true
+	return [thrown, f, hp_at_blow, HP - p.hp, note, tops]
+
+
+## Runs him in to `stop` px of the king and cuts while `cond` holds. Returns [cuts, damage].
+func _cut_while(p: Player, b: ThaneVorrund, stop: float, cond: Callable) -> Array:
+	var hits := 0
+	var hp0 := b.hp
+	var last := b.hp
+	var fr := 0
+	while cond.call() and fr < 400:
+		var dx := b.global_position.x - p.global_position.x
+		var toward := int(signf(dx)) if absf(dx) > 1.0 else p.facing
+		_still(p)
+		if absf(dx) > stop:
+			p.input.move_x = toward
+		else:
+			p.input.move_x = toward if p.facing != toward else 0
+			p.input.attack_pressed = fr % 2 == 0
+		await frames(1)
+		fr += 1
+		if b.hp < last:
+			hits += 1
+			last = b.hp
+	_still(p)
+	return [hits, hp0 - b.hp]
+
+
+## The climb, as a player makes it. He waits by the stair's foot and turns the glass
+## anywhere from 0.67 to 1.77 s after the crown blazes: with the Boots every one of those
+## turns ends with a blow down on the crown.
+func test_one_turn_of_the_glass_carries_him_up_the_shards_and_onto_the_crown() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	check(ThaneVorrund.SHARDS + 1 <= 4, "the stair and the crown are four footholds, what one turn of the glass carries (%d shards)" % ThaneVorrund.SHARDS)
+	check_near(b.seat().x - (b.dais.position.x - 24.0), ThaneVorrund.SHARD_STEP, 0.5, "he stands one step of the stair past its top shard")
+	var turns := [40, 48, 56, 64, 70, 76, 82, 90, 98, 106]
+	var thrown := 0
+	var free := 0
+	var slowest := 0
+	for turn: int in turns:
+		var r: Array = await _climb(w, b, turn)
+		thrown += 1 if r[0] else 0
+		free += 1 if r[0] and r[2] == 0 else 0
+		slowest = maxi(slowest, r[1])
+	check(thrown == turns.size(), "with the Boots, the glass turned %.2f to %.2f s after his crown blazes ends with a blow on it (%d of %d)" % [turns[0] / 60.0, turns[-1] / 60.0, thrown, turns.size()])
+	check(free >= turns.size() - 1, "and all but one of those climbs cost nothing (%d of %d)" % [free, turns.size()])
+	check(slowest <= 200, "the slowest takes %.2f s from the turn: a leap made before time runs again still lands" % (slowest / 60.0))
+	# With no second jump the stair is climbed when the glass is turned as the last shard
+	# clears the floor.
+	var bare := 0
+	for turn: int in [64, 70, 76]:
+		var r: Array = await _climb(w, b, turn, false)
+		bare += 1 if r[0] and r[2] == 0 else 0
+	check(bare == 3, "on single jumps alone, a turn 1.07 to 1.27 s after the blaze is climbed free (%d of 3)" % bare)
+	TimeStop.reset()
+
+
+## Thrown from the throne he lands before the dais and lies there, open, for FALLEN
+## seconds from when he lands. A hero who comes down off the crown and cuts him until he
+## rises is charged nothing, from any distance up to a blade's length.
+func test_thrown_he_lies_at_the_foot_of_the_dais_and_costs_nothing_to_touch() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var p := w.player
+	for stop: float in [50.0, 30.0, 6.0]:
+		var r: Array = await _climb(w, b, 70)
+		check(r[0], "he is thrown from the throne")
+		b.hp = 150
+		var c: Array = await _cut_while(p, b, stop, func() -> bool: return b.state == "fallen")
+		var off := b.dais.position.x - b.global_position.x
+		check(off >= 40.0 and off <= 140.0 and absf(b.global_position.y - b.floor_y()) < 2.0, "he lies on the hall floor before the dais (%.0f px from its face)" % off)
+		check(c[0] >= 4, "running in to %d px and cutting until he rises lands four cuts or more (%d cuts, %d)" % [stop, c[0], c[1]])
+		check(p.hp == HP, "and costs nothing (lost %d)" % (HP - p.hp))
+		check(b.state == "walk", "then he duels again (%s)" % b.state)
+		await frames(2)
+		check(b.contact_damage == ThaneVorrund.CONTACT, "and costs %d to touch (%d)" % [ThaneVorrund.CONTACT, b.contact_damage])
+	TimeStop.reset()
+
+
+## Reeling from a parry, the duel's opening, he costs nothing to touch either.
+func test_the_reeling_king_costs_nothing_to_touch() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var p := w.player
+	for stop: float in [50.0, 30.0, 6.0]:
+		await _duel(b, p, 1, Vector2(400, FLOOR_Y), Vector2(300, FLOOR_Y))
+		b.set_state("walk")
+		b.stagger()
+		var c: Array = await _cut_while(p, b, stop, func() -> bool: return b.is_staggered())
+		check(c[0] >= 3, "running in to %d px of the reeling king lands three cuts or more (%d)" % [stop, c[0]])
+		check(p.hp == HP, "and costs nothing (lost %d)" % (HP - p.hp))
+	await frames(3)
+	check(b.contact_damage == ThaneVorrund.CONTACT, "on his feet he costs %d to touch (%d)" % [ThaneVorrund.CONTACT, b.contact_damage])
+
+
+## Places the two on the hall floor for a duel, the king idle and the hero whole.
+func _duel(b: ThaneVorrund, p: Player, phase: int, king: Vector2, hero: Vector2) -> void:
+	TimeStop.reset()
+	b.phase = phase
+	b.hp = 300 if phase == 1 else 60
+	b._stagger = 0.0
+	b.global_position = king
+	b.velocity = Vector2.ZERO
+	b.collision_mask = Player.LAYER_WORLD
+	p.teleport(hero)
+	_still(p)
+	b.set_state("recover")
+	await frames(5)
+	await _until(func() -> bool: return not p.invulnerable, 120)
+	p.hp = HP
+
+
+## The leap comes down where he stood as its tell ended, with a wave rolling each way. A
+## step away and a jump over the wave answers it whenever the step begins; standing still
+## is struck.
+func test_the_leap_is_stepped_out_from_under_and_its_wave_jumped() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var p := w.player
+	var clear := 0
+	var reacts := [20, 36, 50, 60]
+	for react: int in reacts:
+		await _duel(b, p, 1, Vector2(550, FLOOR_Y), Vector2(300, FLOOR_Y))
+		b.set_state("leap_tell")
+		await frames(react)
+		var jumped := false
+		for i in 200:
+			_still(p)
+			var wave: Shockwave = null
+			for c in w.room.get_children():
+				if c is Shockwave and signf(p.global_position.x - c.global_position.x) == float(c.direction):
+					wave = c
+			if b.state in ["leap_tell", "leap"]:
+				p.input.move_x = -1
+			if wave != null and not jumped and absf(wave.global_position.x - p.global_position.x) < 45.0:
+				jumped = true
+				p.input.jump_pressed = true
+			p.input.jump_held = jumped
+			await frames(1)
+			if b.state == "walk":
+				break
+		clear += 1 if p.hp == HP else 0
+		_still(p)
+	check(clear == reacts.size(), "a step away begun %.2f to %.2f s into the leap, then a jump over the wave, costs nothing (%d of %d)" % [reacts[0] / 60.0, reacts[-1] / 60.0, clear, reacts.size()])
+	await _duel(b, p, 1, Vector2(550, FLOOR_Y), Vector2(300, FLOOR_Y))
+	b.set_state("leap_tell")
+	await _until(func() -> bool: return b.state == "recover", 200)
+	check(p.hp < HP, "standing still, he is struck (lost %d)" % (HP - p.hp))
+
+
+## Cracked, he drives the axe into the floor and six spikes burst out in a line. A jump
+## begun as the axe comes down clears them, close in or at the line's end.
+func test_the_cracked_kings_spikes_are_jumped() -> void:
+	var s := await _world()
+	var b: ThaneVorrund = s[1]
+	var p: Player = s[0].player
+	var clear := 0
+	var tries := 0
+	for off: float in [30.0, 60.0, 110.0]:
+		# The line runs out from him 0.08 s a spike, so its far end is jumped a little later.
+		for react: int in ([24, 28, 32] if off > 100.0 else [18, 24, 28]):
+			await _duel(b, p, 3, Vector2(500, FLOOR_Y), Vector2(500 - off, FLOOR_Y))
+			b.face_player()
+			b.set_state("burst_tell")
+			await frames(react)
+			p.input.jump_pressed = true
+			p.input.jump_held = true
+			await frames(1)
+			p.input.jump_pressed = false
+			# Until the last spike has sunk, and before his next chop.
+			await frames(84 - react)
+			tries += 1
+			clear += 1 if p.hp == HP else 0
+			_still(p)
+	check(clear == tries, "a jump begun 0.30 to 0.47 s after the axe rises 30 or 60 px from him, or 0.40 to 0.53 s at 110 px, clears the line (%d of %d)" % [clear, tries])
+	await _duel(b, p, 3, Vector2(500, FLOOR_Y), Vector2(440, FLOOR_Y))
+	b.face_player()
+	b.set_state("burst_tell")
+	await frames(84)
+	check(p.hp < HP, "standing in the line, he is struck (lost %d)" % (HP - p.hp))
