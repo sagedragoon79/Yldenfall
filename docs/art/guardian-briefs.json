@@ -708,7 +708,7 @@
       },
       {
         "name": "Phase 2, the throne (below 50%)",
-        "text": "He leaps onto the dais and wards himself: side blows do nothing and thorns burn the dais top. Every 3.2 s he calls a wave of four crystal shards that rise to the vault. The first waves also raise a Shade Knight of his household guard from the flood (two in a fight at most, one at a time). Strike his crown from above and he is thrown down, open for 1.8 s, then duels for 7 s with tells at 0.8x before climbing back."
+        "text": "He leaps onto the dais and wards himself: side blows do nothing and thorns burn the dais top. He stands at the dais's front edge. Every 3.2 s he calls a wave of three crystal shards that rise to the vault, a stair whose next step is his crown. The first waves also raise a Shade Knight of his household guard from the flood (two in a fight at most, one at a time). Strike his crown from above and he is thrown down to the foot of the dais, where he lies open for 1.8 s from when he lands, costing nothing to touch, then duels for 7 s with tells at 0.8x before climbing back."
       },
       {
         "name": "Phase 3, the Everbloom takes him (below 20%)",
@@ -737,8 +737,8 @@
       {
         "name": "Crystal shards (phase 2)",
         "tell": "His crown blazes for 0.5 s; each shard glows in the floor for 0.4 s, nearest the dais first, 0.25 s apart.",
-        "effect": "Four shards 48 px apart shoot up to the vault at 140 px/s, 12 to anything they pass through, making a rising stair.",
-        "counter": "Stand clear of the glowing spots, then turn the Stillstone: held shards have flat tops to stand on. Climb them and strike down on his crown."
+        "effect": "Three shards 48 px apart shoot up to the vault at 140 px/s, 12 to anything they pass through, making a rising stair.",
+        "counter": "Stand clear of the glowing spots, then turn the Stillstone: held shards have flat tops to stand on. Climb them and strike down on his crown: one turn of the glass carries the three shards and the leap onto him, turned 0.7 to 1.8 s after the blaze with the Boots."
       },
       {
         "name": "Dais thorns (phase 2)",

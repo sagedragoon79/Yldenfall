@@ -12,12 +12,12 @@ extends Enemy
 ## brings the axe down, shaking shockwaves across the floor.
 ##
 ## Phase 2 (below half), the throne: he leaps up onto his dais, plants the axe
-## and wards himself in crystal, untouchable from the sides; crystal thorns line
-## the dais. From the throne he calls crystal shards up out of the floor, nearest
+## at its front edge and wards himself in crystal, untouchable from the sides;
+## crystal thorns line the dais. From the throne he calls crystal shards up out of the floor, nearest
 ## the dais first. Each glows before it bursts out and shoots up to the vault.
 ## Hold them in the air with the Stillstone and they are a stair up to his
-## crown: strike down on it and he is thrown from the dais, open, to duel again
-## until he climbs back. From the throne he also calls his household guard: a
+## crown: strike down on it and he is thrown from the dais to lie at its foot,
+## open and harmless to touch, then duels again until he climbs back. From the throne he also calls his household guard: a
 ## Shade Knight rises out of the flood at the far end of the hall (twice in a
 ## fight at most, and never while one stands). His guard will not serve the
 ## stillglass, and goes down with him.
@@ -61,17 +61,28 @@ const THORN_DAMAGE := 10
 const RECOVER := 0.8
 const LEAP_AIR := 0.7
 const STAGGER := 1.2
-## Thrown from the throne: down and open this long.
+## Thrown from the throne: down and open this long, counted from when he lands.
 const FALLEN := 1.8
+## How he is thrown: off the dais's front, to land THROWN_REACH px or so before it
+## and lie where he lands (pass 714; he slid 470 px down the hall before, at 260 px/s
+## for as long as he was open, and a hero who ran at 165 never reached him).
+const THROWN := Vector2(-175.0, -220.0)
+## What his touch costs, when he is not open (pass 714: reeling or fallen, nothing).
+const CONTACT := 16
 ## How long he duels in phase 2 before he climbs back to the throne.
 const DUEL_TIME := 7.0
 ## Seconds between waves of shards while he holds the throne.
 const WAVE_GAP := 3.2
-const SHARDS := 4
+## Three, since pass 714: one turn of the glass (2.5 s) carries four footholds on the
+## new jump and no more (pass 705), and his crown is the fourth.
+const SHARDS := 3
 ## Across between shards, and between their launches: a stair 48 across and
 ## 35 up while they rise together.
 const SHARD_STEP := 48.0
 const SHARD_STAGGER := 0.25
+## Where he stands on the dais, in from its front edge: one step of the stair past
+## the nearest shard (SHARD_STEP), so the crown is the stair's last step (pass 714).
+const THRONE_STAND := 24.0
 ## His household guard (bible 8.7, pass 268): Shade Knights called from the
 ## throne, at most this many in a fight, one standing at a time, the next no
 ## sooner than this many waves of shards after the last falls.
@@ -113,6 +124,8 @@ var _struck := false
 var _next := ""
 var _wave := 0.0
 var _duel := 0.0
+## Seconds he has lain on the hall floor since he was thrown.
+var _lain := 0.0
 
 
 ## The Shade Knight of his guard now in the hall, if any, and how many he has called.
@@ -122,7 +135,7 @@ var _since_guard := GUARD_EVERY
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 16
+	contact_damage = CONTACT
 	gold_min = 120
 	gold_max = 160
 	xp = 400
@@ -148,6 +161,11 @@ func begin() -> void:
 
 func health_fraction() -> float:
 	return clampf(float(hp) / max_hp, 0.0, 1.0)
+
+
+## Where he stands on the dais to ward himself: at its front, over the hall.
+func seat() -> Vector2:
+	return Vector2(dais.position.x + THRONE_STAND, dais.position.y)
 
 
 func floor_y() -> float:
@@ -182,6 +200,17 @@ func punishable() -> bool:
 
 func open() -> bool:
 	return is_staggered() or state == "fallen"
+
+
+## Reeling from a parry or thrown from the throne, he is the fight's opening, and a
+## hero who stays in it to the end is not charged for standing there (pass 714).
+func harmless_to_touch() -> bool:
+	return open()
+
+
+func _physics_process(delta: float) -> void:
+	contact_damage = 0 if harmless_to_touch() else CONTACT
+	super._physics_process(delta)
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -289,7 +318,7 @@ func _think(delta: float) -> void:
 		"to_throne":
 			# He sails over the dais's face and comes down on top of it.
 			if state_time >= LEAP_AIR:
-				global_position = Vector2(dais.get_center().x, dais.position.y)
+				global_position = seat()
 				velocity = Vector2.ZERO
 				collision_mask = Player.LAYER_WORLD
 				_wave = WAVE_GAP - 0.8
@@ -309,9 +338,11 @@ func _think(delta: float) -> void:
 				_summon()
 				set_state("ward")
 		"fallen":
-			if state_time >= FALLEN and phase == 3:
-				set_state("walk")
-			elif state_time >= FALLEN:
+			# He lies where he lands, and the opening is counted from there.
+			if is_on_floor() and global_position.y > dais.position.y + 8.0:
+				velocity.x = 0.0
+				_lain += delta
+			if _lain >= FALLEN:
 				_duel = 0.0
 				set_state("walk")
 		_:
@@ -372,7 +403,7 @@ func _to_throne() -> void:
 	set_state("to_throne")
 	_stagger = 0.0
 	collision_mask = 0
-	_leap_to(Vector2(dais.get_center().x, dais.position.y))
+	_leap_to(seat())
 
 
 ## The stillglass takes him: wherever he is, he roars, cracks open and comes down
@@ -414,7 +445,8 @@ func _thrown() -> void:
 	if dead or not warded():
 		return
 	set_state("fallen")
-	velocity = Vector2(-260.0, -220.0)
+	_lain = 0.0
+	velocity = THROWN
 	Sfx.play("break", 0.0, 2.0)
 	Feel.hitstop(0.08)
 	Feel.add_trauma(0.5)
