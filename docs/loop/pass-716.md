@@ -95,7 +95,7 @@ either phase, the foot stays on the surface); with the touch always charged, 3 f
 tenths, the third phase's jump at 0.25 s is cut and the set comes 0.13 s before the blow
 (2 fail); thrusting at air again, both phases fail the no-thrust check (2 fail).
 
-Full suite on this PC: see the pull request for the count.
+Full suite on this PC: 44,175 checks passed and 2 failed, both in `test_every_opening_the_table_names_a_parry_for_opens_on_a_parry`: the Warden's row in the openings table names a parry now, and the test had no arena mapped for it. With the row mapped the test passes (a parry opens the Warden); CI ran the whole suite again on that commit.
 
 ## Rubric (design bible 15.3)
 
