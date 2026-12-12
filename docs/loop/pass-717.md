@@ -88,7 +88,12 @@ never rains); with the touch always charged, 3 fail; with six spikes again, 11 f
 costs nothing, 200 and 400 px cost nothing); with every spike on the floor, 5 fail; unmarked,
 1 fails; rising from any plank at his height, 1 fails.
 
-FULL_SUITE_LINE
+Full suite on this PC: 44,255 checks passed and 4 failed. Three were timing budgets on a busy PC
+(a 83.7 ms frame in the journey soak, two room loads over 500 ms, one room's frame budget); all
+three pass run on their own. The fourth was `test_every_opening_the_table_names_a_parry_for_opens_on_a_parry`:
+it reads 3,000 characters of the openings table, and the avatar's longer row pushed the last
+row out of that window. It reads 4,000 now and passes. CI ran the whole suite again on that
+commit.
 
 ## Rubric (design bible 15.3)
 
