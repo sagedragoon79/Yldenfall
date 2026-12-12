@@ -1365,7 +1365,25 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     2.0 / 1.7 / 1.4 s (by phase):
     - **Beam** (a `CoreBeam`; the line flickers for its 0.6 s tell, 0.45 s in phase 3).
     - **Seeds**: three Stillglass Seeds around you that swell for 0.7 s and burst. Crack them or step clear.
-    - **Wave** (phase 2 on): crystal gathers under it for its tell, then spikes run out along the floor both ways.
+    - **Wave** (phase 2 on): crystal gathers under it for its tell, then spikes run out along the floor both ways
+      (one under the heart, then ten to either side, 24 px and 0.07 s apart; `EvilHeart.wave_cells`).
+
+    **On the new movement (pass 719):** a scripted hero with the practice kit for this door played the chamber
+    with the real controller. Each ledge is one jump from the floor (64 px against a 68.6 px jump). The root
+    called with him up to 300 px off, he walks in, cuts the bound heart for 60 to 82 of its 300 and, in
+    phase 3, walks out of the burst; it costs him nothing, and the bound heart costs nothing to touch. A
+    slash cracks the seed sown on him at any point of its tell, on the floor or a ledge. A step leaves the
+    beam's line begun up to 24 frames into its 36 (18 of 27 in phase 3), and a dash later still. He walks
+    out of the burst begun up to 24 frames into its 30. A ledge is over the wave and under the seeds and the
+    beam, so nowhere is a refuge. The wave was the fault. Its tell gathered under the heart, and that was the
+    one place the wave never struck: its first spikes rose 24 px to either side, so a hero under the heart
+    stood through it. Its spikes stood 30 px apart, wider than a spike and the hero together (26 px), so he
+    could stand between two. And the tell said nothing of how far the wave ran. **The wave is laid on the
+    floor from the gather** (`EvilHeart.gather`, `WAVE_GAP` 24 px, `WAVE_SPIKES` 10): every spike is marked
+    where it will rise for the whole tell (the avatar's rain mark, `CrystalSpike.marked`), one rises under
+    the heart first, and the rest follow outward 24 px apart to 240 px (234 before). Nowhere within its
+    reach is stood through; a jump as the wave is loosed clears it under the heart, and farther out it is
+    jumped as it comes (`tests/test_heart_arena.gd`).
 
     **The Tree fights alongside you:** every 7 / 6 / 5 s (the first after 4 s) the floor under the heart cracks and
     glows green for 0.8 s, and a **root** (`TreeRoot`) whips up, binds it and drags it to the floor for 2.4 s. Only

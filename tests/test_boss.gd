@@ -3802,7 +3802,7 @@ func test_the_hearts_attacks_are_telegraphed() -> void:
 	var p := w.player
 	h.global_position.x = p.global_position.x + 60.0
 	var hp := p.hp
-	h.set_state("gather")
+	h.gather()
 	var held := 0
 	while h.state == "gather" and held < 120:
 		held += 1
