@@ -5062,7 +5062,9 @@ func test_the_rune_dagger_reaches_every_guardian() -> void:
 		var floor_y := p.global_position.y
 		var hp0: int = boss.hp
 		var struck := false
-		for attempt in 24:
+		# 40 tries since pass 713 (24 before): Skyrend flies clear of the middle island now, so
+		# from the floor it is reached only over the lanes and as it stoops.
+		for attempt in 40:
 			await frames(20)
 			if boss.dead or boss.hp < hp0:
 				struck = true

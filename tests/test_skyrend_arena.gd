@@ -1,0 +1,359 @@
+extends TestSuite
+## Skyrend's Roost on the new movement (pass 713, design bible 6.16 and 8.6). A scripted hero
+## with what the critical path gives by the Roost (the Climbing Glove, the Rune Dagger, the
+## Delver's Pick, the Featherstep Boots, the Deluge, the Elven Stride, Emberfall and the
+## Tempest Lance) plays, with the real controller in the real sealed arena, each thing the
+## fight asks of him: the dive stepped out from under or strided through, the three conduits
+## woken in one turn of the islands inside the storm's drain, the grounded bird cut until it
+## rises, and in phase 3 the gale ridden to its head. The islands and the gale held. Three
+## things did not. Circling, the roc's body swept through a hero standing by the middle
+## conduit, the only place that conduit is woken from: its path was set over the old 40 px
+## hero and the 54 px one stood up into it. It flies clear of him now. A grounded bird cut
+## until it rose charged its touch on the frame it left the floor, and a bird strided through
+## charged it again as it climbed away: neither costs anything now. And the dive stooped
+## from wherever it happened to be circling: from far to one side its line lay so flat along
+## the floor that a step either way was caught, and only a stride answered. Now it comes
+## over him first, and stoops from no further than 140 px to one side.
+
+const HP := 9999
+const FLOOR_Y := 416.0
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await frames(1)
+	return cond.call()
+
+func _world() -> Array:
+	var w := make_world({}, "spires/roost")
+	await frames(3)
+	var p := w.player
+	p.max_hp = HP
+	p.hp = HP
+	for k: String in p.abilities:
+		p.abilities[k] = k in ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder"]
+	p.equipped_spell = "thunder"
+	p.max_mp = 9999.0
+	p.mp = 9999.0
+	p.teleport(cell_feet(8, 25))
+	var b: Skyrend = null
+	for i in 60:
+		await frames(1)
+		b = runner.get_tree().get_first_node_in_group("boss") as Skyrend
+		if b != null:
+			break
+	await _until(func() -> bool: return b.state == "circle", 300)
+	return [w, b]
+
+func _still(p: Player) -> void:
+	p.input.move_x = 0
+	p.input.down = false
+	p.input.up = false
+	p.input.attack_pressed = false
+	p.input.jump_pressed = false
+	p.input.jump_held = false
+	p.input.dash_pressed = false
+	p.input.spell_pressed = false
+
+func _conduits(w: World) -> Array:
+	var out := []
+	for c in w.room.get_children():
+		if c is Conduit:
+			out.append(c)
+	return out
+
+func _place(b: Skyrend, p: Player, at: Vector2, bird: Vector2, phase := 1) -> void:
+	b.set_state("dormant")
+	b.contact_damage = 0
+	b.phase = phase
+	b.hp = Skyrend.MAX_HP
+	b._storm = 999.0
+	b.global_position = Vector2(480, 100)
+	p.teleport(at)
+	_still(p)
+	await frames(12)
+	await _until(func() -> bool: return not p.invulnerable, 120)
+	p.hp = HP
+	b.global_position = bird
+
+func _act(p: Player, mode: String, dir: int) -> void:
+	match mode:
+		"away": p.input.move_x = -dir
+		"toward": p.input.move_x = dir
+		"jump":
+			p.input.jump_pressed = true
+			p.input.jump_held = true
+		"dash_away":
+			p.input.move_x = -dir
+			p.input.dash_pressed = true
+		"dash_toward":
+			p.input.move_x = dir
+			p.input.dash_pressed = true
+	await frames(1)
+	p.input.jump_pressed = false
+	p.input.dash_pressed = false
+
+
+## Makes it choose the dive now. Returns the frames it spent coming over before the tell.
+func _dive(b: Skyrend) -> int:
+	b.set_state("circle")
+	b._last = "volley"
+	b._last_move = "volley"
+	b._choose()
+	var seek := 0
+	while b.state == "dive_seek" and seek < 300:
+		await frames(1)
+		seek += 1
+	return seek
+
+
+## The dive. From further than DIVE_REACH to one side it comes over him first, then rises,
+## screaming, and keeps over him as he runs. Where he stands as the tell ends is where it
+## stoops, half a second later: a step either way begun by then, or a stride, is out from
+## under it, from wherever it began. And it costs nothing to touch as it climbs away.
+func test_the_dive_comes_over_and_a_step_either_way_is_out_from_under_it() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	var reacts := [0, 15, 30, 38]
+	var starts := [0.0, 120.0, 300.0, -420.0]
+	var widest := 0.0
+	for mode: String in ["away", "toward", "dash_away", "dash_toward"]:
+		var clear := 0
+		for dx: float in starts:
+			for react: int in reacts:
+				await _place(b, p, Vector2(480, FLOOR_Y), Vector2(480 + dx, 166))
+				await _dive(b)
+				await frames(react)
+				await _act(p, mode, 1 if dx >= 0.0 else -1)
+				await _until(func() -> bool: return b.state == "dive", 200)
+				widest = maxf(widest, absf(b.global_position.x - p.global_position.x))
+				await _until(func() -> bool: return b.state == "circle", 200)
+				clear += 1 if p.hp == HP else 0
+				_still(p)
+		var what: String = {"away": "a step away from it", "toward": "a step in under it", "dash_away": "a stride away", "dash_toward": "a stride in under it"}[mode]
+		check(clear == 16, "%s, begun 0 to %.2f s into the tell with the roc 0 to 420 px off, leaves the dive and the climb behind (%d of 16)" % [what, reacts[3] / 60.0, clear])
+	check(widest <= Skyrend.DIVE_REACH + 40.0, "it never stoops from further to one side than a stride can leave it (%.0f px; %.0f and a stride's lead)" % [widest, Skyrend.DIVE_REACH])
+	# It comes over first, and the tell starts only when it is there.
+	await _place(b, p, Vector2(480, FLOOR_Y), Vector2(780, 166))
+	var seek := await _dive(b)
+	check(seek >= 20 and b.state == "dive_tell" and absf(b.global_position.x - 480.0) <= Skyrend.DIVE_REACH + 4.0,
+		"from 300 px off it comes over him for %.2f s before it fixes on him (%s, %.0f px off)" % [seek / 60.0, b.state, absf(b.global_position.x - 480.0)])
+	var tell_frames := 0
+	while b.state == "dive_tell" and tell_frames < 200:
+		await frames(1)
+		tell_frames += 1
+	check(tell_frames / 60.0 >= Enemy.MIN_TELEGRAPH and tell_frames <= 41, "then the tell is its own %.2f s, no longer for the journey (%d frames)" % [Skyrend.DIVE_TELL, tell_frames])
+	await _until(func() -> bool: return b.state == "climb", 200)
+	check(p.hp < HP, "standing still, he is struck (lost %d)" % (HP - p.hp))
+	await frames(1)
+	check(b.contact_damage == 0 and b.harmless_to_touch(), "climbing away it costs nothing to touch")
+	await _until(func() -> bool: return b.state == "circle", 200)
+	await frames(2)
+	check(b.contact_damage == Skyrend.TOUCH_DAMAGE, "and circling again it costs %d (%d)" % [Skyrend.TOUCH_DAMAGE, b.contact_damage])
+	# Too late: a step begun well into the stoop.
+	await _place(b, p, Vector2(480, FLOOR_Y), Vector2(600, 166))
+	await _dive(b)
+	await _until(func() -> bool: return b.state == "dive" and b.state_time >= 0.3, 200)
+	await _act(p, "away", 1)
+	await _until(func() -> bool: return b.state == "circle", 200)
+	check(p.hp < HP, "a step begun 0.3 s into the stoop is too late (lost %d)" % (HP - p.hp))
+	_still(p)
+
+
+## Grounded, it is cut from any distance until it rises, and rising it costs nothing.
+func test_the_grounded_roc_costs_nothing_to_touch_until_it_is_back_in_the_sky() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	for stop: float in [50.0, 30.0, 6.0]:
+		await _place(b, p, Vector2(300, FLOOR_Y), Vector2(480, 166))
+		b.set_state("circle")
+		b.state_time = 0.0
+		for c: Conduit in _conduits(w):
+			c.power()
+		await _until(func() -> bool: return b.grounded(), 120)
+		var hp0 := b.hp
+		var hits := 0
+		var last := b.hp
+		var fr := 0
+		while b.state in ["grounded", "rise"] and fr < 600:
+			var dx := b.global_position.x - p.global_position.x
+			var toward := int(signf(dx)) if absf(dx) > 1.0 else p.facing
+			if absf(dx) > stop:
+				p.input.move_x = toward
+				p.input.attack_pressed = false
+			else:
+				p.input.move_x = toward if p.facing != toward else 0
+				p.input.attack_pressed = fr % 2 == 0
+			await frames(1)
+			fr += 1
+			if b.hp < last:
+				hits += 1
+				last = b.hp
+		_still(p)
+		check(p.hp == HP, "running in to %d px of the grounded roc and cutting until it is back in the sky costs nothing (lost %d)" % [stop, HP - p.hp])
+		check(hits >= 10 and hp0 - b.hp >= 100, "and he lands ten cuts or more in full (%d cuts, %d of %d)" % [hits, hp0 - b.hp, Skyrend.MAX_HP])
+		check(b.state == "circle", "it is circling again (%s)" % b.state)
+		await frames(2)
+		check(b.contact_damage == Skyrend.TOUCH_DAMAGE, "and costs %d to touch (%d)" % [Skyrend.TOUCH_DAMAGE, b.contact_damage])
+
+
+## The middle conduit is woken only from the top of the middle island. A hero standing
+## there is under the roc's figure of eight, and it passes clear over his head.
+func test_it_circles_clear_over_a_hero_on_the_middle_island() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	var mid: Conduit = null
+	for c: Conduit in _conduits(w):
+		if mid == null or c.global_position.y < mid.global_position.y:
+			mid = c
+	await _place(b, p, mid.global_position + Vector2(12, 0), Vector2(480, 166))
+	await frames(5)
+	check(p.is_on_floor() and absf(p.global_position.y - mid.global_position.y) < 2.0, "he stands by the middle conduit (%s)" % p.global_position)
+	b.set_state("circle")
+	var clear := 9999.0
+	var over := 0
+	for i in 600:
+		b.state_time = 0.0
+		await frames(1)
+		if absf(b.global_position.x - p.global_position.x) < 48.0:
+			over += 1
+			clear = minf(clear, p.body_rect().position.y - b.body_rect().end.y)
+	check(over >= 20, "one whole figure of eight carries the roc over him (%d frames within 48 px)" % over)
+	check(p.hp == HP, "and it costs him nothing (lost %d)" % (HP - p.hp))
+	check(clear >= Skyrend.SKY_CLEAR, "its body passes %.0f px over his head or more (%.0f)" % [Skyrend.SKY_CLEAR, clear])
+	check(b.contact_damage == Skyrend.TOUCH_DAMAGE, "circling it still costs %d to jump up into (%d)" % [Skyrend.TOUCH_DAMAGE, b.contact_damage])
+	# A cast from the island's top wakes it, standing right at the coil and facing either
+	# way; from the floor under the island, nothing does.
+	b.set_state("dormant")
+	for from: Array in [[12.0, -1], [0.0, -1], [0.0, 1], [-6.0, 1], [-40.0, 1]]:
+		mid.reset()
+		p.teleport(mid.global_position + Vector2(from[0], 0))
+		_still(p)
+		await frames(3)
+		p.input.move_x = from[1]
+		await frames(1)
+		p.input.move_x = 0
+		p.teleport(mid.global_position + Vector2(from[0], 0))
+		await frames(1)
+		p._cast_cooldown = 0.0
+		p.input.spell_pressed = true
+		await frames(1)
+		p.input.spell_pressed = false
+		await frames(10)
+		check(mid.powered, "a Tempest Lance cast %d px from the coil, facing %s, wakes it" % [from[0], "east" if from[1] > 0 else "west"])
+	mid.reset()
+	p.teleport(Vector2(mid.global_position.x - 40.0, FLOOR_Y))
+	_still(p)
+	await frames(3)
+	p.input.move_x = 1
+	await frames(1)
+	p.input.move_x = 0
+	p._cast_cooldown = 0.0
+	p.input.spell_pressed = true
+	await frames(1)
+	p.input.spell_pressed = false
+	await frames(45)
+	check(not mid.powered, "a cast from the floor under the island passes too far below it")
+	for c: Conduit in _conduits(w):
+		c.reset()
+
+
+## Phase 2: a woken conduit drains in DRAIN_TIME unless all three wake together. One turn
+## of the islands on the new jump (the left island, a jump and the Boots' second jump to the
+## middle, the same again to the right) wakes all three inside it.
+func test_one_turn_of_the_islands_wakes_all_three_inside_the_drain() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	var cs := _conduits(w)
+	await _place(b, p, Vector2(200, 320), Vector2(480, 100), 2)
+	check(p.is_on_floor(), "he stands on the left island")
+	p.input.move_x = -1
+	await frames(2)
+	p.input.move_x = 0
+	p._cast_cooldown = 0.0
+	p.input.spell_pressed = true
+	await frames(1)
+	p.input.spell_pressed = false
+	await _until(func() -> bool: return cs.any(func(c: Conduit) -> bool: return c.powered), 30)
+	check(cs.filter(func(c: Conduit) -> bool: return c.powered).size() == 1, "the left conduit wakes, and the drain begins")
+	var t := 0
+	var jumps := [236.0, 556.0]
+	# Past each conduit he turns back and casts at it.
+	var casts := [500.0, 820.0]
+	var second := false
+	var turn := 0
+	while t < 480 and not b.all_awake():
+		p.input.move_x = 1
+		p.input.jump_pressed = false
+		p.input.spell_pressed = false
+		if turn > 0:
+			p.input.move_x = -1
+			turn -= 1
+			if turn == 0:
+				p.input.spell_pressed = true
+		elif not casts.is_empty() and p.global_position.x >= casts[0] and p.is_on_floor():
+			casts.pop_front()
+			p.input.move_x = -1
+			turn = 2
+		elif not jumps.is_empty() and p.global_position.x >= jumps[0] and p.is_on_floor():
+			p.input.jump_pressed = true
+			p.input.jump_held = true
+			jumps.pop_front()
+			second = true
+		elif second and not p.is_on_floor() and p.velocity.y > 0.0:
+			p.input.jump_pressed = true
+			p.input.jump_held = true
+			second = false
+		await frames(1)
+		t += 1
+	_still(p)
+	check(b.all_awake(), "all three are awake together (%s)" % [cs.map(func(c: Conduit) -> bool: return c.powered)])
+	check(t / 60.0 <= Skyrend.DRAIN_TIME - 1.0, "%.1f s after the first, a second or more inside the %.0f s drain" % [t / 60.0, Skyrend.DRAIN_TIME])
+	check(p.hp == HP, "and the turn costs him nothing with the roc away (lost %d)" % (HP - p.hp))
+	for c: Conduit in cs:
+		c.reset()
+
+
+## Phase 3: the wind carries him over the roc, and he pogos its head for as long as it
+## holds the gale.
+func test_the_gale_is_ridden_to_its_head_in_either_lane() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	for lane_x: float in [0.0, 900.0]:
+		var lane := b.gale_point(lane_x)
+		await _place(b, p, Vector2(lane.x, FLOOR_Y), Vector2(480, 166), 3)
+		b.set_state("circle")
+		b._last = "volley"
+		b._last_move = "volley"
+		b._choose()
+		await _until(func() -> bool: return b.holding_gale(), 120)
+		var hp0 := b.hp
+		var last := b.hp
+		var pogos := 0
+		var fr := 0
+		while b.state == "gale" and fr < 400:
+			p.input.down = false
+			p.input.attack_pressed = false
+			if p.body_rect().end.y < b.body_rect().position.y + 4.0 and p.velocity.y > 0.0 and not p.is_attacking:
+				p.input.down = true
+				p.input.attack_pressed = true
+			await frames(1)
+			fr += 1
+			if b.hp < last:
+				pogos += 1
+				last = b.hp
+		_still(p)
+		check(pogos >= 4, "the lane at %.0f: riding the wind he pogos its head four times or more in one gale (%d, %d dealt)" % [lane.x, pogos, hp0 - b.hp])
+		check(p.hp == HP, "and holding the gale it does not touch him (lost %d)" % (HP - p.hp))
+		await _until(func() -> bool: return b.state == "circle", 200)
