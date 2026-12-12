@@ -77,7 +77,11 @@ Mutation checks: with four shards and the centre seat, none of thirteen climbs r
 (6 fail); with the open king's touch charged, the fallen king's six cuts cost 96 and the reeling
 king's cost 32 for one cut (3 fail).
 
-Full suite on this PC: its count is in the pull request's description and on the workbench.
+Full suite on this PC: 44,074 checks passed and 5 failed, all five wall-clock budgets (room load under
+500 ms, a settled frame under 8 ms, the Spires' rain). Another program was running a game on the PC, the
+rooms named change from run to run, and unchanged main fails the same two budgets in the same hour
+(`evercrown/proving_scar` 654 ms, `spires/sky_steps` 8.71 ms). This pass changes no room and nothing
+that loads. CI's run is the one that counts for them (as in pass 705).
 
 ## Rubric (design bible 15.3)
 
