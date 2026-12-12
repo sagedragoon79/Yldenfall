@@ -77,6 +77,16 @@ const DASH_TELL := 0.45
 const DASH_SPEED := 380.0
 const DASH_TIME := 0.4
 const DASH_DAMAGE := 14
+## How far the dash carries it: the streak its tell lays along the hall (pass 715).
+const DASH_REACH := DASH_SPEED * DASH_TIME
+## Out of the glass it follows you up the hall's steps as you would climb them (pass
+## 715): the hero standing this far above or below it (px) is not level with it, and it
+## comes after him, with a jump of JUMP px/s at each step it walks into (a 45 px rise;
+## a step is 32).
+const LEVEL := 24.0
+const JUMP := 330.0
+## What its touch costs, when it costs anything (harmless_to_touch).
+const TOUCH := 10
 const DRAUGHT_AT := 0.25
 const DRAUGHT_TIME := 0.8
 const DRAUGHT_HEAL := 0.12
@@ -117,6 +127,8 @@ var branch := "Blade"
 var _cuts := 0
 var _cast_wait := 0.0
 var _drunk := false
+## Out of the glass: coming after a hero who stands above or below it (LEVEL).
+var _after := false
 var _spilled := false
 ## Phase 3: the false shadow (no reflection, no health of its own) and, on the
 ## real one, its current false double and the wait before splitting again.
@@ -128,7 +140,7 @@ var _resplit := 0.0
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 10
+	contact_damage = TOUCH
 	gold_min = 140
 	gold_max = 180
 	xp = 450
@@ -345,6 +357,18 @@ func punishable() -> bool:
 	return is_staggered() or (not decoy and state in ["recover", "f_recover"])
 
 
+## Reeling or spent it is the fight's opening, and a hero who runs right in to it and
+## stays to the end of it is not charged for standing there (pass 715). The false one
+## has no opening: it costs a touch whenever it is not reeling.
+func harmless_to_touch() -> bool:
+	return punishable()
+
+
+func _physics_process(delta: float) -> void:
+	contact_damage = 0 if harmless_to_touch() else TOUCH
+	super._physics_process(delta)
+
+
 func stagger() -> void:
 	if dead or state in ["dormant", "intro", "dying", "sink", "blink", "shatter"]:
 		return
@@ -556,6 +580,18 @@ func _think_free(delta: float) -> void:
 				set_state("drink")
 				return
 			var close := absf(dx) <= BLADE_RANGE and absf(dy) < 48.0
+			if is_on_floor():
+				# Chosen with its feet down, and kept through its own jump or fall.
+				_after = p != null and p.is_on_floor() and absf(dy) >= LEVEL
+			if not close and _after:
+				# He stands on a step or a landing above it (or below): no bolt or dash
+				# along its own floor reaches him, so it comes after him as he went,
+				# jumping each step it walks into and walking off a ledge after him.
+				velocity.x = signf(dx) * WALK
+				if dy < 0.0 and is_on_floor() and is_on_wall():
+					velocity.y = -JUMP
+					Sfx.play("jump", 0.1, -6.0)
+				return
 			match branch:
 				"Arcana":
 					if close:
@@ -718,7 +754,8 @@ func _free_pose() -> Array:
 		"cast_tell":
 			return ["cast", 0]
 		"dash_tell":
-			return ["idle", 0]
+			# Drawn back on its heels, as you are in the first frame of your own dash.
+			return ["dash", 0]
 		"dash":
 			return ["dash", 0]
 		"drink":
@@ -726,7 +763,7 @@ func _free_pose() -> Array:
 		"stagger":
 			return ["hurt", 0]
 	if not is_on_floor():
-		return ["fall", 0]
+		return ["rise" if velocity.y < 0.0 else "fall", 0]
 	if absf(velocity.x) > 10.0:
 		return ["run", PlayerVisual.frame_at("run", state_time)]
 	return ["idle", PlayerVisual.frame_at("idle", state_time)]
@@ -780,6 +817,16 @@ func _draw() -> void:
 		PlayerVisual.draw_frame(self, anim, frame, Color(RIM, 0.32 * a), true)
 		draw_set_transform(Vector2(0, 1), 0.0, Vector2(facing, -0.5))
 		PlayerVisual.draw_frame(self, anim, frame, Color(CRYSTAL_LIGHT, 0.12 * a), true)
+	if state == "dash_tell":
+		# The dash's tell lays its line along the hall (pass 715): a streak at its chest
+		# that runs out ahead of it as far as the dash will carry, so where it ends is read
+		# before it comes.
+		var k := clampf(state_time / DASH_TELL, 0.0, 1.0)
+		var reach := DASH_REACH * minf(k * 1.6, 1.0)
+		var y := -body_size.y * 0.5
+		var x0 := facing * body_size.x * 0.5
+		draw_rect(Rect2(minf(x0, x0 + facing * reach), y - 1.0, reach, 2.0), Color(RIM, (0.25 + 0.35 * k) * a))
+		draw_rect(Rect2(x0 + facing * reach - 1.0, y - 4.0, 2.0, 8.0), Color(CRYSTAL_LIGHT, (0.3 + 0.6 * k) * a))
 	if state == "burst_tell":
 		# Struck, the false one swells with light before it bursts.
 		var k := clampf(state_time / BURST_TELL, 0.0, 1.0)

@@ -818,7 +818,7 @@
       },
       {
         "name": "Phase 2, its own (below 50%)",
-        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s."
+        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s; spent or reeling it costs nothing to touch. Stand on a step or a landing and it comes after you, jumping each 32 px step and walking off a ledge after you."
       },
       {
         "name": "Phase 3, two of you (below 20%)",
@@ -852,9 +852,9 @@
       },
       {
         "name": "Wanderer branch: air-dash",
-        "tell": "0.45 s within about 150 px.",
+        "tell": "0.45 s within about 150 px: it draws back in the dash's first pose and a violet streak runs out from its chest as far as the dash will carry (152 px), with a bright mark at its end.",
         "effect": "It dashes through you at 380 px/s for 0.4 s, 14 damage. Once, below a quarter health, it stops to drink a draught for 0.8 s that heals 12% of its health.",
-        "counter": "Jump or dash over it; hit it while it drinks to spill the draught."
+        "counter": "Jump in the middle of the tell (0.15 to 0.35 s in) or run out past the streak's end; hit it while it drinks to spill the draught."
       },
       {
         "name": "False double's burst (phase 3)",
@@ -865,11 +865,11 @@
       {
         "name": "Body contact",
         "tell": "None.",
-        "effect": "10 damage.",
-        "counter": "Don't run into it."
+        "effect": "10 damage. Nothing while it stands spent or reeling.",
+        "counter": "Don't run into it while it is on its feet."
       }
     ],
-    "strategy": "In phase 1 you fight yourself: every blow you land comes back 0.6 s later, so swing, then step out of the echo or parry it to make it reel for 1.2 s of free hits. Never stand still for 2.2 s. In phase 2 it takes your strongest branch, so you know its kit: parry the Blade cuts, return the Arcana bolts, hop the Wanderer dash and spill its draught. Every move it makes leaves it spent for 0.6 s, a window even without a shield. In phase 3 look down: only the real one casts a reflection. Hitting the false double costs you a burst and buys nothing. The mistakes that kill are swinging wildly in phase 1, which only arms more echoes, and chasing the wrong shadow in phase 3.",
+    "strategy": "In phase 1 you fight yourself: every blow you land comes back 0.6 s later, so swing, then step out of the echo or parry it to make it reel for 1.2 s of free hits. Never stand still for 2.2 s. In phase 2 it takes your strongest branch, so you know its kit: parry the Blade cuts, return the Arcana bolts, hop the Wanderer dash and spill its draught. Every move it makes leaves it spent for 0.6 s, a window even without a shield, and free to stand in. The landings are no refuge: it climbs after you. In phase 3 look down: only the real one casts a reflection. Hitting the false double costs you a burst and buys nothing. The mistakes that kill are swinging wildly in phase 1, which only arms more echoes, and chasing the wrong shadow in phase 3.",
     "prompts": [
       {
         "style": "pixel",

@@ -1025,7 +1025,7 @@ Each boss has: a pre-fight arena reveal, 2 or 3 phases, an ability it tests, a "
 | The Marsh Hag Matriarch | groping for her staff after a broken hex, or reeling from a parry |
 | The Clockwork Alpha | flipped by a parry, jammed in a wall, or stopped by the Stillstone |
 | Thane Vorrund | reeling from a parry, or thrown from the throne to the dais's foot (harmless to touch until he is up, pass 714) |
-| The Likeness | reeling from a parry, or spent after a blow of its own (the cut from behind, or a free cut, heavy, cast or dash) |
+| The Likeness | reeling from a parry, or spent after a blow of its own (the cut from behind, or a free cut, heavy, cast or dash); harmless to touch until it moves again (pass 715) |
 | The Drowned Warden | staggered, or exposed after a slam |
 | The Everbloom, phase 1 | reeling from a parry, or spent after its burst (the pull's end) |
 | The Everbloom, phase 3 | bound by the root |
@@ -1224,6 +1224,20 @@ The core (phase 2) has none: no blade reaches it, only the veins.
   follows it. Strike the false one and it swells for `BURST_TELL` (0.45 s), then bursts for 10 damage (unparryable)
   around itself, and the real one loses nothing. The real one splits again 3.5 s later. Beat the real one and the false
   one goes with it.
+- **On the new movement (pass 715):** a scripted hero with the kit the critical path gives played each thing the fight
+  asks (`tests/test_likeness_arena.gd`). The trade at the mirror line, the cut from behind (a jump up to 0.3 s into
+  the rise, or a run), the Blade's cuts and heavy (a step back), the bolt (a duck or a jump) and the dash (a jump 0.15
+  to 0.35 s into its tell, or a run) held. Three things changed, none of them broken by the new jump:
+  - **It follows you up the steps.** Out of the glass it could not leave the hall's low floor, so a hero on either
+    landing, two 32 px steps up, was out of reach of every blow of every branch, with a dagger and spells to throw
+    down. Now, when you stand 24 px or more above or below it (`LEVEL`), it comes after you as you went: it walks to
+    you, jumps each step it walks into (`JUMP` 330 px/s, a 45 px rise) and walks off a ledge after you. It chooses
+    with its feet down and keeps the choice through its own jump. The false double does the same.
+  - **Spent or reeling, it costs nothing to touch** (`harmless_to_touch`, `TOUCH` 10 otherwise): the opening is not
+    charged for standing in. The false double has no opening, so only reeling makes it harmless.
+  - **The dash's tell draws its reach.** The shadow draws back in the first frame of your own dash (it stood idle
+    before), and a streak runs out from its chest as far as the dash carries (`DASH_REACH`, 152 px), with a bright
+    end mark: where it stops is read before it comes.
 
 ### 8.9 The Everbloom (the Evercrown)
 - **Concept:** Not a demon king but a parasite: a vast eye-flower of stillglass rooted into the Tree's crown, feeding through veins of light.
