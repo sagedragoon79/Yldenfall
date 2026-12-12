@@ -35,8 +35,12 @@ const RISE := 0.6
 const TELL := 0.6
 const TELL_P3 := 0.45
 const SEED_SPREAD := 56.0
-const WAVE_SPIKES := 8
-const WAVE_GAP := 30.0
+## The wave (pass 719): one spike under the heart, where the crystal gathers, and
+## WAVE_SPIKES more to either side, WAVE_GAP apart. The gap is less than a spike and the
+## hero together are wide, so no place within the wave's reach is stood in: it is jumped.
+## Each is marked on the floor from the moment the crystal gathers.
+const WAVE_SPIKES := 10
+const WAVE_GAP := 24.0
 const WAVE_STEP := 0.07
 ## Its burst when a root lets go of it in the last phase.
 const BURST_TELL := 0.5
@@ -285,8 +289,7 @@ func _choose() -> void:
 		"seeds":
 			_seeds()
 		"wave":
-			set_state("gather")
-			Sfx.play("crackle", 0.05, -2.0)
+			gather()
 
 
 ## A beam at you (its line flickers for the tell first).
@@ -314,19 +317,41 @@ func _seeds() -> void:
 		s.global_position = Vector2(clampf(c.x + dx, arena.position.x + 8.0, arena.end.x - 8.0), c.y - 6.0)
 
 
-## Spikes erupt along the floor out from under it, both ways.
+## Where the wave's spikes stand, as [x, steps out from the heart]: one under it, then
+## WAVE_SPIKES to either side as far as the chamber's walls allow.
+func wave_cells() -> Array:
+	var out := [[global_position.x, 0]]
+	for side in [-1.0, 1.0]:
+		for i in range(1, WAVE_SPIKES + 1):
+			var x: float = global_position.x + side * i * WAVE_GAP
+			if x < arena.position.x + 8.0 or x > arena.end.x - 8.0:
+				break
+			out.append([x, i])
+	return out
+
+
+## Crystal gathers under it, and the wave it will loose is laid along the floor.
+func gather() -> void:
+	set_state("gather")
+	_mark_wave()
+	Sfx.play("crackle", 0.05, -2.0)
+
+
+## The wave is laid as the crystal gathers: every spike of it is marked on the floor for
+## the whole tell, then they erupt from under the heart outward, both ways.
+func _mark_wave() -> void:
+	for c: Array in wave_cells():
+		var s := CrystalSpike.new()
+		s.marked = true
+		s.delay = tell() + int(c[1]) * WAVE_STEP
+		get_parent().add_child(s)
+		s.global_position = Vector2(c[0], floor_y())
+
+
+## The spikes laid at the gather begin to erupt.
 func _wave() -> void:
 	Sfx.play("crackle", 0.05, 0.0)
 	Feel.add_trauma(0.2)
-	for side in [-1.0, 1.0]:
-		for i in WAVE_SPIKES:
-			var x: float = global_position.x + side * (24.0 + i * WAVE_GAP)
-			if x < arena.position.x + 8.0 or x > arena.end.x - 8.0:
-				break
-			var s := CrystalSpike.new()
-			s.delay = i * WAVE_STEP
-			get_parent().add_child(s)
-			s.global_position = Vector2(x, floor_y())
 
 
 func bursting() -> bool:

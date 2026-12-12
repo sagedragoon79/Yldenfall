@@ -1183,9 +1183,9 @@
       },
       {
         "name": "Spike wave (phase 2+)",
-        "tell": "Crystal gathers under it with a crackle, 0.6 s (0.45 s in phase 3); each spike glows 0.18 s.",
-        "effect": "Eight crystal spikes run out along the floor each way from under it, 30 px and 0.07 s apart, 12 each, unparryable.",
-        "counter": "Jump the wave as it reaches you, or stand on a low ledge."
+        "tell": "Crystal gathers under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
+        "effect": "One crystal spike rises under the heart, then ten more run out along the floor each way, 24 px and 0.07 s apart (240 px), 12 each, unparryable. They stand too close to stand between.",
+        "counter": "Jump the wave as it reaches you (under the heart, jump as it is loosed), stand past the last mark, or stand on a low ledge."
       },
       {
         "name": "Release burst (phase 3)",
