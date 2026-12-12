@@ -915,7 +915,7 @@
     "phases": [
       {
         "name": "Phase 1 (full to 66%)",
-        "text": "It wades the pool toward you for about 1.1 s between moves. Within about 190 px it thrusts; farther it raises a wave, and every third move is a wave. Its stone halves blows from the front."
+        "text": "It wades the pool toward you for about 1.1 s between moves. Within about 190 px, where the trident can reach you, it thrusts; farther, or at the back of a ledge, it raises a wave, and every third move is a wave. Its stone halves blows from the front."
       },
       {
         "name": "Phase 2 (below 66%)",
@@ -929,33 +929,33 @@
     "attacks": [
       {
         "name": "Thrust",
-        "tell": "The trident draws back, aimed at you and tracking you for most of the 0.6 s tell (0.53 s, then 0.45 s), tines glowing.",
+        "tell": "The trident draws back, aimed at you and tracking you, tines glowing, through a 0.6 s tell (0.53 s, then 0.45 s). For the last 0.25 s in every phase the aim is set, and a line of cyan spring light runs out from the tines to the end of the thrust's reach, with a bright mark at its end.",
         "effect": "Drives 150 px along the set line, 18 damage. Parryable.",
-        "counter": "Move off the line in the last part of the tell, or parry it for a 1.4 s reel, open to every blow."
+        "counter": "Parry it for a 1.4 s reel, open to every blow. Without a shield, back out of its reach from the tell's start, or jump once the line shows (0.3 to 0.05 s before the blow)."
       },
       {
         "name": "Wave",
         "tell": "Arms raised and the water churning, 0.7 s (0.62 s, then 0.53 s).",
-        "effect": "A tidal wave runs across the surface at 230 px/s, 40 px tall and 24 px deep, 16 damage, unparryable. In phase 3 a second wave follows from the far side 0.6 s later.",
-        "counter": "Jump it, or dive under it and swim."
+        "effect": "A tidal wave runs across the surface at 230 px/s, 40 px tall and 24 px deep, 16 damage, unparryable. It breaks over the steps and washes across the ledge beyond, its foot on the stone, until it meets the wall: no ledge is out of its reach. In phase 3 a second wave follows from the far side 0.6 s later.",
+        "counter": "Jump it, on an island or a ledge, or dive under it as the arms go up."
       },
       {
         "name": "Geyser (phase 2+)",
         "tell": "It sinks out of sight (untouchable) and stalks you as a trail of bubbles for up to 1.1 s; then the water boils at your spot for 0.6 s (0.53 s, then 0.45 s).",
-        "effect": "It bursts up through the spot in a 44 px column of water, 20 damage, unparryable, then hangs streaming for 1.3 s, open to every blow.",
+        "effect": "It bursts up through the spot in a 44 px column of water, 20 damage, unparryable, then hangs streaming for 1.3 s, its feet in the water, open to every blow from an island or from a swimmer, and harmless to touch.",
         "counter": "Keep moving when the bubbles come, step off the boil, then punish the 1.3 s it hangs open."
       },
       {
         "name": "Undertow and slam (phase 3)",
         "tell": "Its chest lamp opens for 0.6 s (0.45 s), then after the pull the trident goes up for 0.45 s (0.35 s).",
-        "effect": "The current drags you toward it at 85 px/s for 1.4 s, then it slams around itself in a 120x100 px area for 22. The slam is parryable.",
+        "effect": "The current drags you toward it at 85 px/s for 1.4 s, then it slams around itself in a 120x130 px area for 22. The slam is parryable.",
         "counter": "Run or dash against the pull to stay out of the slam, or let it pull you in and parry the slam for a 1.4 s reel."
       },
       {
         "name": "Body contact",
         "tell": "None.",
-        "effect": "14 damage.",
-        "counter": "Don't stand in its wading path."
+        "effect": "14 damage. Nothing while it reels from a parry or hangs open after a geyser.",
+        "counter": "Don't stand in its wading path; stand right against it while it is open."
       }
     ],
     "strategy": "The Warden has 680 health and stone that halves frontal blows, so damage comes from angles and openings. Drop on it from the plank or the ledges (blows from above land in full), get behind it as it wades past the islands, and parry the thrust for 1.4 s of free hits. Jump or dive every wave. From phase 2, keep moving when it sinks, and punish the 1.3 s it hangs after a geyser. In phase 3 don't get dragged into the slam unless you mean to parry it, and expect a second wave from behind. A dagger reaches it only from the islands. The mistakes that kill are swinging at its armoured front for half damage, standing still on the surface when the bubbles stop, and forgetting the second wave.",
