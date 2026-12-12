@@ -1345,6 +1345,19 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     gutters ("The Veins Go Dark", 1 skill point); the veins stay dark for good (`boss:everbloom_veins`). Deviation:
     the bible asked for wall jump and dash here too; the as-built shaft is a ledge climb so the beams are the
     pressure, and wall jumps are allowed but not required. Phase 3 (The Core) is next.
+    **On the new movement (pass 718):** a scripted hero with the practice kit for this door played the shaft
+    with the real controller. All of it held. Each of the climb's 18 legs is one jump on the new jump. Every
+    vein is cut by a standing slash from the ledge two rows under it, from either side, and costs nothing to
+    touch. No spell and no thrown dagger cuts one, so the climb cannot be skipped from the floor. A step
+    clears the line when it begins up to two thirds of the way through the tell, and a dash up to four
+    fifths, in both phases. A jump straight up under a steep line is no answer. On the top ledge beside the
+    core the line lies almost flat along the ledge, so a step slides along it and clears only when begun in
+    the tell's first third; a jump as the tell ends, or a dash, answers there. Stood between the fanned
+    pair he is spared on every ledge; walking on, he walks into one. What the fight lacked was in the tell,
+    a hairline that said neither how wide the lance burns nor when. **The tell closes on its line**
+    (`CoreBeam.edge`, `EDGE_OPEN` 22 px): two edges stand 22 px to either side of the line as it is drawn,
+    over a faint band, and close to the lance's half width (6 px) as it fires, slowly at first and fastest
+    at the end. A body whose side is outside the closed edges is spared. `tests/test_veins_arena.gd`.
   - **Phase 3, as built (pass 83):** a door high on the Veins' east wall, reached from a ledge under the vault,
     opens on **The Heart of the Bloom** (`evercrown/heart`, 72,-13 since pass 170, 60x23, `boss: everbloom`), a long chamber with two
     low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, a crystal
