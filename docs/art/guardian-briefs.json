@@ -1004,7 +1004,7 @@
     "phases": [
       {
         "name": "Phase 1 (full to 50%)",
-        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or rain. Its plate halves blows to its front."
+        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). A hero on a plank or the dais, more than 40 px over its feet, stands over the blade: it walks under him and rains, never swinging at air (pass 717). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or a rain on the floor. Its plate halves blows to its front; reeling from a parry or spent after its burst it is bare, and costs nothing to touch."
       },
       {
         "name": "Phase 2 (below 50%)",
@@ -1022,7 +1022,7 @@
         "name": "Lunge",
         "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2).",
         "effect": "A drive across the floor point first at 260 px/s for 0.35 s, 18 damage. Parryable.",
-        "counter": "Jump over it and strike its back, or parry it."
+        "counter": "Jump back from it as it drives, run from it if you are 120 px or more away, or parry it. A jump straight up comes down on it and costs a touch."
       },
       {
         "name": "Pull",
@@ -1033,17 +1033,17 @@
       {
         "name": "Rain",
         "tell": "It lifts the blade to the vault, 0.6 s (0.45 s in phase 2).",
-        "effect": "Six crystal spikes erupt in a line toward you, 26 px and 0.09 s apart, each glowing 0.18 s first, 12 each, unparryable.",
-        "counter": "Jump or dash the line."
+        "effect": "Crystal spikes erupt in a line from 36 px before it to two spikes past you (never fewer than six), 26 px and 0.09 s apart, 12 each, unparryable. The line follows the ground: it rises from the plank you stand on, climbs the dais and ends at a wall. Every spike is marked by a sliver of pale light from the moment of the cast, and glows 0.18 s before it stabs.",
+        "counter": "Jump as the stab reaches you (a held jump from 3 to 15 frames before it), or run out past the line's last mark."
       },
       {
         "name": "Body contact",
         "tell": "None.",
-        "effect": "16 damage.",
+        "effect": "16 damage. Nothing while it reels or stands spent.",
         "counter": "Don't walk into it."
       }
     ],
-    "strategy": "A straight duel. Its plate halves blows to the front, so strike from behind (jump the lunge to get there), from above off the hanging planks, or while it reels from a parried cleave or lunge. The pull is the fight's clock: it comes at least every fourth attack, so when the palm glows, run or dash away and let the burst miss, then hit it during the 0.7 s it stands spent. Jump every spike line. In phase 2 expect the second cleave and don't step back in after the first. The mistakes that kill are swinging into its front for half damage and getting dragged into the burst.",
+    "strategy": "A straight duel. Its plate halves blows to the front, so strike from behind, from above off the hanging planks, or while it reels from a parried cleave or lunge. The pull is the fight's clock: it comes at least every fourth attack, so when the palm glows, run or dash away and let the burst miss, then run right in and hit it during the 0.7 s it stands spent, where it costs nothing to touch. Jump every spike line. The planks and the dais are no rest: it rains on whatever you stand on. In phase 2 expect the second cleave and don't step back in after the first. The mistakes that kill are swinging into its front for half damage and getting dragged into the burst.",
     "prompts": [
       {
         "style": "pixel",

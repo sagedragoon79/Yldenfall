@@ -13,8 +13,10 @@ extends Enemy
 ## - Pull (any range): it plants the blade and raises a glowing palm (tell);
 ##   the Everbloom's wrong gravity drags you toward it for PULL_TIME, then bursts
 ##   out from it in a ring. Run or dash against the pull. Unparryable.
-## - Rain (far): it lifts the blade to the vault (tell) and spikes of crystal
-##   erupt from the floor in a line toward you, each marking its spot first.
+## - Rain (far, or whenever you stand over the blade's reach): it lifts the blade
+##   to the vault (tell) and spikes of crystal erupt in a line from it to two
+##   spikes past you, over whatever you stand on (the floor, a plank, the dais),
+##   the whole line marked on the ground as it is cast (pass 717).
 ## Its crystal plate halves blows from the front; strike it from behind, from
 ## above, or while it reels from a parry. Below half health (phase 2) its tells
 ## are shorter (never under Enemy.MIN_TELEGRAPH), a cleave comes back for a
@@ -47,7 +49,21 @@ const PULL_SPEED := 70.0
 const PULL_SPEED_P2 := 95.0
 const BURST_RADIUS := 52.0
 const BURST_DAMAGE := 14
+## The fewest spikes in a line. It runs on to SPIKES_PAST spikes past the hero (pass 717).
 const SPIKES := 6
+const SPIKES_PAST := 2
+const SPIKES_MAX := 26
+## Where the line starts, from its feet.
+const SPIKE_START := 36.0
+## A hero nearer than this (overhead, or right against it) has the line laid about him.
+const SPIKE_NEAR := SPIKE_START + SPIKE_GAP
+## How high a spike's ground may step up along the line (the dais is 48 px).
+const SPIKE_CLIMB := 64.0
+## A hero whose ground is this far above its own stands over the greatsword: the
+## lunge passes under him and the cleave is swung at air (pass 717).
+const BLADE_REACH_UP := 40.0
+## What its touch costs, when it costs anything (harmless_to_touch).
+const TOUCH := 16
 const SPIKE_GAP := 26.0
 const SPIKE_STEP := 0.09
 const STRIKE_TIME := 0.18
@@ -84,7 +100,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 16
+	contact_damage = TOUCH
 	gold_min = 120
 	gold_max = 160
 	xp = 400
@@ -130,6 +146,23 @@ func punishable() -> bool:
 ## shield (the Rune Dagger in hand, or a two-hander) has an opening too.
 func open() -> bool:
 	return state in ["staggered", "burst"]
+
+
+## Reeling or spent it is the fight's opening, and a hero who runs right in to it
+## and stays to the end of it is not charged for standing there (pass 717).
+func harmless_to_touch() -> bool:
+	return open()
+
+
+func _physics_process(delta: float) -> void:
+	contact_damage = 0 if harmless_to_touch() else TOUCH
+	super._physics_process(delta)
+
+
+func set_state(s: String) -> void:
+	super.set_state(s)
+	# Set with the state, so the frame a parry opens it is free too.
+	contact_damage = 0 if harmless_to_touch() else TOUCH
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -251,7 +284,11 @@ func _choose(dist: float) -> void:
 		pick = "cleave"
 	elif dist >= RAIN_RANGE:
 		pick = "rain"
-	if _since_pull >= 3 or (pick == _last and pick != "cleave"):
+	# A hero on a plank or the dais stands over the blade: it does not swing at air.
+	var over := over_the_blade()
+	if over:
+		pick = "rain"
+	if _since_pull >= 3 or (pick == _last and pick != "cleave" and not over):
 		pick = "pull"
 	_last = pick
 	_since_pull = 0 if pick == "pull" else _since_pull + 1
@@ -286,17 +323,81 @@ func _burst() -> void:
 
 
 func _rain() -> void:
+	face_player()
 	set_state("rain")
 	Sfx.play("crackle", 0.05, 0.0)
-	var dir := float(facing)
-	for i in SPIKES:
-		var x := global_position.x + dir * (36.0 + i * SPIKE_GAP)
-		if x < arena.position.x + 8.0 or x > arena.end.x - 8.0:
-			break
+	var spots := rain_spots()
+	for i in spots.size():
 		var s := CrystalSpike.new()
 		s.delay = i * SPIKE_STEP
+		s.marked = true
 		get_parent().add_child(s)
-		s.global_position = Vector2(x, floor_y())
+		s.global_position = spots[i]
+
+
+## True while the hero's ground is over the greatsword's reach (a plank, the dais).
+func over_the_blade() -> bool:
+	var p := player()
+	if p == null or p.dead:
+		return false
+	return ground_under(p.global_position.x, p.global_position.y) < global_position.y - BLADE_REACH_UP
+
+
+## The top of the first ground at or under `from_y` at `x`: a plank, the dais or the floor.
+func ground_under(x: float, from_y: float) -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return floor_y()
+	var y := (floorf((from_y - 2.0) / Room.TILE) + 1.0) * Room.TILE
+	while y < floor_y():
+		var at := Vector2(x, y + 4.0)
+		if room.is_solid_at(at) or room.is_one_way_at(at):
+			return y
+		y += Room.TILE
+	return floor_y()
+
+
+## Where the rain's spikes rise, in the order they rise (pass 717): from SPIKE_START
+## out to SPIKES_PAST spikes past the hero along the floor and up onto the dais, and
+## about the hero from the first ground at or under his feet (the plank he stands
+## on), ending at a wall. A hero
+## overhead or right against it has the line laid about him.
+func rain_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var p := player()
+	var dir := float(facing)
+	var level := floor_y()
+	var dist := RAIN_RANGE
+	var x0 := global_position.x + dir * SPIKE_START
+	var n := SPIKES
+	if p != null and not p.dead:
+		level = p.global_position.y
+		dist = absf(p.global_position.x - global_position.x)
+		if dist < SPIKE_NEAR:
+			x0 = p.global_position.x - dir * SPIKE_GAP * 2.0
+			n = 5
+		else:
+			n = clampi(ceili((dist - SPIKE_START) / SPIKE_GAP) + 1 + SPIKES_PAST, SPIKES, SPIKES_MAX)
+	var room := get_parent() as Room
+	for i in n:
+		var x := x0 + dir * i * SPIKE_GAP
+		if x < arena.position.x + 8.0 or x > arena.end.x - 8.0:
+			if out.is_empty():
+				continue
+			break
+		# About the hero the spikes rise from what he stands on; elsewhere, from the floor.
+		var near := p != null and absf(x - p.global_position.x) <= SPIKE_GAP * 2.5
+		var y := ground_under(x, level if near else floor_y())
+		var walled := false
+		while room != null and room.is_solid_at(Vector2(x, y - 6.0)):
+			y -= Room.TILE
+			if y < level - SPIKE_CLIMB:
+				walled = true
+				break
+		if walled:
+			break
+		out.append(Vector2(x, y))
+	return out
 
 
 func _player_dx() -> float:

@@ -1027,7 +1027,7 @@ Each boss has: a pre-fight arena reveal, 2 or 3 phases, an ability it tests, a "
 | Thane Vorrund | reeling from a parry, or thrown from the throne to the dais's foot (harmless to touch until he is up, pass 714) |
 | The Likeness | reeling from a parry, or spent after a blow of its own (the cut from behind, or a free cut, heavy, cast or dash); harmless to touch until it moves again (pass 715) |
 | The Drowned Warden | reeling from a parry, or hanging open after a geyser, its feet in the water where a swimmer's cut reaches (harmless to touch until it wades again, pass 716) |
-| The Everbloom, phase 1 | reeling from a parry, or spent after its burst (the pull's end) |
+| The Everbloom, phase 1 | reeling from a parry, or spent after its burst (the pull's end); harmless to touch until it moves again (pass 717) |
 | The Everbloom, phase 3 | bound by the root |
 
 Since pass 276 `test_every_opening_the_table_names_a_parry_for_opens_on_a_parry` holds the table to the fights: each guardian whose row names a parry is sent reeling in its own arena and must stand open, and the Foreman must not. Its row had said "or reeling from a parry" since pass 163, but its rock never reels (`Foreman.stagger` does nothing), so Executioner and Bloodletting had only the wall stun there all along.
@@ -1313,13 +1313,26 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     - **Lunge** (middle, tell 0.5 s): a crouch, then a drive across the floor, 18 damage, parryable.
     - **Pull** (tell 0.6 s, a raised glowing palm): the Everbloom's wrong gravity drags you toward it for 1.2 s,
       then it bursts in a 52 px ring, 14 damage, unparryable. Run or dash against it.
-    - **Rain** (far, tell 0.6 s): crystal spikes erupt in a line toward you, each marking its spot.
+    - **Rain** (far, or whenever you stand over the blade's reach; tell 0.6 s): crystal spikes erupt in a line from it to
+      two spikes past you, never fewer than six (`rain_spots`, pass 717). The line follows the ground: about you it rises
+      from what you stand on (a plank), it climbs the dais, and it ends at a wall. Every spike is marked on the ground
+      from the moment of the cast by a sliver of pale light (`CrystalSpike.marked`), so the line shows where it ends
+      before the first spike stabs. Jump as the stab reaches you, or run out past its last mark.
 
     It uses pull at least every fourth attack. Its plate halves blows to its front; its back, its crown and a
     parried guard (1.2 s reeling) are bare. Below half health its tells shrink to 0.75x (never under 0.35 s), its
     cleave comes back for a second swing and its pull is stronger. Beaten, the avatar shatters ("The Avatar
     Shatters", 1 skill point) and the light flees up the veins. Phase 2 (The Veins) is next. Theme: `everbloom`
     (B locrian at 120, a quickened double-kick heartbeat, a bass that drops a tritone, a cold lead).
+    **On the new movement (pass 717).** A scripted hero with the practice kit played the hall with the real controller.
+    The cleave (a step back), the lunge (a jump back as it drives, or a run from 120 px) and the pull (a run or a dash
+    against it) held. Three things did not, all older than the new jump. (1) A hero on either hanging plank or at the
+    back of the dais who only walked against the pull lost nothing in 25 s: the avatar walked under him and cleaved the
+    air. A hero whose ground is more than 40 px over its feet now stands over the blade (`over_the_blade`,
+    `BLADE_REACH_UP`): it rains instead, and the rain rises from his plank or the dais. (2) The rain was six spikes
+    ending 166 px out, cast only at a hero 170 px or more away, so it reached nobody who stood still. It runs to two
+    spikes past him now. (3) Reeling or spent, the fight's opening, it cost 16 to touch; it costs nothing
+    (`harmless_to_touch`). `tests/test_avatar_arena.gd`.
   - **Phase 2, as built (pass 82):** the throne's door 2, high on its east wall, opens on **The Veins**
     (`evercrown/veins`, 71,-13 since pass 170, 40x68, `boss: everbloom_veins`), a tall shaft of stillglass flesh climbed on zigzag one-way
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a crystal eye-flower that watches you.

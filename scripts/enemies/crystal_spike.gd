@@ -14,6 +14,9 @@ const LIGHT := Color("f0a0f0")
 const MID := Color("c050c8")
 const DARK := Color("6a2a78")
 const OUTLINE := Color("13101f")
+## A marked spike's sliver of light before it comes (pass 717).
+const MARK := Color("fff0ff")
+const MARK_HEIGHT := 6.0
 ## Each spike cracks up through the floor with a glassy ping (pass 246), so an
 ## eruption ticks along the floor toward you as the spikes rise.
 ## Two spikes that rise on the same frame (the Evil Heart's wave runs both ways)
@@ -23,6 +26,9 @@ const STAB_SOUND := "crystal_stab"
 static var _stab_frame := -1
 
 var delay := 0.0
+## Marked on the ground from the moment it is cast, before its own warning (the
+## Everbloom avatar's rain, pass 717), so a long line shows where it ends.
+var marked := false
 var _t := 0.0
 var _hit := false
 
@@ -68,6 +74,14 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if _t < delay:
+		if marked:
+			# A sliver of pale light standing out of the ground where it will come,
+			# over a dark seam, so it reads on the Evercrown's own magenta floor.
+			var k := 0.5 + 0.5 * sin(_t * 18.0 + delay * 9.0)
+			draw_circle(Vector2(0, -3.0), 7.0, Color(MARK, 0.12 + 0.08 * k))
+			draw_rect(Rect2(-WIDTH * 0.5 - 1.0, -2.0, WIDTH + 2.0, 3.0), Color(OUTLINE, 0.85))
+			draw_rect(Rect2(-WIDTH * 0.5, -1.0, WIDTH, 1.0), Color(MARK, 0.7 + 0.3 * k))
+			draw_colored_polygon(PackedVector2Array([Vector2(-2.0, -1.0), Vector2(0.0, -MARK_HEIGHT - 2.0 * k), Vector2(2.0, -1.0)]), Color(MARK, 0.75 + 0.25 * k))
 		return
 	if _t < delay + WARN:
 		# The warning: the floor glows and cracks where it will burst.
