@@ -4822,7 +4822,7 @@ func test_every_opening_the_table_names_a_parry_for_opens_on_a_parry() -> void:
 	const BY_NAME := {
 		"The Bark Knight Captain": "bark_captain", "The Marsh Hag Matriarch": "hag_matriarch",
 		"The Clockwork Alpha": "clockwork_alpha", "Thane Vorrund": "thane_vorrund", "The Likeness": "likeness",
-		"The Everbloom, phase 1": "everbloom_avatar", "The Foreman": "foreman",
+		"The Everbloom, phase 1": "everbloom_avatar", "The Foreman": "foreman", "The Drowned Warden": "drowned_warden",
 	}
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	var at := bible.find("**The openings, as built (pass 163):**")
