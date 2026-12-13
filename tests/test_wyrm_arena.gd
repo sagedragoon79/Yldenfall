@@ -333,3 +333,135 @@ func test_the_plumes_tell_is_the_cloud_being_born() -> void:
 	check(bible.contains("test_the_plumes_tell_is_the_cloud_being_born") and bible.contains("test_the_plume_is_jumped_by_running_into_it"), "the bible names these tests")
 	w.queue_free()
 	await frames(2)
+
+
+## Answers the geyser's locked line from where he stands: `react` frames after it locks he
+## does `act` and keeps at it until the jet is spent. Returns true when he is unhurt.
+func _dodge_geyser(w: World, z: HaarWyrm, at: Vector2, act: String, react: int) -> bool:
+	var p := w.player
+	var h := z.head_for(HydraHead.GEYSER)
+	_quiet(z)
+	await _until(func() -> bool: return h.mode == "idle", 400)
+	p.teleport(at)
+	p.hp = p.max_hp
+	_still(p)
+	await frames(20)
+	z.order = [h.index]
+	z.step_time = 99.0
+	await _until(func() -> bool: return h.mode == "tell" and h.mode_time >= z.tell(HaarWyrm.GEYSER_TELL) - HaarWyrm.GEYSER_LOCK, 200)
+	await frames(react)
+	var jumped := false
+	for f in 240:
+		if h.mode not in ["tell", "breathe"]:
+			break
+		_still(p)
+		if act.ends_with("left"):
+			p.input.move_x = -1
+		elif act.ends_with("right"):
+			p.input.move_x = 1
+		if act.begins_with("jump"):
+			p.input.jump_held = true
+			if not jumped:
+				p.input.jump_pressed = true
+				jumped = true
+		if act == "drop" and not jumped:
+			# Down + Jump, through the planks he stands on.
+			p.input.down = true
+			p.input.jump_pressed = true
+			jumped = true
+		await frames(1)
+	_still(p)
+	return p.hp == p.max_hp
+
+
+## Pass 725: the geyser was aimed at the hero's middle. From across the arena the line
+## came in shallow, ran on a body's length behind him and passed over his head far in
+## front, and the jet holds 1.4 s, longer than a jump: on the west floor nothing he did in
+## the lock's 0.45 s left the line. It is aimed at the ground at his feet now and ends
+## where it strikes, so a step back from the head answers it at every distance, pressed
+## as it locks or a quarter of a second late.
+func test_a_step_back_from_the_head_leaves_the_geysers_line() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var z: HaarWyrm = s[2]
+	var floor_y := z.arena.end.y
+	var h := z.head_for(HydraHead.GEYSER)
+	var head_x := z.home_of(h).x
+	var failed := []
+	for x: float in [80.0, 120.0, 160.0, 200.0, 260.0, 320.0, 520.0, 600.0, 700.0, 760.0, 820.0, 880.0]:
+		var away := "left" if x < head_x else "right"
+		for react: int in [0, 15]:
+			if not await _dodge_geyser(w, z, Vector2(x, floor_y), away, react):
+				failed.append("%d px, %d frames late" % [int(x), react])
+	check(failed.is_empty(), "a step back from the head leaves the line at twelve places across the floor, pressed as it locks or 15 frames late (hit at: %s)" % [failed])
+	# On the planks the head is level with him or under him, and the line runs on past his
+	# feet: from the middle and high ones Down + Jump drops him out from under it, and
+	# from the low ones a step does. Each pressed 9 frames late.
+	for c: Vector2i in [Vector2i(8, 11), Vector2i(6, 7), Vector2i(48, 11), Vector2i(50, 11), Vector2i(54, 7)]:
+		check(await _dodge_geyser(w, z, cell_feet(c.x, c.y), "drop", 9), "from the planks at %s, dropping through them leaves the line" % c)
+	for c: Vector2i in [Vector2i(6, 15), Vector2i(53, 15)]:
+		check(await _dodge_geyser(w, z, cell_feet(c.x, c.y), "right", 9), "from the low planks at %s, a step leaves the line" % c)
+	# It is still a blow: standing in it is struck, and so is running in under the head
+	# from far off, where the line lies low over the floor for a long way.
+	check(not await _dodge_geyser(w, z, Vector2(160.0, floor_y), "stay", 0), "a hero who stands is struck")
+	check(not await _dodge_geyser(w, z, Vector2(160.0, floor_y), "right", 0), "and so is one who runs in along the line from far off")
+	w.queue_free()
+	await frames(2)
+
+
+## The geyser's tell (pass 725) was a 2 px dotted line for an 18 px jet. While it follows
+## him it is still a thin spray, down to a mark at his feet; once it locks, two edges
+## close on the jet's own width as it fires, and the jet goes where they closed.
+func test_the_geysers_tell_closes_on_the_jets_width() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var z: HaarWyrm = s[2]
+	var p := w.player
+	var floor_y := z.arena.end.y
+	var h := z.head_for(HydraHead.GEYSER)
+	_quiet(z)
+	await _until(func() -> bool: return h.mode == "idle", 400)
+	p.teleport(Vector2(300.0, floor_y))
+	_still(p)
+	await frames(20)
+	z.order = [h.index]
+	z.step_time = 99.0
+	await _until(func() -> bool: return h.mode == "tell", 30)
+	var lock_at := z.tell(HaarWyrm.GEYSER_TELL) - HaarWyrm.GEYSER_LOCK
+	var open_before := false
+	var followed := true
+	var first := 0.0
+	var last := 999.0
+	var closed := true
+	var strike := Vector2.ZERO
+	var jet: HydraGeyser = null
+	for f in 120:
+		if h.mode != "tell":
+			break
+		var e := z.geyser_edge(h)
+		if h.mode_time < lock_at - 0.02:
+			open_before = open_before or e > 0.0
+			if h.mode_time > 0.1:
+				followed = followed and z.geyser_strike(h).distance_to(p.global_position) < 4.0
+		elif e > 0.0:
+			if first == 0.0:
+				first = e
+			closed = closed and e <= last + 0.01
+			last = e
+			strike = z.geyser_strike(h)
+		await frames(1)
+	for c in w.room.get_children():
+		if c is HydraGeyser:
+			jet = c
+	check(not open_before, "while the line follows him it has no edges")
+	check(followed, "and its mark lies on the ground at his feet")
+	check(first > HydraGeyser.WIDTH * 1.2 and first <= HaarWyrm.GEYSER_EDGE_OPEN, "as it locks the edges stand wide of the line (%.1f px to either side)" % first)
+	check(closed and absf(last - HydraGeyser.WIDTH * 0.5) < 2.5, "and only close, to the jet's half width as it fires (%.1f to %.1f)" % [last, HydraGeyser.WIDTH * 0.5])
+	check(jet != null, "the jet fires")
+	if jet != null:
+		check(jet.dir.is_equal_approx(h.aim) and (jet.mouth + jet.dir * jet._max).distance_to(strike) < 6.0, "along the line the edges closed on, to the mark on the ground")
+		check(absf(strike.y - floor_y) < 1.0, "it ends where it strikes the floor")
+	check(z._tells.z_index > 4, "the tells are drawn over the room's fog and the breaths")
+	w.queue_free()
+	await frames(2)
+

@@ -107,6 +107,12 @@ FIGHTS = [
 GUARDIAN_TELLS = [
     ('roost-tell', 'spires/roost'),
 ]
+# Guardians whose wind-up is not a state of the guardian's own: (picture id, arena, the
+# capture scene's --when, the tile the hero stands on, the crop's box around him). The Haar Wyrm's
+# geyser, locked on a hero on the west floor (pass 725).
+GUARDIAN_MOMENTS = [
+    ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
+]
 
 
 def fight_spot(grid, foe, gap=2):
@@ -194,6 +200,10 @@ def jobs():
         if rid in R:
             g = ['--room=' + rid, '--shot-at=%d,%d' % floor_mid(R[rid]['grid'])]
             add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g, when='tell', after=4, hero='400,240', focus='boss', frames=900))
+    for fid, rid, when, at, box in GUARDIAN_MOMENTS:
+        if rid in R:
+            g = ['--room=' + rid, '--shot-at=' + at]
+            add('fights', 'fights/%s.png' % fid, lambda o, g=g, when=when, box=box: shot(o, g, when=when, after=1, hero=box, frames=1500))
     keeper = {}
     for rid, h in R.items():
         for n in h['npcs']:
