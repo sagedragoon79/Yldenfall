@@ -45,22 +45,29 @@ func _ready() -> void:
 
 ## How far the line runs before it leaves the arena, or the pit under it.
 func _reach() -> float:
-	var best := _exit(bounds)
-	var at := mouth + dir * best
-	if pit.size.x > 0.0 and dir.y > 0.0 and absf(at.y - pit.position.y) < 1.0 and at.x > pit.position.x and at.x < pit.end.x:
-		best = _exit(pit)
+	return reach_of(mouth, dir, bounds, pit)
+
+
+## How far a line from `from` along `along` runs before it leaves `arena`, or the `sunk`
+## pit under it when it comes down on the pit's mouth. The Wyrm's tell marks where the
+## jet will strike with this (pass 725).
+static func reach_of(from: Vector2, along: Vector2, arena: Rect2, sunk: Rect2) -> float:
+	var best := exit_of(from, along, arena)
+	var at := from + along * best
+	if sunk.size.x > 0.0 and along.y > 0.0 and absf(at.y - sunk.position.y) < 1.0 and at.x > sunk.position.x and at.x < sunk.end.x:
+		best = exit_of(from, along, sunk)
 	return best
 
 
 ## How far along the line it leaves `r`.
-func _exit(r: Rect2) -> float:
+static func exit_of(from: Vector2, along: Vector2, r: Rect2) -> float:
 	var best := 2000.0
 	for axis in 2:
-		var d := dir[axis]
+		var d := along[axis]
 		if absf(d) < 0.0001:
 			continue
 		var edge := r.end[axis] if d > 0.0 else r.position[axis]
-		var t := (edge - mouth[axis]) / d
+		var t := (edge - from[axis]) / d
 		if t > 0.0:
 			best = minf(best, t)
 	return best

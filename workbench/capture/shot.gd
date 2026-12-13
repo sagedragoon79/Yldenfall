@@ -24,6 +24,8 @@ extends Node
 ##                       winds up an attack (tell), --after=N frames later (default 2).
 ##                       --when=state:NAME saves once a foe or guardian is in that state
 ##                       (state:whip, state:gape), --after=N frames later.
+##                       --when=wyrm:geyser|plume|fog saves three quarters through
+##                       that breath's wind-up by the Haar Wyrm.
 ##                       --frames is then the longest it waits (give it 600 or so); if
 ##                       the moment never comes nothing is saved and the exit code is 3.
 
@@ -129,6 +131,14 @@ static func moment(tree: SceneTree, what: String) -> bool:
 		for e in tree.get_nodes_in_group("enemy") + tree.get_nodes_in_group("boss"):
 			if e is Enemy and not e.dead and e.state == what.trim_prefix("state:"):
 				return true
+		return false
+	if what.begins_with("wyrm:"):
+		# The Haar Wyrm winds its breaths up head by head, not in a state of its own
+		# (pass 725): the named breath's tell, three quarters through (wyrm:geyser is
+		# then locked and its edges are closing; wyrm:plume has banked its cloud).
+		for e in tree.get_nodes_in_group("boss"):
+			if e is HaarWyrm and not e.dead and e.attacker != null and e.attacker.mode == "tell" and e.attacker.breath == what.trim_prefix("wyrm:"):
+				return e.attacker.mode_time >= e.tell(e._tell_of(e.attacker)) * 0.75
 		return false
 	match what:
 		"hit":

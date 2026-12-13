@@ -69,6 +69,9 @@ const PLUME_TELL := 0.9
 const GEYSER_TELL := 1.1
 ## The geyser's line locks this long before it fires.
 const GEYSER_LOCK := 0.45
+## The geyser's tell closes on its line once it locks (pass 725): two edges stand this far
+## to either side and close to the jet's own half width as it fires (`geyser_edge`).
+const GEYSER_EDGE_OPEN := 30.0
 ## The fog's wind-up is long on purpose: it is the time to get water in.
 const FOG_TELL := 3.0
 const PLUME_BREATHE := 0.6
@@ -109,6 +112,8 @@ const EMERGE_AT := [4.6, 5.0, 5.4]
 const INTRO_SEEN_FROM := 4.4
 const SEEN_FLAG := "seen:haar_wyrm"
 const DYING_TIME := 1.8
+## The tells' layer: over the room's fog and the breaths (z 3 and 4).
+const TELLS_Z := 5
 
 const OUTLINE := Color("141a1c")
 const SCALE := Color("4f6b52")
@@ -157,6 +162,7 @@ var _intro_t := 0.0
 var _beat := 0
 var _hinted := {}
 var _lair: Node2D
+var _tells: Node2D
 var rig: WyrmRig
 
 
@@ -188,6 +194,12 @@ func _ready() -> void:
 	_lair.z_index = -1
 	_lair.draw.connect(_draw_lair)
 	add_child(_lair)
+	# The tells are drawn over the room's fog (z 4), as bright as the breaths they become
+	# (pass 725): under it the plume's bank read greyer than its cloud.
+	_tells = Node2D.new()
+	_tells.z_index = TELLS_Z
+	_tells.draw.connect(_draw_tells)
+	add_child(_tells)
 	if use_rig:
 		rig = WyrmRig.new()
 		add_child(rig)
@@ -704,7 +716,7 @@ func _tell(h: HydraHead, k: float) -> void:
 			# It draws its head back and aims; the line locks before it fires.
 			h.global_position = h.global_position.lerp(home_of(h) + Vector2(-_face(h) * 8.0, -8.0), k)
 			if p != null and h.mode_time < tell(GEYSER_TELL) - GEYSER_LOCK:
-				h.aim = (p.body_rect().get_center() - mouth_of(h)).normalized()
+				h.aim = (geyser_mark(p) - mouth_of(h)).normalized()
 			if h.mode_time >= tell(GEYSER_TELL):
 				var g := HydraGeyser.new()
 				g.head = h
@@ -764,6 +776,33 @@ func plume_bank(h: HydraHead, k: float) -> Rect2:
 	return Rect2(x - w * 0.5, ground_at(x) - tall, w, tall)
 
 
+## Where the geyser is aimed (pass 725, design bible 8.4): the ground at the hero's feet,
+## not his middle. The jet ends where it strikes, so a step back from the head leaves the
+## line at any distance. Aimed at his middle, a shallow line from across the arena ran on
+## a body's length behind him and over his head far in front: on the west floor nothing
+## he could do in the lock's 0.45 s left it.
+func geyser_mark(p: Player) -> Vector2:
+	return p.global_position
+
+
+## How far to either side of the geyser's locked line its tell's edges stand: GEYSER_EDGE_OPEN
+## as it locks, the jet's half width as it fires, closing faster toward the end. Before the
+## lock there are no edges (0): the line is still following him.
+func geyser_edge(h: HydraHead) -> float:
+	var lock_at := tell(GEYSER_TELL) - GEYSER_LOCK
+	if h.mode != "tell" or h.mode_time < lock_at:
+		return 0.0
+	var k := clampf((h.mode_time - lock_at) / GEYSER_LOCK, 0.0, 1.0)
+	return lerpf(GEYSER_EDGE_OPEN, HydraGeyser.WIDTH * 0.5, k * k)
+
+
+## Where the geyser's line strikes the ground (or the cistern's bed): the end of the jet.
+func geyser_strike(h: HydraHead) -> Vector2:
+	var m := mouth_of(h)
+	var pit := cistern.inside if cistern != null else Rect2()
+	return m + h.aim * HydraGeyser.reach_of(m, h.aim, arena, pit)
+
+
 ## Where a head's breath leaves its jaws.
 func mouth_of(h: HydraHead) -> Vector2:
 	if rig != null:
@@ -785,6 +824,7 @@ func _process(delta: float) -> void:
 	if rig != null and state != "dead":
 		rig.pose(self, delta)
 	queue_redraw()
+	_tells.queue_redraw()
 	if is_instance_valid(_lair):
 		_lair.queue_redraw()
 
@@ -870,8 +910,6 @@ func _draw() -> void:
 			if rig == null:
 				_draw_head(h, t, fade)
 			_draw_head_health(h, fade)
-	if state == "fight":
-		_draw_tells(t)
 
 
 ## The neck: from deep in the tunnel to the head, thick and scaled.
@@ -984,9 +1022,11 @@ func _tell_of(h: HydraHead) -> float:
 
 
 ## What a wind-up shows the player beyond the head itself.
-func _draw_tells(t: float) -> void:
-	if attacker == null or attacker.mode != "tell":
+func _draw_tells() -> void:
+	if state != "fight" or attacker == null or attacker.mode != "tell":
 		return
+	var cv := _tells
+	var t := Time.get_ticks_msec() * 0.001
 	var h := attacker
 	var k := clampf(h.mode_time / tell(_tell_of(h)), 0.0, 1.0)
 	match h.breath:
@@ -1002,15 +1042,15 @@ func _draw_tells(t: float) -> void:
 			for i in 7:
 				var ph := fmod(t * 1.6 + i / 7.0, 1.0)
 				var at := m.lerp(top, ph * ph) + Vector2(sin(t * 5.0 + i * 1.9) * 2.0, 0.0)
-				draw_circle(at, 1.5 + 2.5 * ph, Color(SteamBreath.STEAM_EDGE, 0.55 * (0.4 + 0.6 * k)))
-				draw_circle(at - Vector2(0.5, 0.5), 0.8 + 1.6 * ph, Color(SteamBreath.STEAM, 0.6 * (0.4 + 0.6 * k)))
+				cv.draw_circle(at, 1.5 + 2.5 * ph, Color(SteamBreath.STEAM_EDGE, 0.55 * (0.4 + 0.6 * k)))
+				cv.draw_circle(at - Vector2(0.5, 0.5), 0.8 + 1.6 * ph, Color(SteamBreath.STEAM, 0.6 * (0.4 + 0.6 * k)))
 			var reach := 18.0 + 52.0 * k
 			var lead := bank.end.x if dir > 0.0 else bank.position.x
 			for i in 4:
 				var ph := fmod(t * 0.9 + i * 0.25, 1.0)
 				var len := 8.0 + 6.0 * (1.0 - ph)
 				var x0 := lead + dir * ph * reach
-				draw_rect(Rect2(minf(x0, x0 + dir * len), bank.end.y - 3.0 - (i % 2) * 2.0, len, 2.0), Color(SteamBreath.STEAM, 0.7 * k * (1.0 - ph)))
+				cv.draw_rect(Rect2(minf(x0, x0 + dir * len), bank.end.y - 3.0 - (i % 2) * 2.0, len, 2.0), Color(SteamBreath.STEAM, 0.7 * k * (1.0 - ph)))
 			var n := 5
 			var r := bank.size.y * 0.5
 			for i in n:
@@ -1018,40 +1058,62 @@ func _draw_tells(t: float) -> void:
 				var roll := t * 2.2 * dir + i * 0.9
 				var c := Vector2(bank.position.x + r * 0.6 + q * (bank.size.x - r * 1.2) + sin(roll) * 1.5, bank.end.y - r * (0.85 + 0.15 * sin(roll * 1.3)))
 				var hot := q if dir > 0.0 else 1.0 - q
-				draw_circle(c + Vector2(0, 1.5), r + 1.5, Color(SteamBreath.STEAM_DARK, 0.55))
-				draw_circle(c, r, Color(SteamBreath.STEAM_EDGE, 0.95))
-				draw_circle(c - Vector2(1.0, r * 0.25), r * 0.75, Color(SteamBreath.STEAM.lerp(SteamBreath.STEAM_HOT, hot * 0.6), 0.95))
-				draw_circle(c - Vector2(r * 0.3, r * 0.45), r * 0.3, Color(Color.WHITE, 0.6))
-			draw_rect(Rect2(bank.position.x, bank.end.y - 3.0, bank.size.x, 3.0), Color(SteamBreath.STEAM, 0.75))
+				cv.draw_circle(c + Vector2(0, 1.5), r + 1.5, Color(SteamBreath.STEAM_DARK, 0.55))
+				cv.draw_circle(c, r, Color(SteamBreath.STEAM_EDGE, 0.95))
+				cv.draw_circle(c - Vector2(1.0, r * 0.25), r * 0.75, Color(SteamBreath.STEAM.lerp(SteamBreath.STEAM_HOT, hot * 0.6), 0.95))
+				cv.draw_circle(c - Vector2(r * 0.3, r * 0.45), r * 0.3, Color(Color.WHITE, 0.6))
+			cv.draw_rect(Rect2(bank.position.x, bank.end.y - 3.0, bank.size.x, 3.0), Color(SteamBreath.STEAM, 0.75))
 		HydraHead.GEYSER:
-			# The line it will fire along: a thin spray, solid once it locks.
+			# The line it will fire along, down to where it strikes the ground at his feet:
+			# a thin spray while it follows him; once it locks, two edges that close on the
+			# jet's own width as it fires (`geyser_edge`), over a mark on the ground as wide
+			# as the jet will strike. The old tell was a 2 px dotted line for an 18 px jet.
 			var m := mouth_of(h) - global_position
-			var locked := h.mode_time >= tell(GEYSER_TELL) - GEYSER_LOCK
-			var seg := 10.0
-			var d := 0.0
-			while d < 900.0:
-				var pt := m + h.aim * d
-				var world := pt + global_position
-				if not arena.grow(8.0).has_point(world):
-					break
-				if locked or int(d / seg + t * 10.0) % 2 == 0:
-					draw_rect(Rect2(pt - Vector2(1, 1), Vector2(2, 2)), Color(Color("9fd4f2") if not locked else Color.WHITE, 0.5 + 0.4 * k))
-				d += seg * 0.5
+			var hit := geyser_strike(h) - global_position
+			var edge := geyser_edge(h)
+			var locked := edge > 0.0
+			var water := Color("9fd4f2")
+			if locked:
+				var lk := 1.0 - (edge - HydraGeyser.WIDTH * 0.5) / (GEYSER_EDGE_OPEN - HydraGeyser.WIDTH * 0.5)
+				var side := h.aim.orthogonal() * edge
+				cv.draw_colored_polygon(PackedVector2Array([m + side, hit + side, hit - side, m - side]), Color(water, 0.08 + 0.14 * lk))
+				cv.draw_line(m + side, hit + side, Color(water, 0.45 + 0.45 * lk), 1.0)
+				cv.draw_line(m - side, hit - side, Color(water, 0.45 + 0.45 * lk), 1.0)
+				cv.draw_line(m, hit, Color(Color.WHITE, 0.55 + 0.4 * lk), 2.0)
+				# The mark on the ground: as wide as the band there, with spray kicking up.
+				var foot := minf(edge / maxf(absf(h.aim.y), 0.2), 90.0)
+				cv.draw_rect(Rect2(hit.x - foot, hit.y - 3.0, foot * 2.0, 3.0), Color(Color.WHITE, 0.6 + 0.4 * lk))
+				cv.draw_rect(Rect2(hit.x - foot, hit.y - 5.0, 2.0, 5.0), Color(water, 0.9))
+				cv.draw_rect(Rect2(hit.x + foot - 2.0, hit.y - 5.0, 2.0, 5.0), Color(water, 0.9))
+				for i in 5:
+					var ph := fmod(t * 2.4 + i * 0.2, 1.0)
+					var sx := hit.x + (i - 2) * foot * 0.4
+					cv.draw_rect(Rect2(sx - 1.0, hit.y - 4.0 - ph * (6.0 + 10.0 * lk), 2.0, 2.0), Color(Color.WHITE, (1.0 - ph) * 0.8))
+			else:
+				var seg := 10.0
+				var d := 0.0
+				var far := m.distance_to(hit)
+				while d < far:
+					if int(d / seg + t * 10.0) % 2 == 0:
+						cv.draw_rect(Rect2(m + h.aim * d - Vector2(1, 1), Vector2(2, 2)), Color(water, 0.5 + 0.4 * k))
+					d += seg * 0.5
+				# A ring where it would strike, following him.
+				cv.draw_rect(Rect2(hit.x - 8.0, hit.y - 2.0, 16.0, 2.0), Color(water, 0.5 + 0.4 * k))
 		HydraHead.FOG:
 			# Heat building over the whole arena, and steam drawn into the jaws.
 			var r := arena
 			r.position -= global_position
-			draw_rect(r, Color(STEAM_HOT, 0.08 * k))
+			cv.draw_rect(r, Color(STEAM_HOT, 0.08 * k))
 			var m := mouth_of(h) - global_position
 			for i in 10:
 				var ph := fmod(t * 0.8 + i * 0.1, 1.0)
 				var from := Vector2(cos(i * 0.63) * 120.0, sin(i * 0.63) * 60.0 + 40.0)
-				draw_circle(m.lerp(m + from, 1.0 - ph), 2.0 + 3.0 * (1.0 - ph), Color(STEAM, ph * 0.5))
+				cv.draw_circle(m.lerp(m + from, 1.0 - ph), 2.0 + 3.0 * (1.0 - ph), Color(STEAM, ph * 0.5))
 			for i in 16:
 				var ph := fmod(t * 0.4 + i * 0.0625, 1.0)
 				var lx := r.position.x + fmod(i * 61.0, r.size.x)
 				var ly := r.end.y - ph * r.size.y
-				draw_line(Vector2(lx, ly), Vector2(lx + 8.0, ly + sin(t * 4.0 + i) * 2.0), Color(Color.WHITE, 0.25 * k * (1.0 - ph)), 1.0)
+				cv.draw_line(Vector2(lx, ly), Vector2(lx + 8.0, ly + sin(t * 4.0 + i) * 2.0), Color(Color.WHITE, 0.25 * k * (1.0 - ph)), 1.0)
 
 
 func _px(x: int, y: int, w: int, h: int, color: Color, alpha: float) -> void:
