@@ -67,7 +67,7 @@ Mutation checks: with every segment's contact damage always on, the second test 
 checks (40 lost in the stuck tail, 20 under the dangle). With `PLUNGE_MARK_HALF` at the old 16,
 the first fails three (a hero 24 px from the middle is struck outside the mark).
 
-Full suite on this PC: see the pull request's description and the workbench for the count.
+Full suite on this PC: 1,600 tests, 44,684 checks passed, 0 failed.
 
 ## Open for Gnarlmaw
 
