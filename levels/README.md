@@ -200,6 +200,11 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   crosses almost nothing, so leave five open rows or more over a gap. `tests/test_room_jumps.gd`
   plays every such jump, and every jump at the envelope's edge, in every room that is not a
   guardian's, with the real controller; it finds new rooms by itself.
+- The same holds where the far floor is lower (pass 722): the checker falls from any cell a jump
+  reaches, so it crosses four cells to a floor a row down under a ceiling at the head. Run off the
+  edge, the hero clears two cells on a one-row fall. Under a ceiling within four rows of the head,
+  keep a gap to two cells, or give the far floor another way up. `tests/test_room_drops.gd` plays
+  every pair of floors the checker joins by a drifting fall and by nothing plainer.
 - A ledge at the top of a wall climb stands beside the shaft or covers a third of it at most (pass 721).
   Under a wider plug the hero, thrown clear of each wall, strikes it and never comes up into the
   neck; the checker threads a neck of one tile whatever is under it. A chimney one tile wide is a
