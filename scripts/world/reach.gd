@@ -60,6 +60,10 @@ const WIND := "<>"
 const POD_CATCH := 9
 ## With the Elven Stride: dash_speed 380 for 0.15 s is about 3.5 tiles, held level.
 const STRIDE_REACH := 3
+## Under a roof in the row over the head a jump has no top to dash from (pass 723, played in
+## tests/test_room_ability_jumps.gd): level, or up to this many rows up, the Stride then adds
+## one column less to a plain jump, and nothing to the Boots' jump.
+const LOW_STRIDE_RISE := 2
 const DROP_DRIFT := 4
 ## A held wall jump (bible 6.3) rises 91 px in play; the model takes four rows of it.
 const WALL_RISE := 4
@@ -446,7 +450,11 @@ func _jump_from(out: Array, r: String, x: int, y: int, s: int) -> void:
 		if WATER.contains(ch(r, x, y - HEAD)):
 			return
 		envelope = WATER_JUMP
-	if abilities.get("stride", false):
+	var striding: bool = abilities.get("stride", false)
+	var low_reach := {}
+	if striding:
+		for rise: int in envelope:
+			low_reach[rise] = low_stride(int(envelope[rise]), envelope == BOOT_JUMP)
 		envelope = _strided(envelope)
 	if pod:
 		# Caught by a current above the landing envelope's reach.
@@ -479,6 +487,8 @@ func _jump_from(out: Array, r: String, x: int, y: int, s: int) -> void:
 			var cx := x + s * dx
 			if not body_clear(r, cx, top):
 				break
+			if striding and rise <= LOW_STRIDE_RISE and dx > int(low_reach[rise]) and low_roof(r, x, cx, top):
+				break
 			if wind_dir(r, cx, top - 1) != 0:
 				_ride(out, r, cx, top)
 				break
@@ -488,6 +498,20 @@ func _jump_from(out: Array, r: String, x: int, y: int, s: int) -> void:
 				var land := drop(r, cx, top)
 				if land >= 0:
 					out.append(key(r, cx, land))
+
+
+## How far a jump of `columns` reaches with the Stride under a low roof (LOW_STRIDE_RISE).
+static func low_stride(columns: int, booted: bool) -> int:
+	return columns if booted else columns + STRIDE_REACH - 1
+
+
+## Whether a roof stands in the row over the head, anywhere over a jump from column x0 to
+## column x1 that lands with the feet in row `top`.
+func low_roof(r: String, x0: int, x1: int, top: int) -> bool:
+	for x in range(mini(x0, x1), maxi(x0, x1) + 1):
+		if solid(r, x, top - BODY_ROWS):
+			return true
+	return false
 
 
 ## With the glove (bible 6.3): jump at a wall (straight up, or one column over)

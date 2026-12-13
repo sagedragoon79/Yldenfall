@@ -205,6 +205,12 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   edge, the hero clears two cells on a one-row fall. Under a ceiling within four rows of the head,
   keep a gap to two cells, or give the far floor another way up. `tests/test_room_drops.gd` plays
   every pair of floors the checker joins by a drifting fall and by nothing plainer.
+- A gap meant for the Boots, the Stride or a jump out of water is played too (pass 723):
+  `tests/test_room_ability_jumps.gd` plays every pair of floors that one of those joins and nothing
+  plainer does. Under a roof in the row over the head a jump has no top to dash from, so the
+  checker gives the Stride seven columns there, not eight, and nothing over the Boots' seven. A
+  landing under a ledge's lip is made by standing back and rising first: leave the launch cell
+  clear of the lip.
 - A ledge at the top of a wall climb stands beside the shaft or covers a third of it at most (pass 721).
   Under a wider plug the hero, thrown clear of each wall, strikes it and never comes up into the
   neck; the checker threads a neck of one tile whatever is under it. A chimney one tile wide is a

@@ -103,6 +103,7 @@ const SUITES := [
 	preload("res://tests/test_room_jumps.gd"),
 	preload("res://tests/test_room_climbs.gd"),
 	preload("res://tests/test_room_drops.gd"),
+	preload("res://tests/test_room_ability_jumps.gd"),
 ]
 
 var _passed := 0
