@@ -211,6 +211,10 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   checker gives the Stride seven columns there, not eight, and nothing over the Boots' seven. A
   landing under a ledge's lip is made by standing back and rising first: leave the launch cell
   clear of the lip.
+- A wall the Glove and the Boots clear together is nine rows at most (a ground jump, a wall jump, the second jump back
+  over the lip), and a ceiling door over a climb is touched by the last wall jump (pass 724). Under a roof on the
+  head at the wall's top the second jump is pressed late, on the way back to the wall: it works, but give such a lip
+  a row of air where you can. `tests/test_room_lip_climbs.gd` plays every lip and every climbed ceiling door.
 - A ledge at the top of a wall climb stands beside the shaft or covers a third of it at most (pass 721).
   Under a wider plug the hero, thrown clear of each wall, strikes it and never comes up into the
   neck; the checker threads a neck of one tile whatever is under it. A chimney one tile wide is a

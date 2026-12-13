@@ -391,3 +391,44 @@ func test_the_sapwell_deeps_chest_shelf_is_reached() -> void:
 		if to.z == 8 and to.y >= 35 and absi(int(first[4]) - int(first[0])) <= 3:
 			shelf = true
 	check(shelf, "and the shelf with the chest is one of them, three columns' drift off the platform")
+
+
+## How many ways the hero makes the Spire Stair's step from the plank under the conduit floor
+## (columns 16 to 22) down to the plank east of it, in the room as `text` lays it.
+func _spire_stair_ways(text: String) -> int:
+	var r := "spires/spire_stair"
+	var reach := Reach.new({r: text}, {})
+	var step := {}
+	for d: Dictionary in drops_of(reach, r, {}):
+		if d.from == Vector3i(16, 22, 24) and int(d.to.z) == 25 and int(d.to.y) == 31:
+			step = d
+	if step.is_empty():
+		return -1
+	var room := Room.from_text(text)
+	arena.add_child(room)
+	for c in room.get_children():
+		if c is Enemy:
+			c.queue_free()
+	var p := make_player(room, Vector2i(22, 24))
+	await frames(3)
+	var ways := 0
+	for route: Array in step.routes:
+		for way: int in WAYS:
+			if await play(reach, r, p, route, step.to, way):
+				ways += 1
+	room.queue_free()
+	await frames(2)
+	return ways
+
+
+func test_the_spire_stairs_step_under_its_roof_is_run_off() -> void:
+	# The lower plank runs to two cells from the upper (pass 724). It stood four off and a row
+	# down, under the conduit floor at the hero's head: the checker jumped it, the real jump
+	# had nowhere to rise, and only the long way round joined the two (pass 722's survey).
+	var text := FileAccess.get_file_as_string("res://levels/spires/spire_stair.room")
+	var ways: int = await _spire_stair_ways(text)
+	check(ways >= COMFORT, "the step east off the plank under the roof is made in two ways or more (%d)" % ways)
+	var old := text.replace("#........................-------.......#", "#..........................-----.......#")
+	check(old != text, "the lower plank is seven tiles long")
+	var before: int = await _spire_stair_ways(old)
+	check(before == 0, "and four cells off, as it stood, the step is lost every way (%d)" % before)
