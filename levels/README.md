@@ -200,6 +200,11 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   crosses almost nothing, so leave five open rows or more over a gap. `tests/test_room_jumps.gd`
   plays every such jump, and every jump at the envelope's edge, in every room that is not a
   guardian's, with the real controller; it finds new rooms by itself.
+- A ledge at the top of a wall climb stands beside the shaft or covers a third of it at most (pass 721).
+  Under a wider plug the hero, thrown clear of each wall, strikes it and never comes up into the
+  neck; the checker threads a neck of one tile whatever is under it. A chimney one tile wide is a
+  climb (either wall gives the jump). `tests/test_room_climbs.gd` plays every climb the checker
+  takes in every room that is not a guardian's, with the Glove alone; it finds new rooms by itself.
 - A ceiling is a few large shapes (design bible 12.104): its underside changes direction once in
   seven columns at most, one form is plainly the largest, and no two forms of one size stand side
   by side. Lay the haunches with `python3 tools/levels/haunches.py` after reshaping one.
