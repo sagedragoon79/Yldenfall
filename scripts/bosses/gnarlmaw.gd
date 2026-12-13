@@ -21,7 +21,8 @@ extends Node2D
 ## The fight opens with a reveal: the head bursts out of the far wall, roars
 ## under a name card, and withdraws. Stagger: STAGGER_POISE tail damage within
 ## one stuck or dangle window cracks his plates, keeps him pinned STAGGER_TIME
-## longer, and lets every segment take full damage until it passes.
+## longer, and lets every segment take full damage until it passes. His openings
+## cost nothing to touch (`limp`): the sacs of a stuck tail, and all that hangs in a dangle.
 ##
 ## The arena is the Root Chamber's layout (levels/heartwood/root_chamber.room).
 
@@ -64,6 +65,9 @@ const LUNGE_START := 40.0
 const STUCK_TIME_P3 := 3.2
 const DANGLE_TIME := 4.0
 const PLUNGE_HOLD := 0.6
+## Half the width of the plunge's mark on the floor: the head's radius, and the widest
+## a bowed ring swings behind it (BODY_RADIUS + BOW_BODY), so what is marked is what lands.
+const PLUNGE_MARK_HALF := 24.0
 const ROAR_TIME := 1.6
 ## The opening reveal: emerge, roar, withdraw (seconds), and how far the head comes out.
 const INTRO_EMERGE := 0.5
@@ -257,10 +261,27 @@ func _place_segments() -> void:
 			var depth := maxf(pos.y - ARENA.position.y, 0.0)
 			pos.x += sin(_t * 2.2) * depth * 0.12
 		s.position = pos
+		if not dead:
+			s.contact_damage = 0 if limp(s) else CONTACT_DAMAGE
 		var inside := ARENA.grow(-s.radius * 0.4).has_point(pos)
 		s.set_active(inside and not dead)
 		s.visible = not s.dead
 		s.flash = maxf(s.flash - get_physics_process_delta_time(), 0.0)
+
+
+## Whether segment `s` costs nothing to touch (pass 726). His openings are the tail of a
+## bite stuck in a wall and the length he hangs from the ceiling. The stuck tail's sacs
+## are harmless from the moment he stops until he has pulled free; what hangs in a dangle
+## is harmless from the drop to the pull-up. Lunging and plunging, every segment hurts.
+func limp(s: BossSegment) -> bool:
+	if state in ["dangle_down", "dangle", "dangle_up"]:
+		return true
+	return s.is_tail and state in ["stuck", "withdraw"]
+
+
+## Where the plunge lands, marked on the floor through its tell: as wide as what strikes.
+func plunge_mark() -> Rect2:
+	return Rect2(_target_x - PLUNGE_MARK_HALF, FLOOR_Y - 3.0, PLUNGE_MARK_HALF * 2.0, 3.0)
 
 
 func _hide_body() -> void:
@@ -748,13 +769,27 @@ func _draw_fx() -> void:
 				_fx.draw_line(Vector2(wall_x + out * 2.0, y), end, c, 2.0)
 			_fx.draw_circle(Vector2(wall_x + out * 4.0, y), 4.0 + 10.0 * k, Color(AMBER, 0.15 + 0.2 * k))
 		"plunge_tell", "dangle_tell":
-			var tell := PLUNGE_TELL if state == "plunge_tell" else DANGLE_TELL
+			var plunging := state == "plunge_tell"
+			var tell := PLUNGE_TELL if plunging else DANGLE_TELL
 			var k := clampf(state_time / tell, 0.0, 1.0)
-			var w := 10.0 + 22.0 * k
-			_fx.draw_rect(Rect2(_target_x - w * 0.5, ARENA.position.y, w, 6.0 + 10.0 * k), Color(AMBER, 0.25 + 0.4 * k))
-			if state == "plunge_tell":
-				_fx.draw_rect(Rect2(_target_x - w * 0.5, FLOOR_Y - 3, w, 3), Color(0, 0, 0, 0.2 + 0.4 * k))
-				_fx.draw_rect(Rect2(_target_x - 1, ARENA.position.y, 2, FLOOR_Y - ARENA.position.y), Color(AMBER, 0.1 + 0.15 * k))
+			# The crack in the ceiling opens to the width of what comes through it: the
+			# head and its rings for a plunge, the tail's sacs for a dangle.
+			var half := lerpf(5.0, PLUNGE_MARK_HALF if plunging else TAIL_RADIUS, k)
+			_fx.draw_rect(Rect2(roundf(_target_x - half), ARENA.position.y, roundf(half * 2.0), 6.0 + 10.0 * k), Color(AMBER, 0.25 + 0.4 * k))
+			if plunging:
+				# The plunge is marked on the floor at its full width from the first frame
+				# (pass 726): a shadow, a post at each end, and dust falling down each edge.
+				# Until then the mark grew to 32 px under a 44 px head.
+				var mark := plunge_mark()
+				_fx.draw_rect(mark, Color(0, 0, 0, 0.35 + 0.4 * k))
+				_fx.draw_rect(Rect2(mark.position.x, FLOOR_Y - 2.0, mark.size.x, 2.0), Color(AMBER, 0.3 + 0.45 * k))
+				for side: float in [-1.0, 1.0]:
+					var x := roundf(_target_x + side * PLUNGE_MARK_HALF)
+					_fx.draw_rect(Rect2(x - 1.0, FLOOR_Y - 8.0, 2.0, 8.0), Color(AMBER, 0.55 + 0.4 * k))
+					var y := ARENA.position.y + 18.0 + fposmod(_t * 120.0, 12.0)
+					while y < FLOOR_Y - 12.0:
+						_fx.draw_rect(Rect2(x - 1.0, roundf(y), 2.0, 3.0), Color(AMBER, 0.15 + 0.35 * k))
+						y += 12.0
 		"roar":
 			if phase == 3:
 				# Cracks spreading across the floor that is about to fall away.

@@ -40,8 +40,8 @@
       {
         "name": "Stuck bite",
         "tell": "Every second lunge in phase 1, every lunge in phase 3: the head does not stop at the wall but bites into it with a crash and a hard shake.",
-        "effect": "He is pinned for 2.6 s (3.2 s in phase 3), thrashing, then roars and withdraws at 300 px/s.",
-        "counter": "The tail lies past the end of the ledges on the wall he came out of, which is your wall. Step off your ledge beside it (in phase 3, stand at the end of the ledge or stub on its lane) and strike the amber tail sacs, the only part that takes full damage. 48 tail damage in one window staggers him."
+        "effect": "He is pinned for 2.6 s (3.2 s in phase 3), thrashing, then roars and withdraws at 300 px/s. From the moment he stops until he has pulled free, the three amber tail sacs cost nothing to touch; the plates of the stuck body still hurt 20.",
+        "counter": "The tail lies past the end of the ledges on the wall he came out of, which is your wall. Step off your ledge beside it (in phase 3, stand at the end of the ledge or stub on its lane) walk right up to the amber tail sacs, even into them, and strike them: the only part that takes full damage. 48 tail damage in one window staggers him."
       },
       {
         "name": "Sap rain",
@@ -52,14 +52,14 @@
       {
         "name": "Tail dangle",
         "tell": "A column of falling dust and an amber glow on the ceiling over you for 0.8 s.",
-        "effect": "The tail drops out of the ceiling and hangs there swaying like a pendulum for 4 s, then pulls back up. It hurts 20 on contact.",
-        "counter": "This is the phase 2 opening: strike the tail from the floor, a ledge or a sap mound. Tail damage here builds toward the stagger."
+        "effect": "The tail drops out of the ceiling and hangs there swaying like a pendulum for 4 s, then pulls back up. Nothing that hangs costs anything to touch, from the drop to the pull-up, wherever you stand.",
+        "counter": "This is the phase 2 opening: strike the tail from the floor (an upward cut from a jump), from under it on a ledge (an upward cut) or from a sap mound. Tail damage here builds toward the stagger."
       },
       {
         "name": "Plunge",
-        "tell": "A column of dust over you for 0.8 s, a faint amber line down to the floor and a darkening spot where it will land.",
+        "tell": "For 0.8 s the ceiling over you cracks amber, opening to 48 px, and the floor under it is marked at that full width from the first frame: an amber bar with a post at each end, and beads of dust falling down the two edges between ceiling and floor. The mark is as wide as what lands (the 44 px head and its bowed rings): a pixel outside it you are missed.",
         "effect": "The head drives straight down out of the ceiling at 560 px/s to the floor, holds 0.6 s and rises. Contact 20.",
-        "counter": "Move out of the column; the head and plates are armored, so do not trade blows with it."
+        "counter": "Run out from between the two falling edges, away from the nearer wall; from the floor or a ledge there is time even half a second late. The head and plates are armored, so do not trade blows with it."
       },
       {
         "name": "Floor tear",
@@ -70,7 +70,7 @@
       {
         "name": "Body contact",
         "tell": "Always on.",
-        "effect": "Every segment hurts 20 on touch. The head and bark plates take only a quarter of a blow.",
+        "effect": "Every segment hurts 20 on touch while he lunges, plunges or lies stuck, except his openings: the sacs of a stuck tail and everything that hangs in a dangle. The head and bark plates take only a quarter of a blow.",
         "counter": "Keep blows for the tail, or for any segment while a stagger has the plates cracked."
       }
     ],
@@ -102,7 +102,7 @@
       "levels/heartwood/root_chamber.room",
       "workbench/catalog/guardians/gnarlmaw.png"
     ],
-    "notes": "Code: phase 2 cycles rain, dangle, plunge, plunge (moves mod 4), and phase 3 lanes go ledge height, high, floor. Code gives XP 200 and gold 120; the catalog lists XP as null. Plunge and dangle contact damage is the segments' 20 (no separate number)."
+    "notes": "Code: phase 2 cycles rain, dangle, plunge, plunge (moves mod 4), and phase 3 lanes go ledge height, high, floor. Code gives XP 200 and gold 120; the catalog lists XP as null. Plunge contact damage is the segments' 20 (no separate number); Gnarlmaw.limp names the segments that cost nothing to touch, and plunge_mark the plunge's mark on the floor (pass 726)."
   },
   {
     "id": "foreman",
