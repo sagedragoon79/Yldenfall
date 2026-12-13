@@ -424,7 +424,7 @@
       },
       {
         "name": "Geyser (east head)",
-        "tell": "1.1 s: its throat glows and a thin spray marks the line it aims along, down to a mark on the ground at the hero's feet; the line locks 0.45 s before it fires, and from the lock two pale blue edges close on the jet's width around a white line, over a white bar on the ground where it will strike. The tells are drawn over the room's fog.",
+        "tell": "1.1 s: its throat glows and a thin spray marks the line it aims along, down to a mark on the ground at the hero's feet; the line locks 0.45 s before it fires, and from the lock two pale blue edges of beaded spray close on the jet's width around a white beaded line, over a white bar on the ground where it will strike. The tells are drawn over the room's fog.",
         "effect": "A straight 18 px jet of boiling water holds for 1.4 s with pressure surges, breaking into steam where it strikes; it runs on into the pit if it comes down on the cistern. 18 and a knock back once, can't be parried.",
         "counter": "It is aimed at the ground at your feet and ends where it strikes: step back from the head once it locks, or on the middle and high planks drop through them (Down + Jump). Running in under the head from far off is struck; the cistern is no shelter from it."
       },

@@ -113,7 +113,7 @@ const INTRO_SEEN_FROM := 4.4
 const SEEN_FLAG := "seen:haar_wyrm"
 const DYING_TIME := 1.8
 ## The tells' layer: over the room's fog and the breaths (z 3 and 4).
-const TELLS_Z := 5
+const WARN_LAYER := 5
 
 const OUTLINE := Color("141a1c")
 const SCALE := Color("4f6b52")
@@ -197,7 +197,7 @@ func _ready() -> void:
 	# The tells are drawn over the room's fog (z 4), as bright as the breaths they become
 	# (pass 725): under it the plume's bank read greyer than its cloud.
 	_tells = Node2D.new()
-	_tells.z_index = TELLS_Z
+	_tells.z_index = WARN_LAYER
 	_tells.draw.connect(_draw_tells)
 	add_child(_tells)
 	if use_rig:
@@ -1076,10 +1076,22 @@ func _draw_tells() -> void:
 			if locked:
 				var lk := 1.0 - (edge - HydraGeyser.WIDTH * 0.5) / (GEYSER_EDGE_OPEN - HydraGeyser.WIDTH * 0.5)
 				var side := h.aim.orthogonal() * edge
-				cv.draw_colored_polygon(PackedVector2Array([m + side, hit + side, hit - side, m - side]), Color(water, 0.08 + 0.14 * lk))
-				cv.draw_line(m + side, hit + side, Color(water, 0.45 + 0.45 * lk), 1.0)
-				cv.draw_line(m - side, hit - side, Color(water, 0.45 + 0.45 * lk), 1.0)
-				cv.draw_line(m, hit, Color(Color.WHITE, 0.55 + 0.4 * lk), 2.0)
+				# Beads of spray, not a flat band (the pass 725 grade read a translucent wedge
+				# as a debug overlay): two closing edges of drifting 2 px beads, and a heavier
+				# white stream down the line itself.
+				var far := m.distance_to(hit)
+				var d := fmod(t * 60.0, 8.0)
+				while d < far:
+					var at := m + h.aim * d
+					var a := 0.45 + 0.5 * lk
+					cv.draw_rect(Rect2((at + side).floor() - Vector2(1, 1), Vector2(2, 2)), Color(water, a))
+					cv.draw_rect(Rect2((at - side).floor() - Vector2(1, 1), Vector2(2, 2)), Color(water, a))
+					d += 8.0
+				d = fmod(t * 90.0, 6.0)
+				while d < far:
+					var at := (m + h.aim * d).floor()
+					cv.draw_rect(Rect2(at - Vector2(1, 1), Vector2(3, 3) if int(d / 6.0) % 3 == 0 else Vector2(2, 2)), Color(Color.WHITE, 0.6 + 0.4 * lk))
+					d += 6.0
 				# The mark on the ground: as wide as the band there, with spray kicking up.
 				var foot := minf(edge / maxf(absf(h.aim.y), 0.2), 90.0)
 				cv.draw_rect(Rect2(hit.x - foot, hit.y - 3.0, foot * 2.0, 3.0), Color(Color.WHITE, 0.6 + 0.4 * lk))

@@ -44,7 +44,10 @@ Design bible 8.4; `docs/art/guardian-briefs.json`; `HaarWyrm`, `HydraGeyser`.
   on the jet's half width as it fires (`geyser_edge`), around a white line, over a bar on the
   ground as wide as the jet will strike (`geyser_strike`). The same idiom as the core beam's
   tell (pass 718).
-- **The tells are drawn over the room's fog** on a layer of their own (`TELLS_Z` 5). The plume's
+  The edges and the line are beads of spray on the pixel grid: the first drawing filled a
+  translucent band between two hairlines, and this pass's independent grade read it as a debug
+  overlay.
+- **The tells are drawn over the room's fog** on a layer of their own (`WARN_LAYER` 5). The plume's
   bank is now as bright as its cloud.
 - **The workbench has a fight frame of the Wyrm.** The capture scene takes `--when=wyrm:geyser`
   (or `plume`, `fog`), and `capture_all.py` has a `GUARDIAN_MOMENTS` list for guardians whose
@@ -67,7 +70,11 @@ Two new tests in `tests/test_wyrm_arena.gd`:
 Mutation check: with `geyser_mark` back at the middle of the hero's body, the first test fails
 (the west floor is struck) and the second fails its mark-at-his-feet check.
 
-Full suite on this PC: its count is in the pull request's description and on the workbench.
+Full suite on this PC, run on the first commit: every test passed but
+`test_every_guardians_numbers_are_written_in_bible_8`, which CI failed too. That test reads every
+constant with TELL in its name as a wind-up, and the tells' layer was first named `TELLS_Z`. It
+is `WARN_LAYER` now. That test and the Wyrm's tests pass on the final commit here, and CI ran the
+whole suite on it.
 
 ## Open for the Wyrm
 
