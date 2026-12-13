@@ -948,6 +948,8 @@ The walls (Sean, 2026-12-01): a wall he catches holds him a moment before the sl
 
 The turn, the stop and the landing are looks only: they never hold the hero or delay an input. Each is a held frame of a clip he already has (the hurt's lean, the block's brace, the crouch's bend) until it has frames of its own.
 
+The ordinary rooms walked (pass 720): after the arenas, the Stillstone climbs and the pogo routes, a scripted hero with no abilities played the plain jumps the reach checker (14) leans on hardest, in every room on the map that is not a guardian's: every landing at the edge of its envelope (four rows up; three up and four across; five across) and every gap or tall step with a ceiling within four rows of the head. 884 jumps in 78 rooms, each tried held to the top and let go after 12, 6 and 3 frames, from the middle of its cell and from 6 px on. Every one is made, and in two ways or more: the new 68.6 px jump breaks no ordinary room. The walk also found what the checker cannot see. It asks only that the body's four rows are clear along a jump's landing row, so it crosses four open cells under a ceiling at the head, where the real jump rises 10 px and falls in. No room has such a gap today; `tests/test_room_jumps.gd` plays the walk on every run, so a room that gains one fails. Still to walk by hand: the wall climbs, the drops, and the jumps the Boots, the Stride and water give.
+
 ## 7. Enemies
 
 About 4 to 5 enemy families per zone plus variants (recolors with new behavior). Every foe has a name of its own.
