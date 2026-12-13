@@ -62,6 +62,12 @@ New `tests/test_room_drops.gd` (11 checks):
 Mutation check: with the Sapwell's five-tile platform put back, the map walk loses that drop and
 the room's own test fails (3 checks).
 
+Full suite on this PC: 44,571 checks passed and 1 failed, a wall-clock budget
+(`test_every_room_loads_and_settles_inside_the_budget`: `evercrown/proving_scar` loaded in 530 ms and
+`spires/broken_shrine` in 623 ms against 500). This pass touches neither room. Run on its own twice
+straight afterwards, the test passed both times (3 checks, 0 failed): the PC was busy during the long
+run, as in passes 714, 718 and 719. CI's run passed.
+
 ## Rubric (design bible 15.3)
 
 | Category | Weight | Score | Notes |
