@@ -195,6 +195,11 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   of the eleven rows over any spike (`^`) on the map, and build a bulb chain over a pit or open air.
   Add each new spike or bulb run to `RUNS`, and each new bounce-pod to `PODS`, in
   `tests/test_pogo_routes.gd`, which plays them in the real room.
+- The checker gives a jump its whole reach whatever hangs over it (pass 720): it asks only for the
+  body's four rows along the landing's row. A real jump under a ceiling at the head rises 10 px and
+  crosses almost nothing, so leave five open rows or more over a gap. `tests/test_room_jumps.gd`
+  plays every such jump, and every jump at the envelope's edge, in every room that is not a
+  guardian's, with the real controller; it finds new rooms by itself.
 - A ceiling is a few large shapes (design bible 12.104): its underside changes direction once in
   seven columns at most, one form is plainly the largest, and no two forms of one size stand side
   by side. Lay the haunches with `python3 tools/levels/haunches.py` after reshaping one.

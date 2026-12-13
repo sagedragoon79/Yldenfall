@@ -8,7 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    # Pass 720: the suite takes about 46 minutes here with the room-jump walk (42 before it).
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -22,7 +23,7 @@ jobs:
           "$HOME/godot" --version
 
       - name: Run tests
-        run: GODOT="$HOME/godot" tools/run_tests.sh
+        run: TEST_TIMEOUT=3600 GODOT="$HOME/godot" tools/run_tests.sh
 
       - name: Capture screenshots
         timeout-minutes: 12
