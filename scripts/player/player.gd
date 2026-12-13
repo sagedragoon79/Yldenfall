@@ -752,9 +752,15 @@ func _update_wall_contact(on_floor: bool) -> void:
 	wall_dir = 0
 	if on_floor or not abilities.glove:
 		return
-	if _wall_at(1):
+	var east := _wall_at(1)
+	var west := _wall_at(-1)
+	if east and west:
+		# A chimney one body wide (pass 721): the wall he did not jump from last, so its
+		# two walls are a climb like any two.
+		wall_dir = -1 if wall_spent(1) else 1
+	elif east:
 		wall_dir = 1
-	elif _wall_at(-1):
+	elif west:
 		wall_dir = -1
 	if wall_dir == 0:
 		_cling_spent = false
