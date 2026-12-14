@@ -214,7 +214,7 @@
       },
       {
         "name": "Phase 1 (full to 65%)",
-        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or drill-charges if you are not (never two stomps in a row)."
+        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or standing on a hanging ledge, and drill-charges if not (never two stomps in a row)."
       },
       {
         "name": "Phase 2 (below 65%)",
@@ -234,9 +234,9 @@
       },
       {
         "name": "Stomp",
-        "tell": "The hull rears up for 0.7 s (0.56 s) with a heavy groan; used when you are within 90 px.",
-        "effect": "A slam for 22 in a strip 88 px wide under it, and a shockwave runs out each way along the floor (12 each).",
-        "counter": "Get clear of the hull, then hop the shockwave."
+        "tell": "The hull rears up for 0.7 s (0.56 s) with a heavy groan; used when you are within 90 px, or on a hanging ledge anywhere. Both ledges are marked from the first frame: a bright bar along the whole ledge with a post at each end, planks rattling harder, grit falling from under them.",
+        "effect": "A slam for 22 in a strip 88 px wide under it, and a shockwave runs out each way along the floor (12 each). The slam shakes both hanging ledges: the bar is thrown up white and the planks ring for 0.4 s, and a hero who stands on a ledge or lands on one in that time is jolted for 14, once.",
+        "counter": "Get clear of the hull, then hop the shockwave. On a ledge, drop through the planks, or jump late in the tell so you are in the air until the planks are still."
       },
       {
         "name": "Climb and dive",
@@ -257,7 +257,7 @@
         "counter": "Fight from above."
       }
     ],
-    "strategy": "This is the pogo test. Side blows do a quarter, but down-strikes on the stacks and cockpit land in full and bounce you back up, so most damage comes from jumping over the hull and bouncing on it. Bait the drill charge with distance, jump it, and when it sticks in the wall, hit the drill freely for 1.5 s. Up close, the rearing hull means a stomp: back out and hop the shockwave. In phase 2 watch for the climb; leave the floor mark, hop the shockwaves, punish the 1.1 s stuck window, and keep an eye on the falling rocks. In phase 3 only blows from above count at all (1.5x on the harness), so live on top of it with the pogo. The mistakes that kill are slashing the hull from the side, standing in the dive mark and getting caught between a shockwave and a falling rock.",
+    "strategy": "This is the pogo test. Side blows do a quarter, but down-strikes on the stacks and cockpit land in full and bounce you back up, so most damage comes from jumping over the hull and bouncing on it. Bait the drill charge with distance, jump it, and when it sticks in the wall, hit the drill freely for 1.5 s. Up close, the rearing hull means a stomp: back out and hop the shockwave. A ledge is the place to stand for a charge, not a place to live: the stomp shakes both ledges, so when the bars light along the planks, drop through or jump late. In phase 2 watch for the climb; leave the floor mark, hop the shockwaves, punish the 1.1 s stuck window, and keep an eye on the falling rocks. In phase 3 only blows from above count at all (1.5x on the harness), so live on top of it with the pogo. The mistakes that kill are slashing the hull from the side, standing in the dive mark and getting caught between a shockwave and a falling rock.",
     "prompts": [
       {
         "style": "pixel",

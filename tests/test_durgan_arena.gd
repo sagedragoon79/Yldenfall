@@ -395,3 +395,97 @@ func test_the_dive_is_stepped_out_of_and_struck() -> void:
 	f.set_state("climb")
 	await _until(func() -> bool: return f.state == "stuck", 900)
 	check(p.hp == HP and absf(f.global_position.x - 110.0) < 4.0, "on a ledge, the dive lands on the floor under him and misses (lost %d)" % (HP - p.hp))
+
+
+## Pass 710 left open that a hero on a ledge is out of reach of everything but the falling
+## rocks, so phase 1 never asked him down: the charge passes under him, the stomp and its
+## wave are on the floor. The stomp shakes both hanging ledges now (pass 728). They are
+## marked along their whole length from the tell's first frame; a hero standing on one as
+## it lands is jolted for 14; a jump timed to the stomp or a drop through the planks
+## answers it; and with him on a ledge the hull stomps wherever it stands, then charges.
+func test_the_stomp_shakes_a_hero_off_the_ledges() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Durgan = s[1]
+	var p := w.player
+	var ls := f.ledges()
+	check(ls.size() == 2, "the lift has two hanging ledges (%d)" % ls.size())
+	if ls.size() != 2:
+		return
+	check(ls[0] == Rect2(48, LEDGE_Y, 160, 16) and ls[1] == Rect2(432, LEDGE_Y, 160, 16), "each is read from the room at its whole length, ten tiles (%s, %s)" % [ls[0], ls[1]])
+	check(Durgan.LEDGE_SHAKE > Shockwave.DAMAGE and Durgan.LEDGE_SHAKE < Durgan.SLAM_DAMAGE, "the jolt costs more than the wave and less than the slam (%d)" % Durgan.LEDGE_SHAKE)
+	for phase: int in [1, 2]:
+		var tell_frames := roundi(f.tell(Durgan.SLAM_TELL) * 60.0) if phase == 1 else roundi(maxf(Enemy.MIN_TELEGRAPH, Durgan.SLAM_TELL * Durgan.FAST) * 60.0)
+		for px: float in [56.0, 128.0, 200.0, 440.0, 584.0]:
+			# Standing still on the ledge, the hull across the lift: jolted, and by nothing else.
+			await _place(w, f, p, 320.0, px, LEDGE_Y, phase)
+			f.facing = -1
+			f.set_state("slam_tell")
+			await frames(2)
+			var l := f.ledge_under(p)
+			check(l.size.x == 160.0 and l.position.x <= p.global_position.x and l.end.x >= p.global_position.x and absf(l.position.y - p.global_position.y) < 1.0, "phase %d: from the tell's first frames the mark runs under his feet at x %d" % [phase, px])
+			await _until(func() -> bool: return f.state == "slam", 200)
+			await frames(2)
+			check(HP - p.hp == Durgan.LEDGE_SHAKE, "phase %d: standing on the ledge at x %d as the stomp lands, he is jolted (%d)" % [phase, px, HP - p.hp])
+		# A jump timed to the stomp: pressed `at` frames into the tell.
+		var clear := []
+		for at: int in range(0, tell_frames, 3):
+			await _place(w, f, p, 320.0, 128.0, LEDGE_Y, phase)
+			f.facing = -1
+			f.set_state("slam_tell")
+			await frames(at)
+			p.input.jump_pressed = true
+			p.input.jump_held = true
+			await frames(1)
+			p.input.jump_pressed = false
+			await _until(func() -> bool: return f.state == "recover" or f.state == "walk", 200)
+			_still(p)
+			if p.hp == HP:
+				clear.append(at)
+		var late := clear.filter(func(a: int) -> bool: return a >= tell_frames - 18)
+		check(late.size() >= 6, "phase %d: a jump pressed anywhere in the tell's last 0.3 s is in the air until the planks are still (%s of a %d frame tell)" % [phase, clear, tell_frames])
+		check(not clear.has(0), "phase %d: a jump at the tell's first frame comes down on planks that still ring" % phase)
+		# A drop through the planks, 0.2 s into the tell: clear of the jolt, and on the floor
+		# beyond the wave's reach.
+		await _place(w, f, p, 320.0, 80.0, LEDGE_Y, phase)
+		f.facing = -1
+		f.set_state("slam_tell")
+		await frames(12)
+		p.input.down = true
+		await frames(1)
+		p.input.jump_pressed = true
+		await frames(2)
+		_still(p)
+		await _until(func() -> bool: return f.state == "walk", 200)
+		f.set_state("dormant")
+		await frames(40)
+		check(p.hp == HP and absf(p.global_position.y - FLOOR_Y) < 1.0, "phase %d: a drop through the ledge 0.2 s into the tell answers it (lost %d)" % [phase, HP - p.hp])
+		# On the floor under a ledge, away from the hull, the shake is nothing to him.
+		await _place(w, f, p, 500.0, 60.0, FLOOR_Y, phase)
+		f.facing = -1
+		f.set_state("slam_tell")
+		await _until(func() -> bool: return f.state == "recover" or f.state == "walk", 200)
+		check(p.hp == HP and not f.on_ledge(p), "phase %d: on the floor under a ledge he is not shaken" % phase)
+	# What it chooses. With him on a ledge the hull stomps wherever it stands, then charges
+	# (never two stomps running); with him on the floor far off it charges, as before.
+	for px: float in [128.0, 512.0]:
+		await _place(w, f, p, 320.0, px, LEDGE_Y)
+		f._last = ""
+		f._choose(absf(px - 320.0))
+		check(f.state == "slam_tell", "with him on the ledge at x %d, %d px off, it rears to stomp (%s)" % [px, absf(px - 320.0), f.state])
+		f._choose(absf(px - 320.0))
+		check(f.state == "drill_tell", "and next it charges under him, into the wall (%s)" % f.state)
+		await _until(func() -> bool: return f.state == "stuck", 400)
+		check(p.hp == HP and f.punishable(), "the charge passes under him and buries the drill: the opening he climbed for")
+	await _place(w, f, p, 320.0, 128.0, FLOOR_Y)
+	f._last = ""
+	f._choose(192.0)
+	check(f.state == "drill_tell", "with him on the floor 192 px off it charges, as before (%s)" % f.state)
+	f.set_state("dormant")
+	# In the air over a ledge he is not on it.
+	await _place(w, f, p, 320.0, 128.0, LEDGE_Y)
+	p.input.jump_pressed = true
+	p.input.jump_held = true
+	await frames(6)
+	check(not f.on_ledge(p), "in the air over a ledge he is not on it")
+	_still(p)
