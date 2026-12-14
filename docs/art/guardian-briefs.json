@@ -152,9 +152,9 @@
       },
       {
         "name": "Rockfall",
-        "tell": "Trickling dust and a shadow on the floor for 0.7 s.",
+        "tell": "For 0.7 s the rock works loose at the ceiling, grit falls down the two edges of its path, and the floor and any ledge under it are marked at the rock's width (14 px): a shadow under a bright bar with a post at each end.",
         "effect": "A rock drops, 16 damage, spread across the hall with one over you.",
-        "counter": "Watch the floor shadows during each stun and keep striking only where the floor is clear."
+        "counter": "Step off the mark: a body outside it is missed. On a ledge the mark is at your feet, and the rock falls on through the planks to the floor. Keep striking only where the floor is clear."
       },
       {
         "name": "Body contact",
@@ -246,7 +246,7 @@
       },
       {
         "name": "Falling debris",
-        "tell": "Dust and a shadow on the floor for 0.7 s.",
+        "tell": "For 0.7 s the rock works loose at the ceiling, grit falls down the two edges of its path, and the floor and any ledge under it are marked at the rock's width (14 px).",
         "effect": "A rock falls every 2.4 s from phase 2, one over you; 16 each.",
         "counter": "Keep moving; never stand still under the shaft while punishing."
       },

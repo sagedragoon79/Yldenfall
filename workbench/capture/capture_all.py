@@ -111,10 +111,12 @@ GUARDIAN_TELLS = [
 # capture scene's --when, the tile the hero stands on, the crop's box around him, and then any
 # frames to wait after the moment and any game options). The Haar Wyrm's geyser, locked on a hero
 # on the west floor (pass 725). Gnarlmaw's plunge, three quarters through its tell, with the fight
-# started in phase 2 (pass 726).
+# started in phase 2 (pass 726). The Foreman's rockfall, half a second into its tell, with a rock
+# over the hero beside the slumped golem (pass 727).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
+    ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30),
 ]
 
 
