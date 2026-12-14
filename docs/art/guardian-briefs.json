@@ -531,9 +531,9 @@
       },
       {
         "name": "Vine whip",
-        "tell": "A vine coils at the root for 0.6 s (0.48 s) while a thin thorned runner creeps out low along the leaf on your side, to a pink bud 170 px off: it marks the reach and hurts nothing.",
-        "effect": "The lash runs out along the runner from the root in 0.175 s, a pale knot at its head, and strikes only as far as it has come, for 16; it lies there until 0.35 s. Too long to parry.",
-        "counter": "Jump it, or dash into it as its head arrives, on the Stride's invulnerability."
+        "tell": "A vine coils at the root for 0.6 s (0.48 s) while a thin thorned runner creeps out low along the leaf on your side, following you, to a pink bud on a curled shoot just past where you stand (never nearer the root than 170 px, never past the wall). For the last 0.15 s it holds still and lit. It marks the reach and hurts nothing.",
+        "effect": "The lash runs out along the runner from the root at about 970 px/s, a pale knot at its head, and strikes only as far as it has come, for 16. Where it reaches the bud its tip cracks up out of the leaf into a hook 80 px tall for 0.15 s, so a jump over the vine there is struck. It lies on the leaf 0.175 s. Too long to parry.",
+        "counter": "Dash into it as its head arrives, on the Stride's invulnerability, or be out past the bud before the lash gets there. A jump clears only the flat lash, nearer the root than the bud."
       },
       {
         "name": "Seed spit",
@@ -566,7 +566,7 @@
         "counter": "Hit only the open jaws; run right in on them."
       }
     ],
-    "strategy": "Only the head can be struck, and the shell turns most of a blow, so bait bites: stand within about seven tiles, step back as the head rears, and hit the open jaws during the 1.3 s they hang on the leaf. A parry on the bite keeps them open 0.9 s longer. At range it whips (jump or dash through) and spits seeds (move or parry). From phase 2 watch where bites land, since every other one tears a thorny gap: air-dash or bounce across and keep striking from the edge. Kill the Mothlings while they climb after a dive, because while they fly the Bloom only whips and spits and never opens its jaws. In phase 3 the falling leaf makes jumps floaty; let it chase, dodge under or dash through the hop-bite and punish the jaws. The mistakes that kill are swinging at the closed shell, standing in the whip's reach, and falling into the thorn gaps.",
+    "strategy": "Only the head can be struck, and the shell turns most of a blow, so bait bites: stand within about seven tiles, step back as the head rears, and hit the open jaws during the 1.3 s they hang on the leaf. A parry on the bite keeps them open 0.9 s longer. At range it whips, aimed at you (dash through, or step out past the bud) and spits seeds (move or parry). From phase 2 watch where bites land, since every other one tears a thorny gap: air-dash or bounce across and keep striking from the edge. Kill the Mothlings while they climb after a dive, because while they fly the Bloom only whips and spits and never opens its jaws. In phase 3 the falling leaf makes jumps floaty; let it chase, dodge under or dash through the hop-bite and punish the jaws. The mistakes that kill are swinging at the closed shell, standing in the whip's reach, and falling into the thorn gaps.",
     "prompts": [
       {
         "style": "pixel",

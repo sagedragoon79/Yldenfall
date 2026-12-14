@@ -231,15 +231,11 @@ func test_the_vine_strikes_only_as_far_as_it_has_come() -> void:
 		check(not tell_hurt, "the runner hurts nothing through the tell (%d px off)" % d)
 		check(at >= 0 and not early, "standing %d px off, the lash strikes him once it has come that far (frame %d of the lash, reach %.0f)" % [d, at, f.whip_reach()])
 	check(int(arrive[175.0]) - int(arrive[30.0]) >= 6, "it reaches the far end a tenth of a second or more after the near (frames %d and %d)" % [arrive[30.0], arrive[175.0]])
-	await _place(f, p, 480.0 - 195.0, FLOOR_Y, 1)
-	f.set_state("whip_tell")
-	await _until(func() -> bool: return f.state == "idle", 200)
-	check(p.hp == HP, "past the runner's bud, 195 px off, it does not reach")
 	for phase: int in [1, 2]:
 		var tell_frames := roundi(f.tell(Snapcrown.WHIP_TELL) * 60.0) if phase == 1 else roundi(maxf(Enemy.MIN_TELEGRAPH, Snapcrown.WHIP_TELL * Snapcrown.FAST) * 60.0)
 		var jumped := 0
 		var tried := 0
-		for d: float in [120.0, 150.0, 175.0]:
+		for d: float in [80.0, 110.0, 135.0]:
 			for before: int in [26, 16, 8, 2]:
 				if before > tell_frames:
 					continue
@@ -251,7 +247,7 @@ func test_the_vine_strikes_only_as_far_as_it_has_come() -> void:
 				_still(p)
 				tried += 1
 				jumped += 1 if p.hp == HP else 0
-		check(jumped == tried and tried == 12, "phase %d: a jump pressed 0.43 to 0.03 s before the lash clears it, 120 to 175 px off (%d of %d)" % [phase, jumped, tried])
+		check(jumped == tried and tried == 12, "phase %d: short of the bud, a jump pressed 0.43 to 0.03 s before the lash clears it, 80 to 135 px off (%d of %d)" % [phase, jumped, tried])
 		# Striding into it: the dash's 0.1 s is on him as the lash's head arrives.
 		var strided := 0
 		for d: float in [120.0, 150.0, 175.0]:
@@ -366,3 +362,90 @@ func test_the_perches_the_pods_and_a_torn_gap() -> void:
 		_still(p)
 		check(p.hp == HP and p.global_position.x >= east and absf(p.global_position.y - FLOOR_Y) < 1.0, "the %d px gap is crossed by a %s from its lip (at %.0f, %.0f, lost %d)" % [east - west, how, p.global_position.x, p.global_position.y, HP - p.hp])
 
+
+## The vine is aimed (pass 730). Its runner followed no one: the bud sat 170 px off, so a hero
+## who stood further off than that was never reached, and the vine was every other far move.
+## Now the runner follows him through the tell to a bud just past his far side, out to the
+## wall, and holds still for its last 0.15 s. Where the lash's head reaches the bud its tip
+## cracks up out of the leaf, as tall as a jump, so a jump over the vine at the bud is struck.
+## The answers are the ones the fight names: stride into the lash as it comes, or be out past
+## the bud before it gets there. A jump still clears the flat lash nearer the root.
+func test_the_vine_is_aimed_and_its_tip_cracks_at_the_bud() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var f: Snapcrown = s[1]
+	var p := w.player
+	var half := Player.BODY_SIZE.x * 0.5
+	for phase: int in [1, 2]:
+		var tell_frames := roundi(f.tell(Snapcrown.WHIP_TELL) * 60.0) if phase == 1 else roundi(maxf(Enemy.MIN_TELEGRAPH, Snapcrown.WHIP_TELL * Snapcrown.FAST) * 60.0)
+		var lock_frames := roundi(Snapcrown.WHIP_LOCK * 60.0)
+		# Standing still anywhere on the leaf, on either side, he is struck.
+		var struck := 0
+		var placed := 0
+		for x: float in [40.0, 120.0, 200.0, 280.0, 330.0, 640.0, 760.0, 810.0]:
+			await _place(f, p, x, FLOOR_Y, phase)
+			f._whip_dir = int(signf(x - 480.0))
+			f.set_state("whip_tell")
+			await frames(2)
+			var bud := f.whip_bud_x()
+			var past := (bud - (x + half)) if x > 480.0 else ((x - half) - bud)
+			var at_wall := bud <= 40.0 or bud >= 920.0
+			var shortest := f._whip_len == Snapcrown.WHIP_REACH and past >= Snapcrown.WHIP_PAST
+			placed += 1 if absf(past - Snapcrown.WHIP_PAST) <= 1.0 or at_wall or shortest else 0
+			await _until(func() -> bool: return f.state == "idle", 200)
+			struck += 1 if p.hp < HP else 0
+		check(struck == 8, "phase %d: standing still 150 to 440 px off on either side (clear of the pods), the vine reaches him (%d of 8)" % [phase, struck])
+		check(placed == 8, "phase %d: the bud sits %d px past his far side, or at the wall, never nearer the root than %d px (%d of 8)" % [phase, Snapcrown.WHIP_PAST, Snapcrown.WHIP_REACH, placed])
+		# The runner follows him until it holds, then stays where it was.
+		await _place(f, p, 250.0, FLOOR_Y, phase)
+		f.set_state("whip_tell")
+		await frames(1)
+		var bud0 := f.whip_bud_x()
+		p.input.move_x = -1
+		await frames(tell_frames - lock_frames - 4)
+		var bud1 := f.whip_bud_x()
+		await frames(6)
+		var held := f.whip_bud_x()
+		await frames(lock_frames - 4)
+		var bud2 := f.whip_bud_x()
+		await _until(func() -> bool: return f.state == "idle", 200)
+		_still(p)
+		check(bud1 < bud0 - 40.0, "phase %d: a hero who walks off through the tell is followed (bud %.0f, then %.0f)" % [phase, bud0, bud1])
+		check(absf(bud2 - held) < 0.5, "phase %d: in its last %.2f s the bud holds still (%.0f, %.0f)" % [phase, Snapcrown.WHIP_LOCK, held, bud2])
+		check(p.hp == HP, "phase %d: so walking on past it as it holds leaves the lash behind (lost %d)" % [phase, HP - p.hp])
+		# At the bud a jump is struck by the crack, pressed at any point late in the tell.
+		var jumped := 0
+		var tried := 0
+		for d: float in [175.0, 260.0, 340.0]:
+			for before: int in [16, 8, 2]:
+				await _place(f, p, 480.0 - d, FLOOR_Y, phase)
+				f.set_state("whip_tell")
+				await frames(tell_frames - before)
+				await _act(p, "jump")
+				await _until(func() -> bool: return f.state == "idle", 200)
+				_still(p)
+				await _until(func() -> bool: return p.is_on_floor(), 120)
+				tried += 1
+				jumped += 1 if p.hp == HP else 0
+		check(tried == 9 and jumped == 0, "phase %d: at the bud, 175 to 340 px off (clear of the pods), a jump is struck by the tip's crack (%d of %d clear)" % [phase, jumped, tried])
+		# A stride into the lash as its head comes within 50 px goes through it, wall at his back or not.
+		var strided := 0
+		for d: float in [175.0, 300.0, 440.0]:
+			await _place(f, p, 480.0 - d, FLOOR_Y, phase)
+			f.set_state("whip_tell")
+			await _until(func() -> bool: return f.state == "whip" and f.whip_reach() + 12.0 >= d - 60.0, 200)
+			await _act(p, "dash_toward")
+			await _until(func() -> bool: return f.state == "idle", 200)
+			_still(p)
+			strided += 1 if p.hp == HP else 0
+		check(strided == 3, "phase %d: a stride into the lash as its head comes within 50 px goes through it, 175 to 440 px off (%d of 3)" % [phase, strided])
+		# Away from the root as the bud holds: out past it in time from 300 px.
+		await _place(f, p, 480.0 - 300.0, FLOOR_Y, phase)
+		f.set_state("whip_tell")
+		await frames(tell_frames - lock_frames + 1)
+		p.input.move_x = -1
+		await _until(func() -> bool: return f.state == "idle", 200)
+		_still(p)
+		check(p.hp == HP, "phase %d: a step away begun as the bud holds is out past the crack (lost %d)" % [phase, HP - p.hp])
+	# The crack stands as tall as a jump and no taller than a low perch's planks.
+	check(Snapcrown.CRACK_HEIGHT > 68.6 and Snapcrown.CRACK_HEIGHT < 96.0, "the crack (%d px) is taller than a jump's 68.6 px and short of the low perches' 96" % Snapcrown.CRACK_HEIGHT)
