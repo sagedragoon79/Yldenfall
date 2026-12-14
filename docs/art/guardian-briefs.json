@@ -633,9 +633,9 @@
       },
       {
         "name": "Dive bomb",
-        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run.",
-        "effect": "A steep stoop, 0.5 s long, through where you stood as the tell ended and 60 px past it, 22 damage, unparryable, then it climbs back to the sky and costs nothing to touch as it climbs.",
-        "counter": "Step out from under it, either way, before the stoop begins, or dash through it with the Stride."
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a bar of storm light as wide as the roc, with a post at each end, lies on the ground under your feet (the floor, a landing, an island's top, or the floor under an island), and two edges of yellow and violet beads run down from its underside to the posts.",
+        "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. Then it climbs back to the sky and costs nothing to touch as it climbs.",
+        "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride. A jump under it is struck."
       },
       {
         "name": "Storm bolt (phase 2+)",

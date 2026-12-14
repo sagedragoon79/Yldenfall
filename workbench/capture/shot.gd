@@ -110,6 +110,10 @@ func _process(_delta: float) -> void:
 			# The target's feet, in the world viewport's pixels.
 			var feet: Vector2 = target.get_global_transform_with_canvas().origin
 			var at := Vector2i(int(feet.x) - size.x / 2, int(feet.y) - size.y + 8 * detail)
+			# A guardian that flies is centred in the frame (pass 731): with its feet near the
+			# bottom edge, Skyrend's roost tell was cut off half out of the picture.
+			if target is Enemy and not (target as Enemy).uses_gravity:
+				at.y = int(feet.y) - size.y / 2
 			at.x = clampi(at.x, 0, img.get_width() - size.x)
 			at.y = clampi(at.y, 0, img.get_height() - size.y)
 			img = img.get_region(Rect2i(at, size))
