@@ -10,7 +10,8 @@ extends Enemy
 ## until it has pulled free.
 ##
 ## Phase 1: drill charges (spins up, then rams across the shaft) and stomps
-##   (rears up, then slams a shockwave out each way).
+##   (rears up, then slams a shockwave out each way). A stomp also shakes the
+##   two hanging ledges: a hero standing on one as it lands is jolted (pass 728).
 ## Phase 2 (below 65%): the lift starts rising. Debris rains from the shaft,
 ##   and the drill climbs the wall, marks a spot on the floor and dives at it.
 ## Phase 3 (below 30%): the cockpit bursts open on the crystal harness that
@@ -36,6 +37,16 @@ const DRILL_DAMAGE := 24
 const CONTACT := 20
 const SLAM_DAMAGE := 22
 const SLAM_RANGE := 90.0
+## What a stomp costs a hero standing on a hanging ledge as it lands (pass 728): more
+## than its wave on the floor (12), less than standing under the hull (22).
+const LEDGE_SHAKE := 14
+## How high the bars that mark the ledges stand through a stomp's tell.
+const LEDGE_MARK_HEIGHT := 3.0
+## How long the planks ring after the stomp lands. A hero who stands on one in that
+## time, or comes down on it, is jolted (once a stomp). The new jump floats 0.7 s and
+## more, as long as the tell: without the ring a jump pressed at any moment of the tell
+## answered the stomp. With it the jump is timed to the hull's fall, or he drops through.
+const LEDGE_RING := 0.4
 const STUCK_TIME := 1.5
 const DIVE_STUCK := 1.1
 const RECOVER := 0.6
@@ -66,6 +77,9 @@ var _stuck_for := STUCK_TIME
 ## time and the recovery after it. The hull does not hurt to touch then (pass 710).
 var _buried := false
 var _rng := RandomNumberGenerator.new()
+var _ledges: Array[Rect2] = []
+var _ledges_read := false
+var _jolted := false
 
 
 func _init() -> void:
@@ -214,7 +228,11 @@ func _think(delta: float) -> void:
 		"slam_tell":
 			if state_time >= tell(SLAM_TELL):
 				_slam()
-		"slam", "recover":
+		"slam":
+			_ring_ledges()
+			if state_time >= RECOVER:
+				set_state("walk")
+		"recover":
 			if state_time >= RECOVER:
 				set_state("walk")
 		"stuck":
@@ -262,7 +280,11 @@ func _think(delta: float) -> void:
 
 func _choose(dist: float) -> void:
 	var pick := "drill"
-	if dist <= SLAM_RANGE:
+	# A hero on a ledge is out of the charge's reach and the wave's, so the fight never
+	# asked him down (pass 710's open question). The stomp shakes the ledges, so it is
+	# the answer to him wherever the hull stands (pass 728); the charge that follows
+	# passes under him into the wall, the opening he climbed for.
+	if dist <= SLAM_RANGE or on_ledge(player()):
 		pick = "slam"
 	if phase == 2 and _since_climb >= 2:
 		pick = "climb"
@@ -294,10 +316,69 @@ func slam_rect() -> Rect2:
 	return Rect2(global_position.x - 44.0, global_position.y - 20.0, 88.0, 20.0)
 
 
+## The hanging ledges a stomp shakes (pass 728): each run of planks over the lift's
+## floor, as a strip one tile deep whose top is where a hero stands.
+func ledges() -> Array[Rect2]:
+	if _ledges_read:
+		return _ledges
+	var room := get_parent() as Room
+	if room == null:
+		return _ledges
+	_ledges_read = true
+	var t := float(Room.TILE)
+	var y := arena.position.y
+	while y < arena.end.y - 1.0:
+		var from := -1.0
+		var x := arena.position.x
+		while x <= arena.end.x:
+			var plank := x < arena.end.x and room.is_one_way_at(Vector2(x + t * 0.5, y + 1.0))
+			if plank and from < 0.0:
+				from = x
+			elif not plank and from >= 0.0:
+				_ledges.append(Rect2(from, y, x - from, t))
+				from = -1.0
+			x += t
+		y += t
+	return _ledges
+
+
+## The ledge `p` stands on, or an empty rect: on his feet, at its height, his body over
+## its planks. In the air over it, or dropping through it, he is not on it.
+func ledge_under(p: Player) -> Rect2:
+	if p == null or p.dead or not p.is_on_floor():
+		return Rect2()
+	var b := p.body_rect()
+	for l in ledges():
+		if absf(p.global_position.y - l.position.y) <= 2.0 and b.end.x > l.position.x and b.position.x < l.end.x:
+			return l
+	return Rect2()
+
+
+func on_ledge(p: Player) -> bool:
+	return ledge_under(p).size.x > 0.0
+
+
+## While the planks ring, a hero on a ledge is jolted, once a stomp.
+func _ring_ledges() -> void:
+	if _jolted or state != "slam" or state_time >= LEDGE_RING:
+		return
+	var p := player()
+	if on_ledge(p) and not ignores_player():
+		_jolted = true
+		p.receive_attack(LEDGE_SHAKE, self, false)
+
+
 func _slam() -> void:
 	set_state("slam")
 	hit_player_in_rect(slam_rect(), SLAM_DAMAGE, false)
 	_shockwaves(global_position)
+	# The slam runs up the shaft's walls into the hanging ledges: a hero standing on one
+	# is jolted. A jump timed to the stomp, or a drop through the planks, answers it.
+	_jolted = false
+	_ring_ledges()
+	for l in ledges():
+		for ex: float in [l.position.x + 6.0, l.get_center().x, l.end.x - 6.0]:
+			_dust(Vector2(ex, l.position.y + 4.0) - global_position, "debris")
 
 
 func _shockwaves(at: Vector2) -> void:
@@ -425,6 +506,8 @@ func _draw() -> void:
 		jitter = Vector2(randf_range(-1, 1), 0).round()
 	if state == "dive_tell":
 		_draw_target()
+	if state == "slam_tell" or (state == "slam" and state_time < LEDGE_RING):
+		_draw_ledge_marks()
 	if aim != Vector2.ZERO:
 		# Climbing and diving: turn the whole machine about its middle so the
 		# drill points along `aim`.
@@ -449,3 +532,30 @@ func _draw_target() -> void:
 	var c := Color(1.0, 0.35, 0.2, 0.5 + 0.4 * k)
 	draw_arc(at + Vector2(0, -2), 18.0 - 4.0 * k, 0.0, TAU, 24, c, 2.0)
 	draw_line(at + Vector2(-24, -1), at + Vector2(24, -1), c, 1.0)
+
+
+## The stomp's mark on the hanging ledges (pass 728): from the tell's first frame each
+## ledge carries a bright bar along its whole length with a post at each end, the marks a
+## falling rock wears (pass 727), and its planks rattle harder as the hull rears. As the
+## stomp lands the bar is thrown up white and settles while the planks ring.
+func _draw_ledge_marks() -> void:
+	var landed := state == "slam"
+	var k := 1.0 if landed else clampf(state_time / tell(SLAM_TELL), 0.0, 1.0)
+	for l in ledges():
+		var o := l.position - global_position
+		var ring := clampf(1.0 - state_time / LEDGE_RING, 0.0, 1.0) if landed else 0.0
+		var lift := -roundf(4.0 * ring * absf(cos(state_time * 40.0))) - (1.0 if landed else 0.0) if landed else -roundf(absf(sin(state_time * 44.0)) * (0.5 + 1.5 * k))
+		var c := Color(1, 1, 1, 0.55 + 0.4 * ring) if landed else Color(Rubble.MARK.lerp(Color.WHITE, 0.6 if telegraph_pulse() else 0.0), 0.7 + 0.3 * k)
+		draw_rect(Rect2(o.x, o.y - LEDGE_MARK_HEIGHT - 1.0 + lift, l.size.x, LEDGE_MARK_HEIGHT + 1.0), Color(0, 0, 0, 0.45 + 0.3 * k))
+		draw_rect(Rect2(o.x, o.y - LEDGE_MARK_HEIGHT + lift, l.size.x, LEDGE_MARK_HEIGHT), c)
+		for ex: float in [o.x, o.x + l.size.x - 2.0]:
+			draw_rect(Rect2(ex, o.y - 8.0 + lift, 2.0, 8.0), Color(c, minf(1.0, c.a + 0.15)))
+		# Grit shaken out of the planks, falling from under the ledge.
+		if not landed:
+			var gx := o.x + 4.0
+			var i := 0
+			while gx < o.x + l.size.x - 2.0:
+				var fall := fposmod(state_time * 60.0 + i * 5.0, 14.0)
+				draw_rect(Rect2(gx, o.y + l.size.y + fall, 1.0, 3.0), Color(Rubble.MARK, (0.35 + 0.6 * k) * (1.0 - fall / 14.0)))
+				gx += 13.0
+				i += 1
