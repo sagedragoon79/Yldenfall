@@ -75,7 +75,9 @@ Mutation checks: with no perch, 11 checks fail. With the floor's mark alone, 2. 
 old phase-2 climb, 2. With the web still thrown on her way down, 2. With the drop from
 170 px, 4.
 
-Full suite on this PC: SUITE_LINE.
+Full suite on this PC: 1,603 tests, 44,803 checks passed, 0 failed. The first run was cut off
+mid-suite for a reason not found (not a test: the test it stopped in passes alone in 5.5
+minutes, most of it the HUD drawing 99,999 health as leaf masks every frame).
 
 ## Open for Gloamweaver
 
