@@ -358,3 +358,94 @@ func test_the_pound_is_walked_out_of_and_its_wave_hopped() -> void:
 			_still(p)
 			f.set_state("dormant")
 			check((p.hp == HP) == how[1], "phase %d: the boulder %s (lost %d)" % [phase, "misses a hero who walks on" if how[1] else "lands on one who stands", HP - p.hp])
+
+
+## A rock set to fall at `x`, as the golem's rockfall hangs it.
+func _rock(w: World, f: Foreman, x: float) -> Rubble:
+	var r := Rubble.new()
+	r.mode = "fall"
+	r.room = w.room
+	r.floor_y = f.arena.end.y
+	w.room.add_child(r)
+	r.global_position = Vector2(x, f.arena.position.y + 4.0)
+	return r
+
+
+## Waits out a rock; returns how low it got before it broke.
+func _fall(r: Rubble) -> float:
+	var low := 0.0
+	for i in 200:
+		if not is_instance_valid(r) or r.is_queued_for_deletion():
+			break
+		low = maxf(low, r.global_position.y)
+		await frames(1)
+	return low
+
+
+## The rocks a crash shakes loose (pass 727). Each marks every place under it a hero can
+## stand, the floor and a ledge on the way down, at the rock's own 14 px from the first
+## frame: outside the mark he is missed, on it he is struck. Until then the mark was a
+## shadow on the floor alone that grew from 8 to 20 px, so a hero on a ledge had his mark
+## beneath him. A walk a quarter of a second into the tell leaves it.
+func test_a_falling_rock_is_marked_where_the_hero_stands() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Foreman = s[1]
+	var p := w.player
+	var wide := Rubble.RADIUS * 2.0
+	var half := Player.BODY_SIZE.x * 0.5
+	# The golem's own rockfall hangs one over the hero.
+	await _place(w, f, p, 560.0, 300.0, FLOOR_Y)
+	f._rockfall(1)
+	var own: Rubble = null
+	for c in w.room.get_children():
+		if c is Rubble and not c.is_queued_for_deletion():
+			own = c
+	check(own != null and own.mode == "fall" and is_equal_approx(own.global_position.x, p.global_position.x), "a crash hangs a rock over the hero")
+	var first := own.marks()
+	check(first.size() == 1 and first[0] == Rect2(p.global_position.x - Rubble.RADIUS, FLOOR_Y - Rubble.MARK_HEIGHT, wide, Rubble.MARK_HEIGHT), "over open floor its one mark lies on the floor under it, as wide as the rock, from the first frame (%s)" % [first])
+	await frames(30)
+	check(not own.falling() and own.marks() == first, "and the mark does not move or grow through the tell")
+	await _fall(own)
+	check(HP - p.hp == Rubble.DAMAGE, "a hero who stands on the mark is struck (%d)" % (HP - p.hp))
+	# The mark's edge, on the floor, on a ledge and under one.
+	for spot: Array in [["the floor", 300.0, FLOOR_Y, 1], ["a ledge", 120.0, LEDGE_Y, 2], ["the floor under a ledge", 520.0, FLOOR_Y, 2]]:
+		var x: float = spot[1]
+		for side: float in [-1.0, 1.0]:
+			for out: bool in [true, false]:
+				# The body's near edge a pixel outside the mark, or a pixel onto it.
+				var px := x + side * (Rubble.RADIUS + half + (1.0 if out else -1.0))
+				await _place(w, f, p, 560.0 if x < 320.0 else 80.0, px, spot[2])
+				var r := _rock(w, f, x)
+				await frames(1)
+				var marks := r.marks()
+				var under := false
+				for m in marks:
+					under = under or (is_equal_approx(m.end.y, p.global_position.y) and is_equal_approx(m.size.x, wide) and is_equal_approx(m.position.x, x - Rubble.RADIUS))
+				check(marks.size() == spot[3] and under, "on %s a rock at %d has %d mark(s), one of them at the hero's feet (%s)" % [spot[0], x, spot[3], marks])
+				var low := await _fall(r)
+				if out:
+					check(p.hp == HP and low >= FLOOR_Y - 12.0, "on %s, a pixel outside the mark (%+d) he is missed and the rock goes on to the floor (%d)" % [spot[0], side, low])
+				else:
+					check(HP - p.hp == Rubble.DAMAGE, "on %s, a pixel onto the mark (%+d) he is struck (%d)" % [spot[0], side, HP - p.hp])
+	# Over a ledge's end the ledge is marked only as far as its planks go.
+	await _place(w, f, p, 560.0, 300.0, FLOOR_Y)
+	var e := _rock(w, f, 157.0)
+	await frames(1)
+	var em := e.marks()
+	check(em.size() == 2 and em[0] == Rect2(150.0, LEDGE_Y - Rubble.MARK_HEIGHT, 10.0, Rubble.MARK_HEIGHT) and is_equal_approx(em[1].size.x, wide), "over a ledge's end the ledge is marked as far as its planks go, the floor in full (%s)" % [em])
+	e.queue_free()
+	# Played: the rock hangs over him, and he walks off a quarter of a second into the tell.
+	for spot: Array in [["the floor", 300.0, FLOOR_Y], ["the west ledge", 120.0, LEDGE_Y], ["the east ledge", 520.0, LEDGE_Y]]:
+		for dir: int in [-1, 1]:
+			await _place(w, f, p, 560.0 if float(spot[1]) < 320.0 else 80.0, spot[1], spot[2])
+			var r := _rock(w, f, p.global_position.x)
+			await frames(15)
+			p.input.move_x = dir
+			await frames(8)
+			_still(p)
+			var away := absf(p.global_position.x - r.global_position.x)
+			await _fall(r)
+			check(p.hp == HP and absf(p.global_position.y - float(spot[2])) < 1.0, "on %s a walk %s for 8 frames, 0.25 s into the tell, leaves the mark (%d px) and keeps his footing" % [spot[0], "west" if dir < 0 else "east", away])
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("marked wherever a hero can stand under it (pass 727)"), "bible 7 says so")

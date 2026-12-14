@@ -2,7 +2,8 @@ class_name Rubble
 extends Node2D
 ## A rock in the Foreman's fight. "thrown": a boulder he lobs in an arc.
 ## "fall": shaken loose from the ceiling. A falling rock first marks its spot
-## with trickling dust and a shadow on the floor (TELL seconds), then drops.
+## (TELL seconds): it works loose at the ceiling, grit falls down the edges of its
+## path, and the floor and any ledge under it are marked at its width. Then it drops.
 ## Either breaks on whatever it hits.
 
 const GRAVITY := 700.0
@@ -15,6 +16,9 @@ const ROCK := Color("aa6336")
 const ROCK_LIGHT := Color("cd8c51")
 const ROCK_DARK := Color("783c2b")
 const OUTLINE := Color("120f19")
+## The falling rock's tell: the bars and grit that mark where it lands.
+const MARK := Color("f0c060")
+const MARK_HEIGHT := 3.0
 
 var mode := "thrown"
 var velocity := Vector2.ZERO
@@ -81,19 +85,33 @@ func _break(at: Vector2) -> void:
 	queue_free()
 
 
-func _draw() -> void:
-	if mode == "fall" and _t < TELL:
-		# The tell: a shadow growing on the floor below, and grit trickling down.
-		var k := _t / TELL
-		var shadow := Vector2(0, floor_y - global_position.y)
-		draw_set_transform(shadow, 0.0, Vector2(1.0, 0.3))
-		draw_circle(Vector2.ZERO, RADIUS * (0.6 + 0.8 * k), Color(0, 0, 0, 0.25 + 0.3 * k))
-		draw_set_transform(Vector2.ZERO)
-		for i in 3:
-			var y := fmod(_t * 160.0 + i * 37.0, maxf(shadow.y, 1.0))
-			draw_rect(Rect2(Vector2(-3 + i * 3, y), Vector2(1, 2)), Color(ROCK_LIGHT, 0.8))
-		return
-	draw_set_transform(Vector2.ZERO, _spin)
+## Where a falling rock is marked (pass 727): every place under it a hero can stand, the
+## floor and any ledge on the way down (a rock falls through a ledge's planks). Each mark is
+## as wide as the rock, from the tell's first frame: a hero whose body is outside it is missed.
+func marks() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if mode != "fall":
+		return out
+	var x := global_position.x
+	if room != null:
+		var y := (floorf(global_position.y / Room.TILE) + 1.0) * Room.TILE
+		while y < floor_y - 1.0:
+			# The part of the rock's width that is over the ledge's planks.
+			var from := INF
+			var to := -INF
+			for i in int(RADIUS * 2.0):
+				var cx := x - RADIUS + i + 0.5
+				if room.is_one_way_at(Vector2(cx, y + 1.0)):
+					from = minf(from, cx - 0.5)
+					to = maxf(to, cx + 0.5)
+			if to > from:
+				out.append(Rect2(from, y - MARK_HEIGHT, to - from, MARK_HEIGHT))
+			y += Room.TILE
+	out.append(Rect2(x - RADIUS, floor_y - MARK_HEIGHT, RADIUS * 2.0, MARK_HEIGHT))
+	return out
+
+
+func _draw_rock() -> void:
 	var pts := PackedVector2Array()
 	for i in 7:
 		var a := i * TAU / 7.0
@@ -105,4 +123,37 @@ func _draw() -> void:
 	draw_colored_polygon(inner, ROCK)
 	draw_circle(Vector2(-2, -2), RADIUS * 0.35, ROCK_LIGHT)
 	draw_circle(Vector2(2, 2.5), RADIUS * 0.3, ROCK_DARK)
+
+
+func _draw() -> void:
+	if mode == "fall" and _t < TELL:
+		# The tell (pass 727): the rock itself works loose at the ceiling, grit falls down the
+		# two edges of its path, and every place under it a hero can stand is marked at the
+		# rock's width from the first frame (a shadow, a bright bar and a post at each end).
+		# Until then the tell was three specks of grit and a shadow that grew from 8 to 20 px
+		# on the floor alone, black on a dark floor, under a 14 px rock: it could not be
+		# seen, and a hero on a ledge had his mark on the floor beneath him.
+		var k := _t / TELL
+		var drop := floor_y - global_position.y
+		for side: float in [-1.0, 1.0]:
+			var ex := roundf(side * RADIUS) - (1.0 if side > 0.0 else 0.0)
+			var y := RADIUS + fposmod(_t * 120.0, 10.0)
+			while y < drop - 8.0:
+				draw_rect(Rect2(ex, roundf(y), 1.0, 3.0), Color(MARK, 0.25 + 0.4 * k))
+				y += 10.0
+		for m in marks():
+			var r := Rect2(m.position - global_position, m.size)
+			draw_rect(r, Color(0, 0, 0, 0.4 + 0.35 * k))
+			draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), Color(MARK, 0.45 + 0.5 * k))
+			if is_equal_approx(m.size.x, RADIUS * 2.0):
+				for ex: float in [r.position.x, r.end.x - 1.0]:
+					draw_rect(Rect2(ex, r.end.y - 6.0, 1.0, 6.0), Color(MARK, 0.6 + 0.4 * k))
+		# The rock, shaking harder as it comes free.
+		var shake := Vector2(roundf(sin(_t * 70.0) * (0.5 + 1.5 * k)), roundf(2.0 * k))
+		draw_set_transform(shake, sin(_t * 31.0) * 0.25 * k)
+		_draw_rock()
+		draw_set_transform(Vector2.ZERO)
+		return
+	draw_set_transform(Vector2.ZERO, _spin)
+	_draw_rock()
 	draw_set_transform(Vector2.ZERO)
