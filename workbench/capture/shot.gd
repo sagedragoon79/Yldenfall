@@ -131,6 +131,9 @@ static func moment(tree: SceneTree, what: String) -> bool:
 		for e in tree.get_nodes_in_group("enemy") + tree.get_nodes_in_group("boss"):
 			if e is Enemy and not e.dead and e.state == what.trim_prefix("state:"):
 				return true
+			# Gnarlmaw is a chain of segments under a plain node (pass 726): state:plunge_tell.
+			if e is Gnarlmaw and not e.dead and e.state == what.trim_prefix("state:"):
+				return true
 		return false
 	if what.begins_with("wyrm:"):
 		# The Haar Wyrm winds its breaths up head by head, not in a state of its own

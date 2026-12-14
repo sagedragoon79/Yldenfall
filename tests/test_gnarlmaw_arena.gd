@@ -6,6 +6,8 @@ extends TestSuite
 ## dangling tail cut from the floor. And the thing it asked that no jump could do: reach
 ## the tail of a biting lunge, which lay across the room behind 550 px of body. The biting
 ## lunge now comes back out of the wall he went into, and its tail rests by the hero.
+## Pass 726 (the second round) played phase 2: the plunge is marked at its width and left by
+## a run, and his openings (the stuck tail, the dangle) cost nothing to touch.
 
 const ARENA_ROOM := "heartwood/root_chamber"
 
@@ -32,6 +34,19 @@ func _boss_world() -> Array:
 	p.abilities.stride = false
 	p.abilities.delvers_pick = false
 	return [w, boss]
+
+
+## Seals both doors as the arena does once the fight is on (BossArena._seal): the roots
+## fill each doorway and the column inside it.
+func _seal_doors(w: World) -> void:
+	for n: int in w.room.doors:
+		var d: Dictionary = w.room.doors[n]
+		var r: Rect2 = d.rect
+		var seal := ArenaSeal.new()
+		seal.style = "roots"
+		seal.size = Vector2(r.size.x + Room.TILE, r.size.y)
+		seal.position = Vector2(r.position.x - (Room.TILE if d.edge == "right" else 0), r.position.y)
+		w.room.add_child(seal)
 
 
 func _still(p: Player) -> void:
@@ -369,5 +384,170 @@ func test_the_dangling_tail_is_cut_from_the_floor() -> void:
 			landed.append(at)
 	check(landed.size() >= 3, "an upward cut pressed 8 to 18 frames into a jump reaches the tail over three presses or more (%s)" % [landed])
 	check(p.hp == p.max_hp, "and the hero never touches it (lost %d)" % (p.max_hp - p.hp))
+	w.queue_free()
+	await frames(2)
+
+
+
+## The plunge (phase 2), played with the doors sealed as the fight has them. Its mark on the
+## floor is as wide as what lands, from the tell's first frame: a hero a pixel outside it is
+## missed and one on its edge is struck. From the floor and the ledges a run away from the
+## nearer wall leaves it, pressed at once or half a second late. Until pass 726 the mark grew
+## to 32 px under a 44 px head.
+func test_the_plunge_is_marked_at_its_width_and_left_by_a_run() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	_seal_doors(w)
+	await frames(5)
+	var half := Gnarlmaw.PLUNGE_MARK_HALF
+	check(half >= Gnarlmaw.HEAD_RADIUS and half >= Gnarlmaw.BODY_RADIUS + Gnarlmaw.BOW_BODY, "the mark's half width covers the head and the widest a bowed ring swings (%.0f)" % half)
+	# The mark, read through the tell.
+	p.teleport(cell_feet(20, 19))
+	_still(p)
+	await frames(20)
+	boss._start_plunge()
+	await frames(1)
+	var first := boss.plunge_mark()
+	check_near(first.get_center().x, p.global_position.x, 0.5, "the mark is centred where the hero stood")
+	check_near(first.size.x, half * 2.0, 0.01, "it is at its full width on the tell's first frame")
+	check_near(first.end.y, Gnarlmaw.FLOOR_Y, 0.01, "it lies on the floor")
+	await _until(func() -> bool: return boss.state == "plunge_tell" and boss.state_time >= Gnarlmaw.PLUNGE_TELL - 0.05, 120)
+	check(boss.plunge_mark() == first, "and it does not move or grow before he lands")
+	await _until(func() -> bool: return boss.state == "rest", 600)
+	boss.state_time = -50.0
+	# What the mark says is what strikes.
+	for side: int in [-1, 1]:
+		for edge: Array in [[half + Player.BODY_SIZE.x * 0.5 + 1.0, false], [half, true]]:
+			p.teleport(cell_feet(20, 19))
+			_still(p)
+			p.hp = p.max_hp
+			await frames(20)
+			boss._start_plunge()
+			var x := boss._target_x + side * float(edge[0])
+			p.teleport(Vector2(x, Gnarlmaw.FLOOR_Y))
+			await _until(func() -> bool: return boss.state == "plunge_up", 400)
+			var struck := p.hp < p.max_hp
+			check(struck == bool(edge[1]), "a hero %.0f px %s of the mark's middle is %s (lost %d)" % [float(edge[0]), "west" if side < 0 else "east", "struck" if edge[1] else "missed", p.max_hp - p.hp])
+			await _until(func() -> bool: return boss.state == "rest", 600)
+			boss.state_time = -50.0
+	# A run away from the nearer wall leaves it, from the floor and from the ledges.
+	for spot: Array in [[2, 19], [4, 19], [8, 19], [14, 19], [20, 19], [30, 19], [37, 19], [2, 13], [6, 13], [3, 8], [6, 8], [35, 13], [36, 8]]:
+		var clear := []
+		for wait: int in [0, 15, 30]:
+			p.teleport(cell_feet(int(spot[0]), int(spot[1])))
+			_still(p)
+			p.hp = p.max_hp
+			await frames(20)
+			boss._start_plunge()
+			await frames(wait)
+			p.input.move_x = 1 if p.global_position.x < Gnarlmaw.ARENA.get_center().x else -1
+			await _until(func() -> bool: return boss.state == "plunge_up", 400)
+			_still(p)
+			if p.hp == p.max_hp:
+				clear.append(wait)
+			await _until(func() -> bool: return boss.state == "rest", 600)
+			boss.state_time = -50.0
+		check(clear.size() == 3, "from column %d, row %d a run into the room leaves the plunge, pressed 0, 15 or 30 frames into the tell (%s)" % [spot[0], spot[1], clear])
+	p.teleport(cell_feet(14, 19))
+	_still(p)
+	p.hp = p.max_hp
+	await frames(20)
+	boss._start_plunge()
+	await _until(func() -> bool: return boss.state == "plunge_up", 400)
+	check(p.hp < p.max_hp, "a hero who stands on the mark is struck")
+	w.queue_free()
+	await frames(2)
+
+
+## His openings cost nothing to touch (pass 726, the first round's rule from the Foreman
+## on): the sacs of a tail stuck after a bite, until he has pulled free, and everything that
+## hangs from the ceiling in a dangle, from the drop to the pull-up. Until then a hero who
+## walked into the stuck tail lost a mask, and one who cut the hanging tail from the ledge
+## beside it lost one too. The plates of a stuck body still hurt, and so does a lunge's tail.
+func test_his_openings_cost_nothing_to_touch() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	_seal_doors(w)
+	await frames(5)
+	var tip := boss.segments[Gnarlmaw.SEGMENTS - 1]
+	# A passing lunge: its tail hurts like the rest of him.
+	p.teleport(cell_feet(4, 13))
+	_still(p)
+	await frames(20)
+	boss._lair = 0
+	boss._start_lunge(Gnarlmaw.FLOOR_LANE, false)
+	await _until(func() -> bool: return boss.state == "lunge" and tip.active, 600)
+	check(tip.active and tip.contact_damage == Gnarlmaw.CONTACT_DAMAGE and not boss.limp(tip), "the tail of a lunge in flight hurts to touch")
+	await _until(func() -> bool: return boss.state == "rest", 600)
+	boss.state_time = -50.0
+	# The bite, stuck: the hero walks into the sacs and stands in them.
+	boss._lair = -1
+	boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
+	await _until(func() -> bool: return boss.state == "stuck", 600)
+	p.hp = p.max_hp
+	var tail := boss.tail_position()
+	p.teleport(Vector2(tail.x - 60.0, Gnarlmaw.FLOOR_Y))
+	await frames(5)
+	p.input.move_x = 1
+	await _until(func() -> bool: return p.global_position.x >= tail.x, 60)
+	_still(p)
+	await frames(20)
+	check(absf(p.global_position.x - tail.x) < Gnarlmaw.TAIL_RADIUS and p.hp == p.max_hp, "walking into the stuck tail and standing in it costs nothing (lost %d)" % (p.max_hp - p.hp))
+	boss.state_time = 0.0
+	var dealt := await _swing(p, boss, tail.x + 20.0, 40)
+	check(dealt >= 16 and p.hp == p.max_hp, "his cuts land from inside it, and he is unhurt (%d dealt)" % dealt)
+	# He pulls free: the tail leaves the hero unhurt.
+	boss.stagger_left = 0.0
+	boss.state_time = 99.0
+	await _until(func() -> bool: return boss.state == "withdraw", 30)
+	check(boss.limp(tip), "the tail is still harmless as he pulls free")
+	await _until(func() -> bool: return boss.state == "rest", 900)
+	check(p.hp == p.max_hp, "and it is drawn out from around him at no cost (lost %d)" % (p.max_hp - p.hp))
+	boss.state_time = -50.0
+	# The plates of a stuck body still hurt.
+	boss._lair = -1
+	boss._start_lunge(Gnarlmaw.FLOOR_LANE, true)
+	p.teleport(cell_feet(4, 13))
+	await _until(func() -> bool: return boss.state == "stuck", 600)
+	p.hp = p.max_hp
+	p.teleport(Vector2(boss.segments[12].position.x, Gnarlmaw.FLOOR_Y))
+	await frames(10)
+	check(p.hp < p.max_hp, "a plate of the stuck body still hurts to touch")
+	boss.state_time = 99.0
+	await _until(func() -> bool: return boss.state == "rest", 900)
+	boss.state_time = -50.0
+	# The dangle, over a hero on each ledge: what hangs costs nothing, from drop to pull-up.
+	for spot: Array in [[4, 13], [4, 8], [36, 8]]:
+		p.teleport(cell_feet(int(spot[0]), int(spot[1])))
+		_still(p)
+		p.hp = p.max_hp
+		await frames(20)
+		boss._start_dangle()
+		await _until(func() -> bool: return boss.state == "dangle", 400)
+		await frames(60)
+		check(p.hp == p.max_hp, "the tail dropped over a hero at column %d, row %d and hanging beside him costs nothing (lost %d)" % [spot[0], spot[1], p.max_hp - p.hp])
+		if int(spot[1]) == 13:
+			# He walks under it along the ledge, into the sacs, and cuts upward.
+			p.input.move_x = int(signf(boss._target_x - p.global_position.x))
+			await _until(func() -> bool: return absf(p.global_position.x - boss._target_x) < 3.0, 40)
+			_still(p)
+			check(p.hp == p.max_hp, "walking under it along the low ledge, into the sacs, costs nothing")
+			boss.state_time = 0.0
+			var before := boss.hp
+			for f in 60:
+				p.input.up = true
+				p.input.attack_pressed = f % 4 == 0
+				await frames(1)
+			_still(p)
+			check(before - boss.hp >= 16 and p.hp == p.max_hp, "from the low ledge under it his upward cuts land and he is unhurt (%d dealt)" % (before - boss.hp))
+		boss.stagger_left = 0.0
+		boss.state_time = 99.0
+		await _until(func() -> bool: return boss.state == "rest", 900)
+		check(p.hp == p.max_hp, "nor does it as it is pulled up past him")
+		boss.state_time = -50.0
 	w.queue_free()
 	await frames(2)
