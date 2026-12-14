@@ -13,7 +13,10 @@ extends Enemy
 ## - Dive bomb: it comes over you, rises, screaming, and fixes on you (tell), then
 ##   stoops through where you stood and climbs away. Can't be parried; step out
 ##   from under it or stride through it. It never stoops from further to one side
-##   than DIVE_REACH, so the stoop is always steep (pass 713).
+##   than DIVE_REACH, so the stoop is always steep (pass 713). It slants down to over
+##   where he stood and drops straight onto it, landing on the ground he stood on, not
+##   in it; where it will land is marked there from the tell's first frame, as wide as
+##   the roc (pass 731).
 ## Circling, it flies clear over a hero standing on the middle island, and it costs
 ## nothing to touch as it climbs away from a dive or rises from the floor (pass 713).
 ## Phase 2 (below half): the storm breaks. Every few seconds a bolt marks the
@@ -88,8 +91,11 @@ const SKY_LOW := 0.46
 const SKY_CLEAR := 8.0
 ## Share of a blow that gets through its cloud while it flies.
 const CLOUD := 0.3
-## How far past the target the dive carries on.
-const DIVE_OVERSHOOT := 60.0
+## How high over the ground it lands on the stoop turns straight down (pass 731): over a
+## standing hero's head (54 px), so the slant above never reaches one who stepped aside.
+const DIVE_KNEE := 64.0
+## The stoop's mark is drawn over the room's fog (z 4), as Gloamweaver's landing is.
+const MARK_LAYER := 5
 ## It's drawn larger than its body box: the cloud wings don't take blows.
 const SCALE := 1.5
 const OUTLINE := Color("13101f")
@@ -120,6 +126,9 @@ var _rng := RandomNumberGenerator.new()
 var _storm := 0.0
 ## Conduit instance id -> seconds it has been awake (phase 2 drain).
 var _charged := {}
+## The ground the stoop ends on, set as it starts (pass 731).
+var _ground := 0.0
+var _marks: Node2D
 
 
 func _init() -> void:
@@ -142,6 +151,10 @@ func _ready() -> void:
 	# It flies through the islands; nothing stops a storm.
 	collision_mask = 0
 	launchable = false
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -327,11 +340,10 @@ func _think(delta: float) -> void:
 			if _check_grounding():
 				return
 			if state_time >= tell(DIVE_TELL):
-				var p := player()
 				_from = global_position
-				var target := p.global_position + Vector2(0, -16) if p != null else Vector2(global_position.x, floor_y())
-				_to = target + (target - _from).normalized() * DIVE_OVERSHOOT
-				_to.y = minf(_to.y, floor_y() - body_size.y * 0.5)
+				var target := stoop_target()
+				_ground = ground_under(target)
+				_to = stoop_end(target)
 				_hit_done = false
 				set_state("dive")
 				Sfx.play("hydra_roar", 0.05, -2.0)
@@ -358,7 +370,7 @@ func _think(delta: float) -> void:
 		"dive":
 			var k := clampf(state_time / DIVE_TIME, 0.0, 1.0)
 			velocity = Vector2.ZERO
-			global_position = _from.lerp(_to, k * k)
+			global_position = along_stoop(k * k)
 			if not _hit_done:
 				_hit_done = hit_player_in_rect(body_rect(), DIVE_DAMAGE, false) != ""
 			if state_time >= DIVE_TIME:
@@ -460,10 +472,8 @@ func _choose() -> void:
 	var p := player()
 	if p == null:
 		return
-	# Alternate, but a player perched high on the islands gets feathers.
+	# Alternate, wherever he stands: on an island the stoop ends on its top (pass 731).
 	var pick := "dive" if _last_move == "volley" else "volley"
-	if p.global_position.y < arena.end.y - 5 * Room.TILE and _last_move == "dive":
-		pick = "volley"
 	# In the duel every other move is the gale.
 	if phase >= 3 and _last != "gale":
 		pick = "gale"
@@ -511,6 +521,62 @@ func _volley() -> void:
 	Sfx.play("feather", 0.05, 2.0)
 
 
+## What the stoop sets on: his middle, where he stands as the tell ends.
+func stoop_target() -> Vector2:
+	var p := player()
+	return p.global_position + Vector2(0, -16) if p != null else Vector2(global_position.x, floor_y())
+
+
+## The top of the ground under `at`: the first stone or planks at or below it, else the floor.
+func ground_under(at: Vector2) -> float:
+	var room := get_parent() as Room
+	if room != null:
+		var y := at.y
+		while y < floor_y():
+			var probe := Vector2(at.x, y)
+			if room.is_solid_at(probe) or room.is_one_way_at(probe):
+				return floorf(y / Room.TILE) * Room.TILE
+			y += 4.0
+	return floor_y()
+
+
+## Where a stoop at `target` ends: on the ground under it. Until pass 731 it ran on 60 px
+## past him along its slant, onto the floor or 50 px into an island's stone, so it landed
+## up to 50 px beyond him and a step away on an island's top stepped into it.
+func stoop_end(target: Vector2) -> Vector2:
+	return Vector2(target.x, ground_under(target) - body_size.y * 0.5)
+
+
+## The point `f` (0 to 1) of the way along the stoop by distance: a slant from where it set
+## to DIVE_KNEE over where it lands, then straight down.
+func along_stoop(f: float) -> Vector2:
+	var knee := _to - Vector2(0.0, DIVE_KNEE)
+	if _from.y >= knee.y:
+		return _from.lerp(_to, f)
+	var slant := _from.distance_to(knee)
+	var d := f * (slant + DIVE_KNEE)
+	return _from.lerp(knee, d / slant) if d < slant else knee.lerp(_to, (d - slant) / DIVE_KNEE)
+
+
+## Where the stoop will land (pass 731), a strip whose top is the ground under him, as wide
+## as the roc and centred under his feet. From the tell's first frame: it moves with him
+## while the roc keeps over him, and holds still once the stoop has set, until it lands.
+## Empty at any other time.
+func stoop_mark() -> Rect2:
+	var end := Vector2.INF
+	var ground := 0.0
+	if state == "dive_tell" and player() != null:
+		var target := stoop_target()
+		end = stoop_end(target)
+		ground = ground_under(target)
+	elif state == "dive":
+		end = _to
+		ground = _ground
+	if end.x == INF:
+		return Rect2()
+	return Rect2(end.x - body_size.x * 0.5, ground, body_size.x, 4.0)
+
+
 func body_rect() -> Rect2:
 	return Rect2(global_position - body_size * 0.5, body_size)
 
@@ -529,6 +595,8 @@ func die() -> void:
 
 func _process(delta: float) -> void:
 	queue_redraw()
+	if _marks != null:
+		_marks.queue_redraw()
 	if state != "dying":
 		return
 	state_time += delta
@@ -644,3 +712,36 @@ func _draw_sparks(t: float) -> void:
 		var mid := (a + b) * 0.5 + Vector2(_rng.randf_range(-4, 4), _rng.randf_range(-4, 4))
 		var col := BOLT if int(t * 20.0 + k) % 2 == 0 else ARC
 		draw_polyline(PackedVector2Array([a, mid, b]), col, 1.0)
+
+
+## The stoop's mark (pass 731), over the fog: a dark bed under a bar of storm light as wide
+## as the roc, with a post at each end, on the ground the stoop ends on. Through the tell
+## two edges of beads run down from its wingtips to the posts, the stoop's width, so the
+## mark says what comes down on it and a jump under it is still in its path; they brighten
+## as the tell runs out. The bar stays lit through the stoop until it lands.
+func _draw_marks() -> void:
+	var m := stoop_mark()
+	if m.size.x <= 0.0:
+		return
+	var cv := _marks
+	var k := clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0
+	var hot := BOLT.lerp(Color.WHITE, 0.6) if state == "dive" or telegraph_pulse() else BOLT
+	var c := Color(hot, 0.7 + 0.3 * k)
+	var o := m.position - global_position
+	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+	for ex: float in [o.x, o.x + m.size.x - 2.0]:
+		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	if state != "dive_tell":
+		return
+	for side: float in [-1.0, 1.0]:
+		var top := Vector2(side * body_size.x * 0.5, body_size.y * 0.5)
+		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
+		var n := maxi(1, int(top.distance_to(bottom) / 10.0))
+		var run := fposmod(state_time * 5.0, 1.0)
+		for i in n:
+			# Each bead on a dark bed, so the rain's streaks don't swallow them.
+			var at := top.lerp(bottom, (i + run) / n).round()
+			cv.draw_rect(Rect2(at.x - 2.0, at.y - 1.0, 4.0, 5.0), Color(0, 0, 0, 0.35 + 0.35 * k))
+			cv.draw_rect(Rect2(at.x - 1.0, at.y, 2.0, 3.0), Color(hot if i % 2 == 0 else ARC, 0.55 + 0.45 * k))

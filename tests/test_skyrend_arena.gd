@@ -357,3 +357,71 @@ func test_the_gale_is_ridden_to_its_head_in_either_lane() -> void:
 		check(pogos >= 4, "the lane at %.0f: riding the wind he pogos its head four times or more in one gale (%d, %d dealt)" % [lane.x, pogos, hp0 - b.hp])
 		check(p.hp == HP, "and holding the gale it does not touch him (lost %d)" % (HP - p.hp))
 		await _until(func() -> bool: return b.state == "circle", 200)
+
+
+
+
+## The stoop's mark (pass 731). Until then nothing on the ground said where the roc would come
+## down, and a stoop at a hero on an island went on 50 px into the island's stone. Now, from
+## the tell's first frame, a bar as wide as the roc lies on the ground he stands on, under his
+## feet, wherever that is: the floor, a landing's planks, an island's top, or the floor under
+## an island (the roc comes down through the cloud-stone, as before). It holds still once the
+## stoop sets, and the roc lands on it exactly and no lower. Standing on it he is struck; a
+## step off it as the stoop sets is clear, on an island's top as on the floor.
+func test_the_stoop_is_marked_where_it_lands_and_ends_on_his_ground() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	# Where he stands, the ground under him, and the roc's side.
+	var spots := [
+		[cell_feet(20, 25), FLOOR_Y, "the open floor"],
+		[cell_feet(36, 25), FLOOR_Y, "the open floor"],
+		[cell_feet(10, 25), FLOOR_Y, "the floor under the west island"],
+		[cell_feet(29, 25), FLOOR_Y, "the floor under the middle island"],
+		[cell_feet(19, 22), 368.0, "a landing's planks"],
+		[cell_feet(10, 19), 320.0, "the west island's top"],
+		[cell_feet(29, 16), 272.0, "the middle island's top"],
+		[cell_feet(49, 19), 320.0, "the east island's top"],
+	]
+	for spot: Array in spots:
+		for side: float in [-1.0, 1.0]:
+			var at: Vector2 = spot[0]
+			var ground: float = spot[1]
+			var what: String = spot[2]
+			await _place(b, p, at, Vector2(at.x + side * 260.0, 120))
+			await _dive(b)
+			await frames(1)
+			var m := b.stoop_mark()
+			check(b.state == "dive_tell" and is_equal_approx(m.size.x, b.body_size.x) and is_equal_approx(m.position.y, ground) and m.position.x <= p.global_position.x and m.end.x >= p.global_position.x,
+				"on %s (roc to the %s), from the tell's first frame a mark as wide as the roc lies on his ground under his feet (%s, %s)" % [what, "east" if side > 0.0 else "west", m, p.global_position])
+			await _until(func() -> bool: return b.state == "dive", 200)
+			var set := b.stoop_mark()
+			var held := true
+			var lowest := -INF
+			while b.state == "dive":
+				held = held and b.stoop_mark().is_equal_approx(set)
+				lowest = maxf(lowest, b.body_rect().end.y)
+				await frames(1)
+			check(held and absf(lowest - ground) <= 0.5 and absf(b.body_rect().position.x - set.position.x) <= 0.5,
+				"on %s it holds through the stoop and the roc lands on it exactly, no lower (lowest %.1f, ground %.0f; lands at %.1f, marked %.1f)" % [what, lowest, ground, b.body_rect().position.x, set.position.x])
+			check(p.hp < HP, "on %s, standing on the mark he is struck (lost %d)" % [what, HP - p.hp])
+			check(b.stoop_mark().size.x == 0.0, "climbing away, nothing is marked")
+			await _until(func() -> bool: return b.state == "circle", 200)
+	# A step off the mark either way as the stoop sets, on an island's top and on the floor; a
+	# jump under it is struck.
+	for spot: Array in [[cell_feet(10, 19), "the west island's top"], [cell_feet(49, 19), "the east island's top"], [cell_feet(29, 16), "the middle island's top"], [cell_feet(20, 25), "the open floor"]]:
+		var clear := {"away": 0, "toward": 0, "jump": 0}
+		for mode: String in clear:
+			for side: float in [-1.0, 1.0]:
+				var at: Vector2 = spot[0]
+				await _place(b, p, at, Vector2(at.x + side * 260.0, 120))
+				await _dive(b)
+				await _until(func() -> bool: return b.state == "dive_tell" and b.state_time >= b.tell(Skyrend.DIVE_TELL) - 0.1, 200)
+				await _act(p, mode, 1 if b.global_position.x > p.global_position.x else -1)
+				await _until(func() -> bool: return b.state == "climb", 200)
+				_still(p)
+				clear[mode] += 1 if p.hp == HP else 0
+				await _until(func() -> bool: return b.state == "circle", 200)
+		check(clear["away"] == 2 and clear["toward"] == 2, "on %s, a step off the mark either way begun 0.1 s before the stoop sets is clear (away %d of 2, toward %d of 2)" % [spot[1], clear["away"], clear["toward"]])
+		check(clear["jump"] == 0, "on %s, a jump under it is struck (%d of 2 clear)" % [spot[1], clear["jump"]])
