@@ -19,6 +19,11 @@ extends Enemy
 ## Phase 3 (below 30%, or every lantern broken): she comes down for good, fully
 ## visible, fast and desperate: tells are a quarter shorter, never under
 ## Enemy.MIN_TELEGRAPH.
+## In any phase, a hero who stands higher than her leap carries her (the high
+## ledge, with the Featherstep Boots) sends her up her thread to the vault, and
+## she hunts him from there with the web and the drop until he is down again
+## (pass 729). Where she will land is marked from the tell's first frame, as
+## wide as what lands, on the floor and on a ledge she falls through.
 ## Drawn from her Autosprite sheet at 2x (`gloamweaver`, design bible 13.2); the
 ## lanterns, souls and web stay code-drawn (`_px` and `_seg` take half-pixels).
 ## Without the sheet she falls back to a code-drawn body.
@@ -51,6 +56,9 @@ const CLIMB_TIME := 1.0
 const HANG_SPEED := 70.0
 const HANG_TIME := 1.1
 const HANG_STRIKE_DX := 170.0
+## She shivers for a drop only once she is this near over him, so what lands (LAND_HALF)
+## lands on a hero who stands still (pass 729); the web is thrown from HANG_STRIKE_DX.
+const DROP_OVER := 16.0
 const WEB_TELL := 0.6
 const WEB_SPEED := 420.0
 const WEB_RANGE := 360.0
@@ -71,6 +79,13 @@ const FAST := 0.75
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.4
 const BODY_H := 18.0
+## Standing higher over the floor than this, the hero is past her leap (70 px,
+## which carries her to a side ledge 80 px up): she goes to the vault after him.
+const PERCH := 100.0
+## Half the width of what lands in a drop or a ride, and of its mark.
+const LAND_HALF := 30.0
+## The landing marks are drawn over the room's fog (z 4).
+const MARK_LAYER := 5
 const MIN_SEEN := 0.08
 ## How much each broken lantern adds to how much of her always shows.
 const SEEN_PER_LANTERN := 0.16
@@ -104,6 +119,9 @@ var _next_hang := "web"
 ## Fallen from the vault and not yet on her legs: cut loose and falling, lying
 ## stunned, and gathering herself after. She does not hurt to touch (pass 711).
 var limp := false
+var _marks: Node2D
+var _ledges: Array[Rect2] = []
+var _ledges_read := false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -132,6 +150,10 @@ func _ready() -> void:
 		lanterns.append(l)
 		get_parent().add_child.call_deferred(l)
 	_place_lanterns()
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -216,7 +238,9 @@ func _check_phase() -> void:
 	elif phase == 1 and f <= PHASES[0]:
 		phase = 2
 		Sfx.play("wail", 0.0, 0.0)
-		if state not in ["pounce"]:
+		# Already in the vault after a hero on the high ledge, she stays; fallen, she
+		# lies out her time and climbs after.
+		if not on_ceiling and state not in ["pounce", "climb", "dropped"]:
 			_start_climb()
 
 
@@ -276,9 +300,9 @@ func _think(delta: float) -> void:
 				Feel.add_trauma(0.25)
 		"recover", "flinch":
 			if state_time >= (FLINCH if state == "flinch" else RECOVER):
-				if phase == 2 and on_ceiling:
+				if on_ceiling:
 					set_state("hang")
-				elif phase == 2:
+				elif aloft():
 					_start_climb()
 				else:
 					set_state("stalk")
@@ -294,8 +318,10 @@ func _think(delta: float) -> void:
 			if absf(dx) > 12.0:
 				velocity.x = signf(dx) * HANG_SPEED
 			# She creeps over the player before she strikes (or gives up waiting).
-			if state_time >= HANG_TIME and (absf(dx) < HANG_STRIKE_DX or state_time >= HANG_TIME * 3.0):
-				if _next_hang == "web":
+			var web_next := _next_hang == "web" and aloft()
+			if state_time >= HANG_TIME and (absf(dx) < (HANG_STRIKE_DX if web_next else DROP_OVER) or state_time >= HANG_TIME * 3.0):
+				# In the vault only after a hero who has since come down, she comes down too.
+				if web_next:
 					_next_hang = "drop"
 					var p := player()
 					web_target = p.global_position + Vector2(0, -16) if p != null else global_position + Vector2(0, 200)
@@ -369,11 +395,11 @@ func _think(delta: float) -> void:
 				contact_damage = 0
 		"dropped":
 			if state_time >= DROPPED_TIME:
-				if phase == 3:
+				if phase == 2 or perched():
+					_start_climb()
+				else:
 					# She gathers her legs under her before she stalks again.
 					set_state("recover")
-				else:
-					_start_climb()
 		_:
 			set_state("stalk")
 	global_position.x = clampf(global_position.x + velocity.x * delta, arena.position.x + 24.0, arena.end.x - 24.0)
@@ -381,6 +407,12 @@ func _think(delta: float) -> void:
 
 
 func _choose_floor(dist: float) -> void:
+	if perched():
+		# He stands over her leap: she goes up her thread after him (pass 729).
+		_last = ""
+		_next_hang = "web"
+		_start_climb()
+		return
 	var pick := "sweep" if dist <= SWEEP_RANGE else "pounce"
 	if pick == _last and pick == "sweep":
 		pick = "pounce"
@@ -402,6 +434,76 @@ func reel_taut() -> bool:
 	return state == "reel" and state_time >= REEL_TIME - Enemy.MIN_TELEGRAPH
 
 
+## The hero stands higher than her leap carries her: on his feet, more than PERCH
+## over the chapel's floor (the high ledge; a side ledge is in her leap's reach).
+func perched() -> bool:
+	var p := player()
+	return p != null and not p.dead and p.is_on_floor() and p.global_position.y < arena.end.y - PERCH
+
+
+## She belongs in the vault: in phase 2, or in any phase while he stands past her leap.
+func aloft() -> bool:
+	return phase == 2 or perched()
+
+
+## The planks in the chapel, each run as a strip one tile deep whose top is where a
+## hero stands.
+func ledges() -> Array[Rect2]:
+	if _ledges_read:
+		return _ledges
+	var room := get_parent() as Room
+	if room == null:
+		return _ledges
+	_ledges_read = true
+	var t := float(Room.TILE)
+	var y := arena.position.y
+	while y < arena.end.y - 1.0:
+		var from := -1.0
+		var x := arena.position.x
+		while x <= arena.end.x:
+			var plank := x < arena.end.x and room.is_one_way_at(Vector2(x + t * 0.5, y + 1.0))
+			if plank and from < 0.0:
+				from = x
+			elif not plank and from >= 0.0:
+				_ledges.append(Rect2(from, y, x - from, t))
+				from = -1.0
+			x += t
+		y += t
+	return _ledges
+
+
+## Where she comes down, while a drop or a ride is told: the x she lands at, or NAN.
+func landing_x() -> float:
+	if state == "drop_tell":
+		return global_position.x
+	if reel_taut():
+		var p := player()
+		if p != null:
+			return clampf(p.global_position.x, arena.position.x + 30.0, arena.end.x - 30.0)
+	return NAN
+
+
+## The marks of a told drop or ride (pass 729), each a strip whose top is the ground it
+## lies on: the floor where she lands, as wide as what lands (2 * LAND_HALF), and the
+## same width on every ledge she falls through on the way, cut to the ledge's planks.
+## From the tell's first frame. The first is the floor's.
+func landing_marks() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var x := landing_x()
+	if is_nan(x):
+		return out
+	out.append(Rect2(x - LAND_HALF, arena.end.y, LAND_HALF * 2.0, 4.0))
+	for l in ledges():
+		if l.position.y <= global_position.y:
+			continue
+		var x0 := maxf(x - LAND_HALF, l.position.x)
+		var x1 := minf(x + LAND_HALF, l.end.x)
+		# A ride slants from her to where it holds him: it crosses a ledge only under him.
+		if x1 - x0 >= 4.0:
+			out.append(Rect2(x0, l.position.y, x1 - x0, 4.0))
+	return out
+
+
 func _start_drop() -> void:
 	set_state("drop")
 	Sfx.play("dash", 0.05, -2.0)
@@ -420,6 +522,8 @@ func _player_dx() -> float:
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_place_lanterns()
+	if _marks != null:
+		_marks.queue_redraw()
 
 
 func _place_lanterns() -> void:
@@ -478,8 +582,10 @@ func _draw() -> void:
 	var jitter := Vector2(randf_range(-1, 1), 0).round() if state in ["drop_tell", "dying"] or reel_taut() else Vector2.ZERO
 	draw_set_transform(jitter, 0.0, Vector2(facing, flip))
 	if Sheet.exists(SHEET):
-		# Falling, she has let her thread go (it ran on through the floor, pass 711).
-		if (on_ceiling or state == "climb") and not state in ["drop", "ride"]:
+		# The thread she climbs. Falling, she has let it go (it ran on through the floor,
+		# pass 711); hanging, she is at the vault, and it was drawn mirrored, 200 px
+		# down from her through the ledge and the floor (pass 729).
+		if state == "climb":
 			_seg(Vector2(0, -BODY_H * 2), Vector2(0, -BODY_H * 2 - 400), WEB, a * 0.5, 1.0)
 		# The sheet's origin is at her feet, BODY_H below her middle (above it, hanging).
 		draw_set_transform(jitter + Vector2(0, BODY_H * flip), 0.0, Vector2(facing, flip))
@@ -498,7 +604,7 @@ func _draw() -> void:
 	var rear := state == "pounce_tell" or state == "sweep_tell"
 	var walk := t * (9.0 if absf(_player_dx()) > 20.0 and state in ["stalk", "hang"] else 2.0)
 	# Web lines while she hangs: up to the vault.
-	if on_ceiling or state == "climb":
+	if state == "climb":
 		_seg(Vector2(0, -BODY_H * 2), Vector2(0, -BODY_H * 2 - 400), WEB, a * 0.5, 1.0)
 	# Eight legs, four a side: a knee high above the body, the foot on the ground.
 	for side in [-1, 1]:
@@ -614,13 +720,40 @@ func _draw_web() -> void:
 	elif state == "web" or state == "reel":
 		_seg(Vector2.ZERO, (web_tip - global_position) * 2.0, WEB, 0.95, 2.0)
 		draw_circle(web_tip - global_position, 2.0, Color(WEB, 0.9))
-	if state == "drop_tell" or reel_taut():
-		# Her shadow on the floor marks where she'll land: below her, or, riding
-		# the strand, where it holds the hero.
-		var y := arena.end.y - global_position.y - 1.0
-		var w := 26.0 + 8.0 * sin(state_time * 20.0)
-		var x := web_tip.x - global_position.x if state == "reel" else 0.0
-		draw_rect(Rect2(x - w, y - 2.0, w * 2.0, 3.0), Color(OUTLINE, 0.55))
+
+
+## Where she will land, drawn over the fog (pass 729). Until then it was her shadow, a
+## dark bar on a dark floor that pulsed between 36 and 68 px under a 60 px landing. Each
+## mark is a dark bed under a bar of lantern light, as wide as what lands from the first
+## frame, with a post at each end; beads of dew run down the silk at each edge from her
+## to the floor, and stop on a ledge she falls through.
+func _draw_marks() -> void:
+	var marks := landing_marks()
+	if marks.is_empty():
+		return
+	var cv := _marks
+	var total := tell(DROP_TELL) if state == "drop_tell" else Enemy.MIN_TELEGRAPH
+	var since := state_time if state == "drop_tell" else state_time - (REEL_TIME - Enemy.MIN_TELEGRAPH)
+	var k := clampf(since / total, 0.0, 1.0)
+	var hot := LAMP_CORE.lerp(Color.WHITE, 0.6) if telegraph_pulse() else LAMP_CORE
+	var c := Color(hot, 0.7 + 0.3 * k)
+	for m in marks:
+		var o := m.position - global_position
+		cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+		cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+		for ex: float in [o.x, o.x + m.size.x - 2.0]:
+			cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+			cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	# The beads: down each edge of a drop; down the strand's line for a ride.
+	var land := Vector2(marks[0].position.x + LAND_HALF, arena.end.y) - global_position
+	for side: float in [-1.0, 1.0]:
+		var top := Vector2(side * LAND_HALF, BODY_H) if state == "drop_tell" else Vector2(side * 6.0, BODY_H)
+		var bottom := land + Vector2(side * LAND_HALF, -10.0)
+		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
+		var run := fposmod(state_time * 5.0, 1.0)
+		for i in n:
+			var at := top.lerp(bottom, (i + run) / n).round()
+			cv.draw_rect(Rect2(at.x - 1.0, at.y, 2.0, 3.0), Color(hot, 0.3 + 0.5 * k))
 
 
 ## A line between two points in world pixels.

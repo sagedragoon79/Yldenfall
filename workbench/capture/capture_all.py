@@ -113,12 +113,14 @@ GUARDIAN_TELLS = [
 # on the west floor (pass 725). Gnarlmaw's plunge, three quarters through its tell, with the fight
 # started in phase 2 (pass 726). The Foreman's rockfall, half a second into its tell, with a rock
 # over the hero beside the slumped golem (pass 727). Durgan's stomp, 0.4 s into its tell, with
-# the hero on the west ledge, which the stomp shakes (pass 728).
+# the hero on the west ledge, which the stomp shakes (pass 728). Gloamweaver's drop, a third of a
+# second into her shiver over a hero on the high ledge who has cut her web once (pass 729).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
     ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30),
     ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 24, ['--focus=boss']),
+    ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
 ]
 
 
