@@ -12,9 +12,11 @@ extends Enemy
 ##   beat (tell); then it lunges down at where you stood as they stopped. Step
 ##   or stride out from under it. Parry it and the head lies open longer.
 ## - Vine whip (far): a vine coils at the root and a runner creeps out along the
-##   leaf on your side, as far as the lash will reach (tell); then the lash runs
-##   out along it from the root, and strikes only where it has come. Jump it, or
-##   stride into it as it arrives (the dash's invulnerability).
+##   leaf on your side to a bud just past where you stand, following you until
+##   the last of the tell (pass 730); then the lash runs out along it from the
+##   root, strikes only where it has come, and its tip cracks up out of the leaf
+##   at the bud. Stride into it as it arrives (the dash's invulnerability), or be
+##   out past the bud; a jump clears only the flat lash, short of the bud.
 ## - Seed spit (far): the bulb swells (tell) and spits three seeds in arcs.
 ## Phase 2 (below half): tells a fifth shorter (never under Enemy.MIN_TELEGRAPH),
 ## and every other bite tears a chunk out of the leaf where it lands, leaving a
@@ -58,10 +60,22 @@ const GAPE_PARRIED := 0.9
 const RETRACT_TIME := 0.4
 const WHIP_TELL := 0.6
 const WHIP_TIME := 0.35
+## The shortest reach (px): the bud never sits nearer the root than this.
 const WHIP_REACH := 170.0
-## The lash runs out from the root to its full reach in this long (pass 712), and
+## The lash runs out from the root to WHIP_REACH in this long (pass 712), and
 ## strikes only as far as it has come; it lies along the leaf for the rest of WHIP_TIME.
+## A longer reach takes longer at the same speed (pass 730).
 const WHIP_OUT := 0.175
+const WHIP_SPEED := WHIP_REACH / WHIP_OUT
+## The runner follows the hero through the tell (pass 730) and its bud sits this far
+## past his far side, out to the wall; for this last part of the tell it holds still.
+const WHIP_PAST := 16.0
+const WHIP_LOCK := 0.15
+## Where the lash's head reaches the bud its tip cracks up out of the leaf (pass 730),
+## this wide (most of it on the root's side of the bud), this tall, for this long.
+const CRACK_WIDTH := 32.0
+const CRACK_HEIGHT := 80.0
+const WHIP_CRACK := 0.15
 ## What the head costs to touch while it sways or rears (not as it bites or hangs open).
 const HEAD_TOUCH := 10
 const SPIT_TELL := 0.5
@@ -115,6 +129,9 @@ var _gape_for := GAPE_TIME
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _whip_dir := 1
+## How far the runner reaches (px), aimed through the tell (pass 730).
+var _whip_len := WHIP_REACH
+var _cracked := false
 var _rng := RandomNumberGenerator.new()
 var _root_from := 0.0
 var _root_to := 0.0
@@ -330,14 +347,24 @@ func _act(delta: float) -> void:
 			if state_time >= RETRACT_TIME:
 				set_state("idle")
 		"whip_tell":
+			if state_time < tell(WHIP_TELL) - WHIP_LOCK:
+				_aim_whip()
 			if state_time >= tell(WHIP_TELL):
 				_hit_done = false
+				_cracked = false
 				set_state("whip")
 				Sfx.play("reel", 0.1, 0.0)
 		"whip":
 			if not _hit_done:
 				_hit_done = hit_player_in_rect(whip_rect(), WHIP_DAMAGE, false) != ""
-			if state_time >= WHIP_TIME:
+			if cracking():
+				if not _cracked:
+					_cracked = true
+					Feel.add_trauma(0.15)
+					Sfx.play("reel", 0.1, 2.0)
+				if not _hit_done:
+					_hit_done = hit_player_in_rect(crack_rect(), WHIP_DAMAGE, false) != ""
+			if state_time >= whip_out() + WHIP_TIME - WHIP_OUT:
 				set_state("idle")
 		"spit_tell":
 			open = clampf(state_time / tell(SPIT_TELL), 0.0, 1.0) * 0.5
@@ -397,6 +424,8 @@ func _choose() -> void:
 	_last = pick
 	face_player()
 	_whip_dir = int(signf(dx)) if dx != 0.0 else facing
+	if pick == "whip":
+		_aim_whip()
 	set_state(pick + "_tell")
 	# Heard as it starts (bible 13.3); the brood has its own rustle, above.
 	if pick != "brood":
@@ -428,10 +457,47 @@ func whip_rect() -> Rect2:
 	return Rect2(x0, floor_y() - 14.0, reach, 14.0)
 
 
-## How far the lash has run out (px): all of WHIP_REACH once WHIP_OUT has passed,
-## and the whole of it while the runner only marks where it will go.
+## How far the lash has run out (px), at WHIP_SPEED out to the bud, and the whole
+## of the runner's reach while it only marks where the lash will go.
 func whip_reach() -> float:
-	return WHIP_REACH * (clampf(state_time / WHIP_OUT, 0.0, 1.0) if state == "whip" else 1.0)
+	return minf(_whip_len, WHIP_SPEED * state_time) if state == "whip" else _whip_len
+
+
+## How long the lash takes to reach the bud.
+func whip_out() -> float:
+	return _whip_len / WHIP_SPEED
+
+
+## The runner's aim (pass 730): on the hero's side of the root, its bud WHIP_PAST beyond
+## his far side, never nearer than WHIP_REACH and never past the wall.
+func _aim_whip() -> void:
+	var p := player()
+	if p == null:
+		return
+	var dx := p.global_position.x - global_position.x
+	if absf(dx) > 2.0:
+		_whip_dir = int(signf(dx))
+	var wall := (arena.end.x - global_position.x) if _whip_dir > 0 else (global_position.x - arena.position.x)
+	var want := absf(dx) + Player.BODY_SIZE.x * 0.5 + WHIP_PAST - 12.0
+	_whip_len = clampf(want, WHIP_REACH, maxf(WHIP_REACH, wall - 12.0 - 4.0))
+
+
+## The bud's x, where the lash's tip cracks.
+func whip_bud_x() -> float:
+	return global_position.x + _whip_dir * (12.0 + _whip_len)
+
+
+## The lash's tip rearing up at the bud, once its head has come that far.
+func cracking() -> bool:
+	return state == "whip" and state_time >= whip_out() and state_time < whip_out() + WHIP_CRACK
+
+
+## The crack's reach: CRACK_WIDTH across the bud (three quarters of it rootward) and
+## CRACK_HEIGHT up from the leaf, so a hero jumping at the bud is struck.
+func crack_rect() -> Rect2:
+	var x := whip_bud_x()
+	var w0 := x - CRACK_WIDTH * 0.75 if _whip_dir > 0 else x - CRACK_WIDTH * 0.25
+	return Rect2(w0, floor_y() - CRACK_HEIGHT, CRACK_WIDTH, CRACK_HEIGHT)
 
 
 ## Tears a chunk out of the leaf where the jaws came down (bible 8.5 phase 2),
@@ -668,37 +734,69 @@ func _draw_whip(t: float) -> void:
 	var s := float(_whip_dir)
 	if state == "whip_tell":
 		var k := clampf(state_time / tell(WHIP_TELL), 0.0, 1.0)
-		_draw_runner(s, WHIP_REACH * clampf(k * 1.6, 0.0, 1.0), int(state_time * 16.0) % 2 == 0)
+		var held := state_time >= tell(WHIP_TELL) - WHIP_LOCK
+		_draw_runner(s, _whip_len * clampf(k * 1.6, 0.0, 1.0), held or int(state_time * 16.0) % 2 == 0, k)
 		for i in 10:
 			var a := i * 0.7 + k * 3.0
 			var p := Vector2(s * (14 + cos(a) * 8.0 * (1.0 - i / 12.0)), -10 + sin(a) * 8.0 - i)
 			draw_circle(p, 3.0, OUTLINE)
 			draw_circle(p, 2.0, STEM_LIGHT if int(state_time * 16.0) % 2 == 0 else STEM)
 	elif state == "whip":
-		var k := whip_reach() / WHIP_REACH
+		var k := whip_reach() / _whip_len
 		if k < 1.0:
-			_draw_runner(s, WHIP_REACH, false)
+			_draw_runner(s, _whip_len, false, 1.0)
 		var n := 24
 		for i in n:
 			var u := i / float(n - 1)
-			var p := Vector2(s * (12 + u * WHIP_REACH * k), -6 + sin(u * 12.0 + t * 30.0) * 3.0 * u)
+			var p := Vector2(s * (12 + u * _whip_len * k), -6 + sin(u * 12.0 + t * 30.0) * 3.0 * u)
 			draw_circle(p, 3.0, OUTLINE)
 		for i in n:
 			var u := i / float(n - 1)
-			var p := Vector2(s * (12 + u * WHIP_REACH * k), -6 + sin(u * 12.0 + t * 30.0) * 3.0 * u)
+			var p := Vector2(s * (12 + u * _whip_len * k), -6 + sin(u * 12.0 + t * 30.0) * 3.0 * u)
 			draw_circle(p, 2.0, STEM)
 			if i % 4 == 2:
 				draw_circle(p + Vector2(0, -3), 1.2, PETAL)
 		# The lash's head, where it strikes next: a knot the size of a fist.
-		var tip := Vector2(s * (12 + WHIP_REACH * k), -6)
+		var tip := Vector2(s * (12 + _whip_len * k), -6)
+		if cracking():
+			_draw_crack(s, tip, clampf((state_time - whip_out()) / WHIP_CRACK, 0.0, 1.0))
 		draw_circle(tip, 5.0, OUTLINE)
 		draw_circle(tip, 4.0, PETAL_LIGHT)
+
+
+## The lash's tip cracking up out of the leaf at the bud: it rears into a hook as tall
+## as CRACK_HEIGHT, curling back toward the root, then drops (u, 0..1 over WHIP_CRACK).
+func _draw_crack(s: float, base: Vector2, u: float) -> void:
+	var rise := sin(minf(u * 1.6, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, u - 0.7) / 0.3 * 0.7)
+	var h := CRACK_HEIGHT * rise
+	if h < 4.0:
+		return
+	var pts: Array[Vector2] = []
+	for i in 12:
+		var v := i / 11.0
+		# Up from the bud, leaning rootward, the last third curling over.
+		var x := -s * (CRACK_WIDTH * 0.35 * v * v + (8.0 * sin((v - 0.66) * PI * 1.5) if v > 0.66 else 0.0))
+		pts.append(base + Vector2(x, -h * v))
+	for i in pts.size():
+		draw_circle(pts[i], 6.0 - i * 0.25, OUTLINE)
+	for i in pts.size():
+		draw_circle(pts[i], 4.5 - i * 0.25, STEM if i < 8 else STEM_LIGHT)
+		if i % 3 == 1:
+			draw_circle(pts[i] + Vector2(s * 3.0, 0), 1.2, PETAL_LIGHT)
+	# The crack's snap: a spray of thorn-chips off the hook's top.
+	if u < 0.6:
+		var top := pts[pts.size() - 1]
+		for j in 5:
+			var a := -PI * 0.5 + (j - 2) * 0.45
+			var r := 6.0 + u * 14.0
+			draw_rect(Rect2(top + Vector2(cos(a), sin(a)) * r - Vector2(1, 1), Vector2(2, 2)), PETAL_LIGHT)
 
 
 ## The runner that creeps out along the leaf before the lash: a low ridge with a
 ## thorn every few pixels and a curled bud at its tip, out to `reach` px. It marks
 ## where the lash will run and how far, and hurts nothing.
-func _draw_runner(s: float, reach: float, lit: bool) -> void:
+## The bud swells and stands up as the tell runs on (`grow`, 0..1): where the tip cracks.
+func _draw_runner(s: float, reach: float, lit: bool, grow := 1.0) -> void:
 	if reach < 4.0:
 		return
 	var a := Vector2(s * 12.0, -2.0)
@@ -711,8 +809,13 @@ func _draw_runner(s: float, reach: float, lit: bool) -> void:
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-2, 0), q + Vector2(2, 0), q + Vector2(s * 1.0, -4.0)]), OUTLINE)
 		draw_line(q, q + Vector2(s * 0.5, -2.5), PETAL_LIGHT if lit else PETAL, 1.0)
 		x += 16.0
-	draw_circle(b + Vector2(0, -2), 4.0, OUTLINE)
-	draw_circle(b + Vector2(0, -2), 3.0, PETAL_LIGHT if lit else PETAL)
+	# The bud stands up as a curled shoot, the height of a man's knee at the full tell.
+	var stalk := 4.0 + grow * 14.0
+	draw_line(b, b + Vector2(-s * 2.0, -stalk), OUTLINE, 4.0)
+	draw_line(b, b + Vector2(-s * 2.0, -stalk), STEM_LIGHT if lit else STEM, 2.0)
+	var bud := b + Vector2(-s * 3.0, -stalk - 2.0)
+	draw_circle(bud, 4.0 + grow, OUTLINE)
+	draw_circle(bud, 3.0 + grow, PETAL_LIGHT if lit else PETAL)
 
 
 static func _hex(c: Vector2, r: float) -> PackedVector2Array:
