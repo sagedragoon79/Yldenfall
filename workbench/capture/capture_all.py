@@ -117,7 +117,8 @@ GUARDIAN_TELLS = [
 # second into her shiver over a hero on the high ledge who has cut her web once (pass 729).
 # Snapcrown's vine, half a second into its tell, its runner's bud standing just past a hero
 # 280 px off the root (pass 730). Skyrend's dive, a third of a second into its tell, its mark
-# under a hero on the west island's top (pass 731).
+# under a hero on the west island's top (pass 731). Thane Vorrund's leap, 0.4 s into its
+# tell, its mark under a hero on the dais's top, where nothing reached him before (pass 732).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
@@ -126,6 +127,7 @@ GUARDIAN_MOMENTS = [
     ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
+    ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24),
 ]
 
 

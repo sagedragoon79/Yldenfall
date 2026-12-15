@@ -91,6 +91,14 @@ const GUARD_EVERY := 2
 ## A guard rises at whichever end of the hall floor is farther from you, this
 ## far in from the west wall or out from the shards' reach.
 const GUARD_INSET := 40.0
+## How far the axe's slam reaches each way as he lands, and so how wide the mark of
+## where he will land is drawn (pass 732).
+const SLAM_REACH := 36.0
+## He leaps rather than walks when the hero stands on other ground than his own, this
+## far off it or more (pass 732): the dais's top is 96 px over the hall floor.
+const OTHER_GROUND := 8.0
+## The mark of a landing is drawn over the hall's water and dust, under the hero.
+const MARK_LAYER := 5
 const ARMOR := 0.5
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.6
@@ -126,6 +134,10 @@ var _wave := 0.0
 var _duel := 0.0
 ## Seconds he has lain on the hall floor since he was thrown.
 var _lain := 0.0
+## Where the leap now in the air will land, and the ground it lands on (pass 732).
+var _leap_end := Vector2.INF
+var _leap_ground := 0.0
+var _marks: Node2D
 
 
 ## The Shade Knight of his guard now in the hall, if any, and how many he has called.
@@ -148,6 +160,10 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -211,6 +227,8 @@ func harmless_to_touch() -> bool:
 func _physics_process(delta: float) -> void:
 	contact_damage = 0 if harmless_to_touch() else CONTACT
 	super._physics_process(delta)
+	if _marks != null:
+		_marks.queue_redraw()
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -267,9 +285,12 @@ func _think(delta: float) -> void:
 				return
 			face_player()
 			var dx := _player_dx()
-			if absf(dx) <= COMBO_RANGE:
+			# On other ground than his own (the dais's top) the axe cannot reach him,
+			# however near he stands: the leap answers that at any range (pass 732).
+			var other := player_ground_off() > OTHER_GROUND
+			if absf(dx) <= COMBO_RANGE and not other:
 				_open("chop_tell", "chop")
-			elif absf(dx) >= LEAP_RANGE and state_time > 0.6:
+			elif (other or absf(dx) >= LEAP_RANGE) and state_time > 0.6:
 				set_state("leap_tell")
 				Sfx.play("swell", 0.1, -4.0)
 			else:
@@ -307,10 +328,17 @@ func _think(delta: float) -> void:
 		"leap_tell":
 			face_player()
 			if state_time >= tell(LEAP_TELL):
-				_leap_to(Vector2(clampf(_player_x(), arena.position.x + 24.0, dais.position.x - 24.0), floor_y()))
+				_leap_end = leap_end()
+				# He sails over the dais's face, as he does to the throne, and comes
+				# down on the ground he is aimed at.
+				collision_mask = 0
+				_leap_to(_leap_end)
 				set_state("leap")
 		"leap":
-			if state_time > 0.15 and is_on_floor():
+			if state_time >= LEAP_AIR:
+				global_position = _leap_end
+				velocity = Vector2.ZERO
+				collision_mask = Player.LAYER_WORLD
 				_slam()
 		"recover":
 			if state_time >= RECOVER:
@@ -431,8 +459,12 @@ func _burst() -> void:
 	Feel.add_trauma(0.35)
 	var room := get_parent() as Room
 	for i in SPIKES:
-		var at := Vector2(global_position.x + facing * (body_size.x * 0.5 + 12.0 + i * SPIKE_GAP), floor_y())
+		# Along the ground he stands on, so the line runs over the dais's top as it
+		# does over the hall floor, and stops where that ground does (pass 732).
+		var at := Vector2(global_position.x + facing * (body_size.x * 0.5 + 12.0 + i * SPIKE_GAP), global_position.y)
 		if not arena.has_point(at - Vector2(0, 4)):
+			break
+		if room != null and not (room.is_solid_at(at + Vector2(0, 4)) or room.is_one_way_at(at + Vector2(0, 4))):
 			break
 		var sp := CrystalSpike.new()
 		sp.delay = i * SPIKE_STEP
@@ -497,6 +529,88 @@ func _call_guard() -> void:
 func _dismiss_guard() -> void:
 	if guard_stands():
 		guard.perish()
+
+
+## The ground under `at`: the top of the first solid or one-way tile at or below it,
+## or the hall floor if there is none.
+func ground_under(at: Vector2) -> float:
+	var room := get_parent() as Room
+	if room != null:
+		var y := at.y
+		while y < floor_y():
+			var probe := Vector2(at.x, y)
+			if room.is_solid_at(probe) or room.is_one_way_at(probe):
+				return floorf(y / Room.TILE) * Room.TILE
+			y += 4.0
+	return floor_y()
+
+
+## How far the ground the hero stands on is from the ground under the king's own feet.
+func player_ground_off() -> float:
+	var p := player()
+	if p == null:
+		return 0.0
+	return absf(ground_under(p.global_position) - ground_under(global_position))
+
+
+## Where a leap would land: on the ground under the hero, under his feet, inside the
+## hall. Until pass 732 it was the hall floor always, clamped short of the dais, so a
+## hero on the dais's top was never landed beside.
+func leap_end() -> Vector2:
+	var p := player()
+	var at := p.global_position if p != null else global_position
+	var x := clampf(at.x, arena.position.x + 24.0, arena.end.x - 24.0)
+	var ground := ground_under(Vector2(x, at.y))
+	if ground > dais.position.y + 1.0:
+		# Landing on the hall floor, he stands clear of the dais's face: the mark never
+		# promises ground his shoulders cannot take.
+		x = minf(x, dais.position.x - body_size.x * 0.5)
+	return Vector2(x, ground)
+
+
+## Where the leap will land (pass 732), a strip on that ground as wide as the slam and
+## centred on it. From the tell's first frame: it moves with the hero while the king
+## gathers, and holds still once he is in the air. Empty at any other time.
+func leap_mark() -> Rect2:
+	var end := Vector2.INF
+	if state == "leap_tell":
+		end = leap_end()
+	elif state == "leap":
+		end = _leap_end
+	if end.x == INF:
+		return Rect2()
+	return Rect2(end.x - SLAM_REACH, end.y, SLAM_REACH * 2.0, 4.0)
+
+
+## The mark of the slam to come: a bar of crystal light on the ground with a post at
+## each end, and two lines of beads down from the axe to the posts while he gathers,
+## so the mark says what comes down on it (Gloamweaver's landing, pass 729).
+func _draw_marks() -> void:
+	var m := leap_mark()
+	if m.size.x <= 0.0:
+		return
+	var cv := _marks
+	var k := clampf(state_time / tell(LEAP_TELL), 0.0, 1.0) if state == "leap_tell" else 1.0
+	var hot := CRYSTAL_LIGHT if state == "leap" or telegraph_pulse() else CRYSTAL
+	var c := Color(hot, 0.7 + 0.3 * k)
+	var o := m.position - global_position
+	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+	for ex: float in [o.x, o.x + m.size.x - 2.0]:
+		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	if state != "leap_tell":
+		return
+	for side: float in [-1.0, 1.0]:
+		var top := Vector2(side * body_size.x * 0.5, -body_size.y)
+		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
+		var n := maxi(1, int(top.distance_to(bottom) / 10.0))
+		var run := fposmod(state_time * 5.0, 1.0)
+		for i in n:
+			# Each bead on a dark bed, so the hall's water and dust don't swallow it.
+			var at := top.lerp(bottom, (i + run) / n).round()
+			cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
+			cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
 
 
 func _player_x() -> float:

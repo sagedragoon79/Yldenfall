@@ -704,7 +704,7 @@
     "phases": [
       {
         "name": "Phase 1, the duel (full to 50%)",
-        "text": "He walks you down at 40 px/s. Close in he swings a chop then a sweep; keep away (150 px or more) and he leaps after you and slams. His crystal half turns half of every blow unless he reels from a parry."
+        "text": "He walks you down at 40 px/s. Close in he swings a chop then a sweep; keep away (150 px or more), or climb onto the dais, and he leaps after you and slams on the ground you stand on. His crystal half turns half of every blow unless he reels from a parry."
       },
       {
         "name": "Phase 2, the throne (below 50%)",
@@ -730,9 +730,9 @@
       },
       {
         "name": "Leap slam",
-        "tell": "When you keep 150 px or more away, he crouches and swells, 0.6 s.",
-        "effect": "A 0.7 s leap that lands where you are, a slam of 22 (unparryable) in a 72 px box, and shockwaves rolling each way along the floor at 170 px/s for 12.",
-        "counter": "Move off his landing spot and hop the shockwaves."
+        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he crouches and swells, 0.6 s. From that first frame a bar of crystal light as wide as the slam, with a post at each end, marks where he will land, on the ground under your feet, with two lines of beads running down from the axe to its ends; it follows you while he gathers and holds still once he is in the air.",
+        "effect": "A 0.7 s leap that lands on the marked ground where you stood, the dais's top as readily as the hall floor, a slam of 22 (unparryable) in a 72 px box, and shockwaves rolling each way along that ground at 170 px/s for 12.",
+        "counter": "Step off the mark as he leaves the ground, and hop the shockwaves. There is no standing out of his reach: the dais's top is landed on too."
       },
       {
         "name": "Crystal shards (phase 2)",

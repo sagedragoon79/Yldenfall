@@ -373,3 +373,80 @@ func test_the_cracked_kings_spikes_are_jumped() -> void:
 	b.set_state("burst_tell")
 	await frames(84)
 	check(p.hp < HP, "standing in the line, he is struck (lost %d)" % (HP - p.hp))
+## Stands the hero still at `at`, with the last blow's knockback out of him and the
+## last slam's waves and spikes swept from the hall.
+func _settle(p: Player, at: Vector2) -> void:
+	_still(p)
+	for c in p.get_parent().get_children():
+		if c is Shockwave or c is CrystalSpike:
+			c.queue_free()
+	p.teleport(at)
+	p.velocity = Vector2.ZERO
+	await frames(1)
+	p.hp = HP
+
+
+## Pass 732: the leap is aimed at the ground the hero stands on, not at the hall floor,
+## and where it lands is marked on that ground from the tell's first frame. Before, a
+## hero on the dais's top was out of reach of everything the king does in phases 1 and 3:
+## the axe cannot reach 96 px up, and the leap was clamped short of the dais and landed
+## on the floor. Standing still on the dais cost nothing for 20 s in both phases.
+func test_the_leap_is_aimed_at_his_ground_and_marked_where_it_lands() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var p := w.player
+	const DAIS_Y := 224.0
+	# [the hero, the king, which way a step away goes, what to call it]
+	var places := [
+		[Vector2(300, FLOOR_Y), Vector2(550, FLOOR_Y), -1, "the open floor"],
+		[Vector2(700, FLOOR_Y), Vector2(480, FLOOR_Y), -1, "the floor at the dais's foot"],
+		[Vector2(790, DAIS_Y), Vector2(400, FLOOR_Y), 1, "the dais's top, at its front"],
+		[Vector2(890, DAIS_Y), Vector2(600, FLOOR_Y), -1, "the dais's top, at its back"],
+		[Vector2(400, FLOOR_Y), Vector2(800, DAIS_Y), -1, "the floor, the king on the dais"],
+	]
+	var stepped := 0
+	for place: Array in places:
+		var hero: Vector2 = place[0]
+		var name: String = place[3]
+		for phase: int in [1, 3]:
+			await _duel(b, p, phase, place[1], hero)
+			await _settle(p, hero)
+			b.set_state("leap_tell")
+			await frames(1)
+			var m := b.leap_mark()
+			check_near(m.size.x, ThaneVorrund.SLAM_REACH * 2.0, 0.5, "phase %d, %s: the mark is as wide as the slam (%.0f px)" % [phase, name, m.size.x])
+			check_near(m.get_center().x, hero.x, 1.0, "phase %d, %s: it is under his feet (%.0f, he stands at %.0f)" % [phase, name, m.get_center().x, hero.x])
+			check_near(m.position.y, hero.y, 0.5, "phase %d, %s: on the ground he stands on (%.0f, his feet at %.0f)" % [phase, name, m.position.y, hero.y])
+			await _until(func() -> bool: return b.state == "leap", 60)
+			await frames(6)
+			var held := b.leap_mark()
+			check_near(held.get_center().x, m.get_center().x, 0.5, "phase %d, %s: it holds still once he is in the air" % [phase, name])
+			await _until(func() -> bool: return b.state != "leap", 90)
+			check_near(b.global_position.x, m.get_center().x, 1.0, "phase %d, %s: he lands on the mark (%.0f, marked %.0f)" % [phase, name, b.global_position.x, m.get_center().x])
+			check_near(b.global_position.y, hero.y, 1.0, "phase %d, %s: on that ground, not the floor below it (%.0f)" % [phase, name, b.global_position.y])
+			check(p.hp < HP, "phase %d, %s: standing on the mark, he is struck (lost %d)" % [phase, name, HP - p.hp])
+			_still(p)
+			# A step off the mark, begun as he leaves the ground, is clear of the slam.
+			await _duel(b, p, phase, place[1], hero)
+			await _settle(p, hero)
+			b.set_state("leap_tell")
+			await _until(func() -> bool: return b.state == "leap", 90)
+			# What the slam itself costs, counted from the last frame of the flight: a hero
+			# who walks through the king's arc on the dais is charged for the touch, which
+			# is the duel's own rule, not the landing's.
+			var hp0 := p.hp
+			while b.state == "leap":
+				hp0 = p.hp
+				_still(p)
+				p.input.move_x = place[2]
+				await frames(1)
+			for i in 4:
+				_still(p)
+				p.input.move_x = place[2]
+				await frames(1)
+			stepped += 1 if p.hp == hp0 else 0
+			check(p.hp == hp0, "phase %d, %s: a step off the mark, begun as he leaves the ground, is clear of the slam (lost %d)" % [phase, name, hp0 - p.hp])
+			_still(p)
+	check(stepped == places.size() * 2, "a step off the mark, begun as he leaves the ground, is clear of the slam everywhere (%d of %d)" % [stepped, places.size() * 2])
+	TimeStop.reset()
