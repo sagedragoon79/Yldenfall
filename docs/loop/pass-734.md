@@ -64,13 +64,18 @@ Design bible 8.10; `docs/art/guardian-briefs.json` (phase 1); `DrownedWarden`;
   water the wave cannot climb at all there, it stabs instead — which does reach him — or in
   phase 2 and later goes under for the geyser, which bursts up through the spot he stands over.
   A hero in the air is still reachable: the wave is running when he comes down.
-- Looked at in a fight frame at 1x and 2x: the line lying along the pool past the hero on the
-  west island, the two risers up onto the step and the entry ledge, the post at the west wall,
-  the beads running out ahead of the water. The first draw made the bar near-white and pulsed
-  the whole of it, and at 2x it read as more of the limestone edging the ledges already wear;
-  the bar is now the spring's cyan at half light and only the posts and beads carry the
-  brightness and the pulse, which separates it from the stone. The workbench has its first fight frame of the Warden,
-  `fights/warden-wave-tell.png`: 0.4 s into the tell, with the hero on the west island.
+- Looked at in a fight frame at 1x and 2x: the line lying along the pool past the hero, the
+  two risers up onto the step and the entry ledge, the post at the west wall, the beads
+  running out ahead of the water. It took three drawings. The first made the bar near-white
+  and pulsed the whole of it, and at 2x it read as more of the limestone edging the ledges
+  already wear. The second took that back to the spring's cyan at half light, which went too
+  far the other way: in the captured frame the bar could not be made out at 1x at all, and at
+  2x it was a row of ticks at the waterline that read as a railing. The bar now keeps the cyan
+  but is laid on at full value, 3 px deep in a black bed; and each stretch is a tread at its
+  own height with a 3 px riser joining it to the next, because a block as wide as the stretch
+  and as tall as the climb drew a slab of cyan standing in the pool. The workbench has its
+  first fight frame of the Warden, `fights/warden-wave-tell.png`: 0.4 s into the tell, with
+  the hero dropping to the pool west of it.
 
 ## Tests
 

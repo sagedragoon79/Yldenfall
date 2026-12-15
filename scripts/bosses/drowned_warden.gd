@@ -695,20 +695,28 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / maxf(0.01, tell(WAVE_TELL)), 0.0, 1.0)
-	# The line itself stays the spring's own cyan and half lit: a near-white bar read as
-	# the limestone's edging, which the ledges already wear. The posts and the beads
-	# running along it carry the brightness and the tell's pulse.
-	var c := Color(LAMP, 0.4 + 0.3 * k)
-	var lit := Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.8 + 0.2 * k)
-	var bed := Color(0, 0, 0, 0.5 + 0.3 * k)
+	# The line keeps the spring's own cyan rather than going white, which read as the
+	# limestone edging the ledges already wear; but it is laid on at full value and 3 px
+	# deep in a black bed, because at half light over the lit pool it could not be seen
+	# at 1x at all. The posts and the beads running along it carry the pulse.
+	var c := Color(LAMP, 0.85 + 0.15 * k)
+	var lit := Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.9 + 0.1 * k)
+	var bed := Color(0, 0, 0, 0.75 + 0.2 * k)
+	# Each stretch is a tread at the height the wave runs at over it, and where that
+	# height changes a thin riser joining the two: a block as wide as the stretch and as
+	# tall as the climb read as a slab of cyan standing in the pool.
 	for i in _wave_pts.size() - 1:
 		var a: Vector2 = _wave_pts[i] - global_position
 		var b: Vector2 = _wave_pts[i + 1] - global_position
-		var o0 := Vector2(minf(a.x, b.x), minf(a.y, b.y))
+		var x0 := minf(a.x, b.x)
 		var w := absf(b.x - a.x) + 2.0
-		var h := absf(b.y - a.y) + 3.0
-		cv.draw_rect(Rect2(o0.x - 1.0, o0.y - 4.0, w, h + 1.0), bed)
-		cv.draw_rect(Rect2(o0.x, o0.y - 3.0, w - 2.0, h - 1.0), c)
+		cv.draw_rect(Rect2(x0 - 1.0, b.y - 6.0, w, 5.0), bed)
+		cv.draw_rect(Rect2(x0, b.y - 5.0, w - 2.0, 3.0), c)
+		if a.y != b.y:
+			var y0 := minf(a.y, b.y)
+			var rise := absf(b.y - a.y)
+			cv.draw_rect(Rect2(b.x - 3.0, y0 - 6.0, 5.0, rise + 5.0), bed)
+			cv.draw_rect(Rect2(b.x - 2.0, y0 - 5.0, 3.0, rise + 3.0), c)
 	# The post on the stone it breaks on.
 	var post: Vector2 = _wave_pts[_wave_pts.size() - 1] - global_position
 	cv.draw_rect(Rect2(post.x - 2.0, post.y - 13.0, 5.0, 13.0), bed)
