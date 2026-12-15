@@ -915,7 +915,7 @@
     "phases": [
       {
         "name": "Phase 1 (full to 66%)",
-        "text": "It wades the pool toward you for about 1.1 s between moves. Within about 190 px, where the trident can reach you, it thrusts; farther, or at the back of a ledge, it raises a wave, and every third move is a wave. Its stone halves blows from the front."
+        "text": "It wades the pool toward you for about 1.1 s between moves. Within about 190 px, where the trident can reach you, it thrusts; farther, or at the back of a ledge, it raises a wave, and every third move is a wave. The wave's run is set as its arms go up and lies on the water as a line of spring light from its feet to the stone it breaks on, stepping up onto each island, step and ledge it will climb, with a post at its end; it raises none at a hero standing over water it cannot climb, such as the plank. Its stone halves blows from the front."
       },
       {
         "name": "Phase 2 (below 66%)",
