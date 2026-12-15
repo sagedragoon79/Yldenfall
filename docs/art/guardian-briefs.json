@@ -818,7 +818,7 @@
       },
       {
         "name": "Phase 2, its own (below 50%)",
-        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s; spent or reeling it costs nothing to touch. Stand on a step or a landing and it comes after you, jumping each 32 px step and walking off a ledge after you."
+        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s; spent or reeling it costs nothing to touch. Stand on a step or a landing and it comes after you, jumping each 32 px step and walking off a ledge after you; backing away from you, it stops at the ledge instead."
       },
       {
         "name": "Phase 3, two of you (below 20%)",
@@ -840,13 +840,13 @@
       },
       {
         "name": "Blade branch: two cuts and a heavy",
-        "tell": "0.4 s before each cut, 0.5 s before the heavy (a heavy wind-up sound).",
+        "tell": "0.4 s before each cut, 0.5 s before the heavy (a heavy wind-up sound). From the heavy's first tell frame a bar of its blade's light lies on the ground it stands on, out to the 69 px the lunge and blade together reach, with a post at each end and beads running down the blade to the far post.",
         "effect": "Two cuts for 14 each, then a lunging heavy blow at 220 px/s for 20.",
-        "counter": "Parry any of them for a 1.2 s stagger, or back off and punish the 0.6 s after the heavy."
+        "counter": "Parry any of them for a 1.2 s stagger, or step back past the end of the heavy's bar and punish the 0.6 s after it."
       },
       {
         "name": "Arcana branch: shadow bolt",
-        "tell": "It keeps about 150 px off and gathers a cast for 0.5 s.",
+        "tell": "It keeps about 150 px off and gathers a cast for 0.5 s. It will not back off the edge of the ground it stands on: cornered on a landing, it stands and casts from there.",
         "effect": "A shadow bolt flies straight at you at 200 px/s for 12, every 1.4 s at most. Close in, it cuts once (0.4 s tell, 14).",
         "counter": "Parry the bolt and it flies back into the shadow for 12; close in after a cast."
       },
@@ -897,7 +897,7 @@
       "levels/vorrhallow/evercrown_gate.room",
       "workbench/catalog/catalog.json (Guardians)"
     ],
-    "notes": "Bible 8.8's heading calls it 'the Likeness, the Mirror'; the script's and catalog's epithet is 'Kept by the Glass' (used here). The Likeness has no armour: every blow lands in full outside its untouchable moments. The phase 1 echo's 0.4 s glint is SWING_TELL in the script, inside the 0.6 s delay."
+    "notes": "Bible 8.8's heading calls it 'the Likeness, the Mirror'; the script's and catalog's epithet is 'Kept by the Glass' (used here). The Likeness has no armour: every blow lands in full outside its untouchable moments. The phase 1 echo's 0.4 s glint is SWING_TELL in the script, inside the 0.6 s delay. The heavy's ground mark and the Arcana retreat's ledge check are pass 733 (bible 8.8, second round)."
   },
   {
     "id": "drowned_warden",

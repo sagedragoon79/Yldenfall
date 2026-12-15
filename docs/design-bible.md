@@ -1253,6 +1253,17 @@ The core (phase 2) has none: no blade reaches it, only the veins.
   - **The dash's tell draws its reach.** The shadow draws back in the first frame of your own dash (it stood idle
     before), and a streak runs out from its chest as far as the dash carries (`DASH_REACH`, 152 px), with a bright
     end mark: where it stops is read before it comes.
+- **Second round (pass 733):** two things the first round left open.
+  - **It keeps its distance, not off a ledge.** The Arcana shadow backs away to hold its 150 px, and that retreat
+    walked it off the end of whatever it stood on: cast at a hero on a landing, it stepped back into the air, fell the
+    two steps to the hall floor and climbed them again, over and over, so the fight at the top of the steps was
+    something it did to itself. It now probes a body's width behind it (`ground_ahead`) and stops at the edge,
+    casting from where it stands. Walking the other way, toward you, is unchecked: that is how it follows you down.
+  - **The heavy's reach is marked on the ground.** Its 0.5 s tell was a glint at the hand, so the lunge's 28 px and
+    the blade's own rect were learnt by being hit by them. From the tell's first frame it lays a bar of its blade's
+    light on the ground it stands on, out to `HEAVY_REACH` (69 px: `HEAVY_CARRY` plus the blade's rect) the way it
+    faces, with a post at each end and a line of beads from the blade down to the far post while it gathers, held
+    through the lunge and gone once the blow is spent. The step back out of it is read before it comes, not after.
 
 ### 8.9 The Everbloom (the Evercrown)
 - **Concept:** Not a demon king but a parasite: a vast eye-flower of stillglass rooted into the Tree's crown, feeding through veins of light.
