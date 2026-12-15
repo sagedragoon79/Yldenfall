@@ -127,7 +127,7 @@ GUARDIAN_MOMENTS = [
     ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
-    ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24),
+    ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
 ]
 
 
