@@ -14,9 +14,13 @@ extends Enemy
 ##   then it drives it out along that line. Parry it and it reels, open to
 ##   every blow; without a shield, back out of its reach or jump the line.
 ## - Wave (out of the trident's reach, and every few attacks): it raises both
-##   arms and the water churns (tell), then a wave runs across the surface
-##   toward you, over the steps and across the ledge. Jump it, or dive under
-##   it. In the third phase a second wave follows from the far side.
+##   arms and the water churns (tell). The run is set at the tell's first frame
+##   and lies on the water as a line of the spring's light, rising onto every
+##   step, island and ledge it will climb and ending in a post at the wall it
+##   breaks on; then the wave runs that line. Jump it from stone, or dive under
+##   it from the water. In the third phase a second wave follows from the far
+##   side. It does not raise one at a hero standing over what it can climb (the
+##   plank), the way it does not stab at one out of the trident's reach.
 ## - Geyser (phase 2+): it sinks out of sight and stalks you under the water,
 ##   a trail of bubbles the only sign. The water boils under you (tell), then
 ##   it bursts up through the spot in a column of water, and hangs there,
@@ -46,6 +50,11 @@ const THRUST_TIME := 0.22
 const THRUST_REACH := 150.0
 const THRUST_DAMAGE := 18
 const WAVE_TELL := 0.7
+## How far along the run the mark is sampled (one tile, Room.TILE: the grid the wave
+## climbs by), and the layer it is drawn on: over the water (TidalWave is 2) and over the
+## islands, under the UI (pass 734).
+const WAVE_MARK_STEP := 16.0
+const MARK_LAYER := 5
 const DIVE_TIME := 0.5
 const STALK_SPEED := 220.0
 const STALK_TIME := 1.1
@@ -101,6 +110,15 @@ var _count := 0
 var _struck := false
 var _geyser_x := 0.0
 var _waves := 0
+## The run the wave will take, set at the tell's first frame (pass 734): which way it
+## goes, where its foot starts, and where it breaks. Empty until a wave is chosen.
+var _wave_dir := 0.0
+var _wave_from := 0.0
+var _wave_to := 0.0
+## The run's foot, sampled once a tile when it is set: the mark is drawn from these and
+## reads the room no more while the tell is up (pass 734).
+var _wave_pts := PackedVector2Array()
+var _marks: Node2D = null
 var _rng := RandomNumberGenerator.new()
 
 
@@ -124,6 +142,10 @@ func _ready() -> void:
 	# It wades straight through the islands; they hide its lower half.
 	collision_mask = 0
 	z_index = -1
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight: it rises out of the deep water.
@@ -160,9 +182,13 @@ func harmless_to_touch() -> bool:
 
 
 ## Set with the state, not a frame after it, so the frame a parry opens it is free too.
+## The wave's run is set here too, so it is measured on the tell's first frame however the
+## tell was begun (pass 734).
 func set_state(new_state: String) -> void:
 	super.set_state(new_state)
 	contact_damage = 0 if harmless_to_touch() else TOUCH
+	if new_state == "wave_tell":
+		_measure_wave()
 
 
 ## The thrust's aim has set: the trident no longer follows you, and its line shows.
@@ -185,6 +211,67 @@ func in_thrust_reach() -> bool:
 
 func submerged() -> bool:
 	return state in ["dive", "stalk", "geyser_tell"]
+
+
+## The top of whatever stands in the water at `x`: the surface, a step, an island or a
+## ledge, read the way the wave reads it (TidalWave._ground, solid stone only, so the
+## plank is not climbed). INF where the climb is more than the wave can make.
+func wave_top(x: float) -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return surface_y
+	var y := surface_y
+	while room.is_solid_at(Vector2(x, y - 1.0)):
+		y -= float(Room.TILE)
+		if y < surface_y - TidalWave.CLIMB_MAX:
+			return INF
+	return y
+
+
+## Whether a wave would reach the hero: his feet must come down into the crest it would
+## make in his own column, which is the water it can climb to there. On the plank, 64 px
+## over a surface the wave cannot climb at all, they do not (pass 734).
+func wave_reaches() -> bool:
+	var p := player()
+	if p == null:
+		return false
+	var feet := p.body_rect()
+	var top := wave_top(feet.get_center().x)
+	if top == INF:
+		return false
+	return feet.end.y >= top - TidalWave.HEIGHT
+
+
+## The run the wave will take while the tell is up: [from_x, dir, break_x]. Empty at any
+## other time, and once the wave is raised the wave itself carries it.
+func wave_run() -> Array:
+	return [] if state != "wave_tell" else [_wave_from, _wave_dir, _wave_to]
+
+
+## Sets that run, at the tell's first frame: the way the hero lies, from its own feet out
+## to the stone the wave breaks on, so the line is drawn before the water moves.
+func _measure_wave() -> void:
+	var dx := _player_dx()
+	_wave_dir = signf(dx) if dx != 0.0 else float(facing)
+	_wave_from = global_position.x + _wave_dir * 30.0
+	var x := _wave_from
+	# It runs to the stone it cannot climb, or to the room's own wall (the entry ledge
+	# climbs all the way to the west doorway, which the wave washes out through).
+	var room := get_parent() as Room
+	var wide: float = float(room.size_tiles.x) * float(Room.TILE) if room != null else lane.y + 200.0
+	var edge: float = wide - float(Room.TILE) if _wave_dir > 0.0 else float(Room.TILE)
+	_wave_pts = PackedVector2Array()
+	var foot := wave_top(x)
+	if foot != INF:
+		_wave_pts.append(Vector2(x, foot))
+	while (x - edge) * _wave_dir < 0.0:
+		var next := x + _wave_dir * WAVE_MARK_STEP
+		var top := wave_top(next)
+		if top == INF:
+			break
+		x = next
+		_wave_pts.append(Vector2(x, top))
+	_wave_to = clampf(x, float(Room.TILE), wide - float(Room.TILE))
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -255,10 +342,13 @@ func _think(delta: float) -> void:
 			if state_time >= THRUST_TIME:
 				set_state("recover")
 		"wave_tell":
+			_marks.queue_redraw()
 			if state_time >= tell(WAVE_TELL):
-				_raise_wave(float(signf(_player_dx())) if _player_dx() != 0.0 else float(facing), global_position.x)
+				# The run was set as the arms went up, and the water follows the line.
+				_raise_wave(_wave_dir, global_position.x)
 				_waves = 1
 				set_state("wave")
+				_marks.queue_redraw()
 		"wave":
 			# In the third phase a second wave comes from the far side of the pool.
 			if phase == 3 and _waves == 1 and state_time >= 0.6:
@@ -354,6 +444,11 @@ func _choose(dist: float) -> void:
 			pick = "dive"
 	if phase == 3 and _count % 4 == 0:
 		pick = "undertow"
+	# Nor does it raise a wave at a hero standing over water the wave cannot climb (the
+	# plank, pass 734): it stabs at him instead, or goes under for the geyser, which
+	# bursts up through the spot he stands over.
+	if pick == "wave" and not wave_reaches():
+		pick = "thrust" if in_thrust_reach() else ("dive" if phase >= 2 else "thrust")
 	face_player()
 	if pick == "dive":
 		set_state("dive")
@@ -587,6 +682,45 @@ func _draw_lurking(t: float) -> void:
 	for i in 5:
 		var y := fmod(t * 70.0 + i * 24.0, maxf(1.0, 60.0 - top))
 		draw_rect(Rect2(sin(t * 4.0 + i) * 8.0 - 2.0, -60.0 - y, 2, 2), Color(LAMP_CORE, 0.6))
+
+
+## The run the wave will take, drawn from the tell's first frame (pass 734, as the
+## Likeness's heavy and Gloamweaver's landing are): a line of the spring's light lying on
+## the water from its own feet to the stone it breaks on, stepping up onto every island,
+## step and ledge it will climb, each stretch on a dark bed so the bright water does not
+## swallow it, with a post where it breaks and beads running out along it from its raised
+## arms. The node is not mirrored by facing, so this draws in room pixels.
+func _draw_marks() -> void:
+	if wave_run().is_empty() or _wave_pts.size() < 2:
+		return
+	var cv := _marks
+	var k := clampf(state_time / maxf(0.01, tell(WAVE_TELL)), 0.0, 1.0)
+	# The line itself stays the spring's own cyan and half lit: a near-white bar read as
+	# the limestone's edging, which the ledges already wear. The posts and the beads
+	# running along it carry the brightness and the tell's pulse.
+	var c := Color(LAMP, 0.4 + 0.3 * k)
+	var lit := Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.8 + 0.2 * k)
+	var bed := Color(0, 0, 0, 0.5 + 0.3 * k)
+	for i in _wave_pts.size() - 1:
+		var a: Vector2 = _wave_pts[i] - global_position
+		var b: Vector2 = _wave_pts[i + 1] - global_position
+		var o0 := Vector2(minf(a.x, b.x), minf(a.y, b.y))
+		var w := absf(b.x - a.x) + 2.0
+		var h := absf(b.y - a.y) + 3.0
+		cv.draw_rect(Rect2(o0.x - 1.0, o0.y - 4.0, w, h + 1.0), bed)
+		cv.draw_rect(Rect2(o0.x, o0.y - 3.0, w - 2.0, h - 1.0), c)
+	# The post on the stone it breaks on.
+	var post: Vector2 = _wave_pts[_wave_pts.size() - 1] - global_position
+	cv.draw_rect(Rect2(post.x - 2.0, post.y - 13.0, 5.0, 13.0), bed)
+	cv.draw_rect(Rect2(post.x - 1.0, post.y - 12.0, 3.0, 12.0), lit)
+	# Beads running out along the line from the arms it has raised, every other tile.
+	var flow := fposmod(state_time * 2.0, 1.0)
+	var i := 0
+	while i < _wave_pts.size() - 1:
+		var at: Vector2 = (_wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position).round()
+		cv.draw_rect(Rect2(at.x - 2.0, at.y - 10.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
+		cv.draw_rect(Rect2(at.x - 1.0, at.y - 9.0, 3.0, 3.0), lit)
+		i += 2
 
 
 func _rect(x: float, y: float, w: float, h: float, c: Color) -> void:

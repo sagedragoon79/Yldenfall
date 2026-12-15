@@ -345,3 +345,75 @@ func test_the_undertow_is_run_from_or_jumped_out_of() -> void:
 	check(await _undertow(cell_feet(38, 19), mid, "run") == 0, "a run away from the island clears them")
 	check(await _undertow(Vector2(34 * Room.TILE, 330), mid, "run") == 0, "and so does a swim away")
 	check(await _undertow(cell_feet(48, 17), 46.0 * Room.TILE, "jump") == 0, "from the step, a jump up onto the ledge and on clears them")
+
+
+## The run the wave will take is set as the arms go up and lies on the water until the
+## water moves (pass 734): a hero reads which way it comes and which of his stones it
+## climbs, instead of learning it when it arrives.
+func test_the_waves_run_is_set_and_marked_from_its_tell() -> void:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.global_position.x = 30 * Room.TILE
+	p.teleport(cell_feet(2, 14))
+	await frames(5)
+	check(b.wave_run().is_empty(), "nothing is marked while it wades")
+	b.set_state("wave_tell")
+	await frames(1)
+	var run := b.wave_run()
+	check(not run.is_empty(), "the run is set on the tell's first frame")
+	check(float(run[1]) == -1.0, "it runs the way the hero lies (%.0f)" % run[1])
+	check_near(float(run[0]), b.global_position.x - 30.0, 1.0, "its foot starts at the Warden")
+	# Its line lies on the stone it climbs, not on the water under it.
+	check_near(b.wave_top(cell_feet(21, 19).x), cell_feet(21, 19).y, 0.5, "on the island, level with the water")
+	check_near(b.wave_top(cell_feet(11, 17).x), cell_feet(11, 17).y, 0.5, "up onto the step the hero came down")
+	check_near(b.wave_top(cell_feet(2, 14).x), cell_feet(2, 14).y, 0.5, "and onto the ledge he stands at the back of")
+	check(float(run[2]) <= cell_feet(2, 14).x, "and it runs out past him, to the room's west wall (%.0f)" % run[2])
+	check(b.wave_top(29 * Room.TILE + 8.0) == b.surface_y, "under the plank it keeps to the water")
+	# Once set it does not follow him: he crosses to the east and the wave still runs west.
+	p.teleport(cell_feet(37, 19))
+	await frames(2)
+	check(float(b.wave_run()[1]) == -1.0, "the set run does not follow him across the pool")
+	await _until(func() -> bool: return b.state == "wave", 90)
+	check(b.wave_run().is_empty(), "the mark is gone the frame the water moves")
+	var west := false
+	for c in s[0].room.get_children():
+		if c is TidalWave and (c as TidalWave).dir < 0.0:
+			west = true
+	check(west, "and the wave runs the way it was marked")
+
+
+## It does not raise a wave at a hero the wave cannot climb to, the way it does not stab
+## at one out of the trident's reach (pass 734). On the plank, 64 px over water it cannot
+## climb there at all, the wave used to be a third of phase 1 spent on nothing.
+func test_it_raises_no_wave_at_a_hero_it_cannot_climb_to() -> void:
+	var plank := cell_feet(29, 15)
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = 1
+	p.teleport(plank)
+	await frames(20)
+	# He rests a few pixels over the one-way plank's own tile top.
+	check_near(p.global_position.y, plank.y, 8.0, "he stands on the plank")
+	check(not b.wave_reaches(), "a hero on the plank is out of the wave's climb")
+	var seen := {}
+	for i in 1200:
+		_still(p)
+		p.hp = HP
+		# Put back on the plank when a blow knocks him off it, not pinned there, so he
+		# stands on it the way the Warden reads him.
+		if p.global_position.distance_to(plank) > 10.0:
+			p.teleport(plank)
+			p.velocity = Vector2.ZERO
+		await frames(1)
+		seen[b.state] = true
+	check(not seen.has("wave_tell"), "so it raises none at him in 20 s (%s)" % [seen.keys()])
+	check(seen.has("thrust"), "and stabs at him instead, which does reach the plank")
+	# From the island below it, and in the water, the wave reaches him as before.
+	p.teleport(cell_feet(21, 19))
+	await frames(3)
+	check(b.wave_reaches(), "from the island, level with the water, it reaches")
+	p.teleport(Vector2(27 * Room.TILE, b.surface_y + 8.0))
+	await frames(3)
+	check(b.wave_reaches(), "and it reaches a hero floating in the water")
