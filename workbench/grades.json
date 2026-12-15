@@ -858,5 +858,83 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.0
   }
+ },
+ {
+  "t": "Dec 10, 10:40 PM",
+  "overall": 5.6,
+  "note": "Pass 705 spread (the same rooms as pass 700: the Hearthroot plaza, the grub burrows, the marsh road, the canopy bridge, the Tower foot, the sky steps, the Evercrown veins, the Sunken Spring's source hall; the Hearthroot arms shop; three fight frames with the HUD, retaken on the new movement: the Heartwood tell, the Spires hit, the flooded hall's tell), a fresh strict grader. First grade since lab A became the game's movement (PR 795) and since passes 701 to 704. 5.6 (6.2 at pass 700). Art and cohesion 5.5 (6.0), environments 6.0 (6.0), characters and foes 5.0 (6.5), combat readability 4.8 (6.0), UI 6.0 (7.0), atmosphere 6.3 (6.0). Best frame: the Heartwood tell again (mushrooms, root lights, the ruined gate and the chest's glow as one lit place). Named, in order: mixed rendering in one frame (crisp tiles on soft-gradient backdrops, dithered shadow rectangles with stepped edges; marsh road, canopy bridge, sky steps, source hall, Spires hit); the marsh road as a composition (a lighter rectangle with hard edges over the playfield, dithered halos, ground lost in the backdrop); foes that do not separate from their ground (olive on brown, brown on brown, teal on purple, green on the green bridge; no rim light or value gap); combat feedback undersized (a few-pixel hit spark, the slash a faint smear merging with the cape, no readable tell or weapon arc in any of the three frames); characters small and uneven in detail (hero about 5 percent of screen height, foes, people and the shop portrait lower in detail); dead near-black wall masses (Tower foot, sky steps, veins, source hall); tile repetition and stair-stepped openings (plaza, canopy bridge, source hall); monochrome zones (veins, flooded hall, Tower foot); lamps that light nothing and rain with no splashes; flat cutout backdrops; a generic UI (empty band in the shop, crude minimap, the gold count's odd outline); flat untextured prop blocks (burrows, Tower foot).",
+  "areas": {
+   "Art and cohesion": 5.5,
+   "Environments": 6.0,
+   "Characters and foes": 5.0,
+   "Combat readability": 4.8,
+   "UI and menus": 6.0,
+   "Atmosphere and lighting": 6.3
+  }
+ },
+ {
+  "t": "Dec 11, 12:30 PM",
+  "overall": 5.6,
+  "note": "Pass 710 spread (the same rooms as pass 705: the Hearthroot plaza, the grub burrows, the marsh road, the canopy bridge, the Tower foot, the sky steps, the Evercrown veins, the Sunken Spring's source hall; the Hearthroot arms shop; three fight frames with the HUD: the Heartwood tell, the Spires hit, the flooded hall's tell), a fresh strict grader. Passes 706 to 710 were movement and guardian fixes, no art, and the grade did not move: 5.6 (5.6 at pass 705). Art and cohesion 5.8 (5.5), environments 6.0 (6.0), characters and foes 5.0 (5.0), combat readability 4.5 (4.8), UI 6.2 (6.0), atmosphere 6.0 (6.3). Best frame: the Heartwood tell again (glowing mushrooms, the root-split gate, layered trunks, the chest's warm light). Named, in order: characters too small and too dim to read, foes in the background's value range (the Tower foot's lizard, the source hall's soldier, the flooded hall's foes; wants contrast, a rim light or a lighter outline); combat frames carry no impact (a few-pixel spark, no weighty slash arc, no hit flash on the foe, no telegraph shape; in the Spires hit the swing and the beetle are one blob); the marsh road reads as a rendering error (flat translucent rectangles with hard edges, dithered dark halos on every platform, smeared rain); solid mass as a flat tiled fill (one brick tile over half the source hall; dithered shadow stamps); mixed pixel densities (gradient glows, soft overlays and thin rain on chunky tiles; the canopy bridge's backdrop pines and vines; the shop hut more detailed than the world); the canopy bridge's mint backdrop, orange dirt and blocky cave edge; flat single-value backdrop layers (plaza, Tower foot, sky steps, flooded hall); foes without a memorable silhouette or scale variety; signs and pickups as illegible specks, the veins' platforms lost in purple; the shop portrait crude, the minimap a flat block, the gold counter's bare 0.",
+  "areas": {
+   "Art and cohesion": 5.8,
+   "Environments": 6.0,
+   "Characters and foes": 5.0,
+   "Combat readability": 4.5,
+   "UI and menus": 6.2,
+   "Atmosphere and lighting": 6.0
+  }
+ },
+ {
+  "t": "Dec 12, 12:40 AM",
+  "overall": 5.4,
+  "note": "Pass 715 spread (the catalog's pictures: the Hearthroot plaza, the grub burrows, the marsh road, the canopy bridge, the sky steps, the Evercrown veins, the Sunken Spring's source hall, the Crown Gate; the Hearthroot arms shop; three fight frames: the Heartwood tell, the Spires hit, the Vorrhallow tell), a fresh strict grader. Passes 711 to 715 were guardian fixes, no art, and the grade did not rise: 5.4 (5.6 at pass 710). Art and cohesion 5.5 (5.8), environments 6.0 (6.0), characters and foes 4.8 (5.0), combat readability 4.5 (4.5), UI 6.5 (6.2), atmosphere 5.8 (6.0). Best frame: the Heartwood tell again. Named, in order: the rain and fog overlay destroys the marsh road (streaks at high opacity over everything, the room read through stippled portholes, the overlay running over solid wall; also the sky steps and the Spires hit); foes tiny and in the ground's value range (the canopy bridge's mantis and walker, the source hall's knight, the flooded hall's wader: a rim light or lighter outline, more saturation); hits lack punch (a small spark, no weighty arc, no flash on the foe, no visible tell; the Spires spark and beetle are one blob); the hero too small and muddy, cape and armor merging with dark floors; flat noisy masonry over half the plaza and the source hall, and a black airbrushed vignette on walls; mixed pixel densities (painted vines and flat pines behind chunky tiles, soft clouds and lightning, the charts hut far more detailed than its neighbors); the Spires' slabs repeat one sprite and the wall thorn strips look pasted on; the shop panel is a flat box, portraits do not match the world, and the minimap is a featureless block.",
+  "areas": {
+   "Art and cohesion": 5.5,
+   "Environments": 6.0,
+   "Characters and foes": 4.8,
+   "Combat readability": 4.5,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 5.8
+  }
+ },
+ {
+  "t": "Dec 12, 9:10 PM",
+  "overall": 5.6,
+  "note": "Pass 720 spread (the catalog's pictures: the Hearthroot market, the amber falls, the Lampwick causeway, the windward climb, the storm ledge, the smelter, the drowned market, the drowned aqueduct; the Kettleforge smith's shop; three fight frames: the Tower hit, the Haar tell, the Boughs hit), a fresh strict grader. Passes 716 to 720 were guardian fixes and the room-jump walk, no art: 5.6 (5.4 at pass 715), inside the graders' spread. Art and cohesion 5.7 (5.5), environments 6.0 (6.0), characters and foes 5.0 (4.8), combat readability 4.7 (4.5), UI 6.4 (6.5), atmosphere 5.9 (5.8). Best frame: the Tower hit, for the molten pour as a real light source and the layered gears and girders. Named, in order: the Haar's weather overlay washes the causeway and the Haar tell to near-invisibility, with dithered halos read as rendering errors (halve it, draw it behind the play layer, smooth small glows); foes camouflage into their zones (the Boughs lizards on green, the Tower soldier on tan sparks, the Haar ghoul in grey fog: a dark outline and an accent hue the zone lacks, a darker band behind the play lane); hits lack weight (a tiny slash and spark over both sprites, no flash, no tell colour); the Boughs' soft airbrushed leaves against crisp tiles, and its one noisy dirt texture; characters too small for the frame (the market's stalls and people are specks in blank masonry, the aqueduct's fish slivers); repeating brick grids and flat liquid rectangles (the drowned market's teal fall, the amber falls' gold fall, the storm ledge's muddy backdrop); the minimap as one flat block and a lone gold '0', and a generic shop frame.",
+  "areas": {
+   "Art and cohesion": 5.7,
+   "Environments": 6.0,
+   "Characters and foes": 5.0,
+   "Combat readability": 4.7,
+   "UI and menus": 6.4,
+   "Atmosphere and lighting": 5.9
+  }
+ },
+ {
+  "t": "Dec 13, 1:20 PM",
+  "overall": 5.6,
+  "note": "Pass 725 spread (the catalog's pictures: the dwarf hall, the canopy bridge, the marsh road, the sky steps, the flooded hall, Kettleforge, old Hearthroot; the Spires armourer's shop; four fight frames: the Heartwood hit, the Vorrhallow tell, the Spires hit, the Haar Wyrm's locked geyser, new this pass), a fresh strict grader. Passes 721 to 725 were the room-jump walk and one guardian fix, no art: 5.6 (5.6 at pass 720). Art and cohesion 5.0 (5.7), environments 6.0 (6.0), characters and foes 5.0 (5.0), combat readability 5.5 (4.7), UI 6.5 (6.4), atmosphere 6.5 (5.9). Best frame: the Heartwood hit, for the teal glow-mushrooms, warm bark rim, layered roots and a clear slash and spark. Named, in order: old Hearthroot looks like a different game (pillarboxed, flat brown and black, coarse, unlit: rebuild it on the standard tiles, parallax and light); the marsh road is unreadable mud (cut the rain overlay to a quarter, put it behind the play layer, a bright top edge on solid ground); the hero and foes too small and dim (a rim light or an accent hue the zone lacks; a tighter camera); crisp sprites on smooth gradient backdrops and blurred shadows (canopy bridge, sky steps, the Spires hit: quantise backdrops to the grid and palette); the top and bottom fifth of each room is near-black filler; brick and dirt fills are uniform noise with grid seams; the Wyrm's geyser tell reads as a debug overlay (a flat translucent wedge; draw it as mist with pixel edges) and its body sinks into the black arch; purple on purple in the Spires with thin orange thorns; the shop panel has empty areas and a small icon; Kettleforge's people and huts are evenly spaced copies.",
+  "areas": {
+   "Art and cohesion": 5.0,
+   "Environments": 6.0,
+   "Characters and foes": 5.0,
+   "Combat readability": 5.5,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 6.5
+  }
+ },
+ {
+  "t": "Dec 14, 2026",
+  "overall": 5.6,
+  "note": "Pass 730 spread (the catalog's pictures: the dwarf hall, the canopy bridge, the marsh road, the sky steps, the drowned aqueduct, old Hearthroot, the Evercrown heart stair; the Spires armourer's shop; four fight frames: Snapcrown's aimed vine tell (new this pass), the Haar hit, Durgan's stomp tell, the Spires hit), a fresh strict grader. Passes 726 to 730 were guardian fixes, no art: 5.6 (5.6 at pass 725). Best frame: the dwarf hall. Named, in order: old Hearthroot looks like a different game (rebuild it on the shared tiles and parallax, or cut it); the marsh road's rain is an unreadable grey wash (thin streaks under 20% behind the play layer, soft glows for the dither halos); the hit spark is buried in the hero's silhouette (a wide contrasting arc, a white flash on the foe, knockback dust); bright busy backdrops swallow the actors (darken and desaturate the far layers, rim the actors); Durgan's drill-bot is unlit and off-palette (match the room's key light, drop the glow outline, add a contact shadow); the heart stair reads as a test grid of identical shelves; the sky islands use flat gradients and pasted thorn strips; the shop panel is generic.",
+  "areas": {
+   "Art and cohesion": 5.4,
+   "Environments": 5.8,
+   "Characters and foes": 5.9,
+   "Combat readability": 5.0,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 5.7
+  }
  }
 ]
