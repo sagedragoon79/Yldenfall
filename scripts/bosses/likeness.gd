@@ -66,6 +66,18 @@ const HEAVY_TELL := 0.5
 const HEAVY_DAMAGE := 20
 const HEAVY_LUNGE := 220.0
 const HEAVY_TIME := 0.2
+## How fast the lunge runs out (px/s/s), and so how far it carries: HEAVY_LUNGE decaying
+## by HEAVY_DECEL over HEAVY_TIME, which is 28 px in play at 60 Hz (the test measures it).
+const HEAVY_DECEL := 900.0
+const HEAVY_CARRY := 28.0
+## How far ahead of where it stands the heavy bites by the end of that lunge, and so how
+## far its mark on the ground runs (pass 733): what the lunge carries it, and the blade's
+## own rect past that.
+const HEAVY_REACH := HEAVY_CARRY + Player.BODY_SIZE.x * 0.5 + 16.0 + Player.SLASH_SIZE.x * 0.5
+## The near end of that mark: the blade bites from the body's edge out.
+const HEAVY_NEAR := Player.BODY_SIZE.x * 0.5 - 2.0
+## A mark is drawn over the hall's floor and its dust, under the hero.
+const MARK_LAYER := 5
 const FREE_RECOVER := 0.6
 ## Arcana: how far it keeps from you, and its casting.
 const KEEP := 150.0
@@ -136,6 +148,10 @@ var decoy := false
 var real: Likeness
 var double: Likeness
 var _resplit := 0.0
+## The heavy's mark, drawn over the floor rather than behind the shadow, and the bar it
+## draws, fixed when the tell begins so the lunge runs along it instead of pushing it on.
+var _marks: Node2D
+var _heavy_bar := Rect2()
 
 
 func _init() -> void:
@@ -157,6 +173,10 @@ func _ready() -> void:
 	if not decoy:
 		add_to_group("boss")
 	z_index = 1
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -289,6 +309,80 @@ func _split() -> void:
 	Feel.add_trauma(0.35)
 
 
+## True when there is ground to walk onto one body's width `dir` of its feet: the check
+## that keeps a retreat on the ledge it starts from.
+func ground_ahead(dir: float) -> bool:
+	if dir == 0.0:
+		return true
+	var q := PhysicsPointQueryParameters2D.new()
+	q.collision_mask = Player.LAYER_WORLD
+	var room := get_parent() as Room
+	for ahead: float in [body_size.x * 0.5 + 2.0, body_size.x + 2.0]:
+		var at := global_position + Vector2(dir * ahead, 3.0)
+		if room != null and (room.is_solid_at(at) or room.is_one_way_at(at)):
+			return true
+		q.position = at
+		if not get_world_2d().direct_space_state.intersect_point(q, 1).is_empty():
+			return true
+	return false
+
+
+## The ground under `at`: the top of the first solid or one-way tile at or below it, or
+## the hall's floor if there is none.
+func ground_under(at: Vector2) -> float:
+	var room := get_parent() as Room
+	if room != null:
+		var y := at.y
+		while y < arena.end.y:
+			var probe := Vector2(at.x, y)
+			if room.is_solid_at(probe) or room.is_one_way_at(probe):
+				return floorf(y / Room.TILE) * Room.TILE
+			y += 4.0
+	return arena.end.y
+
+
+## Where the heavy will bite, from the tell's first frame and through the lunge (pass
+## 733): a bar on the ground it stands on, from the blade's near edge out to HEAVY_REACH
+## the way it faces. Empty at any other time. It is measured where it gathers, so the
+## lunge runs along the bar rather than carrying it forward.
+func heavy_mark() -> Rect2:
+	return _heavy_bar if state in ["heavy_tell", "heavy"] else Rect2()
+
+
+func _measure_heavy() -> void:
+	var g := ground_under(global_position)
+	var x0 := global_position.x + (HEAVY_NEAR if facing > 0 else -HEAVY_REACH)
+	_heavy_bar = Rect2(x0, g, HEAVY_REACH - HEAVY_NEAR, 4.0)
+
+
+## That mark: a bar of its blade's own crystal light with a post at each end, and while it
+## gathers a line of beads from the blade down to the far post, so the bar says what comes
+## along it (the king's landing, pass 732).
+func _draw_marks() -> void:
+	var m := heavy_mark()
+	if m.size.x <= 0.0:
+		return
+	var cv := _marks
+	var k := clampf(state_time / HEAVY_TELL, 0.0, 1.0) if state == "heavy_tell" else 1.0
+	var c := Color(CRYSTAL_LIGHT if state == "heavy" or telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var o := m.position - global_position
+	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+	for ex: float in [o.x, o.x + m.size.x - 2.0]:
+		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	if state != "heavy_tell":
+		return
+	var top := Vector2(facing * 8.0, -body_size.y * 0.7)
+	var bottom := Vector2(o.x + (m.size.x - 1.0 if facing > 0 else 1.0), o.y - 10.0)
+	var n := maxi(1, int(top.distance_to(bottom) / 10.0))
+	var run := fposmod(state_time * 5.0, 1.0)
+	for i in n:
+		var at := top.lerp(bottom, (i + run) / n).round()
+		cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
+		cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
+
+
 ## True when a body standing with its feet at `feet` would be out of the walls.
 func _clear_at(feet: Vector2) -> bool:
 	var q := PhysicsPointQueryParameters2D.new()
@@ -367,6 +461,8 @@ func harmless_to_touch() -> bool:
 func _physics_process(delta: float) -> void:
 	contact_damage = 0 if harmless_to_touch() else TOUCH
 	super._physics_process(delta)
+	if _marks != null:
+		_marks.queue_redraw()
 
 
 func stagger() -> void:
@@ -598,7 +694,12 @@ func _think_free(delta: float) -> void:
 						_tell("cut_tell")
 					elif _cast_wait <= 0.0 and absf(dy) < 64.0:
 						_tell("cast_tell")
-					elif absf(dx) < KEEP - 24.0:
+					elif absf(dx) < KEEP - 24.0 and ground_ahead(-signf(dx)):
+						# Keeping its distance, but never over the edge of the ground it
+						# stands on (pass 733): backing off the hall's landings dropped it
+						# two steps to the floor, to climb them again. Cornered, it stands
+						# and casts. Walking the other way, toward him, is how it follows
+						# him down, and is not checked.
 						velocity.x = -signf(dx) * WALK * 0.8
 					elif absf(dx) > KEEP + 40.0:
 						velocity.x = signf(dx) * WALK
@@ -634,7 +735,7 @@ func _think_free(delta: float) -> void:
 				_swing("side", "heavy")
 				velocity.x = facing * HEAVY_LUNGE
 		"heavy":
-			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, HEAVY_DECEL * delta)
 			if not _struck:
 				_struck = hit_player_in_rect(blade_rect(), HEAVY_DAMAGE) != ""
 			if state_time >= HEAVY_TIME:
@@ -677,6 +778,9 @@ func _tell(s: String) -> void:
 	velocity.x = 0.0
 	face_player()
 	set_state(s)
+	if s == "heavy_tell":
+		# The bar of its reach, taken where it gathers and held through the lunge.
+		_measure_heavy()
 	# Heard as it starts (bible 13.3), with the hero's own shared tells.
 	Sfx.play({"heavy_tell": "tell_heavy", "cast_tell": "tell_charge"}.get(s, "tell_blade"), 0.05, -2.0)
 

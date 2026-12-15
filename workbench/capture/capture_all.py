@@ -119,6 +119,8 @@ GUARDIAN_TELLS = [
 # 280 px off the root (pass 730). Skyrend's dive, a third of a second into its tell, its mark
 # under a hero on the west island's top (pass 731). Thane Vorrund's leap, 0.4 s into its
 # tell, its mark under a hero on the dais's top, where nothing reached him before (pass 732).
+# The Likeness's heavy, 0.3 s into its tell, with the mirror already broken so its Blade
+# branch is out of the glass and the bar of its reach lies on the hall floor (pass 733).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
@@ -128,6 +130,7 @@ GUARDIAN_MOMENTS = [
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
+    ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
 ]
 
 

@@ -325,3 +325,74 @@ func test_the_bolt_is_ducked_or_jumped() -> void:
 			check(p.hp < HP, "a bolt stood in lands (lost %d)" % (HP - p.hp))
 		else:
 			check(p.hp == HP, "a %s lets it by (lost %d)" % [mode, HP - p.hp])
+
+
+## Out of the glass the Arcana shadow keeps its distance, and until pass 733 it took that
+## distance over the edge of the ground it stood on: a hero on the west landing was cast at
+## once, then the shadow backed off into the air, fell the two steps to the hall floor and
+## climbed them again, over and over, so the fight at the top of the steps was something it
+## did to itself. It stops at the edge now and casts from where it stands. It still walks
+## off a ledge the other way, toward him, which is how it follows him down.
+func test_the_arcana_shadow_does_not_back_off_the_landing() -> void:
+	var s := await _free("Arcana")
+	var w: World = s[0]
+	var b: Likeness = s[1]
+	var p := w.player
+	p.teleport(cell_feet(2, 15))
+	p.facing = 1
+	await _settle(p)
+	b.global_position = cell_feet(6, 15)
+	b.velocity = Vector2.ZERO
+	b.set_state("stalk")
+	await _until(func() -> bool: return b.is_on_floor(), 90)
+	check_near(b.global_position.y, LANDING_Y, 1.0, "both stand on the west landing, two steps up")
+	var casts := 0
+	var fell := false
+	var was := ""
+	for i in 420:
+		await frames(1)
+		if b.state == "cast_tell" and was != "cast_tell":
+			casts += 1
+		was = b.state
+		if b.global_position.y > LANDING_Y + 1.0:
+			fell = true
+	check(not fell, "it keeps to the landing instead of backing off its edge (y %.0f)" % b.global_position.y)
+	check(casts >= 2, "and casts at him from where it stands (%d bolts in 7 s)" % casts)
+	check(p.hp < HP, "so a hero who only stands up there is struck (lost %d)" % (HP - p.hp))
+
+
+## The heavy's reach on the ground (pass 733). Its tell was a glint at the hand and
+## nothing else: the lunge's 24 px and the blade's own rect were learnt by being hit by
+## them. From the tell's first frame it now lays a bar on the ground it stands on, out to
+## where the lunge and the blade together bite, so the step back out of it is read before
+## it comes.
+func test_the_heavy_is_marked_as_far_as_it_reaches() -> void:
+	check(Likeness.HEAVY_TELL >= Enemy.MIN_TELEGRAPH, "the heavy's tell is at least %.2f s" % Enemy.MIN_TELEGRAPH)
+	var s := await _free("Blade")
+	var w: World = s[0]
+	var b: Likeness = s[1]
+	var p := w.player
+	await _face_off(p, b, 80.0)
+	check(b.heavy_mark().size.x <= 0.0, "nothing is marked while it stalks")
+	await _until(func() -> bool: return b.state == "heavy_tell", 400)
+	var m := b.heavy_mark()
+	var from := b.global_position.x
+	var face := b.facing
+	check(m.size.x > 0.0, "the mark is drawn from the tell's first frame (%.2f s in)" % b.state_time)
+	check_near(m.position.y, FLOOR_Y, 1.0, "on the ground it stands on")
+	var ahead := (m.end.x - from) if face > 0 else (from - m.position.x)
+	check_near(ahead, Likeness.HEAVY_REACH, 1.0, "out to the heavy's reach (%.0f px)" % ahead)
+	await _until(func() -> bool: return b.state == "heavy", 120)
+	var far := 0.0
+	var held := true
+	for i in 60:
+		if b.state != "heavy":
+			break
+		var r := b.blade_rect()
+		far = maxf(far, (r.end.x - from) if face > 0 else (from - r.position.x))
+		var k := b.heavy_mark()
+		held = held and k.size.x > 0.0 and absf(((k.end.x - from) if face > 0 else (from - k.position.x)) - ahead) < 1.0
+		await frames(1)
+	check(held, "it holds still where it was drawn while the lunge runs along it")
+	check_near(far, Likeness.HEAVY_REACH, 3.0, "and the blade bites that far by the end of the lunge (%.0f px)" % far)
+	check(b.heavy_mark().size.x <= 0.0, "the mark is gone once the blow is spent")
