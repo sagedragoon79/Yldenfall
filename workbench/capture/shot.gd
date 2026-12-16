@@ -24,6 +24,7 @@ extends Node
 ##                       winds up an attack (tell), --after=N frames later (default 2).
 ##                       --when=state:NAME saves once a foe or guardian is in that state
 ##                       (state:whip, state:gape), --after=N frames later.
+##                       --when=heart:burst saves while the Everbloom's heart bursts
 ##                       --when=wyrm:geyser|plume|fog saves three quarters through
 ##                       that breath's wind-up by the Haar Wyrm.
 ##                       --frames is then the longest it waits (give it 600 or so); if
@@ -157,6 +158,14 @@ static func moment(tree: SceneTree, what: String) -> bool:
 		for b in shaft.get_children():
 			if b is CoreBeam and not b.is_queued_for_deletion() and b.mark.size.x > 0.0:
 				return b.tell_fraction() >= 0.66 and not b.firing()
+		return false
+	if what == "heart:burst":
+		# The heart's burst when a root lets go is no state of its own (pass 737): the frame
+		# its tell is under way with the ground it blasts marked under the hero.
+		for e in tree.get_nodes_in_group("boss"):
+			if e is EvilHeart and not e.dead and e.bursting() and e.burst_mark.size.x > 0.0:
+				# Not on one of the flash's white frames, where the heart is a white disc.
+				return int(e.state_time * 16.0) % 2 == 1
 		return false
 	match what:
 		"hit":
