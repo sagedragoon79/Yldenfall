@@ -86,6 +86,18 @@ chamber's floor whatever he stands on, the ledge is marked at the floor's height
 check fails as well. With the half body left off the width, the second test fails at the two
 offsets either side of the edge, where the blast takes a body the mark called clear.
 
+The full suite was run locally twice and is not a clean measurement this pass, for the same
+reason as pass 736: another application holds this PC at 100% CPU (Elgato Wave Link, 77,000 s of
+CPU on one process, and a game at 59,000 s), so the run overran its own timeout both times
+before printing a summary. 1,590 tests passed and six failed, every one of them a wall-clock
+performance budget and every one with no CPU time behind it: `test_every_room_loads_and_settles_
+inside_the_budget`, `test_every_boss_fight_holds_the_frame_budget`, `test_the_boss_rush_and_
+damage_numbers_stay_lean`, `test_every_foes_spoils_rest_in_its_room`, `test_spires_rain_stays_
+cheap` and `test_a_journey_after_the_end_stays_lean`, whose spikes are reported as "main thread
+on CPU 0 ms" (191.8 ms in `evercrown/proving_scar`, a room this pass does not touch). CI's `test`
+job runs the same suite on a clean runner in 45m33s and is the measurement that counts for this
+pass; it is green, and so is `mix`. The Heart's seven arena tests passed in both local runs.
+
 ## Rubric (design bible 15.3)
 
 | Category | Weight | Score | Notes |
