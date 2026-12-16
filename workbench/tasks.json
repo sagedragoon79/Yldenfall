@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 736: the core's beam marks the ground a standing body burns on",
-   "why": "Sean's guardian item, second round, the Everbloom's veins (--practice=12). Built, tested and mutation-checked; running the full suite."
+   "why": "Sean's guardian item, second round, the Everbloom's veins. Waiting for CI on PR #828 (the local full run was spoiled by another application holding this PC at 100% CPU)."
   }
  ],
  "queue": [
