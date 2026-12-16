@@ -177,3 +177,76 @@ func test_the_source_hall_has_no_dark_ellipse_under_its_floor() -> void:
 	check(worst >= FloorShade.MAX_ALPHA - 0.002, "and reaches it deep down (%.2f)" % worst)
 	world.queue_free()
 	await frames(1)
+
+
+## Pass 739: the pass 738 grade called the shades under platforms and tiles
+## "gaussian drop shadows" and asked for a dithered ramp. `DeepShade` and
+## `SoffitShade` were already stepped; this one was a vertex-coloured triangle
+## array, the one smooth alpha gradient left in a room (design bible 12.183).
+func test_the_floor_shade_is_dithered_steps_not_a_smooth_ramp() -> void:
+	var size := Vector2i(8, 10)
+	var solids := _ground(size, [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5]], [])
+	var shade := FloorShade.new()
+	arena.add_child(shade)
+	shade.setup(solids, size)
+	var g := DeepShade.GRAIN
+	var rects := shade.build_rects()
+	check(not rects.is_empty(), "the floor is shaded (%d rects)" % rects.size())
+
+	# Every drawn opacity is one of the LEVELS steps, so nothing grades between them.
+	var steps := {}
+	var worst := ""
+	for r: Array in rects:
+		var a := float(r[1])
+		var lvl := roundi(a / FloorShade.MAX_ALPHA * FloorShade.LEVELS)
+		if absf(FloorShade.alpha_for(lvl) - a) > 0.001:
+			worst = "%.4f" % a
+		steps[lvl] = true
+	check(worst == "", "every drawn opacity is a step of the ramp (%s)" % worst)
+	check(steps.size() >= 3, "the falloff uses several steps (%d)" % steps.size())
+	check(not steps.has(0), "a step of nothing is not drawn")
+
+	# Drawn in GRAIN-pixel blocks on the same grid as the deep shade's dither.
+	for r: Array in rects:
+		var rect := r[0] as Rect2
+		check(int(rect.position.x) % g == 0 and int(rect.position.y) % g == 0
+				and int(rect.size.x) % g == 0 and int(rect.size.y) == g,
+				"drawn in %d px blocks on the grid (%s)" % [g, rect])
+
+	# The dither itself: somewhere in the falloff one row holds two steps side by
+	# side, which a ramp of flat bands could never do.
+	var mixed := false
+	for y in range(5 * FloorShade.TILE, size.y * FloorShade.TILE, g):
+		var seen := {}
+		for r: Array in rects:
+			if int((r[0] as Rect2).position.y) == y:
+				seen[roundi(float(r[1]) / FloorShade.MAX_ALPHA * FloorShade.LEVELS)] = true
+		mixed = mixed or seen.size() >= 2
+	check(mixed, "two steps are dithered together within a row")
+
+	# And the steps still follow the ramp. An ordered dither spends a block's own
+	# accuracy (a step either way) to buy it over the row: no block is further
+	# off than one step, and a row's blocks average within a third of one.
+	var step := FloorShade.MAX_ALPHA / FloorShade.LEVELS
+	var off := 0.0
+	var rows := {}
+	for r: Array in rects:
+		var rect := r[0] as Rect2
+		for x in range(int(rect.position.x), int(rect.end.x), g):
+			var c := Vector2(x + g * 0.5, rect.position.y + g * 0.5)
+			off = maxf(off, absf(float(r[1]) - shade.want_at_pixel(c)))
+			if not rows.has(rect.position.y):
+				rows[rect.position.y] = [0.0, 0.0, 0]
+			var row: Array = rows[rect.position.y]
+			row[0] += float(r[1])
+			row[1] += shade.want_at_pixel(c)
+			row[2] += 1
+	check(off <= step + 0.001, "no block is more than a step off the ramp (%.3f of %.3f)" % [off, step])
+	var drift := 0.0
+	for y: float in rows:
+		var row: Array = rows[y]
+		# Only rows the dither covers end to end: a row the falloff starts in
+		# holds blocks the shade does not draw, which no average can see.
+		if row[2] == size.x * FloorShade.TILE / g:
+			drift = maxf(drift, absf(row[0] - row[1]) / row[2])
+	check(drift <= step / 3.0, "a full row averages within a third of a step (%.3f of %.3f)" % [drift, step / 3.0])
