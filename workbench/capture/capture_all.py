@@ -126,7 +126,10 @@ GUARDIAN_TELLS = [
 # entry ledge behind him (pass 734; the Warden had no fight frame until then). The
 # Everbloom avatar's lunge, 0.3 s into its tell, with the hero on the throne hall's floor
 # west of it, so the bar of the drive's reach lies on the floor between them and its post
-# stands past him (pass 735; the avatar had no fight frame until then).
+# stands past him (pass 735; the avatar had no fight frame until then). The Everbloom core's
+# beam, two thirds through its tell, with the hero on the top ledge beside the core, where the
+# line lies almost flat along the ledge, so the long stretch of ledge it burns is marked under
+# him (pass 736; the veins had no fight frame until then).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
@@ -139,6 +142,7 @@ GUARDIAN_MOMENTS = [
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),
     ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20),
+    ('core-beam-tell', 'evercrown/veins', 'beam:core', '31,11', '640,330'),
 ]
 
 

@@ -8,7 +8,11 @@ extends TestSuite
 ## every vein is cut from the ledge under it and costs nothing to touch, nothing thrown
 ## cuts one, and a step or a dash leaves the beam's line. What the fight lacked was in
 ## its tell: a hairline that said neither how wide the lance burns nor when. Two edges
-## close on the line now (`CoreBeam.edge`).
+## close on the line now (`CoreBeam.edge`). Pass 736, the second round: the band those edges
+## draw hangs in the air, so it said nothing about how far along his own ledge the burn lies,
+## and the one line that needs saying so is the shallow one along the top ledge. The stretch of
+## ground a standing body is burned on is marked from the tell's first frame now
+## (`CoreBeam.ground_mark`), measured at a body's middle and growing as the line flattens.
 
 const HP := 9999
 const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone", "severance"]
@@ -277,3 +281,134 @@ func test_the_tell_closes_on_the_lance() -> void:
 		var hp := p.hp
 		await frames(70)
 		check((p.hp < hp) == bool(case[1]), "a body whose side is %.0f px %s the closed edge is %s" % [2.0, "inside" if case[1] else "outside", "burned" if case[1] else "spared"])
+
+
+## Fires one volley at the hero where he stands and returns the one beam it drew, held on the
+## tell's first frame. `pair` fires the second phase's fanned pair instead.
+func _one_beam(w: World, c: EvilCore, cell: Vector2i, pair := false) -> Array:
+	await _hold(w, c)
+	await _put(w, cell)
+	await frames(20)
+	c._volleys = 1 if pair else 0
+	c._fire()
+	await frames(2)
+	return _beams(w)
+
+
+## Every guardian's blow since pass 726 marks what it reaches on the ground from the tell's
+## first frame. The beam marks the stretch of the hero's own surface a standing body burns on,
+## measured at a body's middle (the height the lance burns him at), and what is marked is what
+## burns: a body standing on the mark's edge is burned and one a pixel outside is spared.
+func test_the_beam_marks_the_ground_a_standing_body_burns_on() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var c: EvilCore = s[1]
+	var p := w.player
+	await _hold(w, c)
+	check(_beams(w).size() == 0, "while it watches there is nothing to mark")
+	for ph: int in [1, 2]:
+		c.phase = ph
+		# The lowest ledge, two middle ones, the one under the core and the top one beside it.
+		for li: int in [0, 9, 16, 17, 18]:
+			var l: Array = LEDGES[li]
+			var cell := Vector2i((l[0] + l[1]) / 2, l[2])
+			var where := "phase %d, the ledge at row %d" % [ph, l[2]]
+			var bs := await _one_beam(w, c, cell, false)
+			check(bs.size() == 1, "%s: one beam is drawn" % where)
+			if bs.size() != 1:
+				continue
+			var b: CoreBeam = bs[0]
+			var m: Rect2 = b.mark
+			var ctr := p.body_rect().get_center()
+			check(m.size.x > 0.0, "%s: the mark is up on the tell's first frame (%.0f px)" % [where, m.size.x])
+			check(absf(m.position.y + 3.0 - p.global_position.y) < 0.01, "%s: it lies on the ground he stands on" % where)
+			check(m.position.x <= ctr.x and m.end.x >= ctr.x, "%s: and covers where he stands (%.0f in %.0f-%.0f)" % [where, ctr.x, m.position.x, m.end.x])
+			check(m.position.x >= l[0] * 16.0 - 0.5 and m.end.x <= l[1] * 16.0 + 16.5, "%s: clipped to the ledge (%.0f-%.0f in %.0f-%.0f)" % [where, m.position.x, m.end.x, l[0] * 16.0, l[1] * 16.0 + 16.0])
+			# What is marked is what burns, at either end of it.
+			for case: Array in [[m.position.x + 1.0, true], [m.position.x - 3.0, false], [m.end.x - 1.0, true], [m.end.x + 3.0, false]]:
+				var x: float = case[0]
+				_still(p)
+				p.teleport(Vector2(x + (p.global_position.x - ctr.x), p.global_position.y))
+				var hp := p.hp
+				for f in 70:
+					_still(p)
+					await frames(1)
+				check((p.hp < hp) == bool(case[1]), "%s: a body standing at %.0f, %s, is %s" % [where, x, "a pixel onto the mark" if case[1] else "three px outside it", "burned" if case[1] else "spared"])
+				p.hp = HP
+				await _hold(w, c)
+				bs = await _one_beam(w, c, cell, false)
+				if bs.size() != 1:
+					break
+				b = bs[0]
+	await _hold(w, c)
+
+
+## The mark does not follow him: it is where the lance was aimed, as the drive of pass 735 and
+## the leap of pass 732 are. And the shallower the line, the longer the stretch it burns, so on
+## the top ledge beside the core, where the line lies almost flat along the ledge, the mark
+## runs three times as far as it does under a steep line: a step along it will not leave it.
+func test_the_mark_holds_where_it_was_aimed_and_grows_as_the_line_flattens() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var c: EvilCore = s[1]
+	var p := w.player
+	await _hold(w, c)
+	var steep := 0.0
+	var flat := 0.0
+	for li: int in [9, 18]:
+		var l: Array = LEDGES[li]
+		var cell := Vector2i((l[0] + l[1]) / 2, l[2])
+		var bs := await _one_beam(w, c, cell, false)
+		check(bs.size() == 1, "a beam is drawn at row %d" % l[2])
+		if bs.size() != 1:
+			continue
+		var b: CoreBeam = bs[0]
+		var was: Rect2 = b.mark
+		var ang := rad_to_deg(asin(absf(b.direction.y)))
+		if li == 9:
+			steep = was.size.x
+			check(ang > 70.0, "the line onto the ledge at row %d is steep (%.0f degrees)" % [l[2], ang])
+		else:
+			flat = was.size.x
+			check(ang < 30.0, "the line onto the top ledge lies almost flat (%.0f degrees)" % ang)
+		# He walks the length of the tell; the mark stays where it was drawn.
+		for f in 24:
+			p.input.move_x = -1
+			await frames(1)
+		_still(p)
+		check(b.mark == was, "and the mark at row %d holds where it was aimed while he walks off it" % l[2])
+		await _hold(w, c)
+	check(steep > 0.0 and absf(steep - 2.0 * CoreBeam.REACH) <= 3.0, "under a steep line the mark is the burn's own width (%.0f px for %.0f)" % [steep, 2.0 * CoreBeam.REACH])
+	check(flat >= steep * 3.0, "along the top ledge it runs %.0f px, %.1f times as far" % [flat, flat / maxf(1.0, steep)])
+	check(flat <= 2.0 * CoreBeam.MARK_MAX, "and is capped at MARK_MAX either way")
+
+
+## The pair of the second phase fans to either side of him, so neither mark covers the ground
+## he stands on: the gap between them is where he is. On a narrow ledge the pair lands off it
+## altogether and there is nothing to mark, which is the truth (nothing of the pair reaches a
+## hero who stands); on the wide top ledge the stretch it burns is marked beside him.
+func test_the_fanned_pair_marks_beside_him_and_never_where_he_stands() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var c: EvilCore = s[1]
+	var p := w.player
+	c.phase = 2
+	var marked := 0
+	for li: int in [4, 9, 14, 17, 18]:
+		var l: Array = LEDGES[li]
+		var cell := Vector2i((l[0] + l[1]) / 2, l[2])
+		var bs := await _one_beam(w, c, cell, true)
+		check(bs.size() == 2, "two beams at row %d (%d)" % [l[2], bs.size()])
+		if bs.size() != 2:
+			continue
+		var ctr := p.body_rect().get_center()
+		for b: CoreBeam in bs:
+			var m: Rect2 = b.mark
+			if m.size.x <= 0.0:
+				continue
+			marked += 1
+			check(m.end.x < ctr.x or m.position.x > ctr.x, "row %d: a fanned mark (%.0f-%.0f) lies beside where he stands (%.0f), never on it" % [l[2], m.position.x, m.end.x, ctr.x])
+			check(absf(m.position.y + 3.0 - p.global_position.y) < 0.01, "row %d: and on the ground he stands on" % l[2])
+		await _hold(w, c)
+	check(marked > 0, "the pair marks the ground where there is ground under it (%d of 10)" % marked)
+	await _hold(w, c)

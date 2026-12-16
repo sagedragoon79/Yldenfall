@@ -147,6 +147,17 @@ static func moment(tree: SceneTree, what: String) -> bool:
 			if e is HaarWyrm and not e.dead and e.attacker != null and e.attacker.mode == "tell" and e.attacker.breath == what.trim_prefix("wyrm:"):
 				return e.attacker.mode_time >= e.tell(e._tell_of(e.attacker)) * 0.75
 		return false
+	if what.begins_with("beam:"):
+		# The Everbloom's core and its heart fire beams that are no state of their own
+		# (pass 736): the frame a beam's tell is two thirds through, with its mark lying on
+		# the ground the hero stands on.
+		var shaft := tree.get_first_node_in_group("room")
+		if shaft == null:
+			return false
+		for b in shaft.get_children():
+			if b is CoreBeam and not b.is_queued_for_deletion() and b.mark.size.x > 0.0:
+				return b.tell_fraction() >= 0.66 and not b.firing()
+		return false
 	match what:
 		"hit":
 			# The blow lands on the swing's first step, the game holds for the hitstop
