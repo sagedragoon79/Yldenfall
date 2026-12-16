@@ -81,6 +81,14 @@ const AIR_FADE := {"ridge": 0.45, "mid": 0.3}
 const AIR_MIST := {"ridge": 0.75, "mid": 0.5}
 const MIST_FROM := 0.3
 const MIST_TO := 0.8
+## The mist's band is the one gradient a backdrop draws at runtime, and it was a
+## continuous smoothstep down the layer (design bible 12.184, pass 740). It is cut
+## into MIST_LEVELS steps and dithered between them on MIST_GRAIN-pixel blocks of
+## the art's own grid: DeepShade.LEVELS and DeepShade.GRAIN at tilegen's density
+## (D = 2), so a backdrop's bands and a room's shades are the one step count and
+## the one Bayer cell (12.183). Mirrors shaders/atmosphere.gdshader.
+const MIST_LEVELS := 5
+const MIST_GRAIN := 4
 ## The far, ridge and mid layers' size in world pixels. They are painted at
 ## 640x480 for the old 640x360 view and shown half as large again, so they frame
 ## the 960x540 view as they framed the old one (Sean, 2026-11-29).
@@ -423,10 +431,20 @@ static func layer_material(a_zone: String, suffix: String) -> ShaderMaterial:
 ## The fade a layer takes at height `v` (0 its top, 1 its foot): `fade`, deepening
 ## to `mist` between MIST_FROM and MIST_TO, or `fade` throughout when `mist` is
 ## negative. Mirrors shaders/atmosphere.gdshader.
-static func fade_at(fade: float, mist: float, v: float) -> float:
+static func fade_at(fade: float, mist: float, v: float, px := Vector2i.ZERO) -> float:
 	if mist < 0.0:
 		return fade
-	return lerpf(fade, mist, smoothstep(MIST_FROM, MIST_TO, v))
+	return lerpf(fade, mist, float(mist_step(v, px)) / MIST_LEVELS)
+
+
+## The step 0..MIST_LEVELS the mist band holds at art pixel `px`, `v` of the way
+## down the layer: the smoothstep between MIST_FROM and MIST_TO, quantised and
+## dithered with the game's one ordered dither on MIST_GRAIN-pixel blocks
+## (design bible 12.184). Mirrors shaders/atmosphere.gdshader.
+static func mist_step(v: float, px: Vector2i) -> int:
+	var t := smoothstep(MIST_FROM, MIST_TO, v)
+	var d := DeepShade.dither(Vector2i(floori(float(px.x) / MIST_GRAIN), floori(float(px.y) / MIST_GRAIN)))
+	return clampi(roundi(t * MIST_LEVELS + d), 0, MIST_LEVELS)
 
 
 ## The atmospheric-perspective material for a layer, or null if the suffix has no

@@ -723,3 +723,93 @@ func test_the_spires_far_islands_sit_back_of_the_play_keels() -> void:
 	check(line == 0, "no far island is closed by the play layer's near-black keyline" + " (%d px)" % line)
 	check(green == 0, "no far island is capped in the meadows' bright grass" + " (%d px)" % green)
 	check(bright == 0, "no far island's rock is lighter than the keels' lit face" + " (%d px)" % bright)
+
+
+func test_the_mist_band_is_dithered_steps_not_a_smooth_ramp() -> void:
+	# Design bible 12.184 (pass 740). The valley mist (12.112) was the one gradient
+	# a backdrop draws at runtime: a smoothstep down the layer, every row a shade of
+	# its own. It is now MIST_LEVELS steps on the game's one ordered dither, as a
+	# room's shades are (12.183), so the band reads as grain over pixelled bands.
+	var fade := Backdrop.AIR_FADE["ridge"] as float
+	var mist := Backdrop.AIR_MIST["ridge"] as float
+	var step := (mist - fade) / Backdrop.MIST_LEVELS
+	var seen := {}
+	var mixed_rows := 0
+	var off_ramp := 0
+	var rows := 240
+	var cols := 64
+	for iy in rows:
+		var v := float(iy) / (rows - 1)
+		var want := lerpf(fade, mist, smoothstep(Backdrop.MIST_FROM, Backdrop.MIST_TO, v))
+		var row := {}
+		var sum := 0.0
+		for ix in cols:
+			# The art's own pixels: the layer is MIST_GRAIN-pixel blocks wide here.
+			var px := Vector2i(ix * Backdrop.MIST_GRAIN, iy * Backdrop.MIST_GRAIN)
+			var f := Backdrop.fade_at(fade, mist, v, px)
+			var k := roundi((f - fade) / step)
+			if absf(f - (fade + k * step)) > 0.0001 or k < 0 or k > Backdrop.MIST_LEVELS:
+				off_ramp += 1
+			row[k] = true
+			seen[k] = true
+			sum += f
+		if row.size() > 1:
+			mixed_rows += 1
+		# What the dither buys with the accuracy it spends: a row averages close to
+		# the smooth ideal even though every pixel of it is on a step.
+		if want > fade + step * 0.5 and want < mist - step * 0.5:
+			check_near(sum / cols, want, step * 0.75, "row %d averages near the smooth ideal (%.3f)" % [iy, want])
+	check(off_ramp == 0, "every pixel of the band is one of the %d steps (%d off)" % [Backdrop.MIST_LEVELS, off_ramp])
+	check(seen.size() == Backdrop.MIST_LEVELS + 1, "all %d steps are used (%d)" % [Backdrop.MIST_LEVELS + 1, seen.size()])
+	check(mixed_rows > rows / 8, "two steps meet side by side down the band, which flat bands could not do (%d rows)" % mixed_rows)
+	check(Backdrop.fade_at(fade, mist, 0.0, Vector2i(37, 91)) == fade
+		and Backdrop.fade_at(fade, mist, 1.0, Vector2i(37, 91)) == mist,
+		"the top still takes the fade and the foot the mist, at any pixel")
+	check(Backdrop.MIST_LEVELS == DeepShade.LEVELS and Backdrop.MIST_GRAIN == DeepShade.GRAIN * 2,
+		"the band's steps and cell are a room's shades', at the backdrop art's density")
+
+
+func test_the_backdrop_art_is_off_the_master_palette() -> void:
+	# Design bible 12.184 (pass 740), and the pass 738 grade's second defect, named
+	# by three gradings running: "the backdrops are smooth gradients and blurs, not
+	# pixel art". This measures it. The painters blend — a mote's glow, a ridge's
+	# soft edge, an alpha composite — so a far or ridge layer ships hundreds of
+	# colours that are not master colours. Putting them back on the 96 is NOT the
+	# answer the grade assumes: the palette has no desaturated cool neutrals, so
+	# every snap tried in pass 740 swung the Haar's slate sky to violet and its mist
+	# bank to olive (shots/haar-far-posterized.png). The palette has to grow first,
+	# which is Sean's call. This test holds the measurement so the next pass starts
+	# from a number, and fails if a layer quietly gets dirtier.
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data["colors"]:
+		master[Color(hex).to_rgba32()] = true
+	check(master.size() == 96, "the master palette is 96 colours (%d)" % master.size())
+	var worst := 0
+	var worst_name := ""
+	var clean := 0
+	var layers := 0
+	for zone: String in Backdrop.ZONE_HAZE.keys() + ["gym"]:
+		for suffix: String in ["far", "ridge", "mid", "fore", "hang"]:
+			var path := Backdrop.DIR + "%s_%s.png" % [zone, suffix]
+			if not ResourceLoader.exists(path):
+				continue
+			layers += 1
+			var img := (load(path) as Texture2D).get_image()
+			var off := {}
+			for y in range(0, img.get_height(), 2):
+				for x in range(0, img.get_width(), 2):
+					var c := img.get_pixel(x, y)
+					if c.a <= 0.0:
+						continue
+					var key := Color(c.r, c.g, c.b, 1.0).to_rgba32()
+					if not master.has(key):
+						off[key] = true
+			if off.is_empty():
+				clean += 1
+			elif off.size() > worst:
+				worst = off.size()
+				worst_name = "%s_%s" % [zone, suffix]
+	check(layers >= 45, "every shipped parallax layer is read (%d)" % layers)
+	check(clean >= 25, "the mid and near layers are already on the palette (%d of %d clean)" % [clean, layers])
+	check(worst <= 700, "and no layer is dirtier than the worst measured at pass 740: %s, %d off-palette colours" % [worst_name, worst])
