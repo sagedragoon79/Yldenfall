@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 737: the heart's burst marks the ground it blasts",
-   "why": "Sean's guardian item, second round, the last of the thirteen; built and tested, mutation checks running, then the full suite"
+   "why": "Sean's guardian item, second round, the last of the thirteen; PR #829 open, waiting for CI and the local full suite"
   }
  ],
  "queue": [
