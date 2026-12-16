@@ -936,5 +936,18 @@
    "UI and menus": 6.6,
    "Atmosphere and lighting": 5.7
   }
+ },
+ {
+  "t": "Dec 15, 2026",
+  "overall": 4.5,
+  "note": "Pass 735 spread (the catalog's pictures: the dwarf hall, the canopy bridge, the marsh road, old Hearthroot, the throne of the Evercrown, the Spires source hall, the sky steps; the Hearthroot armourer's shop; four fight frames: the avatar's aimed lunge tell (new this pass), the Warden's wave tell, Skyrend's dive tell, the Boughs hit), a fresh grader, stricter than the last. 4.5 against 5.6 at pass 730; passes 731 to 735 were guardian fixes, no art, so read the drop as this grader's scale rather than a fall in the build. Named, in order: old Hearthroot is a different game (flat brown-on-black, letterboxed, coarse blobs, a stray pink-and-white hero) and shares no palette, tile size or renderer with anything else; the guardians are untextured geometric primitives beside a detailed 128 px hero (the avatar a horned box with a straight-line beam, the Warden a slab golem with a stick trident, Skyrend a pillow with pasted-on tubes); scale and pixel density are inconsistent across the set; the backdrops are smooth airbrushed gradients that break the pixel grid the tiles establish; the four zone palettes share almost no hues or value structure; hit feedback is one generic white starburst with no flash on the struck foe and no directional smear; the lanterns cast circular blobs that sit over the art instead of lighting it, and the marsh road is a uniform grey-green fog; playable surfaces, decor and hazards share a value so you cannot read what you can stand on; the hero's body, weapon and shield merge into a dark mass at play distance, only the hair and cape reading; placeholder props persist (grey statues, blank slab signs, the empty green minimap); the shop panel's monospace terminal face and flat brown fill match nothing else. Best of the set: the dwarf hall, the Boughs hit and the source hall, for layering and a sense of place.",
+  "areas": {
+   "Art and cohesion": 4.0,
+   "Environments": 6.0,
+   "Characters and foes": 3.0,
+   "Combat readability": 4.0,
+   "UI and menus": 6.0,
+   "Atmosphere and lighting": 5.5
+  }
  }
 ]
