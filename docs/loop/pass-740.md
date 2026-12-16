@@ -92,6 +92,23 @@ Judged by eye at 1x and 2x in `boughs/canopy_bridge` and `boughs/sunlit_bough`, 
 pinned shot of the same room before: the woods read as they did, with no banding and no visible
 grain at either scale. The band spans 0.3 of fade, so its five steps sit 0.06 apart.
 
+## The local suite's frame budgets on this PC
+
+CI's `test` job is green (56m20s), and so is `mix`. The full local run failed four wall-clock
+budget tests: `test_a_journey_after_the_end_stays_lean`,
+`test_every_boss_fight_holds_the_frame_budget`,
+`test_every_room_loads_and_settles_inside_the_budget` and
+`test_every_foes_spoils_rest_in_its_room`. They are **not this pass**: the same four, run from a
+worktree on unmodified `origin/main`, fail the same way on this PC, and each run names a different
+set of slow rooms (`spires/sky_steps` 1,415 ms and `vorrhallow/flooded_hall` 1,039 ms on main;
+`gym/gym` 2,427 ms and `trials/stillness` 2,336 ms on the branch) against a 500 ms budget. This
+machine cannot hold them; CI can. `test_spires_rain_stays_cheap` failed only in the run that
+shared the PC with a capture, and passes on a quiet one.
+
+A pass that changes anything these budgets measure has to read them on CI, not here. Nothing in
+this pass touches room loading: the change is four instructions in a shader, on two layers of one
+zone.
+
 ## Rubric (design bible 15.3)
 
 | Category | Weight | Score | Notes |
