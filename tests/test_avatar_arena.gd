@@ -352,3 +352,107 @@ func test_the_lunge_is_jumped_back_from_and_the_pull_is_run_from() -> void:
 				else:
 					check(p.hp < HP, "phase %d, %.0f px: the pull and its burst find a hero who stands (%d)" % [ph, gap, HP - p.hp])
 				b.set_state("walk")
+
+
+## The drive is measured as it crouches: it reaches a hero who stands anywhere the lunge
+## is chosen from, the ground it will cover is marked from the tell's first frame, and
+## leaving mid-tell does not drag the mark or the drive after him (pass 735).
+func test_the_lunge_is_aimed_at_him_and_marked_from_its_tell() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: EvilAvatar = s[1]
+	var p := w.player
+	await _face_off(p, b, 520.0, 140.0)
+	check(b.lunge_mark().size.x <= 0.0, "nothing is marked while it walks")
+	for ph in [1, 2]:
+		b.phase = ph
+		for gap: float in [80.0, 110.0, 140.0, 160.0, 168.0]:
+			await _face_off(p, b, 520.0, gap)
+			var hx := p.global_position.x
+			b.set_state("lunge_tell")
+			var m := b.lunge_mark()
+			check(m.size.x > 0.0, "phase %d, %.0f px: the drive is marked on the tell's first frame" % [ph, gap])
+			check_near(m.position.y, FLOOR_Y, 1.0, "phase %d, %.0f px: the mark lies on the floor" % [ph, gap])
+			check_near(m.end.x, b.global_position.x - EvilAvatar.LUNGE_NEAR, 1.0, "phase %d, %.0f px: it starts at its own body's edge" % [ph, gap])
+			check(m.position.x < hx - 4.0, "phase %d, %.0f px: and runs on past where he stands (%.0f px past)" % [ph, gap, hx - m.position.x])
+			var hp0 := p.hp
+			for i in 240:
+				_still(p)
+				await frames(1)
+				if b.state in ["recover", "walk"]:
+					break
+			_still(p)
+			check(p.hp < hp0, "phase %d, %.0f px: the drive finds a hero who stands (%d)" % [ph, gap, hp0 - p.hp])
+			check(b.lunge_mark().size.x <= 0.0, "phase %d, %.0f px: and the mark is gone once it recovers" % [ph, gap])
+			b.set_state("walk")
+	# It is driven at where he stood: crossing behind it mid-tell does not turn it.
+	b.phase = 1
+	await _face_off(p, b, 520.0, 140.0)
+	b.set_state("lunge_tell")
+	var mark := b.lunge_mark()
+	var run := b.lunge_run
+	p.teleport(Vector2(620, FLOOR_Y))
+	await frames(2)
+	check(b.lunge_mark() == mark and is_equal_approx(b.lunge_run, run), "the mark and the drive are held from the tell, not followed after him")
+	var x0 := b.global_position.x
+	await _until(func() -> bool: return b.state in ["recover", "walk"], 240)
+	check_near(x0 - b.global_position.x, run, 6.0, "and the drive ends where it was marked")
+	b.set_state("walk")
+
+
+## The fight's answer to the lunge is a jump, and at close range the jump comes down on
+## it: through the drive and the recover after it, its touch costs nothing (pass 735).
+func test_a_jump_over_the_lunge_is_not_charged_for_the_landing() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: EvilAvatar = s[1]
+	var p := w.player
+	for ph in [1, 2]:
+		b.phase = ph
+		for gap: float in [60.0, 80.0, 100.0]:
+			for lead in [6, 10, 14]:
+				await _face_off(p, b, 520.0, gap)
+				b.set_state("lunge_tell")
+				var tl := int(round(b.tell(EvilAvatar.LUNGE_TELL) * 60.0))
+				# What it costs him from the frame the drive is spent: the landing alone,
+				# whether or not the drive itself caught him on the way up.
+				var hp0 := p.hp
+				var over := false
+				var air := false
+				for i in 300:
+					_still(p)
+					p.input.jump_held = true
+					p.input.jump_pressed = i == tl - lead
+					await frames(1)
+					if not over and b.state == "recover":
+						over = true
+						hp0 = p.hp
+						air = not p.is_on_floor()
+					if over and p.is_on_floor() and b.state == "walk":
+						break
+				_still(p)
+				check(air, "phase %d, %.0f px, begun %d frames before the drive: he is still in the air as it is spent" % [ph, gap, lead])
+				check(p.hp == hp0, "phase %d, %.0f px, begun %d frames before the drive: coming down on it costs nothing (%d)" % [ph, gap, lead, hp0 - p.hp])
+		b.set_state("walk")
+	# It is free from the drive's first frame to the end of the recover after it, and no longer.
+	b.phase = 1
+	await _face_off(p, b, 520.0, 60.0)
+	b.set_state("lunge_tell")
+	await _until(func() -> bool: return b.state == "lunge", 100)
+	check(b.harmless_to_touch(), "it is free to touch the frame the drive begins")
+	await _until(func() -> bool: return b.state == "recover", 100)
+	check(b.harmless_to_touch(), "and through the recover after it")
+	check(not b.open(), "though it is not its opening: the plate still halves a blow to its front")
+	await _until(func() -> bool: return b.state == "walk", 180)
+	check(not b.harmless_to_touch(), "once it stalks again its touch costs")
+	# Walking into it at any other time still costs a touch.
+	b.phase = 1
+	await _face_off(p, b, 520.0, 40.0)
+	b.set_state("walk")
+	var hp1 := p.hp
+	for i in 60:
+		_still(p)
+		p.input.move_x = 1
+		await frames(1)
+	_still(p)
+	check(p.hp < hp1, "walking into it while it stalks still costs a touch (%d)" % (hp1 - p.hp))
