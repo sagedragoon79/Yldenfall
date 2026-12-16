@@ -15,8 +15,9 @@ extends Node2D
 ##   above it (a wall that runs from the room's top to its bottom is not a
 ##   floor) and no secret in it;
 ## - the walking tile stays lit (`FROM`), then the shade deepens on a
-##   smoothstep to `MAX_ALPHA` over `SPAN` tiles, drawn with colours at the
-##   corners of a few bands, so it grades smoothly (no dither, no steps);
+##   smoothstep to `MAX_ALPHA` over `SPAN` tiles, quantised to `LEVELS` steps
+##   with `DeepShade`'s 4 x 4 ordered dither in `DeepShade.GRAIN`-pixel blocks
+##   (design bible 12.183, pass 739), so the falloff is pixelled steps;
 ## - at each column edge the depth is measured from the lower of the two
 ##   floors' tops, so the shade is continuous across a bank or a slope and never
 ##   reaches into a walking tile.
@@ -40,21 +41,19 @@ const FROM := 0.5
 const SPAN := 2.0
 ## The shade's opacity at full: the ground still shows through.
 const MAX_ALPHA := 0.7
-## Columns are drawn in this many strips, so the easing follows the deep shade
-## (whose field is blended between cell centres: two strips meet its corners).
-const STRIPS := 2
-## Below the falloff, rows of this many tiles, so the easing follows the deep shade down.
-const ROW := 1.0
 ## The fewest tiles of ground a floor needs to be shaded.
 const MIN_RUN := 2
-## Bands the falloff is drawn in, colours graded between them.
-const BANDS := 4
+## Steps the falloff is quantised to. `DeepShade`'s, so one dither policy and
+## one step size cover every shade in a room (pass 739).
+const LEVELS := DeepShade.LEVELS
 
 ## Per column, the row of the floor's top, or -1 where the column has no floor.
 var tops := PackedInt32Array()
 var _size := Vector2i.ZERO
 ## The deep shade's field over the same grid (`DeepShade.field()`), or empty.
 var _deep := PackedFloat32Array()
+## The drawn rects, [Rect2, opacity], built once per setup.
+var _rects: Array = []
 
 
 ## Reads the room's solid cells over the `size` tile grid; columns holding a
@@ -64,6 +63,7 @@ func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32
 	_size = size
 	tops = floor_tops(solids, size, skip)
 	_deep = deep if deep.size() == size.x * size.y else PackedFloat32Array()
+	_rects = build_rects()
 	queue_redraw()
 
 
@@ -145,73 +145,105 @@ func want_at_pixel(px: Vector2) -> float:
 	return alpha_at_depth(px.y / TILE - top)
 
 
-## The opacity drawn at world pixel `px` (for tests): 0 where nothing is drawn.
+## The opacity this shade wants at world pixel `px` before it is quantised, over
+## the deep shade's unquantised field: the continuous ideal the dither follows.
 func alpha_at_pixel(px: Vector2) -> float:
 	return eased(want_at_pixel(px), deep_alpha_at_pixel(px))
 
 
-## This shade and the deep shade together at world pixel `px` (for tests).
+## This shade and the deep shade together at world pixel `px`, both unquantised.
 func combined_alpha_at_pixel(px: Vector2) -> float:
 	return 1.0 - (1.0 - alpha_at_pixel(px)) * (1.0 - deep_alpha_at_pixel(px))
 
 
-func _draw() -> void:
-	# One triangle list for the room: per column, STRIPS strips across, and rows
-	# at the falloff's bands then every ROW tiles to the bottom, each corner
-	# coloured with the eased opacity there, so it grades smoothly. Each row's
-	# corners are worked out once and shared with the quads under them; a column
-	# stops once a row past the falloff adds nothing and the deep shade holds
-	# every cell under it at least as dark (the load budget, bible 14).
-	var bottom := float(_size.y * TILE)
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-	var depths := PackedFloat32Array()
-	for k in BANDS + 1:
-		depths.append(FROM + SPAN * k / BANDS)
-	var d := FROM + SPAN
-	while d < float(_size.y) + ROW:
-		d += ROW
-		depths.append(d)
+## The opacity of step `level`.
+static func alpha_for(level: int) -> float:
+	return MAX_ALPHA * float(level) / LEVELS
+
+
+## The quantised step 0..LEVELS this shade wants at block `b`, whose darkness
+## before quantising is `want`. `DeepShade.dither` is the one threshold grid.
+static func level_at(want: float, b: Vector2i) -> int:
+	if want <= 0.0:
+		return 0
+	return clampi(roundi(want / MAX_ALPHA * LEVELS + DeepShade.dither(b)), 0, LEVELS)
+
+
+## The rects that paint the shade: runs of `DeepShade.GRAIN`-pixel blocks along
+## each row, each at a quantised step, merged while the step holds. A block
+## takes the darkness its centre wants, stepped, then eases off the step the
+## deep shade has drawn under it, so the two together land on one step grid and
+## nothing between them is a smooth ramp (pass 739).
+func build_rects() -> Array:
+	var out: Array = []
+	if tops.is_empty():
+		return out
+	var g := DeepShade.GRAIN
+	var bottom := _size.y * TILE
+	var blocks := _size.x * TILE / g
 	var covered := _covered_from()
+	# Where each column's shade begins, and the first row any of them does.
+	var from_y := PackedInt32Array()
+	from_y.resize(_size.x)
+	var first := bottom
 	for x in _size.x:
+		from_y[x] = bottom
 		if tops[x] < 0:
 			continue
-		var l := _edge_top(x, -1)
-		var r := _edge_top(x, 1)
-		var prev_p := PackedVector2Array()
-		var prev_a := PackedFloat32Array()
-		for k in depths.size():
-			var row_p := PackedVector2Array()
-			var row_a := PackedFloat32Array()
-			var want := alpha_at_depth(depths[k])
-			var any := false
-			for sx in STRIPS + 1:
-				var u := float(sx) / STRIPS
-				var p := Vector2((x + u) * TILE, minf((lerpf(l, r, u) + depths[k]) * TILE, bottom))
-				var a := eased(want, deep_alpha_at_pixel(p))
-				row_p.append(p)
-				row_a.append(a)
-				any = any or a > 0.002
-			if k > 0:
-				var lit := any
-				for a in prev_a:
-					lit = lit or a > 0.002
-				if lit:
-					for sx in STRIPS:
-						var base := pts.size()
-						pts.append_array([prev_p[sx], prev_p[sx + 1], row_p[sx + 1], row_p[sx]])
-						cols.append_array([Color(COLOR, prev_a[sx]), Color(COLOR, prev_a[sx + 1]),
-								Color(COLOR, row_a[sx + 1]), Color(COLOR, row_a[sx])])
-						idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
-			if row_p[0].y >= bottom and row_p[STRIPS].y >= bottom:
-				break
-			if not any and depths[k] >= FROM + SPAN and covered[x] >= 0 and row_p[0].y >= covered[x] * TILE and row_p[STRIPS].y >= covered[x] * TILE:
-				break
-			prev_p = row_p
-			prev_a = row_a
-	if not idx.is_empty() and is_inside_tree():
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+		var top := minf(_edge_top(x, -1), _edge_top(x, 1))
+		# The first block whose centre can be past the lit lip.
+		from_y[x] = maxi(0, int((top + FROM) * TILE) / g * g)
+		first = mini(first, from_y[x])
+	var y := first
+	while y < bottom:
+		# A run holds while both steps do, so the opacity over it is one value.
+		var run_start := 0
+		var run_key := 0
+		var run_alpha := 0.0
+		for bx in blocks + 1:
+			var key := 0
+			var alpha := 0.0
+			if bx < blocks:
+				var px := bx * g
+				var x := px / TILE
+				if y >= from_y[x] and (covered[x] < 0 or y < covered[x] * TILE):
+					var c := Vector2(px + g * 0.5, y + g * 0.5)
+					var b := Vector2i(bx, y / g)
+					var level := level_at(want_at_pixel(c), b)
+					if level > 0:
+						var deep := DeepShade.level_at(
+								deep_alpha_at_pixel(c) / DeepShade.MAX_ALPHA, b)
+						alpha = eased(alpha_for(level), DeepShade.alpha_for(deep))
+						if alpha > 0.002:
+							key = level * (DeepShade.LEVELS + 1) + deep + 1
+						else:
+							alpha = 0.0
+			if key != run_key:
+				if run_key > 0:
+					out.append([Rect2(Vector2(run_start * g, y),
+							Vector2((bx - run_start) * g, g)), run_alpha])
+				run_start = bx
+				run_key = key
+				run_alpha = alpha
+		y += g
+	return out
+
+
+## The opacity drawn at world pixel `px` (for tests): 0 where nothing is drawn.
+func drawn_alpha_at_pixel(px: Vector2) -> float:
+	for r: Array in _rects:
+		if (r[0] as Rect2).has_point(px - position):
+			return float(r[1])
+	return 0.0
+
+
+func rect_count() -> int:
+	return _rects.size()
+
+
+func _draw() -> void:
+	for r: Array in _rects:
+		draw_rect(r[0], Color(COLOR, r[1]))
 
 
 ## Per column, the row from which the deep shade holds every cell down to the
