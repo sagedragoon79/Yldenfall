@@ -1004,7 +1004,7 @@
     "phases": [
       {
         "name": "Phase 1 (full to 50%)",
-        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). A hero on a plank or the dais, more than 40 px over its feet, stands over the blade: it walks under him and rains, never swinging at air (pass 717). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or a rain on the floor. Its plate halves blows to its front; reeling from a parry or spent after its burst it is bare, and costs nothing to touch."
+        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). A hero on a plank or the dais, more than 40 px over its feet, stands over the blade: it walks under him and rains, never swinging at air (pass 717). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or a rain on the floor. Its plate halves blows to its front; reeling from a parry or spent after its burst it is bare, and costs nothing to touch. Its lunge is aimed and marked from the tell's first frame, and through the drive and the recover after it the body lies low behind the point and costs nothing to touch either, though the plate still guards it (pass 735)."
       },
       {
         "name": "Phase 2 (below 50%)",
@@ -1020,9 +1020,9 @@
       },
       {
         "name": "Lunge",
-        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2).",
-        "effect": "A drive across the floor point first at 260 px/s for 0.35 s, 18 damage. Parryable.",
-        "counter": "Jump back from it as it drives, run from it if you are 120 px or more away, or parry it. A jump straight up comes down on it and costs a touch."
+        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2). The drive is measured as it crouches and the ground it will cover is marked from that first frame: a bar of its own crystal light on the floor from its body's edge out to where the point stops, a post standing at that far end, and beads running from the drawn-back blade down to the post.",
+        "effect": "A drive across the floor point first at 260 px/s, 18 damage, parryable. It carries 60 to 150 px: as far as it takes the point 20 px past where the hero stood when it crouched, and no further. It is not followed after that, so a hero who leaves mid-tell is driven at where he stood.",
+        "counter": "Jump it as it drives, step past the post its mark stands at, or parry it. Standing still is never the answer at any range it lunges from. It drives and recovers low behind its point, so a jump straight up comes down on it for nothing."
       },
       {
         "name": "Pull",
@@ -1039,7 +1039,7 @@
       {
         "name": "Body contact",
         "tell": "None.",
-        "effect": "16 damage. Nothing while it reels or stands spent.",
+        "effect": "16 damage. Nothing while it reels, stands spent, or lies low through the drive and the recover after it.",
         "counter": "Don't walk into it."
       }
     ],

@@ -1037,7 +1037,7 @@ Each boss has: a pre-fight arena reveal, 2 or 3 phases, an ability it tests, a "
 | Thane Vorrund | reeling from a parry, or thrown from the throne to the dais's foot (harmless to touch until he is up, pass 714) |
 | The Likeness | reeling from a parry, or spent after a blow of its own (the cut from behind, or a free cut, heavy, cast or dash); harmless to touch until it moves again (pass 715) |
 | The Drowned Warden | reeling from a parry, or hanging open after a geyser, its feet in the water where a swimmer's cut reaches (harmless to touch until it wades again, pass 716) |
-| The Everbloom, phase 1 | reeling from a parry, or spent after its burst (the pull's end); harmless to touch until it moves again (pass 717) |
+| The Everbloom, phase 1 | reeling from a parry, or spent after its burst (the pull's end); harmless to touch until it moves again (pass 717), and through its lunge's drive and recover, where it lies low behind the point (pass 735) |
 | The Everbloom, phase 3 | bound by the root |
 
 Since pass 276 `test_every_opening_the_table_names_a_parry_for_opens_on_a_parry` holds the table to the fights: each guardian whose row names a parry is sent reeling in its own arena and must stand open, and the Foreman must not. Its row had said "or reeling from a parry" since pass 163, but its rock never reels (`Foreman.stagger` does nothing), so Executioner and Bloodletting had only the wall stun there all along.
@@ -1336,7 +1336,12 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     black stillglass with a horned crown, a slit of light for eyes and a crystal greatsword. It stalks you
     and chooses from four attacks:
     - **Cleave** (close, tell 0.55 s): a wide overhead arc, 20 damage, parryable.
-    - **Lunge** (middle, tell 0.5 s): a crouch, then a drive across the floor, 18 damage, parryable.
+    - **Lunge** (middle, tell 0.5 s): a crouch, then a drive across the floor, 18 damage, parryable. The
+      drive is measured as it crouches (`_measure_lunge`, pass 735): it carries 60 to 150 px, as far as it
+      takes the point 20 px past where you stood at the tell's first frame, and stops at the wall. It is not
+      followed after that. The ground it will cover is marked from that same frame (`lunge_mark`): a bar of
+      its own crystal light on the floor from its body's edge out to where the point stops, a post standing
+      at that far end, and beads running from the drawn-back blade down to the post.
     - **Pull** (tell 0.6 s, a raised glowing palm): the Everbloom's wrong gravity drags you toward it for 1.2 s,
       then it bursts in a 52 px ring, 14 damage, unparryable. Run or dash against it.
     - **Rain** (far, or whenever you stand over the blade's reach; tell 0.6 s): crystal spikes erupt in a line from it to
@@ -1347,7 +1352,10 @@ The core (phase 2) has none: no blade reaches it, only the veins.
 
     It uses pull at least every fourth attack. Its plate halves blows to its front; its back, its crown and a
     parried guard (1.2 s reeling) are bare. Below half health its tells shrink to 0.75x (never under 0.35 s), its
-    cleave comes back for a second swing and its pull is stronger. Beaten, the avatar shatters ("The Avatar
+    cleave comes back for a second swing and its pull is stronger. It drives and recovers low behind its
+    point, so its body costs nothing to touch from the drive's first frame to the end of the recover after
+    it (pass 735); the plate still halves a blow to its front there, so this is not an opening, only the
+    landing of the jump the lunge asks for. Beaten, the avatar shatters ("The Avatar
     Shatters", 1 skill point) and the light flees up the veins. Phase 2 (The Veins) is next. Theme: `everbloom`
     (B locrian at 120, a quickened double-kick heartbeat, a bass that drops a tritone, a cold lead).
     **On the new movement (pass 717).** A scripted hero with the practice kit played the hall with the real controller.
@@ -1359,6 +1367,14 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     ending 166 px out, cast only at a hero 170 px or more away, so it reached nobody who stood still. It runs to two
     spikes past him now. (3) Reeling or spent, the fight's opening, it cost 16 to touch; it costs nothing
     (`harmless_to_touch`). `tests/test_avatar_arena.gd`.
+    **The lunge, on the second round (pass 735).** Two things the first round left. (1) The drive was a
+    fixed 91 px however far away the hero was, while the lunge is chosen from 72 to 170 px: from 150 px out
+    it stopped 59 to 77 px short, so standing still answered it, and nothing on the floor said where it
+    would end. It is measured as it crouches now, and the ground it will cover is marked from the tell's
+    first frame, like every guardian's blow since pass 726. (2) The fight's answer to the lunge is a jump,
+    and at 60 to 100 px the jump came down on the avatar for 32 to 40. Through the drive and the recover
+    after it the body lies low behind the point and costs nothing to touch. Walking into it at any other
+    time still costs 16, and the plate is not opened by lying low.
   - **Phase 2, as built (pass 82):** the throne's door 2, high on its east wall, opens on **The Veins**
     (`evercrown/veins`, 71,-13 since pass 170, 40x68, `boss: everbloom_veins`), a tall shaft of stillglass flesh climbed on zigzag one-way
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a crystal eye-flower that watches you.

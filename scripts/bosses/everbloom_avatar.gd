@@ -9,7 +9,10 @@ extends Enemy
 ## - Cleave (close): the greatsword goes up overhead (tell), then comes down
 ##   in a wide arc in front of it. Parryable; a parry staggers it, open.
 ## - Lunge (middle): it sinks into a crouch, blade back (tell), then drives
-##   across the floor point first. Parryable.
+##   across the floor point first. Parryable. The drive is measured as it crouches, so
+##   the point ends just past where the hero stood, and the ground it will cover is
+##   marked from the tell's first frame (pass 735). It drives and recovers with its body
+##   low and its point out, so a hero who jumps it and comes down on it is not charged.
 ## - Pull (any range): it plants the blade and raises a glowing palm (tell);
 ##   the Everbloom's wrong gravity drags you toward it for PULL_TIME, then bursts
 ##   out from it in a ring. Run or dash against the pull. Unparryable.
@@ -42,8 +45,21 @@ const CLEAVE_DAMAGE := 20
 const CLEAVE_SIZE := Vector2(76, 64)
 const LUNGE_DAMAGE := 18
 const LUNGE_SPEED := 260.0
-const LUNGE_TIME := 0.35
+## The longest the drive may last, whatever it measured.
+const LUNGE_TIME := 0.6
 const LUNGE_SIZE := Vector2(44, 20)
+## How far ahead of its centre the point bites (the lunge rect's far edge).
+const LUNGE_POINT := LUNGE_SIZE.x + 4.0
+## Where the drive stops: this far short of where the hero stood, so the point stands
+## LUNGE_POINT - LUNGE_END_GAP px past him (pass 735).
+const LUNGE_END_GAP := 28.0
+## The shortest and longest it will drive, whatever the gap.
+const LUNGE_RUN_MIN := 60.0
+const LUNGE_RUN_MAX := 150.0
+## The near end of the drive's mark: the point bites from its own body's edge out.
+const LUNGE_NEAR := 12.0
+## A mark is drawn over the hall's floor, under the hero.
+const MARK_LAYER := 5
 const PULL_TIME := 1.2
 const PULL_SPEED := 70.0
 const PULL_SPEED_P2 := 95.0
@@ -95,6 +111,13 @@ var _since_pull := 0
 var _second := false
 var _struck := false
 var _burst_t := -1.0
+var _marks: Node2D
+## The drive measured as it crouches: how far it carries, and from where.
+var lunge_run := 0.0
+var _lunge_x0 := 0.0
+var _lunge_bar := Rect2()
+## While it lies low behind its point: the drive and the recover that follows it.
+var _low := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -114,6 +137,10 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
+	_marks = Node2D.new()
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -149,17 +176,32 @@ func open() -> bool:
 
 
 ## Reeling or spent it is the fight's opening, and a hero who runs right in to it
-## and stays to the end of it is not charged for standing there (pass 717).
+## and stays to the end of it is not charged for standing there (pass 717). It is free
+## to touch through the drive and the recover after it too (pass 735): the fight's
+## answer to the lunge is a jump, and at close range the jump comes down on it.
 func harmless_to_touch() -> bool:
-	return open()
+	return open() or _low > 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if _low > 0.0:
+		_low = maxf(0.0, _low - delta)
 	contact_damage = 0 if harmless_to_touch() else TOUCH
 	super._physics_process(delta)
+	if _marks != null:
+		_marks.queue_redraw()
 
 
 func set_state(s: String) -> void:
+	if s == "lunge_tell":
+		# Measured as it crouches, so the mark is up from the tell's first frame.
+		_measure_lunge()
+	if s == "lunge":
+		_lunge_x0 = global_position.x
+		# Low behind its point for the whole drive and the recover that follows it.
+		_low = lunge_run / LUNGE_SPEED + RECOVER + 0.1
+	elif s != "recover":
+		_low = 0.0
 	super.set_state(s)
 	# Set with the state, so the frame a parry opens it is free too.
 	contact_damage = 0 if harmless_to_touch() else TOUCH
@@ -244,7 +286,8 @@ func _think(delta: float) -> void:
 				_struck = true
 			if int(state_time * 14.0) % 2 == 0:
 				_dust(Vector2(-facing * 10.0, 0), "run")
-			if state_time >= LUNGE_TIME or (is_on_wall() and state_time > 0.05):
+			var carried := absf(global_position.x - _lunge_x0)
+			if carried >= lunge_run or state_time >= LUNGE_TIME or (is_on_wall() and state_time > 0.05):
 				set_state("recover")
 		"pull_tell":
 			if state_time >= tell(PULL_TELL):
@@ -296,6 +339,60 @@ func _choose(dist: float) -> void:
 	set_state(pick + "_tell")
 	# Heard as it starts (bible 13.3): the blade drawn back, or the spell gathering.
 	Sfx.play("tell_blade" if pick in ["cleave", "lunge"] else "tell_charge", 0.05, -2.0)
+
+
+## The drive, measured as it crouches (pass 735): it carries the point LUNGE_POINT -
+## LUNGE_END_GAP px past where the hero stands, within LUNGE_RUN_MIN and LUNGE_RUN_MAX,
+## and stops at the hall's wall. It is not followed after that: a hero who leaves is
+## driven at where he stood, as Thane Vorrund's leap and the Likeness's heavy are.
+func _measure_lunge() -> void:
+	var dir := float(facing)
+	var want := LUNGE_RUN_MAX
+	var p := player()
+	if p != null and not p.dead:
+		want = absf(p.global_position.x - global_position.x) - LUNGE_END_GAP
+	lunge_run = clampf(want, LUNGE_RUN_MIN, LUNGE_RUN_MAX)
+	# It stops at the wall rather than driving into it.
+	var wall := arena.end.x - 10.0 if dir > 0 else arena.position.x + 10.0
+	lunge_run = clampf(absf(wall - global_position.x), 0.0, lunge_run)
+	var g := ground_under(global_position.x, global_position.y)
+	var reach := lunge_run + LUNGE_POINT
+	var x0 := global_position.x + (LUNGE_NEAR if dir > 0 else -reach)
+	_lunge_bar = Rect2(x0, g, reach - LUNGE_NEAR, 4.0)
+
+
+## The ground the drive will cover, from the tell's first frame and through the drive
+## itself. Empty at any other time.
+func lunge_mark() -> Rect2:
+	return _lunge_bar if state in ["lunge_tell", "lunge"] else Rect2()
+
+
+## That mark: a bar of its own crystal light on a dark bed, a post standing where the
+## point stops, and while it crouches a line of beads running from the drawn-back blade
+## out to that post, so the floor says how far the drive carries before it comes.
+func _draw_marks() -> void:
+	var m := lunge_mark()
+	if m.size.x <= 0.0:
+		return
+	var cv := _marks
+	var k := clampf(state_time / tell(LUNGE_TELL), 0.0, 1.0) if state == "lunge_tell" else 1.0
+	var c := Color(CRYSTAL_LIGHT if state == "lunge" or telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var o := m.position - global_position
+	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+	var post := o.x + m.size.x - 2.0 if facing > 0 else o.x
+	cv.draw_rect(Rect2(post - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(post, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	if state != "lunge_tell":
+		return
+	var top := Vector2(-facing * 10.0, -body_size.y * 0.55)
+	var bottom := Vector2(post + 1.0, o.y - 10.0)
+	var n := maxi(1, int(top.distance_to(bottom) / 12.0))
+	var run := fposmod(state_time * 5.0, 1.0)
+	for i in n:
+		var at := top.lerp(bottom, (i + run) / n).round()
+		cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
+		cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
 
 
 func cleave_rect() -> Rect2:

@@ -123,7 +123,10 @@ GUARDIAN_TELLS = [
 # branch is out of the glass and the bar of its reach lies on the hall floor (pass 733).
 # The Drowned Warden's wave, 0.4 s into its tell, with the hero on the west island, level
 # with the water, so the run marked on the water comes at him and climbs the step and the
-# entry ledge behind him (pass 734; the Warden had no fight frame until then).
+# entry ledge behind him (pass 734; the Warden had no fight frame until then). The
+# Everbloom avatar's lunge, 0.3 s into its tell, with the hero on the throne hall's floor
+# west of it, so the bar of the drive's reach lies on the floor between them and its post
+# stands past him (pass 735; the avatar had no fight frame until then).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '14,19', '640,330', 36, ['--boss-hp=0.5']),
@@ -135,6 +138,7 @@ GUARDIAN_MOMENTS = [
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),
+    ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20),
 ]
 
 
