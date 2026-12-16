@@ -949,5 +949,18 @@
    "UI and menus": 6.0,
    "Atmosphere and lighting": 5.5
   }
+ },
+ {
+  "t": "Dec 16, 2026",
+  "overall": 3.4,
+  "note": "Pass 738 spread (the catalog's pictures: Lampwick, a Heartwood room, Sylvarre, the sky steps, the smelter, the Wellspring, the Evercrown throne, the Lampwick charts shop, and four fight frames: the Haar hit, Snapcrown's vine tell, Skyrend's dive tell and the Tower hit). A stricter grader again (4.5 at pass 735, 5.6 at pass 730): the number is not comparable with earlier ones and should be read against its defect list, not its score. Worth noting what it did NOT say: for the first time in six gradings neither the Haar's lantern blobs nor the marsh road's uniform grey-green fog is on the list, which is what this pass changed. Its verdict is now one level deeper on the same theme: lamps light nothing because the tile art around them is not lit, and the game's three art idioms (soft-gradient backdrops, hand-placed pixel tiles, flat cartoon creatures) never agreed on a pixel grid, a palette or a light source. Its headline defect is new and specific: Skyrend and Snapcrown are drawn at roughly two to three times the hero's pixel density, and the fight frames are captured at a different world zoom from the room pictures.",
+  "areas": {
+   "Art and cohesion": 2.5,
+   "Environments": 3.5,
+   "Characters and foes": 2.5,
+   "Combat readability": 3.0,
+   "UI and menus": 5.0,
+   "Atmosphere and lighting": 3.5
+  }
  }
 ]
