@@ -402,6 +402,53 @@ func test_the_haar_fog_hides_all_but_the_light() -> void:
 	check(not w.fog.visible and w.fog.visibility_at(Vector2(100, 100)) == 1.0, "other zones have no fog")
 
 
+## Bible 3.2 and 12.182 (pass 738): a lamp does not punch a hole in the murk,
+## it lights what it clears. Its halo burns brightest at the flame and is gone
+## well before the pocket's rim, while the hero's own sight, which is not a
+## lamp, lights nothing at all.
+func test_a_lamp_lights_what_it_clears() -> void:
+	var w := _fog_world()
+	await frames(3)
+	var fog := w.fog
+	var p := w.player
+	var eye := p.global_position + Vector2(0, -14)
+	check(fog.glow_from == 1, "the hero's sight is the first light and no lamp (glow_from %d)" % fog.glow_from)
+	check(fog.clear_at(eye) == 1.0 and fog.lamp_glow_at(eye) == 0.0, "it clears the murk around him and lights nothing")
+	var lamp := Vector2.INF
+	var radius := 0.0
+	for i in range(fog.glow_from, fog.lights.size()):
+		var l := fog.lights[i]
+		if Vector2(l.x, l.y).distance_to(cell_feet(30, 19)) < 40.0:
+			lamp = Vector2(l.x, l.y)
+			radius = l.z
+	check(lamp != Vector2.INF, "the shrine's glow is one of the fog's lamps")
+	check(fog.lamp_glow_at(lamp) == 1.0, "and burns brightest at its own flame")
+	var rim := lamp + Vector2(radius * Fog.GLOW_CORE, 0.0)
+	check(fog.lamp_glow_at(rim) == 0.0, "its halo is spent at GLOW_CORE of the pocket")
+	check(fog.clear_at(rim) > 0.0, "while the pocket it clears reaches further (%.2f)" % fog.clear_at(rim))
+	var mid := lamp + Vector2(radius * Fog.GLOW_CORE * 0.6, 0.0)
+	check(fog.lamp_glow_at(mid) > 0.0 and fog.lamp_glow_at(mid) < 1.0, "and falls off between (%.2f)" % fog.lamp_glow_at(mid))
+	check(fog.visibility_at(lamp) == 1.0, "the halo is light on the art, so it hides nothing")
+
+
+## Bible 3.2 and 12.182 (pass 738): the murk is not one wash over the room. It
+## pools along the floor and thins into the open air above, so a marsh road
+## lies under heavier fog than the rafters over it.
+func test_the_fog_pools_along_the_floor() -> void:
+	var w := _fog_world()
+	await frames(3)
+	var fog := w.fog
+	check(is_equal_approx(fog.floor_y, float(w.room.size_tiles.y * Room.TILE)), "the fog knows the room's floor (%.0f)" % fog.floor_y)
+	check(fog.pool_at(fog.floor_y) == 1.0, "along it the fog keeps all its thickness")
+	check(is_equal_approx(fog.pool_at(fog.floor_y - Fog.POOL_SPAN), Fog.POOL_LIFT), "POOL_SPAN px above it keeps POOL_LIFT (%.2f)" % fog.pool_at(fog.floor_y - Fog.POOL_SPAN))
+	check(fog.pool_at(fog.floor_y - Fog.POOL_SPAN * 2.0) == Fog.POOL_LIFT, "and no thinner higher still")
+	var low := Vector2(16 * 25, fog.floor_y)
+	var high := Vector2(16 * 25, fog.floor_y - Fog.POOL_SPAN)
+	check(fog.clear_at(low) == 0.0 and fog.clear_at(high) == 0.0, "out in the murk no light reaches either")
+	check(fog.thickness_at(low) > fog.thickness_at(high), "the road lies under heavier fog than the air above it (%.2f against %.2f)" % [fog.thickness_at(low), fog.thickness_at(high)])
+	check(is_equal_approx(fog.thickness_at(low), fog.density), "and along the floor it is the room's full density")
+
+
 ## Bible 3.2: until the Haar Spring runs the fog is the Haar Wyrm's steam, warm
 ## and rising. Restored, it is a cool mist. The people of the Haar say it is hot
 ## and that nobody knows why.

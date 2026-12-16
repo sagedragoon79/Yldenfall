@@ -22,10 +22,25 @@ const SPRING_DENSITY := 0.5
 ## Cells in the drift lattice the shader samples (one texel each).
 const DRIFT_SIZE := 64
 
+## A lamp's halo in the murk it clears (pass 738, bible 12.182): it reaches
+## GLOW_CORE of the pocket's radius and lays at most GLOW_ALPHA of its warmth
+## over the art it lights. Mirrors the shader's GLOW_*.
+const GLOW_CORE := 0.75
+const GLOW_ALPHA := 0.3
+## The fog pools: all of its thickness along the room's floor, POOL_LIFT of it
+## POOL_SPAN px above. Mirrors the shader's POOL_*.
+const POOL_SPAN := 200.0
+const POOL_LIFT := 0.86
+
 static var _drift: ImageTexture
 
 var density := 0.0
 var lights: Array[Vector3] = []
+## Lights from this index on are lamps, which light what they clear. Before it
+## is the player's own sight, which clears the murk and lights nothing.
+var glow_from := 0
+## The room's floor in world pixels: the fog lies heaviest along it.
+var floor_y := 0.0
 
 var _room: Room
 var _rect: ColorRect
@@ -81,10 +96,12 @@ func set_room(room: Room) -> void:
 		density = float(room.header.get("fog", ZONES.get(room.zone, 0.0)))
 		if GameState.flag(SPRING_FLAG):
 			density *= SPRING_DENSITY
+	floor_y = float(room.size_tiles.y * Room.TILE) if room != null else 0.0
 	visible = density > 0.0
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	_mat.set_shader_parameter("density", density)
 	_mat.set_shader_parameter("steam", 1.0 if steaming() else 0.0)
+	_mat.set_shader_parameter("floor_y", floor_y)
 	_update()
 
 
@@ -118,6 +135,9 @@ func _update() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p != null:
 		lights.append(Vector3(p.global_position.x, p.global_position.y - 14.0, vision()))
+	# His sight is not a lamp: it clears the murk without lighting anything.
+	# Every light after it burns, and hangs a halo on what it clears.
+	glow_from = lights.size()
 	# Lights that matter to play first (a boss's lanterns, a hag's wisp and her
 	# mark, spells, abilities): few and often moving, always lit wherever the
 	# camera is. Only then the decor's lanterns, so they can never crowd one out.
@@ -135,6 +155,7 @@ func _update() -> void:
 	packed.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("lights", packed)
 	_mat.set_shader_parameter("light_count", lights.size())
+	_mat.set_shader_parameter("glow_from", glow_from)
 
 
 ## How much a light clears the fog at `world_pos`: 1 in a light's pocket, 0 out
@@ -152,6 +173,36 @@ func clear_at(world_pos: Vector2) -> float:
 ## How much of the scene shows through at `world_pos` (1 - the fog's opacity there).
 func visibility_at(world_pos: Vector2) -> float:
 	return clampf(1.0 - density * (1.0 - clear_at(world_pos)), 0.0, 1.0)
+
+
+## How brightly a lamp's halo burns at `world_pos`: 1 at a flame, 0 out past
+## every halo and everywhere the player's own sight is the only thing clearing
+## the murk. This is light laid on what the lamp has cleared, not murk over it,
+## so it does not darken `visibility_at`. Matches the shader's `lamp`.
+func lamp_glow_at(world_pos: Vector2) -> float:
+	if density <= 0.0:
+		return 0.0
+	var lit := 0.0
+	for i in range(glow_from, lights.size()):
+		var l := lights[i]
+		var gr := l.z * GLOW_CORE
+		var d := world_pos.distance_to(Vector2(l.x, l.y))
+		lit = maxf(lit, 1.0 - smoothstep(gr * 0.3, gr, d))
+	return lit
+
+
+## The share of its thickness the fog keeps at world y `y`: all of it along the
+## room's floor, POOL_LIFT of it POOL_SPAN px above. Matches the shader's `pool`.
+func pool_at(y: float) -> float:
+	return lerpf(1.0, POOL_LIFT, smoothstep(0.0, POOL_SPAN, floor_y - y))
+
+
+## How thickly the murk lies at `world_pos`, with the pooling but before the
+## drift and the banks: 0 where a light has cleared it, most along the floor.
+func thickness_at(world_pos: Vector2) -> float:
+	if density <= 0.0:
+		return 0.0
+	return density * (1.0 - clear_at(world_pos)) * pool_at(world_pos.y)
 
 
 ## The fog over the current scene, or null.
