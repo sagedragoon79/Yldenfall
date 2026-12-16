@@ -1399,7 +1399,27 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     a hairline that said neither how wide the lance burns nor when. **The tell closes on its line**
     (`CoreBeam.edge`, `EDGE_OPEN` 22 px): two edges stand 22 px to either side of the line as it is drawn,
     over a faint band, and close to the lance's half width (6 px) as it fires, slowly at first and fastest
-    at the end. A body whose side is outside the closed edges is spared. `tests/test_veins_arena.gd`.
+    at the end. A body whose side is outside the closed edges is spared.
+    **And the ground it burns is marked (pass 736, second round).** Every guardian's blow since pass 726
+    marks what it reaches on the ground from the tell's first frame; the beam marked nothing, so the only
+    reading of a line was its slant in the air, and the shallow line along the top ledge said nothing about a
+    step being no answer there. From the tell's first frame a bar of the core's own light on a dark bed, with
+    a post standing at each end, lies on the surface the hero stands on (or the first ground under him if he
+    is in the air), over the whole stretch of it a standing body burns on (`CoreBeam.ground_mark`, `REACH`
+    12 px, `MARK_MAX` 220 px, `MARK_DROP` 240 px). It is measured at a standing body's own middle, not at its
+    feet, because that is the height the lance burns him at: a shallow line crosses the floor a body's length
+    away and still passes through a body standing here. The stretch is `REACH` over the sine of the line's
+    slant, so under a steep line it is the burn's own 24 px under his feet, while along the top ledge beside
+    the core it runs 78 px, over three times as far: the mark says a step along that ledge will not leave it,
+    and the answer there is the jump or the dash. It is clipped to the ground that is actually there, rounded
+    out to whole pixels, and it holds where it was aimed while he walks off it, as the avatar's drive
+    (pass 735) and the Thane's leap (pass 732) do. What is marked is what burns: a body a pixel onto the mark
+    is burned and one three pixels outside it is spared, in both phases, on the lowest ledge, two middle
+    ones, the ledge under the core and the top one beside it. The fanned pair marks beside him and never
+    where he stands, and on a ledge narrower than the fan there is nothing to mark, which is the truth:
+    nothing of that volley reaches a hero who stands. The Heart's beams in phase 3 carry the same mark. The
+    workbench has its first fight frame of the veins, `fights/core-beam-tell.png`, two thirds through the
+    tell on the top ledge. `tests/test_veins_arena.gd`.
   - **Phase 3, as built (pass 83):** a door high on the Veins' east wall, reached from a ledge under the vault,
     opens on **The Heart of the Bloom** (`evercrown/heart`, 72,-13 since pass 170, 60x23, `boss: everbloom`), a long chamber with two
     low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, a crystal

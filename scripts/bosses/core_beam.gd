@@ -18,6 +18,16 @@ const DAMAGE := 16
 ## the line as it is drawn and close to the lance's own half width as it fires, so the
 ## tell shows how wide the lance burns and counts down to it.
 const EDGE_OPEN := 22.0
+## How far to either side of the line the lance burns a standing body (pass 736): what the
+## hit check below allows, so the mark on the ground is as wide as what burns.
+const REACH := WIDTH * 0.5 + 6.0
+## The stretch of ground the lance burns is marked from the tell's first frame (pass 736).
+## At a steep line that is a patch 2 * REACH wide under him; the shallower the line, the
+## longer the stretch, so a nearly flat line along a ledge says a step will not leave it.
+## MARK_MAX caps it (a line within a few degrees of the ledge would run the shaft's length),
+## and MARK_DROP is how far under an airborne hero the ground is looked for.
+const MARK_MAX := 220.0
+const MARK_DROP := 240.0
 const LIGHT := Color("e8fffc")
 const CYAN := Color("4ae0d8")
 const RED := Color("ff4060")
@@ -25,8 +35,12 @@ const RED := Color("ff4060")
 ## Unit direction it fires along.
 var direction := Vector2.DOWN
 var tell := 0.6
+## The stretch of the hero's own ground the lance burns, set on the tell's first frame and
+## held there: it does not follow him (`ground_mark`).
+var mark := Rect2()
 var _t := 0.0
 var _hit := false
+var _measured := false
 
 
 func _ready() -> void:
@@ -37,6 +51,11 @@ func _ready() -> void:
 
 func firing() -> bool:
 	return _t >= tell and _t < tell + FIRE
+
+
+## How far through its tell it is, 0 as it is drawn and 1 as the lance fires.
+func tell_fraction() -> float:
+	return clampf(_t / tell, 0.0, 1.0)
 
 
 ## How far the point `p` is from the beam's line (only ahead of the origin).
@@ -53,9 +72,75 @@ func edge(t: float) -> float:
 	return lerpf(EDGE_OPEN, WIDTH * 0.5, k * k)
 
 
+## The stretch of ground a standing body is burned on, measured once on the tell's first
+## frame: the surface the hero stands on (or the first ground under him if he is in the air),
+## from one end to the other of where a body standing on it comes within REACH of the line,
+## clipped to the ground that is actually there. Measured at a standing body's own middle, not
+## at its feet, because that is the height the lance burns him at: a shallow line crossing the
+## floor a body's length away still passes through a body standing here. An empty rect means
+## there is nothing to mark: no hero, no crossing ahead of the eye, or nothing under him.
+func ground_mark() -> Rect2:
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	if pl == null or pl.dead:
+		return Rect2()
+	var sin_t := absf(direction.y)
+	if sin_t < 0.001:
+		return Rect2()
+	var room := get_parent() as Room
+	var feet := pl.global_position.y
+	var at_x := pl.body_rect().get_center().x
+	## How high a standing body's middle rides over its feet.
+	var rise := maxf(0.0, feet - pl.body_rect().get_center().y)
+	if not pl.is_on_floor():
+		if room == null:
+			return Rect2()
+		var y := feet
+		var found := false
+		while y <= feet + MARK_DROP:
+			if room.is_solid_at(Vector2(at_x, y + 2.0)) or room.is_one_way_at(Vector2(at_x, y + 2.0)):
+				found = true
+				break
+			y += 4.0
+		if not found:
+			return Rect2()
+		feet = y
+	var along := (feet - rise - global_position.y) / direction.y
+	if along <= 0.0 or along > LENGTH:
+		return Rect2()
+	var cross := global_position.x + direction.x * along
+	var half := minf(REACH / sin_t, MARK_MAX)
+	# Out to whole pixels, so the bar is drawn on the grid and never narrower than the burn.
+	var x0 := floorf(cross - half)
+	var x1 := ceilf(cross + half)
+	var start := clampf(at_x, x0, x1)
+	if room == null:
+		return Rect2(x0, feet - 3.0, x1 - x0, 3.0)
+	if not (room.is_solid_at(Vector2(start, feet + 2.0)) or room.is_one_way_at(Vector2(start, feet + 2.0))):
+		return Rect2()
+	var west := _along_ground(room, start, x0, feet)
+	var east := _along_ground(room, start, x1, feet)
+	return Rect2(west, feet - 3.0, maxf(2.0, east - west), 3.0)
+
+
+## How far along the surface at `feet` the ground holds, walking from `from` toward `to`:
+## `to` itself if it does all the way, otherwise the last point before it gives out.
+func _along_ground(room: Room, from: float, to: float, feet: float) -> float:
+	var step := signf(to - from) * 4.0
+	var at := from
+	while not is_equal_approx(at, to):
+		var next := to if absf(to - at) <= 4.0 else at + step
+		if not (room.is_solid_at(Vector2(next, feet + 2.0)) or room.is_one_way_at(Vector2(next, feet + 2.0))):
+			return at
+		at = next
+	return to
+
+
 func _physics_process(delta: float) -> void:
 	if TimeStop.active():
 		return
+	if not _measured:
+		_measured = true
+		mark = ground_mark()
 	var was := _t
 	_t += delta
 	if was < tell and _t >= tell:
@@ -65,9 +150,23 @@ func _physics_process(delta: float) -> void:
 		return
 	if firing() and not _hit:
 		var pl := get_tree().get_first_node_in_group("player") as Player
-		if pl != null and not pl.dead and distance_to(pl.body_rect().get_center()) <= WIDTH * 0.5 + 6.0:
+		if pl != null and not pl.dead and distance_to(pl.body_rect().get_center()) <= REACH:
 			_hit = pl.receive_attack(DAMAGE, self, false) != ""
 	queue_redraw()
+
+
+## The mark on the ground: a bar of the core's own light on a dark bed with a post standing
+## at each end, from the tell's first frame, brightening into the lance.
+func _draw_mark(k: float) -> void:
+	if mark.size.x <= 0.0:
+		return
+	var o := mark.position - global_position
+	var c := Color(LIGHT if _t >= tell else CYAN, 0.55 + 0.45 * k)
+	draw_rect(Rect2(o.x - 1.0, o.y - 1.0, mark.size.x + 2.0, 5.0), Color(0, 0, 0, 0.45 + 0.3 * k))
+	draw_rect(Rect2(o.x, o.y, mark.size.x, 3.0), c)
+	for px: float in [o.x, o.x + mark.size.x - 2.0]:
+		draw_rect(Rect2(px - 1.0, o.y - 7.0, 4.0, 8.0), Color(0, 0, 0, 0.45 + 0.3 * k))
+		draw_rect(Rect2(px, o.y - 6.0, 2.0, 7.0), Color(c, 1.0))
 
 
 func _draw() -> void:
@@ -81,7 +180,9 @@ func _draw() -> void:
 		draw_line(side, end + side, Color(CYAN, 0.25 + 0.45 * k), 1.0)
 		draw_line(-side, end - side, Color(CYAN, 0.25 + 0.45 * k), 1.0)
 		draw_line(Vector2.ZERO, end, Color(RED if on else CYAN, 0.35 + 0.4 * k), 1.0)
+		_draw_mark(k)
 		return
 	var k := 1.0 - (_t - tell) / FIRE
 	draw_line(Vector2.ZERO, end, Color(CYAN, 0.6 * k), WIDTH + 6.0)
 	draw_line(Vector2.ZERO, end, Color(LIGHT, k), WIDTH * 0.5)
+	_draw_mark(k)
