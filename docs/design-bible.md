@@ -1447,6 +1447,24 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     reach is stood through; a jump as the wave is loosed clears it under the heart, and farther out it is
     jumped as it comes (`tests/test_heart_arena.gd`).
 
+    **The burst marks the ground it blasts (pass 737, second round).** The second round found one
+    blow of the heart's still saying nothing of where it lands, and the one that lands where the hero
+    has just been standing: the burst that ends a root's hold in phase 3. Its tell was the heart
+    flashing white and a thin ring drawn in the air around it, 56 px up where it hangs over the
+    floor, and nothing on the ground the hero had walked in on to cut it. It is marked now from the
+    tell's first frame, as every guardian's blow has been since pass 726: a bar of the heart's own
+    crystal on a dark bed with a post standing at each end (`EvilHeart.burst_ground_mark`), lying on
+    the surface the hero stands on - the floor, or the ledge he cut it from - and held where it was
+    measured while he walks off it. It is as wide as what the blast takes: the ball's own half width
+    at the nearest height of a body standing there, and half a body more, because the blast takes him
+    by whatever part of him comes closest, so 126 px across on the floor under it and 100 px on a
+    ledge 64 px up, which the ball reaches only from below. Nothing about the burst itself changed:
+    the same 56 px, the same 14, the same half second. A hero anywhere inside the mark is blasted and
+    anywhere outside it is spared, with no place in between (`tests/test_heart_arena.gd`). The
+    workbench has its first fight frame of the heart, `fights/heart-burst-tell.png`, the burst's tell
+    over the floor it was cut from, with `--boss-hp` now starting the heart in the phase that
+    fraction of its health belongs to.
+
     **The Tree fights alongside you:** every 7 / 6 / 5 s (the first after 4 s) the floor under the heart cracks and
     glows green for 0.8 s, and a **root** (`TreeRoot`) whips up, binds it and drags it to the floor for 2.4 s. Only
     then can it be hurt, and only by a swing of the Severance (other blades and magic glance off). Each third

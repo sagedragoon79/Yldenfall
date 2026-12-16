@@ -604,6 +604,12 @@ func _process(_delta: float) -> void:
 			if boss.health_fraction() <= Likeness.PHASES[1]:
 				boss.phase = 3
 				boss._split()
+		elif boss is EvilHeart and boss.state == "intro" and boss.hp == EvilHeart.MAX_HP:
+			# Its phase follows the lights a cut has freed, so set those too (pass 737).
+			boss.hp = roundi(EvilHeart.MAX_HP * float(_args["boss-hp"]))
+			while boss.phase <= EvilHeart.PHASES.size() and boss.health_fraction() <= EvilHeart.PHASES[boss.phase - 1]:
+				boss.lights[boss.phase - 1].light()
+				boss.phase += 1
 		elif boss is Snapcrown and boss.state == "intro" and boss.hp == Snapcrown.MAX_HP:
 			boss.hp = roundi(Snapcrown.MAX_HP * float(_args["boss-hp"]))
 			if boss.health_fraction() <= Snapcrown.PHASES[1]:

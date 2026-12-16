@@ -7,6 +7,11 @@ extends TestSuite
 ## the heart, the one place the wave never struck, and its spikes stood far enough apart
 ## to stand between. It is laid on the floor from the gather now, one spike under the
 ## heart and the rest close enough that it is jumped (`EvilHeart.wave_cells`).
+##
+## Pass 737: the burst that ends a root's hold in the last phase said nothing of the ground
+## it blasts, and that ground is where the hero has just stood to cut it. It is marked from
+## the tell's first frame now, on the surface he stands on, as wide as what the blast takes
+## a standing body on (`EvilHeart.burst_ground_mark`).
 
 const HP := 9999
 const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone", "severance"]
@@ -291,4 +296,65 @@ func test_the_seeds_the_beam_and_the_burst_are_answered_on_the_new_movement() ->
 				check(cost > 0, "the burst costs a hero who stays beside it")
 			else:
 				check(cost == 0, "%s begun %d frames into the burst's tell leaves it (%d)" % [how, late, cost])
+	h.phase = 1
+
+
+## Puts the hero `dx` from the bound heart on the surface at `at_y` and brings it to the
+## first frame of the burst's tell, in its last phase.
+func _at_burst(w: World, h: EvilHeart, dx: float, at_y := 336.0, at_x := 480.0) -> void:
+	await _hold(w, h)
+	h.phase = 3
+	h.global_position.x = at_x
+	await _put(w, Vector2(at_x + dx, at_y))
+	h._on_root_struck()
+	h.state_time = EvilHeart.HOLD - EvilHeart.BURST_TELL
+	await frames(1)
+
+
+func test_the_bursts_ground_is_marked_from_its_tells_first_frame() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	# Nothing is marked while the root only holds it: the mark is the burst's own.
+	await _hold(w, h)
+	h.phase = 3
+	h.global_position.x = 480.0
+	await _put(w, Vector2(520.0, 336))
+	h._on_root_struck()
+	await frames(2)
+	check(not h.bursting() and h.burst_mark.size.x == 0.0, "the hold itself marks nothing")
+	# The first frame of the tell lays it on the floor the hero stands on.
+	await _at_burst(w, h, 40.0)
+	check(h.bursting(), "the tell is under way")
+	var mark := h.burst_mark
+	check(mark.size.x > 0.0, "the burst marks the ground from the tell's first frame (%.0f px)" % mark.size.x)
+	check_near(mark.end.y, 336.0, 3.5, "on the floor he stands on (%.1f)" % mark.end.y)
+	check(mark.position.x < h.global_position.x and mark.end.x > h.global_position.x, "reaching both ways from under the heart")
+	# It does not follow him: he walks clear and the mark stays where it was aimed.
+	var walked := await _play(w, h, "east", 0, 18)
+	check(h.burst_mark == mark, "and it is held there while he walks off it")
+	# On a ledge it lies on the ledge, and shorter, the blast reaching it from below.
+	# (It drifts to the hero in play, so it is held under his ledge, not under the floor.)
+	await _at_burst(w, h, 0.0, 272.0, 160.0)
+	var ledge := h.burst_mark
+	check(ledge.size.x > 0.0, "a hero on a ledge has his own ledge marked (%.0f px)" % ledge.size.x)
+	check_near(ledge.end.y, 272.0, 3.5, "at the ledge's own height (%.1f)" % ledge.end.y)
+	check(ledge.size.x < mark.size.x, "and shorter than on the floor (%.0f px)" % ledge.size.x)
+	check(ledge.position.x >= 95.0 and ledge.end.x <= 225.0, "clipped to the ledge that is there (%.0f to %.0f)" % [ledge.position.x, ledge.end.x])
+	h.phase = 1
+
+
+func test_the_bursts_mark_is_as_wide_as_what_it_blasts() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	var p := w.player
+	# Wherever he stands, the mark tells the truth: inside it the burst takes him, outside it
+	# he is spared, with no place in between.
+	for dx: float in [0.0, 30.0, 52.0, 64.0, 72.0, 80.0, -64.0, -80.0, -120.0]:
+		await _at_burst(w, h, dx)
+		var at := p.body_rect().get_center().x
+		var inside: bool = h.burst_mark.size.x > 0.0 and at >= h.burst_mark.position.x and at <= h.burst_mark.end.x
+		var cost := await _play(w, h, "", 0, 60)
+		check((cost > 0) == inside, "stood %d px off, the mark says it %s him and the burst %s (%d)" % [dx, "blasts" if inside else "misses", "took him" if cost > 0 else "missed", cost])
 	h.phase = 1

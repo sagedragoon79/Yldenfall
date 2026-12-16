@@ -11,7 +11,8 @@ extends Enemy
 ##
 ## Phases follow the lights freed: phase 2 adds the spike wave, phase 3
 ## shortens its tells (never under Enemy.MIN_TELEGRAPH) and makes it burst
-## when the root lets go, the last half second flashing first. The Stillstone
+## when the root lets go, the last half second flashing first, with the ground
+## that burst blasts marked under the hero from that first frame. The Stillstone
 ## holds it, its roots and its beams, so time stopped while it is bound is time
 ## to cut.
 
@@ -42,10 +43,17 @@ const SEED_SPREAD := 56.0
 const WAVE_SPIKES := 10
 const WAVE_GAP := 24.0
 const WAVE_STEP := 0.07
-## Its burst when a root lets go of it in the last phase.
+## Its burst when a root lets go of it in the last phase. The ground it blasts is marked
+## from the tell's first frame (pass 737), as every guardian's blow has been marked since
+## pass 726: the blast is a ball of BURST_RADIUS about the heart's middle, and the stretch
+## of a surface a standing body is caught on is the ball's own half width at that body's
+## nearest height, and half a body more, because the blast takes him by whatever part of him
+## comes closest (`_burst`). BURST_MARK_DROP is how far under an airborne hero the ground
+## is looked for.
 const BURST_TELL := 0.5
 const BURST_RADIUS := 56.0
 const BURST_DAMAGE := 14
+const BURST_MARK_DROP := 240.0
 ## How much of the player's health a freed light gives back.
 const LIGHT_HEAL := 0.25
 const DRIFT := 40.0
@@ -71,6 +79,10 @@ var _last := ""
 var _float_y := 0.0
 var _from_y := 0.0
 var _burst_hit := false
+## The stretch of the hero's own ground the burst blasts, measured on the tell's first frame
+## and held there: it does not follow him (`burst_ground_mark`).
+var burst_mark := Rect2()
+var _burst_marked := false
 var _look := Vector2.DOWN
 var _root_node: TreeRoot
 
@@ -230,6 +242,11 @@ func _think(delta: float) -> void:
 		"bound":
 			var k := minf(1.0, state_time / DRAG)
 			global_position.y = lerpf(_from_y, floor_y() - SIZE.y * 0.5, k * k)
+			# Marked where it is held, so the mark is read off where the blast will come
+			# from: the drag is long over by the tell's first frame.
+			if bursting() and not _burst_marked:
+				_burst_marked = true
+				burst_mark = burst_ground_mark()
 			if state_time >= HOLD:
 				if phase == 3:
 					_burst()
@@ -271,6 +288,8 @@ func _on_root_struck() -> void:
 	binds += 1
 	_from_y = global_position.y
 	_burst_hit = false
+	_burst_marked = false
+	burst_mark = Rect2()
 	set_state("bound")
 	Sfx.play("roar", 0.15, -2.0)
 
@@ -356,6 +375,73 @@ func _wave() -> void:
 
 func bursting() -> bool:
 	return state == "bound" and phase == 3 and state_time >= HOLD - BURST_TELL
+
+
+## The top of the first ground at or under `from_y` at `x`: a ledge, or the chamber's floor.
+func ground_under(x: float, from_y: float) -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return floor_y()
+	var y := (floorf((from_y - 2.0) / Room.TILE) + 1.0) * Room.TILE
+	while y < floor_y():
+		var at := Vector2(x, y + 4.0)
+		if room.is_solid_at(at) or room.is_one_way_at(at):
+			return y
+		y += Room.TILE
+	return floor_y()
+
+
+## The stretch of ground a standing body is blasted on, measured once on the burst tell's
+## first frame: the surface the hero stands on (or the first ground under him if he is in
+## the air), out to either side as far as a body standing there is still caught, clipped to
+## the ground that is actually there. An empty rect means there is nothing to mark: no hero,
+## or a surface the ball of the blast never reaches.
+func burst_ground_mark() -> Rect2:
+	var p := player()
+	if p == null or p.dead:
+		return Rect2()
+	var r := p.body_rect()
+	var feet := p.global_position.y
+	if not p.is_on_floor():
+		if feet > floor_y() + BURST_MARK_DROP:
+			return Rect2()
+		feet = ground_under(r.get_center().x, feet)
+	# The nearest height of a body standing on that surface to the heart's middle: zero while
+	# the heart hangs within the body's own span.
+	var dy := maxf(0.0, maxf(feet - r.size.y - global_position.y, global_position.y - feet))
+	if dy >= BURST_RADIUS:
+		return Rect2()
+	var half := sqrt(BURST_RADIUS * BURST_RADIUS - dy * dy) + r.size.x * 0.5
+	# Out to whole pixels, so the bar is drawn on the grid and never narrower than the blast.
+	var x0 := floorf(global_position.x - half)
+	var x1 := ceilf(global_position.x + half)
+	var room := get_parent() as Room
+	if room == null:
+		return Rect2(x0, feet - 3.0, x1 - x0, 3.0)
+	var start := clampf(r.get_center().x, x0, x1)
+	if not _on_ground(room, start, feet):
+		return Rect2()
+	var west := _along_surface(room, start, x0, feet)
+	var east := _along_surface(room, start, x1, feet)
+	return Rect2(west, feet - 3.0, maxf(2.0, east - west), 3.0)
+
+
+func _on_ground(room: Room, x: float, feet: float) -> bool:
+	var at := Vector2(x, feet + 2.0)
+	return room.is_solid_at(at) or room.is_one_way_at(at)
+
+
+## How far along the surface at `feet` the ground holds, walking from `from` toward `to`:
+## `to` itself if it does all the way, otherwise the last point before it gives out.
+func _along_surface(room: Room, from: float, to: float, feet: float) -> float:
+	var step := signf(to - from) * 4.0
+	var at := from
+	while not is_equal_approx(at, to):
+		var next := to if absf(to - at) <= 4.0 else at + step
+		if not _on_ground(room, next, feet):
+			return at
+		at = next
+	return to
 
 
 func _burst() -> void:
@@ -462,3 +548,19 @@ func _draw() -> void:
 		draw_arc(Vector2(0, floor_y() - global_position.y), 10.0 + 30.0 * k, PI, TAU, 16, Color(IRIS, 0.5 + 0.5 * k), 2.0)
 	if bursting():
 		draw_arc(Vector2.ZERO, BURST_RADIUS, 0.0, TAU, 28, Color(CRYSTAL_LIGHT, 0.6), 1.0)
+		_draw_burst_mark()
+
+
+## The ground the burst blasts: a bar of the heart's own crystal on a dark bed with a post
+## standing at each end, from the tell's first frame, brightening as the root lets go.
+func _draw_burst_mark() -> void:
+	if burst_mark.size.x <= 0.0:
+		return
+	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
+	var o := burst_mark.position - global_position
+	var c := Color(CRYSTAL_LIGHT, 0.55 + 0.45 * k)
+	draw_rect(Rect2(o.x - 1.0, o.y - 1.0, burst_mark.size.x + 2.0, 5.0), Color(0, 0, 0, 0.45 + 0.3 * k))
+	draw_rect(Rect2(o.x, o.y, burst_mark.size.x, 3.0), c)
+	for px: float in [o.x, o.x + burst_mark.size.x - 2.0]:
+		draw_rect(Rect2(px - 1.0, o.y - 7.0, 4.0, 8.0), Color(0, 0, 0, 0.45 + 0.3 * k))
+		draw_rect(Rect2(px, o.y - 6.0, 2.0, 7.0), Color(c, 1.0))
