@@ -551,3 +551,107 @@ func test_his_openings_cost_nothing_to_touch() -> void:
 		boss.state_time = -50.0
 	w.queue_free()
 	await frames(2)
+
+
+## The plunge drives from the ceiling to the floor, so it strikes a hero on either ledge
+## at the same x as one on the floor. Until pass 742 the only thing that said where it was
+## coming down lay 96 or 176 px below his feet: the mark was painted on the chamber's floor
+## alone, on ground he was not standing on, and on a ledge the answer the plunge is built on
+## -- read the mark and leave it -- had nothing to read. It now marks every surface the
+## column passes through, the ledge under his feet included, at the head's full width from
+## the tell's first frame.
+func test_the_plunge_is_marked_on_every_surface_it_drives_through() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	_seal_doors(w)
+	await frames(5)
+	var half := Gnarlmaw.PLUNGE_MARK_HALF
+	for spot: Array in [[4, 8, 3], [4, 13, 3], [35, 8, 3], [35, 13, 3], [20, 19, 1], [38, 8, 3]]:
+		p.teleport(cell_feet(int(spot[0]), int(spot[1])))
+		_still(p)
+		p.hp = p.max_hp
+		await frames(20)
+		var feet := p.global_position.y
+		boss._start_plunge()
+		await frames(1)
+		var marks := boss.plunge_marks()
+		check(marks.size() == int(spot[2]), "column %d, row %d: %d surface(s) are marked (%d)" % [spot[0], spot[1], int(spot[2]), marks.size()])
+		var under_feet := false
+		for m: Rect2 in marks:
+			check_near(m.size.x, half * 2.0, 0.01, "column %d, row %d: each mark is at the head's full width on the tell's first frame" % [spot[0], spot[1]])
+			check_near(m.get_center().x, boss._target_x, 0.5, "column %d, row %d: and centred on the column" % [spot[0], spot[1]])
+			under_feet = under_feet or absf(m.end.y - feet) < 0.01
+		check(under_feet, "column %d, row %d: one of them lies on the surface under his feet (%.0f)" % [spot[0], spot[1], feet])
+		check_near(marks[marks.size() - 1].end.y, Gnarlmaw.FLOOR_Y, 0.01, "column %d, row %d: and the last of them is the chamber's floor" % [spot[0], spot[1]])
+		await _until(func() -> bool: return boss.state == "plunge_tell" and boss.state_time >= Gnarlmaw.PLUNGE_TELL - 0.05, 120)
+		check(boss.plunge_marks() == marks, "column %d, row %d: none of them moves or grows before he lands" % [spot[0], spot[1]])
+		await _until(func() -> bool: return boss.state == "plunge_up", 400)
+		check(p.hp < p.max_hp, "column %d, row %d: a hero who stands on the marked ground is struck there" % [spot[0], spot[1]])
+		await _until(func() -> bool: return boss.state == "rest", 600)
+		boss.state_time = -50.0
+	# And from every column of both ledges there is ground to leave it on.
+	for row: int in [8, 13]:
+		for col: int in [2, 3, 4, 5, 6, 33, 34, 35, 36, 37]:
+			var ways := []
+			for dir: int in [-1, 1]:
+				p.teleport(cell_feet(col, row))
+				_still(p)
+				p.hp = p.max_hp
+				await frames(20)
+				boss._start_plunge()
+				p.input.move_x = dir
+				await _until(func() -> bool: return boss.state == "plunge_up", 400)
+				_still(p)
+				if p.hp == p.max_hp:
+					ways.append(dir)
+				await _until(func() -> bool: return boss.state == "rest", 600)
+				boss.state_time = -50.0
+			check(ways.size() > 0, "row %d, column %d: a run along the ledge leaves the plunge (%s)" % [row, col, ways])
+	w.queue_free()
+	await frames(2)
+
+
+## The sacs hang DANGLE_TIP above the chamber's floor, 16 px below the top of the high
+## ledges: over one of them the opening the dangle exists for was buried in stone (pass
+## 726's open note). The drop is now nudged toward the middle of the room until the column
+## is clear, so the tail always hangs in open air, wherever the hero stands.
+func test_the_dangling_tail_hangs_clear_of_the_ledges() -> void:
+	var s := _boss_world()
+	var w: World = s[0]
+	var boss: Gnarlmaw = s[1]
+	var p := w.player
+	await frames(5)
+	for spot: Array in [[2, 8], [4, 8], [6, 8], [2, 13], [4, 13], [20, 19], [33, 8], [35, 8], [37, 8], [37, 13], [2, 19], [37, 19]]:
+		p.teleport(cell_feet(int(spot[0]), int(spot[1])))
+		_still(p)
+		await frames(10)
+		boss._start_dangle()
+		await _until(func() -> bool: return boss.state == "dangle", 400)
+		var where := "with the hero at column %d, row %d" % [int(spot[0]), int(spot[1])]
+		check(boss._target_x >= Gnarlmaw.ARENA.position.x + 70.0 and boss._target_x <= Gnarlmaw.ARENA.end.x - 70.0, "%s the tail drops inside the room (x %.0f)" % [where, boss._target_x])
+		# Nothing stands in the column the tail swings through, out to the sacs' reach.
+		var buried: Array[Vector2] = []
+		for side: float in [-boss.dangle_reach(), 0.0, boss.dangle_reach()]:
+			for row: int in range(2, 11):
+				var at := Vector2(boss._target_x + side, float(row) * float(Room.TILE) + 4.0)
+				if at.y > Gnarlmaw.DANGLE_TIP + Gnarlmaw.TAIL_RADIUS:
+					break
+				if boss.room.is_solid_at(at) or boss.room.is_one_way_at(at):
+					buried.append(at)
+		check(buried.is_empty(), "%s the sacs swing in open air (drop x %.0f, ground at %s)" % [where, boss._target_x, buried])
+		# And the sacs themselves, through a whole swing of the pendulum.
+		var caught: Array[Vector2] = []
+		for f in 130:
+			await frames(1)
+			for i in range(Gnarlmaw.SEGMENTS - Gnarlmaw.TAIL_SEGMENTS, Gnarlmaw.SEGMENTS):
+				var at := boss.segments[i].position
+				if boss.room.is_solid_at(at) or boss.room.is_one_way_at(at):
+					caught.append(at)
+		check(caught.is_empty(), "%s no sac passes into the ledges as it sways (%s)" % [where, caught])
+		boss.state_time = 99.0
+		await _until(func() -> bool: return boss.state == "rest", 600)
+		boss.state_time = -50.0
+	w.queue_free()
+	await frames(2)
