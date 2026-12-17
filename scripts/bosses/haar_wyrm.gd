@@ -72,6 +72,11 @@ const GEYSER_LOCK := 0.45
 ## The geyser's tell closes on its line once it locks (pass 725): two edges stand this far
 ## to either side and close to the jet's own half width as it fires (`geyser_edge`).
 const GEYSER_EDGE_OPEN := 30.0
+## The geyser's line is never aimed into the last stride of floor at either wall
+## (pass 741): a hero there has no ground to step onto away from the head, and the
+## line is the one thing in the fight a jump cannot answer. The strike stands this
+## far in, and the wash where it lands runs on past him.
+const GEYSER_WALL_CLEAR := 72.0
 ## The fog's wind-up is long on purpose: it is the time to get water in.
 const FOG_TELL := 3.0
 const PLUME_BREATHE := 0.6
@@ -781,8 +786,16 @@ func plume_bank(h: HydraHead, k: float) -> Rect2:
 ## line at any distance. Aimed at his middle, a shallow line from across the arena ran on
 ## a body's length behind him and over his head far in front: on the west floor nothing
 ## he could do in the lock's 0.45 s left it.
+##
+## Pass 741: never into the last GEYSER_WALL_CLEAR of floor at either wall. Measured on the
+## new movement, the line is answered only by stepping away from the head, and in the
+## arena's east corner no step, jump or drop answered it at all; with his back to the west
+## wall only a wall climb did. The strike stands a stride in from the wall now and the wash
+## where it lands runs on over a hero behind it, so a jump answers it in both corners.
 func geyser_mark(p: Player) -> Vector2:
-	return p.global_position
+	var at := p.global_position
+	at.x = clampf(at.x, arena.position.x + GEYSER_WALL_CLEAR, arena.end.x - GEYSER_WALL_CLEAR)
+	return at
 
 
 ## How far to either side of the geyser's locked line its tell's edges stand: GEYSER_EDGE_OPEN
@@ -801,6 +814,15 @@ func geyser_strike(h: HydraHead) -> Vector2:
 	var m := mouth_of(h)
 	var pit := cistern.inside if cistern != null else Rect2()
 	return m + h.aim * HydraGeyser.reach_of(m, h.aim, arena, pit)
+
+
+## Where the wash will lie when the jet lands (pass 741): along the ground downstream of
+## the strike. The tell marks it from the first frame the line locks, as wide as what
+## lands, so a cornered hero is told to jump before the jet is in the air.
+func geyser_wash(h: HydraHead) -> Rect2:
+	var m := mouth_of(h)
+	var pit := cistern.inside if cistern != null else Rect2()
+	return HydraGeyser.wash_of(m, h.aim, arena, pit)
 
 
 ## Where a head's breath leaves its jaws.
@@ -1097,6 +1119,19 @@ func _draw_tells() -> void:
 				cv.draw_rect(Rect2(hit.x - foot, hit.y - 3.0, foot * 2.0, 3.0), Color(Color.WHITE, 0.6 + 0.4 * lk))
 				cv.draw_rect(Rect2(hit.x - foot, hit.y - 5.0, 2.0, 5.0), Color(water, 0.9))
 				cv.draw_rect(Rect2(hit.x + foot - 2.0, hit.y - 5.0, 2.0, 5.0), Color(water, 0.9))
+				# And the wash that will run on from it along the ground (pass 741): a bar
+				# as long and as tall as the sheet, with a post where it ends, so the hero
+				# it will run over knows to jump before the jet is in the air.
+				var wash := geyser_wash(h)
+				if wash.size.x > 0.0:
+					var wr := Rect2(wash.position - global_position, wash.size)
+					cv.draw_rect(Rect2(wr.position.x, wr.end.y - 2.0, wr.size.x, 2.0), Color(water, 0.45 + 0.45 * lk))
+					var post := wr.end.x - 2.0 if h.aim.x >= 0.0 else wr.position.x
+					cv.draw_rect(Rect2(post, wr.position.y, 2.0, wr.size.y), Color(water, 0.5 + 0.4 * lk))
+					for i in 4:
+						var ph := fmod(t * 1.7 + i * 0.25, 1.0)
+						var bx := lerpf(hit.x, post + 1.0, ph)
+						cv.draw_rect(Rect2(Vector2(bx, wr.end.y - 3.0 - ph * wr.size.y).floor(), Vector2(2, 2)), Color(Color.WHITE, (1.0 - ph) * (0.4 + 0.4 * lk)))
 				for i in 5:
 					var ph := fmod(t * 2.4 + i * 0.2, 1.0)
 					var sx := hit.x + (i - 2) * foot * 0.4
