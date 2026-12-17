@@ -79,6 +79,10 @@ bottom two thirds (`shots/durgan-stomp-crack.png` is the frame that reads).
 - Mutation check. With the clearing walk never taken (`if false and out != 0.0 ...`) the new test
   fails 6 of its checks: the hull stomps and charges from under both ledges, and the bounce
   chain ends after one strike with the hero standing on the planks.
+- `test_the_stomp_shakes_a_hero_off_the_ledges` (pass 728) keeps its last check and moves it: the
+  hero it stood on the floor 192 px off was standing under the west ledge, where the hull now
+  stomps on purpose, so the check that a distant hero on the floor is charged at is made on open
+  floor. Everything else in it is untouched.
 - The suite's other Durgan tests are unchanged and pass: the 48 ways the ledges are climbed, the
   charge jumped or stood over, the buried drill harmless and cut from floor and ledge, the stomp
   walked out of, the dive stepped out of, and the ledge shake of pass 728.

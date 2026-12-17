@@ -477,10 +477,12 @@ func test_the_stomp_shakes_a_hero_off_the_ledges() -> void:
 		check(f.state == "drill_tell", "and next it charges under him, into the wall (%s)" % f.state)
 		await _until(func() -> bool: return f.state == "stuck", 400)
 		check(p.hp == HP and f.punishable(), "the charge passes under him and buries the drill: the opening he climbed for")
-	await _place(w, f, p, 320.0, 128.0, FLOOR_Y)
+	# On the floor in the open, past the stomp's reach, it charges, as before. (Under a ledge
+	# it stomps instead, whatever the distance: pass 744, the hull will not walk to him there.)
+	await _place(w, f, p, 420.0, 228.0, FLOOR_Y)
 	f._last = ""
 	f._choose(192.0)
-	check(f.state == "drill_tell", "with him on the floor 192 px off it charges, as before (%s)" % f.state)
+	check(f.state == "drill_tell", "with him on open floor 192 px off it charges, as before (%s)" % f.state)
 	f.set_state("dormant")
 	# In the air over a ledge he is not on it.
 	await _place(w, f, p, 320.0, 128.0, LEDGE_Y)
