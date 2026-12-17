@@ -379,7 +379,9 @@ func _dodge_geyser(w: World, z: HaarWyrm, at: Vector2, act: String, react: int) 
 ## front, and the jet holds 1.4 s, longer than a jump: on the west floor nothing he did in
 ## the lock's 0.45 s left the line. It is aimed at the ground at his feet now and ends
 ## where it strikes, so a step back from the head answers it at every distance, pressed
-## as it locks or a quarter of a second late.
+## as it locks or a quarter of a second late. Pass 741: at every distance on the open
+## floor - within a stride and a half of either wall there is no ground to step onto, and
+## the answer there is a jump (`test_the_geyser_is_answered_in_both_corners_by_a_jump`).
 func test_a_step_back_from_the_head_leaves_the_geysers_line() -> void:
 	var s := await _world()
 	var w: World = s[0]
@@ -388,12 +390,12 @@ func test_a_step_back_from_the_head_leaves_the_geysers_line() -> void:
 	var h := z.head_for(HydraHead.GEYSER)
 	var head_x := z.home_of(h).x
 	var failed := []
-	for x: float in [80.0, 120.0, 160.0, 200.0, 260.0, 320.0, 520.0, 600.0, 700.0, 760.0, 820.0, 880.0]:
+	for x: float in [120.0, 160.0, 200.0, 240.0, 260.0, 320.0, 520.0, 600.0, 700.0, 760.0, 820.0, 840.0]:
 		var away := "left" if x < head_x else "right"
 		for react: int in [0, 15]:
 			if not await _dodge_geyser(w, z, Vector2(x, floor_y), away, react):
 				failed.append("%d px, %d frames late" % [int(x), react])
-	check(failed.is_empty(), "a step back from the head leaves the line at twelve places across the floor, pressed as it locks or 15 frames late (hit at: %s)" % [failed])
+	check(failed.is_empty(), "a step back from the head leaves the line at twelve places across the open floor, pressed as it locks or 15 frames late (hit at: %s)" % [failed])
 	# On the planks the head is level with him or under him, and the line runs on past his
 	# feet: from the middle and high ones Down + Jump drops him out from under it, and
 	# from the low ones a step does. Each pressed 9 frames late.
@@ -465,3 +467,112 @@ func test_the_geysers_tell_closes_on_the_jets_width() -> void:
 	w.queue_free()
 	await frames(2)
 
+
+## Pass 741, measured on the new movement: the line is answered only by stepping away from
+## the head, and with his back to a wall there is no ground to step onto. In the arena's
+## east corner nothing at all answered it - no step, no jump, no drop - and against the
+## west wall only a wall climb did. Two things changed. The line is never aimed into the
+## last `GEYSER_WALL_CLEAR` of floor at either wall, and where it strikes the ground a
+## front of boiling water sheets along it downstream (`HydraGeyser.wash_rect`), 14 px tall
+## and gone in 0.12 s: low enough to jump and over before he lands. So a cornered hero is
+## answered by a jump timed to the jet landing, and standing still is still struck.
+func test_the_geyser_is_answered_in_both_corners_by_a_jump() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var z: HaarWyrm = s[2]
+	var floor_y := z.arena.end.y
+	var west := Vector2(z.arena.position.x + 8.0, floor_y)
+	var east := Vector2(z.arena.end.x - 24.0, floor_y)
+	for at: Vector2 in [west, east]:
+		var clear := []
+		for react: int in [18, 27, 36]:
+			if await _dodge_geyser(w, z, at, "jump", react):
+				clear.append(react)
+		check(clear.size() == 3, "cornered at %.0f a jump leaves it, pressed 18, 27 or 36 frames after the lock (clear at %s)" % [at.x, clear])
+		check(not await _dodge_geyser(w, z, at, "stay", 18), "and standing in the corner is struck at %.0f" % at.x)
+		check(not await _dodge_geyser(w, z, at, "left", 18), "as is walking into the line at %.0f" % at.x)
+	w.queue_free()
+	await frames(2)
+
+
+## And the tell says so before the jet is in the air: from the first frame the line locks,
+## the ground the wash will run over is marked, as long and as tall as the sheet.
+func test_the_geysers_tell_marks_the_wash_it_will_leave() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var z: HaarWyrm = s[2]
+	var p := w.player
+	var floor_y := z.arena.end.y
+	var h := z.head_for(HydraHead.GEYSER)
+	_quiet(z)
+	await _until(func() -> bool: return h.mode == "idle", 400)
+	p.teleport(Vector2(z.arena.end.x - 24.0, floor_y))
+	_still(p)
+	await frames(20)
+	z.order = [h.index]
+	z.step_time = 99.0
+	var lock_at := z.tell(HaarWyrm.GEYSER_TELL) - HaarWyrm.GEYSER_LOCK
+	await _until(func() -> bool: return h.mode == "tell" and h.mode_time >= lock_at, 200)
+	var marked := z.geyser_wash(h)
+	var strike := z.geyser_strike(h)
+	check(marked.size.x > 0.0, "the wash is marked from the first frame the line locks")
+	check(absf(marked.size.y - HydraGeyser.WASH_HEIGHT) < 0.01, "as tall as the sheet (%.0f px)" % marked.size.y)
+	check(absf(marked.position.y + marked.size.y - floor_y) < 1.0, "lying on the ground it will run over")
+	check(marked.position.x <= strike.x + 1.0 and marked.end.x > strike.x + 24.0, "running downstream of the strike (%.0f from %.0f)" % [marked.end.x, strike.x])
+	check(marked.has_point(p.global_position - Vector2(0, 4)), "and over the hero it will reach")
+	check(strike.x <= z.arena.end.x - HaarWyrm.GEYSER_WALL_CLEAR + 1.0, "the line itself stops a stride in from the wall (%.0f)" % strike.x)
+	await _until(func() -> bool: return h.mode == "breathe", 120)
+	var jet: HydraGeyser = null
+	for c in w.room.get_children():
+		if c is HydraGeyser:
+			jet = c
+	check(jet != null, "the jet fires")
+	if jet != null:
+		var laid := HydraGeyser.wash_of(jet.mouth, jet.dir, jet.bounds, jet.pit)
+		check(absf(laid.position.x - marked.position.x) < 8.0 and absf(laid.end.x - marked.end.x) < 8.0, "and washes where the mark said (%s against %s)" % [laid, marked])
+	w.queue_free()
+	await frames(2)
+
+
+## Pass 741: the east door stands four tiles over the arena's floor, and the one tile of
+## floor inside it was an open alcove under the step up to it. The step is a one-way
+## platform, so out of the fight he jumped through it; sealed, the arena's roots fill that
+## tile from the doorway down to 64 px over the floor, and a hero in the alcove - 10 px of
+## headroom - could not jump at all, against anything the fight does. The geyser filled
+## that pocket. The stone under the sealed door is solid from the floor to the step now,
+## so there is nowhere on the arena's floor his jump is taken from him.
+func test_no_standing_place_on_the_arena_floor_robs_him_of_his_jump() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var z: HaarWyrm = s[2]
+	var p := w.player
+	var floor_y := z.arena.end.y
+	_quiet(z)
+	await frames(10)
+	var robbed := []
+	var x := z.arena.position.x + 8.0
+	while x < z.arena.end.x:
+		p.teleport(Vector2(x, floor_y))
+		_still(p)
+		await frames(14)
+		if absf(p.global_position.y - floor_y) > 2.0:
+			x += 8.0
+			continue  # not a standing place on the floor (the cistern)
+		var top := p.global_position.y
+		var jumped := false
+		for f in 26:
+			_still(p)
+			p.input.jump_held = true
+			if not jumped:
+				p.input.jump_pressed = true
+				jumped = true
+			top = minf(top, p.global_position.y)
+			await frames(1)
+		if floor_y - top < 40.0:
+			robbed.append("%.0f (%.0f px)" % [p.global_position.x, floor_y - top])
+		_still(p)
+		await frames(20)
+		x += 8.0
+	check(robbed.is_empty(), "every place he can stand on the arena floor gives him his jump (robbed at: %s)" % [robbed])
+	w.queue_free()
+	await frames(2)
