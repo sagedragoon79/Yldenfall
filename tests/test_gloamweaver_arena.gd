@@ -445,17 +445,16 @@ func test_the_high_ledge_is_no_perch() -> void:
 		_still(p)
 		check(f.state == "stalk" and not f.on_ceiling and absf(f.global_position.y - f.floor_y()) < 1.0, "phase %d: with him on the floor again she drops and stalks the floor (%s)" % [phase, f.state])
 		check(not webbed, "phase %d: she throws no web on her way down" % phase)
-	# The drop is marked where she lands and where he stands, from the first frame.
+	# The drop is marked on the ground he stands on, from the first frame (pass 745).
 	await _place(f, p, 480.0, 470.0, MID_Y, 1, true)
 	f.set_state("drop_tell")
 	await frames(1)
 	var marks := f.landing_marks()
-	check(marks.size() == 2, "a drop over the high ledge is marked twice (%d)" % marks.size())
-	if marks.size() == 2:
-		check(is_equal_approx(marks[0].size.x, 60.0) and is_equal_approx(marks[0].position.y, FLOOR_Y) and is_equal_approx(marks[0].get_center().x, 480.0), "the floor's mark is 60 px, as wide as what lands, under her, from the first frame (%s)" % marks[0])
-		check(is_equal_approx(marks[1].size.x, 60.0) and is_equal_approx(marks[1].position.y, MID_Y), "the ledge she falls through is marked as wide (%s)" % marks[1])
+	check(marks.size() == 1, "a drop onto the high ledge is marked once, on the plank it lands on (%d)" % marks.size())
+	if marks.size() == 1:
+		check(is_equal_approx(marks[0].size.x, 60.0) and is_equal_approx(marks[0].position.y, MID_Y) and is_equal_approx(marks[0].get_center().x, 480.0), "the mark is 60 px, as wide as what lands, on the plank under her, from the first frame (%s)" % marks[0])
 		var b := p.body_rect()
-		check(marks[1].position.x <= b.position.x and marks[1].end.x >= b.end.x, "the mark is under his feet")
+		check(marks[0].position.x <= b.position.x and marks[0].end.x >= b.end.x, "the mark is under his feet")
 	await _until(func() -> bool: return f.state == "dropped", 200)
 	check(p.hp < HP, "standing under the drop on the ledge costs him (lost %d)" % (HP - p.hp))
 	check(f.landing_marks().is_empty(), "fallen, nothing is marked")
@@ -533,4 +532,82 @@ func test_the_high_ledge_is_no_perch() -> void:
 	check(f.phase == 2 and f.state == "dropped", "her second phase does not cut the opening short (%s)" % f.state)
 	await _until(func() -> bool: return f.state == "climb", 200)
 	check(f.state == "climb", "she climbs once she has lain her time")
+	p.abilities.boots = false
+
+
+## Pass 745. The high ledge is no perch (pass 729) because she comes up after him; but what
+## she brought up there went past him. The drop and the ride fell through the plank he stood
+## on to the chapel floor 130 px below: he paid her touch on the way past instead of the
+## landing's blow, and the opening she left - the one thing the fight is won with - lay where
+## he could not reach it (0 cuts from the ledge, measured). Now what comes down from the vault
+## ends on the ground he is standing on: it lands on his plank, the landing is the blow, she
+## lies open under his blade, and from a plank she goes back up her thread rather than
+## stalking the air. A hero on the floor under a plank is still come down on through it.
+func test_what_comes_down_ends_on_the_ground_he_stands_on() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	var p := w.player
+	p.abilities.boots = true
+	# The high ledge, 144 px over the floor.
+	await _place(f, p, 480.0, 480.0, MID_Y, 1, true)
+	f.set_state("drop_tell")
+	var touched := 0
+	var state_at_hit := ""
+	var hp0 := p.hp
+	for i in 300:
+		await frames(1)
+		if p.hp < hp0:
+			if state_at_hit == "":
+				state_at_hit = f.state
+			touched += 1
+			hp0 = p.hp
+		if f.state == "dropped":
+			break
+	check(f.state == "dropped" and is_equal_approx(f.global_position.y, MID_Y - Gloamweaver.BODY_H), "the drop ends on the plank he stands on, not the floor below it (y %.0f, plank %.0f)" % [f.global_position.y, MID_Y])
+	check(state_at_hit == "dropped" and touched == 1, "what hits him is the landing, once, and not her touch on the way past (%d hits, first in '%s')" % [touched, state_at_hit])
+	check(f.punishable() and f.limp and f.contact_damage == 0, "she lies open where she lands, and does not hurt to touch")
+	# The opening is within reach of the ledge he is standing on.
+	var r := await _punish(p, f, 44.0)
+	check(int(r[0]) >= 3, "he cuts her %d times before she stirs, three or more, without leaving the plank" % r[0])
+	check(int(r[1]) >= 40, "and it is worth the standing: %d health of 260" % r[1])
+	await _until(func() -> bool: return f.state != "dropped", 200)
+	check(f.state == "climb", "then she goes back up her thread off the plank, rather than stalking the air (%s)" % f.state)
+	check(await _until(func() -> bool: return f.on_ceiling, 200), "and hangs in the vault again")
+	# Stepping off the mark still answers it, and leaves the same opening.
+	for react: int in [0, 10, 20]:
+		await _place(f, p, 480.0, 480.0, MID_Y, 1, true)
+		f.set_state("drop_tell")
+		await frames(react)
+		p.input.move_x = -1
+		await _until(func() -> bool: return f.state == "dropped", 200)
+		_still(p)
+		check(p.hp == HP, "stepping off the mark %d frames into her shiver, the drop misses (lost %d)" % [react, HP - p.hp])
+		check(is_equal_approx(f.global_position.y, MID_Y - Gloamweaver.BODY_H) and f.punishable(), "and she lies open on the plank all the same (y %.0f)" % f.global_position.y)
+		f.set_state("dormant")
+	# A side ledge, 80 px over the floor, is her ground too.
+	await _place(f, p, 160.0, 160.0, SIDE_Y, 1, true)
+	f.set_state("drop_tell")
+	await _until(func() -> bool: return f.state == "dropped", 300)
+	check(is_equal_approx(f.global_position.y, SIDE_Y - Gloamweaver.BODY_H), "a drop onto a side ledge ends on it (y %.0f, ledge %.0f)" % [f.global_position.y, SIDE_Y])
+	await _until(func() -> bool: return f.state != "dropped", 300)
+	check(f.state == "climb", "and off a side ledge she goes back up too (%s)" % f.state)
+	# The floor under a plank is still come down on through it, and marked twice.
+	await _place(f, p, 480.0, 480.0, FLOOR_Y, 2, true)
+	f.set_state("drop_tell")
+	await frames(1)
+	var marks := f.landing_marks()
+	check(marks.size() == 2 and is_equal_approx(marks[0].position.y, FLOOR_Y) and is_equal_approx(marks[1].position.y, MID_Y), "a hero on the floor under the plank is marked on both: the floor she lands on and the plank she comes through (%s)" % [marks])
+	await _until(func() -> bool: return f.state == "dropped", 300)
+	check(is_equal_approx(f.global_position.y, f.floor_y()), "and she comes through the plank onto the floor (y %.0f)" % f.global_position.y)
+	# The ride comes down the same way.
+	await _place(f, p, 480.0, 440.0, MID_Y, 2, true)
+	f.web_target = p.global_position + Vector2(0, -16)
+	f.set_state("web_tell")
+	var caught := await _until(func() -> bool: return f.state == "reel", 300)
+	check(caught, "the web catches a hero on the plank")
+	await _until(func() -> bool: return f.state == "ride", 200)
+	await _until(func() -> bool: return f.state != "ride", 200)
+	check(is_equal_approx(f.global_position.y, MID_Y - Gloamweaver.BODY_H) and p.hp < HP, "and uncut she rides it down onto him on his plank (y %.0f, lost %d)" % [f.global_position.y, HP - p.hp])
+	check(f.contact_damage == Gloamweaver.CONTACT and not f.punishable(), "landing a ride she is on her legs, with no opening")
 	p.abilities.boots = false
