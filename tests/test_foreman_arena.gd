@@ -7,6 +7,11 @@ extends TestSuite
 ## ran into. That opening lies in the 64 px between a ledge's end and the wall, so a hero
 ## who stepped off the ledge to cut it landed on it and lost 20, every time. Slumped, its
 ## rock no longer hurts to touch until it has risen.
+##
+## Pass 743 plays the one place he cannot leave, the last stride of floor at either end with a
+## sealed door at his back: the charge that ends there left the golem standing inside him, and
+## its rock then ground him down 20 at a time through every state it had. It heaves off him now,
+## and the pound, its one blow at arm's reach, marks the ground it crushes.
 
 const ARENA_ROOM := "tower/foreman_hall"
 const FLOOR_Y := 320.0
@@ -449,3 +454,154 @@ func test_a_falling_rock_is_marked_where_the_hero_stands() -> void:
 			check(p.hp == HP and absf(p.global_position.y - float(spot[2])) < 1.0, "on %s a walk %s for 8 frames, 0.25 s into the tell, leaves the mark (%d px) and keeps his footing" % [spot[0], "west" if dir < 0 else "east", away])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("marked wherever a hero can stand under it (pass 727)"), "bible 7 says so")
+
+
+## The west and east ends of the hall, where the hero's back is to a sealed door.
+const WEST_CORNER := 39.0
+const EAST_CORNER := 601.0
+
+
+## Walks the hero into the corner on `side` and returns where he comes to rest.
+func _corner(p: Player, side: int) -> float:
+	p.teleport(Vector2(WEST_CORNER if side < 0 else EAST_CORNER, FLOOR_Y))
+	await frames(2)
+	p.input.move_x = side
+	await frames(40)
+	_still(p)
+	await frames(10)
+	return p.global_position.x
+
+
+## The pound's mark (pass 743). The fists take 56 px of floor in front of him and
+## nothing had said so: his only close blow was read off the raised arms alone. It is
+## marked now on the ground he stands on, at the slam's own width from the tell's first
+## frame, with a post at each end as high as the fists reach (30 px), so the hero sees
+## that it is a low blow a jump leaves. Outside the mark he is missed, on it he is struck.
+func test_the_pound_marks_the_ground_it_crushes() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Foreman = s[1]
+	var p := w.player
+	var half := Player.BODY_SIZE.x * 0.5
+	for dir: int in [1, -1]:
+		await _place(w, f, p, 320.0, 320.0 + dir * 200.0, FLOOR_Y)
+		f.facing = dir
+		f.set_state("pound_tell")
+		await frames(1)
+		var m := f.pound_mark()
+		var r := f.pound_rect()
+		check(is_equal_approx(m.position.x, r.position.x) and is_equal_approx(m.size.x, Foreman.POUND_REACH.x), "facing %+d: the mark is the strike's own 56 px, at its x (%s against %s)" % [dir, m, r])
+		check(is_equal_approx(m.end.y, f.global_position.y), "and lies on the ground it stands on")
+		await frames(int(60.0 * Foreman.POUND_TELL) - 6)
+		check(f.state == "pound_tell" and f.pound_mark() == m, "and does not move or grow through the tell (%s)" % [f.pound_mark()])
+		f.set_state("dormant")
+	# A pixel outside the mark he is missed, a pixel onto it he is struck.
+	for out: bool in [true, false]:
+		await _place(w, f, p, 320.0, 320.0, FLOOR_Y)
+		f.facing = 1
+		var edge := f.pound_mark().end.x
+		p.teleport(Vector2(edge + half + (1.0 if out else -1.0), FLOOR_Y))
+		await frames(4)
+		p.hp = HP
+		f.set_state("pound_tell")
+		await _until(func() -> bool: return f.state == "pound", 120)
+		await frames(2)
+		if out:
+			check(p.hp == HP, "a hero a pixel past the mark's far edge is missed")
+		else:
+			check(HP - p.hp == Foreman.POUND_DAMAGE, "a pixel onto it he is struck (%d)" % (HP - p.hp))
+		f.set_state("dormant")
+
+
+## The corner (pass 743). The charge runs down a hero whose back is to a sealed door and
+## ends against that same door, which left the golem standing inside him: the two bodies
+## want 48 px and the corner has 23. Risen, its rock then took 20 every 0.8 s through
+## every state it had - walking, both tells, the pound - for as long as he was pinned,
+## and each charge it tried from the wall met the wall in 7 frames and stunned it again.
+## A passive hero lost 300 in 20 s there, none of it to a blow he could read. It will not
+## stand inside him now: at a touch it heaves off to arm's length (WALK_GAP) inside one
+## walk, and from there the corner plays as open floor does - its rock is off him, the
+## pound is jumped (nothing else has room), and the charge from the gap is jumped with
+## the press anywhere in half a second.
+func test_a_cornered_hero_is_not_pinned_by_its_rock() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Foreman = s[1]
+	var p := w.player
+	for side: int in [-1, 1]:
+		var corner := "west" if side < 0 else "east"
+		await _place(w, f, p, 320.0, 320.0, FLOOR_Y)
+		var at := await _corner(p, side)
+		# It charges him down and crashes into the door at his back.
+		f.global_position = Vector2(at - side * 260.0, FLOOR_Y)
+		f.hp = Foreman.MAX_HP
+		p.hp = HP
+		_charge(f, side)
+		var crashed := await _until(func() -> bool: return f.state == "stunned", 300)
+		_clear_rocks(w)
+		var dx := absf(f.global_position.x - p.global_position.x)
+		check(crashed and dx < Foreman.TOUCH, "%s corner: the charge runs him down and the golem slumps inside him (%.0f px apart)" % [corner, dx])
+		p.hp = HP
+		check(f.contact_damage == 0, "slumped there its rock costs nothing to touch (pass 709)")
+		# Risen, it heaves off him inside one walk.
+		await _until(func() -> bool: return f.state == "walk", 300)
+		var lost_rising := 0
+		for i in 60:
+			await frames(1)
+			_clear_rocks(w)
+			if f.state != "walk":
+				break
+		lost_rising = HP - p.hp
+		var gap := absf(f.global_position.x - p.global_position.x)
+		check(gap >= Foreman.WALK_GAP - 1.0 and lost_rising <= Foreman.CONTACT, "%s corner: one walk takes it off him to %.0f px, at one touch at most (lost %d)" % [corner, gap, lost_rising])
+		# With its gap kept, its rock is off him between blows.
+		p.hp = HP
+		for i in 90:
+			await frames(1)
+			_clear_rocks(w)
+			if f.state == "pound_tell" or f.state == "charge_tell":
+				f.set_state("walk")
+		check(p.hp == HP, "%s corner: standing in it, its rock no longer takes him 20 at a time (lost %d)" % [corner, HP - p.hp])
+		# The pound from the gap: a step out has no room, the jump the mark asks for clears it.
+		f.set_state("dormant")
+		f.global_position = Vector2(at - side * Foreman.WALK_GAP, FLOOR_Y)
+		p.teleport(Vector2(at, FLOOR_Y))
+		await frames(6)
+		p.hp = HP
+		f.facing = side
+		f.set_state("pound_tell")
+		await frames(1)
+		var m := f.pound_mark()
+		check(m.intersects(Rect2(p.global_position.x - Player.BODY_SIZE.x * 0.5, FLOOR_Y - 1.0, Player.BODY_SIZE.x, 1.0)), "%s corner: the pound it makes from there is marked under his feet" % corner)
+		p.input.move_x = side
+		await frames(20)
+		_still(p)
+		check(absf(p.global_position.x - at) < 4.0, "%s corner: a step away from it has nowhere to go (%.1f px)" % [corner, absf(p.global_position.x - at)])
+		await _until(func() -> bool: return f.state == "pound_tell" and f.state_time >= f.tell(Foreman.POUND_TELL) - 0.14, 120)
+		var landed := await _jump(p)
+		check(p.hp == HP and absf(landed.y - FLOOR_Y) < 1.0, "%s corner: a jump clears the fists (lost %d)" % [corner, HP - p.hp])
+		# The charge from the gap: jumped with the press anywhere in half a second.
+		f.set_state("dormant")
+		_clear_rocks(w)
+		var clear := []
+		for press: int in [20, 28, 36, 44]:
+			p.teleport(Vector2(at, FLOOR_Y))
+			await frames(6)
+			p.hp = HP
+			f.global_position = Vector2(at - side * Foreman.WALK_GAP, FLOOR_Y)
+			f.hp = Foreman.MAX_HP
+			_charge(f, side)
+			for i in 160:
+				if i == press:
+					p.input.jump_pressed = true
+					p.input.jump_held = true
+				await frames(1)
+				p.input.jump_pressed = false
+				if f.state == "stunned":
+					break
+			_still(p)
+			_clear_rocks(w)
+			if p.hp == HP:
+				clear.append(press)
+			f.set_state("dormant")
+		check(clear.size() == 4, "%s corner: a jump pressed 0.33 to 0.73 s into the tell clears the charge from arm's length (%s)" % [corner, clear])
