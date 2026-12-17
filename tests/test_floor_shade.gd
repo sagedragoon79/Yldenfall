@@ -250,3 +250,84 @@ func test_the_floor_shade_is_dithered_steps_not_a_smooth_ramp() -> void:
 		if row[2] == size.x * FloorShade.TILE / g:
 			drift = maxf(drift, absf(row[0] - row[1]) / row[2])
 	check(drift <= step / 3.0, "a full row averages within a third of a step (%.3f of %.3f)" % [drift, step / 3.0])
+
+
+## The opacity the rule asks for at block `b` of `shade`, read the plain way:
+## the darkness its centre wants, stepped, eased off the step the deep shade has
+## drawn under it. This is what pass 739 wrote, block by block.
+func _rule_at(shade: FloorShade, b: Vector2i, covered: PackedInt32Array) -> float:
+	var g := DeepShade.GRAIN
+	var c := Vector2(b.x * g + g * 0.5, b.y * g + g * 0.5)
+	var col := int(c.x) / FloorShade.TILE
+	if covered[col] >= 0 and b.y * g >= covered[col] * FloorShade.TILE:
+		return 0.0
+	var level := FloorShade.level_at(shade.want_at_pixel(c), b)
+	if level <= 0:
+		return 0.0
+	var deep := DeepShade.level_at(shade.deep_alpha_at_pixel(c) / DeepShade.MAX_ALPHA, b)
+	var a := FloorShade.eased(FloorShade.alpha_for(level), DeepShade.alpha_for(deep))
+	return a if a > 0.002 else 0.0
+
+
+## Every block the rule asks for, against every block the shade draws, for one
+## shade over a `size` grid. Returns a list of differences.
+func _block_diff(shade: FloorShade, size: Vector2i) -> Array[String]:
+	var g := DeepShade.GRAIN
+	var drawn := {}
+	for r: Array in shade.build_rects():
+		var rect := r[0] as Rect2
+		for x in range(int(rect.position.x), int(rect.end.x), g):
+			drawn[Vector2i(x / g, int(rect.position.y) / g)] = float(r[1])
+	var covered := shade.covered_from()
+	var out: Array[String] = []
+	for by in size.y * FloorShade.TILE / g:
+		for bx in size.x * FloorShade.TILE / g:
+			var b := Vector2i(bx, by)
+			var want := _rule_at(shade, b, covered)
+			var got := float(drawn.get(b, 0.0))
+			if absf(want - got) > 0.0005:
+				out.append("%s: rule %.4f, drawn %.4f" % [b, want, got])
+			drawn.erase(b)
+	for b: Vector2i in drawn:
+		out.append("%s: drawn %.4f outside the grid" % [b, drawn[b]])
+	return out
+
+
+## Pass 746: built a block at a time, this shade was 230 ms of the 560 it took to
+## load the gym - every block worked its whole column out again, and the pass 738
+## grade's own fix (pass 739) was what made a room slow to enter. What the row
+## scan reads is now worked out once per column, the rows stop where the last
+## column's shade does, and the opacity of a pair of steps is a table. What it
+## draws must not have moved: every block is checked against the plain reading of
+## the rule, over a floor under a deep shade and in three of the game's rooms.
+func test_the_shade_draws_what_the_rule_says_block_for_block() -> void:
+	var size := Vector2i(10, 9)
+	# A bank: columns 0-3 a floor from row 5, 4-9 from row 3, so the tops are
+	# interpolated across the step and every column begins at a different row.
+	var solids := _ground(size, [[0, 5], [1, 5], [2, 5], [3, 5], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3]], [])
+	# A deep field that reaches the floor shade's full on the east side, so the
+	# easing, and the ground the deep shade covers to the bottom, are both in it.
+	var deep := PackedFloat32Array()
+	deep.resize(size.x * size.y)
+	for y in size.y:
+		for x in size.x:
+			deep[y * size.x + x] = clampf(float(x) / (size.x - 1) * 1.1, 0.0, 1.0)
+	var shade := FloorShade.new()
+	arena.add_child(shade)
+	shade.setup(solids, size, {}, deep)
+	var diff := _block_diff(shade, size)
+	check(diff.is_empty(), "a bank under a deep shade draws the rule block for block (%d off: %s)"
+			% [diff.size(), diff.slice(0, 6)])
+	check(shade.rect_count() > 40, "and it draws something (%d rects)" % shade.rect_count())
+	shade.queue_free()
+
+	for id in ROOMS:
+		var world := make_world({}, id)
+		await frames(1)
+		var room_shade := world.room.get_node_or_null("FloorShade") as FloorShade
+		if check(room_shade != null, "%s has a floor shade" % id):
+			var rooms_diff := _block_diff(room_shade, world.room.size_tiles)
+			check(rooms_diff.is_empty(), "%s draws the rule block for block (%d off: %s)"
+					% [id, rooms_diff.size(), rooms_diff.slice(0, 6)])
+		world.queue_free()
+		await frames(1)
