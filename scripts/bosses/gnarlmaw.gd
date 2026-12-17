@@ -89,6 +89,9 @@ const FLOOR_LANE := 300.0
 const LOW_LANE := 204.0
 const HIGH_LANE := 124.0
 const DANGLE_TIP := 160.0
+## The hanging tail sways like a pendulum: this much of its depth under the ceiling to
+## each side, so the lowest sacs swing DANGLE_SWAY * (DANGLE_TIP - ceiling) either way.
+const DANGLE_SWAY := 0.12
 ## Floor columns (tiles) torn away in phase 3, and the floor rows removed.
 const TEAR_COLUMNS := Vector2i(7, 32)
 const TEAR_ROWS := Vector2i(20, 21)
@@ -259,7 +262,7 @@ func _place_segments() -> void:
 		if state in ["dangle", "dangle_down", "dangle_up"]:
 			# The hanging tail sways like a pendulum from the ceiling.
 			var depth := maxf(pos.y - ARENA.position.y, 0.0)
-			pos.x += sin(_t * 2.2) * depth * 0.12
+			pos.x += sin(_t * 2.2) * depth * DANGLE_SWAY
 		s.position = pos
 		if not dead:
 			s.contact_damage = 0 if limp(s) else CONTACT_DAMAGE
@@ -279,9 +282,42 @@ func limp(s: BossSegment) -> bool:
 	return s.is_tail and state in ["stuck", "withdraw"]
 
 
-## Where the plunge lands, marked on the floor through its tell: as wide as what strikes.
+## Where the plunge lands on the chamber's floor, marked through its tell: as wide as
+## what strikes.
 func plunge_mark() -> Rect2:
 	return Rect2(_target_x - PLUNGE_MARK_HALF, FLOOR_Y - 3.0, PLUNGE_MARK_HALF * 2.0, 3.0)
+
+
+## Every surface the plunge drives through, marked from the tell's first frame at the
+## head's full width (pass 742): the ledge a hero stands on as well as the floor under
+## it. The head falls the whole way from the ceiling to the floor, so it strikes a hero
+## on either ledge at the same x, and until this pass the only thing that said where it
+## was coming down lay 96 or 176 px below his feet, on ground he was not standing on.
+## Top-down, the floor last.
+func plunge_marks() -> Array[Rect2]:
+	var marks: Array[Rect2] = []
+	for y: float in _surfaces_under(_target_x):
+		marks.append(Rect2(_target_x - PLUNGE_MARK_HALF, y - 3.0, PLUNGE_MARK_HALF * 2.0, 3.0))
+	return marks
+
+
+## The tops of the ground the column at `x` passes through, from the ceiling to the
+## chamber's floor, which is always the last of them.
+func _surfaces_under(x: float) -> PackedFloat32Array:
+	var tops := PackedFloat32Array()
+	if room != null:
+		var y := ARENA.position.y + Room.TILE
+		while y < FLOOR_Y:
+			var at := Vector2(x, y + 4.0)
+			if room.is_solid_at(at) or room.is_one_way_at(at):
+				tops.append(y)
+				# Past the thickness of what was found, so one ledge is marked once.
+				while y < FLOOR_Y and (room.is_solid_at(Vector2(x, y + 4.0)) or room.is_one_way_at(Vector2(x, y + 4.0))):
+					y += Room.TILE
+			else:
+				y += Room.TILE
+	tops.append(FLOOR_Y)
+	return tops
 
 
 func _hide_body() -> void:
@@ -514,10 +550,46 @@ func _drop_clump() -> void:
 	get_parent().add_child(clump)
 
 
+## Where the tail may hang: over the player, but never inside the ledges (pass 742,
+## closing pass 726's open note). The sacs hang DANGLE_TIP above the chamber's floor,
+## which is 16 px below the top of the high ledges, so over one of them the opening the
+## dangle exists for was buried in stone. The x is nudged toward the middle of the room
+## in whole tiles until nothing stands in the column the tail hangs down, out to the
+## width of the sacs.
+func _dangle_x(want: float) -> float:
+	var lo := ARENA.position.x + 70.0
+	var hi := ARENA.end.x - 70.0
+	var x := clampf(want, lo, hi)
+	var mid := ARENA.get_center().x
+	var step := Room.TILE if x < mid else -Room.TILE
+	while not _dangle_clear(x) and absf(x - mid) > Room.TILE:
+		x = clampf(x + step, lo, hi)
+	return x
+
+
+## How far to each side of the drop the hanging sacs reach: their drawn width, and the
+## whole of the pendulum's swing at the tip.
+func dangle_reach() -> float:
+	return TAIL_RADIUS * float(TAIL_SCALES[0]) + (DANGLE_TIP - ARENA.position.y) * DANGLE_SWAY
+
+
+## True when nothing hangs in the way of the tail at `x`: no ground from the ceiling down
+## to the lowest sac, out to either side as far as the sacs swing.
+func _dangle_clear(x: float) -> bool:
+	if room == null:
+		return true
+	var reach := dangle_reach()
+	for side: float in [-reach, 0.0, reach]:
+		for y: float in _surfaces_under(x + side):
+			if y < DANGLE_TIP + TAIL_RADIUS:
+				return false
+	return true
+
+
 ## The tail drops out of the ceiling above the player and hangs there.
 func _start_dangle() -> void:
 	_lair = 0
-	_target_x = clampf(_player_x(), ARENA.position.x + 70.0, ARENA.end.x - 70.0)
+	_target_x = _dangle_x(_player_x())
 	# The rail runs up from the tail's lowest point; the head is far up in the ceiling.
 	var tail_len := (SEGMENTS - 1) * SPACING
 	_head_stop = tail_len
@@ -780,12 +852,16 @@ func _draw_fx() -> void:
 				# The plunge is marked on the floor at its full width from the first frame
 				# (pass 726): a shadow, a post at each end, and dust falling down each edge.
 				# Until then the mark grew to 32 px under a 44 px head.
-				var mark := plunge_mark()
-				_fx.draw_rect(mark, Color(0, 0, 0, 0.35 + 0.4 * k))
-				_fx.draw_rect(Rect2(mark.position.x, FLOOR_Y - 2.0, mark.size.x, 2.0), Color(AMBER, 0.3 + 0.45 * k))
+				# One on every surface it drives through, so a hero on a ledge reads it
+				# under his own feet (pass 742).
+				for mark: Rect2 in plunge_marks():
+					var top := mark.end.y
+					_fx.draw_rect(mark, Color(0, 0, 0, 0.35 + 0.4 * k))
+					_fx.draw_rect(Rect2(mark.position.x, top - 2.0, mark.size.x, 2.0), Color(AMBER, 0.3 + 0.45 * k))
+					for side: float in [-1.0, 1.0]:
+						_fx.draw_rect(Rect2(roundf(_target_x + side * PLUNGE_MARK_HALF) - 1.0, top - 8.0, 2.0, 8.0), Color(AMBER, 0.55 + 0.4 * k))
 				for side: float in [-1.0, 1.0]:
 					var x := roundf(_target_x + side * PLUNGE_MARK_HALF)
-					_fx.draw_rect(Rect2(x - 1.0, FLOOR_Y - 8.0, 2.0, 8.0), Color(AMBER, 0.55 + 0.4 * k))
 					var y := ARENA.position.y + 18.0 + fposmod(_t * 120.0, 12.0)
 					while y < FLOOR_Y - 12.0:
 						_fx.draw_rect(Rect2(x - 1.0, roundf(y), 2.0, 3.0), Color(AMBER, 0.15 + 0.35 * k))
