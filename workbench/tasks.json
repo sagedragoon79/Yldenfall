@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 741: the Haar Wyrm, third round",
-   "why": "Resumed after an app restart cut the pass off. The geyser now clears both walls and leaves a jumpable wash, marked from the lock, and the alcove under the sealed east door is filled. Step: the full suite."
+   "why": "Resumed after an app restart cut the pass off. Waiting for CI on PR #833 (the geyser clears both walls and leaves a jumpable wash marked from the lock; the alcove under the sealed east door is filled)."
   }
  ],
  "queue": [
