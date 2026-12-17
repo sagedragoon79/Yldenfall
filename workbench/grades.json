@@ -962,5 +962,18 @@
    "UI and menus": 5.0,
    "Atmosphere and lighting": 3.5
   }
+ },
+ {
+  "t": "Dec 17, 2026",
+  "overall": 4.0,
+  "note": "Pass 743 spread (the marsh road, the canopy bridge, the Evercrown threshold, the Hearthroot market, the sky steps, the Source Hall, the Amberlee armourer, the Tower cistern, and four fight frames: the Warden's wave tell, the Foreman's pound tell, Snapcrown's vine tell and the Spires hit). Five passes since the pass 738 grade (3.4), and a different grader again, so read the list, not the number. Its first four defects are the standing ones: pixel density is inconsistent across the set and inside single frames; every room is the same rectangular proscenium (flat floor, two wall jambs, a rectangular window of backdrop); the hero is a dark smudge with a magenta hair blob that clashes with every zone palette; and foes are camouflaged into the terrain. New or newly sharp this time: the hit effect is a generic yellow radial burst with no direction and no impact frame on the victim; floating platforms read as stickers, each with the same magenta drip underside and no relation to the wall behind; tile repetition at a low period (the trunk band, the orange wall spikes); and the HUD and minimap lag the shop panels, which it called clean and legible. The backdrop gradient defect is back on the list ('flat gradient fills, not places'), which is the item waiting on Sean's palette answer.",
+  "areas": {
+   "Art and cohesion": 4.0,
+   "Environments": 4.0,
+   "Characters and foes": 3.0,
+   "Combat readability": 3.0,
+   "UI and menus": 6.0,
+   "Atmosphere and lighting": 5.0
+  }
  }
 ]
