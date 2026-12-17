@@ -137,6 +137,7 @@ GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
     ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30),
+    ('foreman-pound-tell', 'tower/foreman_hall', 'state:pound_tell', '5,19', '560,300', 24),
     ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 24, ['--focus=boss']),
     ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),

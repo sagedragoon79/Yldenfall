@@ -6,12 +6,16 @@ extends Enemy
 ##
 ## It plods after the player and picks one of three attacks:
 ## - Pound (close): fists overhead (tell), then a two-fisted slam that crushes
-##   what is in front of it and sends a shockwave rolling each way.
+##   what is in front of it and sends a shockwave rolling each way. The floor it
+##   crushes is marked at its full width from the tell's first frame, with a post
+##   at each end as high as the fists reach, so a hero with no room to step away
+##   reads that a jump clears it (pass 743).
 ## - Throw (middle distance): heaves a boulder overhead (tell) and lobs it.
 ## - Charge (far): crouches and scrapes (tell), then barrels across the hall.
 ##   If it meets a wall it is stunned, and the shock shakes rocks loose from the
 ##   ceiling (each marks its spot before it falls). Jump it or get onto a ledge.
-##   Slumped there it does not hurt to touch until it has risen (pass 709).
+##   Slumped there it does not hurt to touch until it has risen (pass 709), and
+##   risen it will not stand inside a hero it has run into a wall (pass 743).
 ## Its rock halves every blow except one from above or while it is stunned.
 ## Below half health (phase 2) its tells are shorter (never under
 ## Enemy.MIN_TELEGRAPH), it charges faster, and its pound also shakes rocks down.
@@ -25,6 +29,16 @@ const MAX_HP := 220
 const PHASES := [0.5]
 const WALK_SPEED := 45.0
 const WALK_TIME := 0.9
+## How close the plod comes to the hero, centre to centre, and the width of the two
+## bodies together (17 + 7). It halted at 24, which is exactly the two bodies touching,
+## so a charge that ran a cornered hero down left the golem standing inside him against
+## the wall: its rock then took 20 every 0.8 s through every state it had, for as long
+## as he was pinned there, and each charge it tried from the wall ended in 7 frames and
+## stunned it again (pass 743). It will not stand inside him now: at TOUCH it gives
+## ground until it has WALK_GAP, a body's width of air, and the pound still reaches
+## him there.
+const WALK_GAP := 40.0
+const TOUCH := 24.0
 const POUND_RANGE := 84.0
 const CHARGE_RANGE := 120.0
 const POUND_TELL := 0.75
@@ -39,6 +53,8 @@ const STUN_TIME := 1.8
 const RECOVER := 0.7
 const POUND_DAMAGE := 22
 const POUND_REACH := Vector2(56, 30)
+const MARK := Color("f0c060")
+const MARK_HEIGHT := 3.0
 const THROW_FLIGHT := 0.8
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.2
@@ -55,8 +71,10 @@ var _since_charge := 0
 ## touch. It lies in the 64 px between a ledge's end and the wall, so a hero who steps off
 ## the ledge to cut it lands on it.
 var _slumped := false
+var _heaving := false
 var _last := ""
 var _rng := RandomNumberGenerator.new()
+var _fx: Node2D
 
 
 func _init() -> void:
@@ -74,6 +92,13 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
+	# The marks draw over the floor and the room's own dust, under the HUD.
+	_fx = Node2D.new()
+	_fx.z_as_relative = false
+	_fx.z_index = 3
+	_fx.top_level = true
+	_fx.draw.connect(_draw_fx)
+	add_child(_fx)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -144,8 +169,17 @@ func _think(_delta: float) -> void:
 		"walk":
 			face_player()
 			var dx := _player_dx()
-			if absf(dx) > 24.0:
+			if absf(dx) > WALK_GAP:
 				velocity.x = signf(dx) * WALK_SPEED
+			else:
+				if absf(dx) < TOUCH:
+					_heaving = true
+				elif absf(dx) >= WALK_GAP:
+					_heaving = false
+				if _heaving:
+					# Standing inside him: heave off the wall and leave him the room
+					# to give ground and read a tell, as he has everywhere else.
+					velocity.x = -signf(dx) * WALK_SPEED
 			if state_time >= WALK_TIME:
 				_choose(absf(dx))
 		"pound_tell":
@@ -202,6 +236,16 @@ func _choose(dist: float) -> void:
 func pound_rect() -> Rect2:
 	var x0 := global_position.x + (facing * 4.0 if facing > 0 else -POUND_REACH.x - 4.0)
 	return Rect2(x0, global_position.y - POUND_REACH.y, POUND_REACH.x, POUND_REACH.y)
+
+
+## The ground the fists come down on, marked through the tell (pass 743): the same
+## 56 px of floor the slam takes, on the surface it stands on, from the first frame.
+## The pound is the one blow it makes with the hero within arm's reach, and nothing
+## had said where it landed; against a wall, stepping out of it is not a move the
+## hero has room for, and only a jump answers it.
+func pound_mark() -> Rect2:
+	var r := pound_rect()
+	return Rect2(r.position.x, global_position.y - MARK_HEIGHT, r.size.x, MARK_HEIGHT)
 
 
 func _pound() -> void:
@@ -308,7 +352,23 @@ func _process(delta: float) -> void:
 		super.die()
 
 
+## The pound's mark: a shadow on the ground under a bright bar, with a post at each
+## end standing as high as the fists reach, so the hero can see that the blow is a low
+## one and a jump leaves it. Drawn at full width from the tell's first frame.
+func _draw_fx() -> void:
+	if state != "pound_tell":
+		return
+	var k: float = clampf(state_time / tell(POUND_TELL), 0.0, 1.0)
+	var m := pound_mark()
+	_fx.draw_rect(m, Color(0, 0, 0, 0.4 + 0.35 * k))
+	_fx.draw_rect(Rect2(m.position.x, m.end.y - 2.0, m.size.x, 2.0), Color(MARK, 0.45 + 0.5 * k))
+	for ex: float in [m.position.x, m.end.x - 1.0]:
+		_fx.draw_rect(Rect2(ex, m.end.y - POUND_REACH.y, 1.0, POUND_REACH.y), Color(MARK, 0.35 + 0.4 * k))
+
+
 func _draw() -> void:
+	if _fx != null:
+		_fx.queue_redraw()
 	var white := flashing() or (state.ends_with("_tell") and telegraph_pulse())
 	var anim := "idle"
 	var t := state_time

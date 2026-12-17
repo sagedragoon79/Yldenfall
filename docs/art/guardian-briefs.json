@@ -116,7 +116,7 @@
     "kind": "mini-boss",
     "lore": "A rock golem the dwarves of Kettleforge set to work the Hollin Tower, still wearing a foreman's lamp-helm. It never stopped working, and the Delver's Pick is wedged in its back. Beat it and the pick is yours (no skill point); it is the one mini-boss in the Boss Rush.",
     "look": "A hulking golem of rounded sandstone boulders, about one and a half times the hero's height, broad-shouldered with fists like boulders and short heavy legs. Warm brown and ochre rock with darker seams, and thin cracks between the stones that glow lamp orange from inside. On its small head sits a dented dwarven foreman's helm with a brass lamp on the brow. The Delver's Pick sticks out of its back, the iron head and wooden haft rising over one shoulder. It plods slowly (45 px/s) and never reels: rock does not stagger. Winding up it raises both fists overhead, heaves a boulder above its head, or crouches and scrapes the floor with dust spurting behind it; it reads in the tower's iron, rust and lamp-orange colours.",
-    "arena_text": "Foreman's Hall is one screen (40x23 tiles), a tall stone hall in the Hollin Tower with a flat floor and a high ceiling that sheds rocks. Two short ledges stand about four tiles above the floor, one toward each end, high enough to get over a charge. The only door is the west one back to the Foreman's Gate. When the golem hits a wall, or pounds in phase 2, rocks shake loose from the ceiling, each marking its spot with trickling dust and a shadow before it drops.",
+    "arena_text": "Foreman's Hall is one screen (40x23 tiles), a tall stone hall in the Hollin Tower with a flat floor and a high ceiling that sheds rocks. Two short ledges stand about four tiles above the floor, one toward each end, high enough to get over a charge. The only door is the west one back to the Foreman's Gate. When the golem hits a wall, or pounds in phase 2, rocks shake loose from the ceiling, each marking its spot with trickling dust and a shadow before it drops. A charge ends against a sealed door, so a hero cornered there is run down and the golem crashes beside him; it takes itself off him before it attacks again (pass 743).",
     "phases": [
       {
         "name": "Reveal (1.4 s)",
@@ -134,9 +134,9 @@
     "attacks": [
       {
         "name": "Pound",
-        "tell": "Fists raised overhead for 0.75 s (0.56 s below half) with a low groan.",
+        "tell": "Fists raised overhead for 0.75 s (0.56 s below half) with a low groan, and the 56 px of ground the fists take marked under them from the tell's first frame: a shadow under a bright bar, with a post at each end as high as the fists reach (30 px), so a hero with no room to step away reads that a jump clears it.",
         "effect": "A two-fisted slam that crushes a space 56 px wide in front of it for 22, and a shockwave rolls out each way along the floor (12, 170 px/s, about 0.9 s). Below half it also drops two ceiling rocks.",
-        "counter": "Back off out of reach during the fists-up pose and hop the shockwaves."
+        "counter": "Back off out of reach during the fists-up pose and hop the shockwaves. Where there is no room to back off, against a sealed door, jump it: the blow is 30 px high and the mark's posts say so."
       },
       {
         "name": "Throw",
@@ -159,7 +159,7 @@
       {
         "name": "Body contact",
         "tell": "On whenever it is on its feet.",
-        "effect": "20 on touch. None while it is slumped against a wall or rising from the slump.",
+        "effect": "20 on touch. None while it is slumped against a wall or rising from the slump. It will not stand inside you: at a touch (24 px, centre to centre) it heaves off to arm's length (40 px) over its next walk, so a hero it has charged into a corner is not pinned there.",
         "counter": "Do not stand inside it once it is up."
       }
     ],
