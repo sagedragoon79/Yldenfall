@@ -174,6 +174,14 @@ static func level_at(want: float, b: Vector2i) -> int:
 ## takes the darkness its centre wants, stepped, then eases off the step the
 ## deep shade has drawn under it, so the two together land on one step grid and
 ## nothing between them is a smooth ramp (pass 739).
+##
+## Everything a block needs that does not change down its column - the floor top
+## over it, where its shade begins and ends, and the deep field's two columns
+## and weight - is read once per column before the rows are scanned, the rows
+## stop where the last column's shade does, and the opacity of a (floor, deep)
+## pair of steps is a table (pass 746). This is the same saving `DeepShade`
+## already makes, and for the same reason: built a block at a time this was
+## 230 of the 560 ms it took to load the gym.
 func build_rects() -> Array:
 	var out: Array = []
 	if tops.is_empty():
@@ -181,21 +189,71 @@ func build_rects() -> Array:
 	var g := DeepShade.GRAIN
 	var bottom := _size.y * TILE
 	var blocks := _size.x * TILE / g
-	var covered := _covered_from()
-	# Where each column's shade begins, and the first row any of them does.
-	var from_y := PackedInt32Array()
-	from_y.resize(_size.x)
+	var covered := covered_from()
+	var steps := DeepShade.LEVELS + 1
+	# The opacity of every (floor step, deep step) pair, and 0 for no shade.
+	var table := PackedFloat32Array()
+	table.resize((LEVELS + 1) * steps)
+	for level in LEVELS + 1:
+		for deep in steps:
+			var a := eased(alpha_for(level), DeepShade.alpha_for(deep))
+			table[level * steps + deep] = a if a > 0.002 else 0.0
+	# Per block column, held down the column: the rows its shade spans, the
+	# floor top over its centre, and the deep field's west and east columns
+	# with the weight between them (`DeepShade.field_at`'s x half).
+	var col_from := PackedInt32Array()
+	var col_to := PackedInt32Array()
+	var col_top := PackedFloat32Array()
+	var col_west := PackedInt32Array()
+	var col_east := PackedInt32Array()
+	var col_tx := PackedFloat32Array()
+	col_from.resize(blocks)
+	col_to.resize(blocks)
+	col_top.resize(blocks)
+	col_west.resize(blocks)
+	col_east.resize(blocks)
+	col_tx.resize(blocks)
 	var first := bottom
-	for x in _size.x:
-		from_y[x] = bottom
+	var last := 0
+	for bx in blocks:
+		var px := bx * g
+		var x := px / TILE
+		col_from[bx] = bottom
 		if tops[x] < 0:
 			continue
-		var top := minf(_edge_top(x, -1), _edge_top(x, 1))
-		# The first block whose centre can be past the lit lip.
-		from_y[x] = maxi(0, int((top + FROM) * TILE) / g * g)
-		first = mini(first, from_y[x])
+		var west := _edge_top(x, -1)
+		var east := _edge_top(x, 1)
+		# The first block whose centre can be past the lit lip, and the first
+		# the deep shade covers to the bottom.
+		var from := maxi(0, int((minf(west, east) + FROM) * TILE) / g * g)
+		var to := bottom if covered[x] < 0 else mini(bottom, covered[x] * TILE)
+		if to <= from:
+			continue
+		var cx := px + g * 0.5
+		col_from[bx] = from
+		col_to[bx] = to
+		col_top[bx] = lerpf(west, east, cx / TILE - x)
+		var qx := cx / TILE - 0.5
+		var x0 := floori(qx)
+		col_tx[bx] = qx - x0
+		col_west[bx] = clampi(x0, 0, _size.x - 1)
+		col_east[bx] = clampi(x0 + 1, 0, _size.x - 1)
+		first = mini(first, from)
+		last = maxi(last, to)
+	# `deep_alpha_at_pixel` is `DeepShade.MAX_ALPHA` times the field, and
+	# `DeepShade.level_at` divides that back out again: the field's own steps.
+	var has_deep := not _deep.is_empty()
 	var y := first
-	while y < bottom:
+	while y < last:
+		var cy := y + g * 0.5
+		var depth := cy / TILE
+		var bay := DeepShade.dither_row(y / g)
+		# `DeepShade.field_at`'s y half, held across the row.
+		var qy := depth - 0.5
+		var y0 := floori(qy)
+		var ty := qy - y0
+		var row_a := clampi(y0, 0, _size.y - 1) * _size.x
+		var row_b := clampi(y0 + 1, 0, _size.y - 1) * _size.x
 		# A run holds while both steps do, so the opacity over it is one value.
 		var run_start := 0
 		var run_key := 0
@@ -203,21 +261,28 @@ func build_rects() -> Array:
 		for bx in blocks + 1:
 			var key := 0
 			var alpha := 0.0
-			if bx < blocks:
-				var px := bx * g
-				var x := px / TILE
-				if y >= from_y[x] and (covered[x] < 0 or y < covered[x] * TILE):
-					var c := Vector2(px + g * 0.5, y + g * 0.5)
-					var b := Vector2i(bx, y / g)
-					var level := level_at(want_at_pixel(c), b)
+			if bx < blocks and y >= col_from[bx] and y < col_to[bx]:
+				var want := alpha_at_depth(depth - col_top[bx])
+				if want > 0.0:
+					var d := bay[bx & 3]
+					var level := clampi(roundi(want / MAX_ALPHA * LEVELS + d), 0, LEVELS)
 					if level > 0:
-						var deep := DeepShade.level_at(
-								deep_alpha_at_pixel(c) / DeepShade.MAX_ALPHA, b)
-						alpha = eased(alpha_for(level), DeepShade.alpha_for(deep))
-						if alpha > 0.002:
-							key = level * (DeepShade.LEVELS + 1) + deep + 1
-						else:
-							alpha = 0.0
+						var deep := 0
+						if has_deep:
+							var xa := col_west[bx]
+							var xb := col_east[bx]
+							var tx := col_tx[bx]
+							var hi: float = _deep[row_a + xa]
+							hi += (_deep[row_a + xb] - hi) * tx
+							var lo: float = _deep[row_b + xa]
+							lo += (_deep[row_b + xb] - lo) * tx
+							var v := (hi + (lo - hi) * ty) * DeepShade.LEVELS
+							if v > 0.0:
+								deep = clampi(roundi(v + d), 0, DeepShade.LEVELS)
+						var slot := level * steps + deep
+						alpha = table[slot]
+						if alpha > 0.0:
+							key = slot + 1
 			if key != run_key:
 				if run_key > 0:
 					out.append([Rect2(Vector2(run_start * g, y),
@@ -248,8 +313,11 @@ func _draw() -> void:
 
 ## Per column, the row from which the deep shade holds every cell down to the
 ## bottom, in this column and its neighbours, at least as dark as the floor
-## shade's full; -1 where it never does or there is no deep shade.
-func _covered_from() -> PackedInt32Array:
+## shade's full; -1 where it never does or there is no deep shade. Nothing is
+## drawn from that row down: the deep shade has given the ground everything this
+## one would, and the easing's own rounding would otherwise leave a sliver of a
+## step over it (pass 746 names this; pass 681 is the rule).
+func covered_from() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(_size.x)
 	out.fill(-1)

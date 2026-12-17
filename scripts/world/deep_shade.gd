@@ -224,6 +224,17 @@ static func dither(b: Vector2i) -> float:
 	return (float(_BAYER[posmod(b.y, 4)][posmod(b.x, 4)]) + 0.5) / 16.0 - 0.5
 
 
+## The four thresholds of block row `by`, west to east, so a scan over a row
+## reads them once instead of calling `dither` at every block (pass 746). The
+## threshold at block `b` is `dither_row(b.y)[posmod(b.x, 4)]`.
+static func dither_row(by: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(4)
+	for i in 4:
+		out[i] = (float(_BAYER[posmod(by, 4)][i]) + 0.5) / 16.0 - 0.5
+	return out
+
+
 ## The quantised step 0..LEVELS of darkness `v` at block `b`.
 static func level_at(v: float, b: Vector2i) -> int:
 	if v <= 0.0:
