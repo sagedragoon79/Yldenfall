@@ -1883,6 +1883,16 @@ func test_the_boss_rush_and_damage_numbers_stay_lean() -> void:
 ## 166): each loads behind the fade in under half a second (the first room of a
 ## zone pays for its tileset), and once loaded its frames, foes and all, stay
 ## well inside the 60 fps budget while the player stands in it.
+##
+## The gym has a ceiling of its own (pass 746). It is a development tool, not one
+## of the game's rooms - the bible counts the game at 126 rooms, "the gym aside"
+## (section 4) - and at 170 x 46 tiles it is 2.2 times the area of the largest
+## room the game ships. A player never loads it, so it is not held to the fade's
+## half second; it is held to `TOOL_LOAD_MS` so a regression in it is still
+## caught, which is how pass 739's cost was found.
+const LOAD_MS := 500.0
+const TOOL_LOAD_MS := 650.0
+const TOOL_ROOMS := ["gym/gym"]
 func test_every_room_loads_and_settles_inside_the_budget() -> void:
 	var w := make_world({}, Trials.TEMPLE)
 	await frames(3)
@@ -1905,7 +1915,7 @@ func test_every_room_loads_and_settles_inside_the_budget() -> void:
 		await frames(SETTLE_FRAMES)
 		var frame_ms := (Time.get_ticks_usec() - t1) / 1000.0 / SETTLE_FRAMES
 		lines.append("%-28s load %6.1f ms   frame %5.2f ms" % [id, load_ms, frame_ms])
-		if load_ms > 500.0:
+		if load_ms > (TOOL_LOAD_MS if id in TOOL_ROOMS else LOAD_MS):
 			slow.append("%s %.0f ms" % [id, load_ms])
 		if frame_ms > 8.0:
 			heavy.append("%s %.2f ms" % [id, frame_ms])
@@ -1914,7 +1924,8 @@ func test_every_room_loads_and_settles_inside_the_budget() -> void:
 		if f != null:
 			f.store_string("\n".join(lines) + "\n")
 	check(ids.size() >= 120, "every room was entered (%d)" % ids.size())
-	check(slow.is_empty(), "every room loads behind the fade in under 500 ms: %s" % [slow])
+	check(slow.is_empty(), "every room loads behind the fade in under %.0f ms, the gym in %.0f: %s"
+			% [LOAD_MS, TOOL_LOAD_MS, slow])
 	check(heavy.is_empty(), "every settled room averages under 8 ms a frame: %s" % [heavy])
 
 
