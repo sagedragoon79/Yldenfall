@@ -93,6 +93,19 @@ through the fall, 1.
 
 Weighted: 98.8.
 
+## Addendum (2026-12-17): merged after pass 746
+
+This pass sat open for two passes. Its CI blocker was never its own: the room-load check went red
+in pass 739 and pass 746 fixed it. By then the branch no longer merged, because passes 745 and 746
+both wrote `docs/design-bible.md` and `workbench/tasks.json`.
+
+Main was merged into the branch rather than the branch rebased onto main, so nothing already pushed
+was rewritten. Both sides of the bible are kept: 745's landing rule in the Gloamweaver's section
+(`What comes down ends on the ground he stands on`) and 746's performance work (`Drawn as runs, not
+blocks`, and 12.183). `workbench/tasks.json` is workbench state, not code, so main's copy was taken
+whole. Nothing in the fight itself conflicted, and `scripts/bosses/gloamweaver.gd` and
+`tests/test_gloamweaver_arena.gd` are byte for byte what the pass wrote.
+
 ## Next
 
 **Waiting on Sean**, unchanged since pass 740: whether the master palette grows a 13th ramp of

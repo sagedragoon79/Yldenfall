@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 747: finish the Gloamweaver (PR #837)",
-   "why": "top of the queue; merged main into the branch, resolving the bible and tasks conflicts; next the full suite"
+   "why": "merge conflict resolved, full suite green (860 tests); pushing and waiting for CI on PR #837"
   }
  ],
  "queue": [
