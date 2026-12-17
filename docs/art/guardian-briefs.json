@@ -206,7 +206,7 @@
     "kind": "guardian",
     "lore": "A dwarf champion fused with a mining engine, piloting a walking siege drill. The dwarf inside is still conscious and begs to be stopped, held in his seat by a harness of the Everbloom's crystal. Beating him frees Kettleforge and gives the Sun Seed and a skill point.",
     "look": "A walking siege drill a little taller than the hero and twice as wide: a riveted barrel hull of rust-red and copper plate with brass gauges and portholes, standing on two jointed piston legs with broad iron feet. A ribbed bronze drill cone juts from the front. Two exhaust stacks rise from the back of the top, and a glass dome cockpit sits on top with the dwarf hunched inside. It walks with a heavy rocking gait, spins the drill up with dust spurting behind it, rears back to stomp, and crawls straight up walls on the drill's grip. Stuck, the drill is buried in the stone with the hull rocking. In phase 3 the cockpit has burst open and a harness of glowing magenta crystal binds the dwarf, the brightest thing on it.",
-    "arena_text": "The Kettleforge Lift is one screen (40x23 tiles): a lift platform in a tall elevator shaft, flat iron floor, a hanging ledge on each side six tiles up, ten tiles long and two tiles from its wall, climbed with a jump at the wall and a wall jump (a charge passes under it), doors at both ends (west to the Kettleforge Gate, east to Kettleforge). From phase 2 the lift rises: girders and cable marks stream down the shaft wall behind the fight, and debris falls every 2.4 s. Iron, rust and lamp-orange light.",
+    "arena_text": "The Kettleforge Lift is one screen (40x23 tiles): a lift platform in a tall elevator shaft, flat iron floor, a hanging ledge on each side six tiles up, ten tiles long and two tiles from its wall, climbed with a jump at the wall and a wall jump (a charge passes under it; the machine itself keeps out from under the planks), doors at both ends (west to the Kettleforge Gate, east to Kettleforge). From phase 2 the lift rises: girders and cable marks stream down the shaft wall behind the fight, and debris falls every 2.4 s. Iron, rust and lamp-orange light.",
     "phases": [
       {
         "name": "Reveal (1.6 s)",
@@ -214,7 +214,7 @@
       },
       {
         "name": "Phase 1 (full to 65%)",
-        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or standing on a hanging ledge, and drill-charges if not (never two stomps in a row)."
+        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or standing on a hanging ledge, and drill-charges if not (never two stomps in a row). It will not make its stand under the hanging planks: a walk that starts under one carries it out into the lift's open middle, the nearer way, before it rears or spins up, because a bounce off its stacks throws you up through the planks and sets you down on the ledge."
       },
       {
         "name": "Phase 2 (below 65%)",
