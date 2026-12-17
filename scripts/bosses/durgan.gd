@@ -47,6 +47,15 @@ const LEDGE_MARK_HEIGHT := 3.0
 ## more, as long as the tell: without the ring a jump pressed at any moment of the tell
 ## answered the stomp. With it the jump is timed to the hull's fall, or he drops through.
 const LEDGE_RING := 0.4
+## How far past a hanging ledge's end the hull stands when it makes its stand (pass 744).
+## The planks hang 96 px over the floor and a bounce off the stacks throws the hero 68 px up
+## from a hull 46 px tall, so under a ledge the chain the fight is built on (bible 8.2) ends
+## after one strike with him thrown through the planks onto them, six tiles up. The margin is
+## the hero's own width, measured on the hull's middle, where he lands.
+const PLANK_CLEARANCE := 12.0
+## A walk spent clearing the planks gives this up after this long, so planks that leave no
+## open floor cannot hold the fight still.
+const CLEAR_GIVE_UP := 4.0
 const STUCK_TIME := 1.5
 const DIVE_STUCK := 1.1
 const RECOVER := 0.6
@@ -206,6 +215,14 @@ func _think(delta: float) -> void:
 		"walk":
 			face_player()
 			var dx := _player_dx()
+			var out := out_from_planks()
+			if out != 0.0 and state_time < CLEAR_GIVE_UP:
+				# It does not make its stand under the planks (pass 744): the walk carries it
+				# into the lift's open middle, the nearer way, however many walks that takes,
+				# before it rears or spins up. The drill leads the way out.
+				velocity.x = out * WALK_SPEED
+				facing = int(out)
+				return
 			if absf(dx) > 30.0:
 				velocity.x = signf(dx) * WALK_SPEED
 			if state_time >= WALK_TIME:
@@ -284,7 +301,11 @@ func _choose(dist: float) -> void:
 	# asked him down (pass 710's open question). The stomp shakes the ledges, so it is
 	# the answer to him wherever the hull stands (pass 728); the charge that follows
 	# passes under him into the wall, the opening he climbed for.
-	if dist <= SLAM_RANGE or on_ledge(player()):
+	# A hero who keeps to the floor under a ledge is one the hull will not walk to (pass 744),
+	# so it is the stomp, whose wave runs the length of the floor, that answers him there -
+	# as it is the stomp that answers him on a ledge. Never two running, so a charge follows.
+	var p := player()
+	if dist <= SLAM_RANGE or on_ledge(p) or (p != null and not p.dead and under_planks(p.global_position.x)):
 		pick = "slam"
 	if phase == 2 and _since_climb >= 2:
 		pick = "climb"
@@ -314,6 +335,33 @@ func drill_rect() -> Rect2:
 
 func slam_rect() -> Rect2:
 	return Rect2(global_position.x - 44.0, global_position.y - 20.0, 88.0, 20.0)
+
+
+## Which way the hull must walk to stand clear of the hanging planks, or 0 if it already
+## does (pass 744). A hero bounces four times on the stacks of a hull in the open; under a
+## ledge the first bounce throws him up through the planks and he comes down on them. Where
+## a ledge's far side is past the floor's end, the only way out is the other way.
+func out_from_planks() -> float:
+	for l in ledges():
+		var west := l.position.x - PLANK_CLEARANCE
+		var east := l.end.x + PLANK_CLEARANCE
+		if global_position.x <= west or global_position.x >= east:
+			continue
+		var reach := body_size.x * 0.5
+		if west < arena.position.x + reach:
+			return 1.0
+		if east > arena.end.x - reach:
+			return -1.0
+		return -1.0 if global_position.x - west < east - global_position.x else 1.0
+	return 0.0
+
+
+## Whether `x` on the floor stands under the hanging planks, where the hull will not come.
+func under_planks(x: float) -> bool:
+	for l in ledges():
+		if x > l.position.x - PLANK_CLEARANCE and x < l.end.x + PLANK_CLEARANCE:
+			return true
+	return false
 
 
 ## The hanging ledges a stomp shakes (pass 728): each run of planks over the lift's
@@ -534,6 +582,11 @@ func _draw_target() -> void:
 	draw_line(at + Vector2(-24, -1), at + Vector2(24, -1), c, 1.0)
 
 
+## The wall a ledge hangs on: the nearer of the shaft's two (pass 744).
+func ledge_wall_x(l: Rect2) -> float:
+	return arena.position.x if absf(l.position.x - arena.position.x) <= absf(arena.end.x - l.end.x) else arena.end.x
+
+
 ## The stomp's mark on the hanging ledges (pass 728): from the tell's first frame each
 ## ledge carries a bright bar along its whole length with a post at each end, the marks a
 ## falling rock wears (pass 727), and its planks rattle harder as the hull rears. As the
@@ -550,6 +603,24 @@ func _draw_ledge_marks() -> void:
 		draw_rect(Rect2(o.x, o.y - LEDGE_MARK_HEIGHT + lift, l.size.x, LEDGE_MARK_HEIGHT), c)
 		for ex: float in [o.x, o.x + l.size.x - 2.0]:
 			draw_rect(Rect2(ex, o.y - 8.0 + lift, 2.0, 8.0), Color(c, minf(1.0, c.a + 0.15)))
+		# What joins the stomp to the planks it shakes (pass 728's open note, closed in 744):
+		# the slam runs up the wall the ledge hangs on. A crack of light climbs it from the
+		# floor to the planks, a step of it lit for each of the four beats of the wind-up,
+		# whole as the stomp lands and thrown white with the bar.
+		var wall := ledge_wall_x(l)
+		var wx := (l.position.x if wall < l.position.x else l.end.x - 2.0) - global_position.x
+		var side := 1.0 if wall < l.get_center().x else -1.0
+		var steps := 4
+		for i in steps:
+			var lit := landed or k >= float(i) / float(steps)
+			if not lit:
+				continue
+			var y0 := lerpf(arena.end.y, l.end.y, float(i) / float(steps)) - global_position.y
+			var y1 := lerpf(arena.end.y, l.end.y, float(i + 1) / float(steps)) - global_position.y
+			draw_rect(Rect2(wx - 1.0, y1, 4.0, y0 - y1), Color(0, 0, 0, 0.35 + 0.25 * k))
+			draw_rect(Rect2(wx, y1, 2.0, y0 - y1), c)
+			draw_rect(Rect2(wx + (0.0 if side > 0.0 else -3.0), roundf(lerpf(y0, y1, 0.5)), 5.0, 1.0), c)
+
 		# Grit shaken out of the planks, falling from under the ledge.
 		if not landed:
 			var gx := o.x + 4.0

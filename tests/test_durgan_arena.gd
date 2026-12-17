@@ -477,10 +477,12 @@ func test_the_stomp_shakes_a_hero_off_the_ledges() -> void:
 		check(f.state == "drill_tell", "and next it charges under him, into the wall (%s)" % f.state)
 		await _until(func() -> bool: return f.state == "stuck", 400)
 		check(p.hp == HP and f.punishable(), "the charge passes under him and buries the drill: the opening he climbed for")
-	await _place(w, f, p, 320.0, 128.0, FLOOR_Y)
+	# On the floor in the open, past the stomp's reach, it charges, as before. (Under a ledge
+	# it stomps instead, whatever the distance: pass 744, the hull will not walk to him there.)
+	await _place(w, f, p, 420.0, 228.0, FLOOR_Y)
 	f._last = ""
 	f._choose(192.0)
-	check(f.state == "drill_tell", "with him on the floor 192 px off it charges, as before (%s)" % f.state)
+	check(f.state == "drill_tell", "with him on open floor 192 px off it charges, as before (%s)" % f.state)
 	f.set_state("dormant")
 	# In the air over a ledge he is not on it.
 	await _place(w, f, p, 320.0, 128.0, LEDGE_Y)
@@ -489,3 +491,109 @@ func test_the_stomp_shakes_a_hero_off_the_ledges() -> void:
 	await frames(6)
 	check(not f.on_ledge(p), "in the air over a ledge he is not on it")
 	_still(p)
+
+## Pass 744, the third round's ask: is there a place in the arena where the answer the fight
+## is built on has no room to be played, and does anything there answer it instead. The lift's
+## answer is the bounce on the stacks (8.2) - a side blow lets a quarter through, so the fight
+## is won from above - and each hanging ledge hangs six tiles over the floor. The bounce throws
+## the hero 68 px up off a hull 46 px tall, so with the hull under the planks the chain ended
+## after one strike, through the planks, with him set down on the ledge six tiles up: four
+## strikes in the open, one under a ledge, and the ledges cover 320 px of the 608 px floor.
+## The hull makes its stand in the open now: a walk that starts under the planks carries it
+## out, the nearer way, before it rears or spins up. Under a ledge the dive still answers him.
+func test_the_hull_makes_its_stand_clear_of_the_planks() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Durgan = s[1]
+	var p := w.player
+	var ls := f.ledges()
+	check(ls.size() == 2, "the lift has two hanging ledges (%d)" % ls.size())
+	if ls.size() != 2:
+		return
+	# Where it will stand, read off the room: clear of both ledges by the hero's own width.
+	for x: float in [60.0, 128.0, 200.0, 216.0]:
+		f.global_position = Vector2(x, FLOOR_Y)
+		check(f.out_from_planks() > 0.0, "under the west ledge at x %d it must walk east: its wall side is no way out (%.0f)" % [x, f.out_from_planks()])
+	for x: float in [424.0, 512.0, 584.0]:
+		f.global_position = Vector2(x, FLOOR_Y)
+		check(f.out_from_planks() < 0.0, "under the east ledge at x %d it must walk west (%.0f)" % [x, f.out_from_planks()])
+	for x: float in [224.0, 320.0, 416.0]:
+		f.global_position = Vector2(x, FLOOR_Y)
+		check(f.out_from_planks() == 0.0, "the lift's middle at x %d is open floor (%.0f)" % [x, f.out_from_planks()])
+	# A walk that starts under the planks clears them, and only then does it attack.
+	for start: float in [60.0, 128.0, 200.0, 512.0, 584.0]:
+		await _place(w, f, p, start, 320.0, FLOOR_Y)
+		f.set_state("walk")
+		var cleared := await _until(func() -> bool: return f.out_from_planks() == 0.0, roundi(Durgan.CLEAR_GIVE_UP * 60.0))
+		check(cleared, "from x %d it walks out from under the planks inside the walk's give-up (at x %.0f)" % [start, f.global_position.x])
+		check(f.state == "walk", "and it is still walking when it gets there, having reared or spun up at nothing under them (%s)" % f.state)
+		await _until(func() -> bool: return f.state != "walk", 300)
+		check(f.out_from_planks() == 0.0, "the attack it does choose is made from the open floor (x %.0f, %s)" % [f.global_position.x, f.state])
+		f.set_state("dormant")
+	# And there the bounce chains: four strikes without touching the floor or the hull,
+	# where under a ledge it was one.
+	for start: float in [128.0, 512.0]:
+		await _place(w, f, p, start, 320.0, FLOOR_Y)
+		f.set_state("walk")
+		await _until(func() -> bool: return f.out_from_planks() == 0.0, roundi(Durgan.CLEAR_GIVE_UP * 60.0))
+		f.state = "walk"
+		f.state_time = -99.0  # walking, and choosing no attack
+		p.teleport(Vector2(f.global_position.x - 90.0, FLOOR_Y))
+		_still(p)
+		await frames(10)
+		p.hp = HP
+		f.hp = Durgan.MAX_HP
+		var hits := 0
+		var last := f.hp
+		p.input.move_x = 1
+		p.input.jump_pressed = true
+		p.input.jump_held = true
+		for i in 240:
+			await frames(1)
+			p.input.jump_pressed = false
+			var over := absf(p.global_position.x - f.global_position.x) < 20.0
+			p.input.move_x = 0 if over else int(signf(f.global_position.x - p.global_position.x))
+			p.input.down = not p.is_on_floor()
+			p.input.attack_pressed = (not p.is_on_floor()) and p.velocity.y > 0.0 and i % 2 == 0
+			if f.hp < last:
+				hits += 1
+				last = f.hp
+			if hits >= 4 or (p.is_on_floor() and i > 20):
+				break
+		_still(p)
+		check(hits >= 4 and p.hp == HP, "driven out from x %d, it is bounced on four times over (%d, lost %d)" % [start, hits, HP - p.hp])
+		check(absf(p.global_position.y - LEDGE_Y) > 1.0, "and he is never set down on the planks (y %.0f)" % p.global_position.y)
+		f.set_state("dormant")
+	# And it is the stomp that answers a hero who keeps to the floor under a ledge: the hull
+	# will not walk to him there, so its wave is what reaches him, and a charge follows it.
+	for px: float in [60.0, 128.0, 200.0, 512.0, 584.0]:
+		await _place(w, f, p, 320.0, px, FLOOR_Y)
+		check(f.under_planks(px), "the floor at x %d is under the planks" % px)
+		f._last = ""
+		f._choose(absf(px - 320.0))
+		check(f.state == "slam_tell", "with him on the floor under a ledge at x %d, %d px off, it rears to stomp (%s)" % [px, absf(px - 320.0), f.state])
+		f._choose(absf(px - 320.0))
+		check(f.state == "drill_tell", "and next it charges, never two stomps running (%s)" % f.state)
+		f.set_state("dormant")
+	for px: float in [240.0, 320.0, 400.0]:
+		check(not f.under_planks(px), "the lift's open middle at x %d is not under the planks" % px)
+	await _place(w, f, p, 320.0, 240.0, FLOOR_Y)
+	f._last = ""
+	f._choose(80.0)
+	check(f.state == "slam_tell", "in the open within 90 px it rears to stomp, as before (%s)" % f.state)
+	await _place(w, f, p, 320.0, 420.0, FLOOR_Y)
+	f._last = ""
+	f._choose(100.0)
+	check(f.state == "drill_tell", "in the open past 90 px it charges, as before (%s)" % f.state)
+	f.set_state("dormant")
+	# What answers a hero who stays under a ledge: the dive comes to him through the planks
+	# and buries itself there, and a buried hull takes a side blow in full.
+	await _place(w, f, p, 320.0, 128.0, FLOOR_Y, 2)
+	f.facing = -1
+	f.set_state("climb")
+	await _until(func() -> bool: return f.state == "stuck", 900)
+	check(absf(f.global_position.x - 128.0) < 6.0, "under the west ledge the dive lands on him through the planks (x %.0f)" % f.global_position.x)
+	var full := roundi(p.slash_damage * p.melee_mult)
+	var r := await _punish(p, f, 40.0)
+	check(int(r[0]) >= 3 and int(r[1]) >= full * int(r[0]), "and he cuts the buried hull in full where it lies, under the planks (%d cuts, %d dealt)" % [r[0], r[1]])
+	f.set_state("dormant")
