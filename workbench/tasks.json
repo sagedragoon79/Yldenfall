@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 745: the Gloamweaver on the new movement",
-   "why": "Sean standing item (2026-12-10), third round: guardian 5. Step: reading the fight."
+   "why": "Sean standing item (2026-12-10), third round: guardian 5. Fix in and committed; the full suite is running and the pull request is up for CI."
   }
  ],
  "queue": [
