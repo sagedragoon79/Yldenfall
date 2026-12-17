@@ -214,7 +214,7 @@
       },
       {
         "name": "Phase 1 (full to 65%)",
-        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or standing on a hanging ledge, and drill-charges if not (never two stomps in a row). It will not make its stand under the hanging planks: a walk that starts under one carries it out into the lift's open middle, the nearer way, before it rears or spins up, because a bounce off its stacks throws you up through the planks and sets you down on the ledge."
+        "text": "It walks after you for 0.8 s, then stomps if you are within 90 px or standing on a hanging ledge, and drill-charges if not (never two stomps in a row). It will not make its stand under the hanging planks: a walk that starts under one carries it out into the lift's open middle, the nearer way, before it rears or spins up, because a bounce off its stacks throws you up through the planks and sets you down on the ledge. Keep to the floor under a ledge and it rears to stomp from where it stands, whatever the distance, and sends its wave the length of the floor to you."
       },
       {
         "name": "Phase 2 (below 65%)",

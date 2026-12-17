@@ -562,6 +562,28 @@ func test_the_hull_makes_its_stand_clear_of_the_planks() -> void:
 		check(hits >= 4 and p.hp == HP, "driven out from x %d, it is bounced on four times over (%d, lost %d)" % [start, hits, HP - p.hp])
 		check(absf(p.global_position.y - LEDGE_Y) > 1.0, "and he is never set down on the planks (y %.0f)" % p.global_position.y)
 		f.set_state("dormant")
+	# And it is the stomp that answers a hero who keeps to the floor under a ledge: the hull
+	# will not walk to him there, so its wave is what reaches him, and a charge follows it.
+	for px: float in [60.0, 128.0, 200.0, 512.0, 584.0]:
+		await _place(w, f, p, 320.0, px, FLOOR_Y)
+		check(f.under_planks(px), "the floor at x %d is under the planks" % px)
+		f._last = ""
+		f._choose(absf(px - 320.0))
+		check(f.state == "slam_tell", "with him on the floor under a ledge at x %d, %d px off, it rears to stomp (%s)" % [px, absf(px - 320.0), f.state])
+		f._choose(absf(px - 320.0))
+		check(f.state == "drill_tell", "and next it charges, never two stomps running (%s)" % f.state)
+		f.set_state("dormant")
+	for px: float in [240.0, 320.0, 400.0]:
+		check(not f.under_planks(px), "the lift's open middle at x %d is not under the planks" % px)
+	await _place(w, f, p, 320.0, 240.0, FLOOR_Y)
+	f._last = ""
+	f._choose(80.0)
+	check(f.state == "slam_tell", "in the open within 90 px it rears to stomp, as before (%s)" % f.state)
+	await _place(w, f, p, 320.0, 420.0, FLOOR_Y)
+	f._last = ""
+	f._choose(100.0)
+	check(f.state == "drill_tell", "in the open past 90 px it charges, as before (%s)" % f.state)
+	f.set_state("dormant")
 	# What answers a hero who stays under a ledge: the dive comes to him through the planks
 	# and buries itself there, and a buried hull takes a side blow in full.
 	await _place(w, f, p, 320.0, 128.0, FLOOR_Y, 2)

@@ -51,6 +51,13 @@ him, and the dive comes down **through** the planks onto the spot he is standing
 itself there, where a side blow lands in full because the drill is stuck. The cost of living under
 a ledge is that he cannot bounce; the cost of leaving it is that he must come to the middle.
 
+**The stomp answers a hero who keeps under the planks.** The first cut of the fix broke the
+fight for a hero who stands where the hull will not come: it could never close inside the stomp's
+90 px, so it only ever charged, and `test_every_guardian_tell_is_heard_as_it_starts` caught it -
+a 25 s fight in the lift never reached `slam_tell` at all. It now rears wherever it stands when
+the hero is under the planks, as it already did when he is on a ledge (pass 728), and its wave
+runs the length of the floor to him. Never two stomps running, so a charge follows each one.
+
 **The stomp's crack runs up to the planks it shakes** (pass 728's open note, which asked what
 joins the hull's slam to the far ledge). From the tell's first frame a post of light climbs from
 the floor to each ledge's outer end, a quarter of its height for each beat of the wind-up, whole
@@ -60,15 +67,17 @@ bottom two thirds (`shots/durgan-stomp-crack.png` is the frame that reads).
 
 ## Tests
 
-- `test_the_hull_makes_its_stand_clear_of_the_planks` (new, 32 checks): `out_from_planks` reads
+- `test_the_hull_makes_its_stand_clear_of_the_planks` (new, 51 checks): `out_from_planks` reads
   the ledges off the room and points to the open floor from seven places under them and to nothing
   from three in the middle; a walk started at x 60, 128, 200, 512 and 584 clears the planks inside
   the give-up and is still walking when it gets there, and the attack it then chooses is made from
   open floor; driven out from under either ledge the hull is bounced on four times over and the
   hero is never set down on the planks; and a hero who stays under the west ledge is answered - the
-  dive comes down on him through them and is cut in full where it buries itself.
+  dive comes down on him through them and is cut in full where it buries itself. Standing on the
+  floor under either ledge it rears to stomp whatever the distance and charges next, while in the
+  open middle the old rule holds: stomp inside 90 px, charge past it.
 - Mutation check. With the clearing walk never taken (`if false and out != 0.0 ...`) the new test
-  fails 6 of its 32 checks: the hull stomps and charges from under both ledges, and the bounce
+  fails 6 of its checks: the hull stomps and charges from under both ledges, and the bounce
   chain ends after one strike with the hero standing on the planks.
 - The suite's other Durgan tests are unchanged and pass: the 48 ways the ledges are climbed, the
   charge jumped or stood over, the buried drill harmless and cut from floor and ledge, the stomp

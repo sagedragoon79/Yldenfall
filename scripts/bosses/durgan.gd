@@ -301,7 +301,11 @@ func _choose(dist: float) -> void:
 	# asked him down (pass 710's open question). The stomp shakes the ledges, so it is
 	# the answer to him wherever the hull stands (pass 728); the charge that follows
 	# passes under him into the wall, the opening he climbed for.
-	if dist <= SLAM_RANGE or on_ledge(player()):
+	# A hero who keeps to the floor under a ledge is one the hull will not walk to (pass 744),
+	# so it is the stomp, whose wave runs the length of the floor, that answers him there -
+	# as it is the stomp that answers him on a ledge. Never two running, so a charge follows.
+	var p := player()
+	if dist <= SLAM_RANGE or on_ledge(p) or (p != null and not p.dead and under_planks(p.global_position.x)):
 		pick = "slam"
 	if phase == 2 and _since_climb >= 2:
 		pick = "climb"
@@ -350,6 +354,14 @@ func out_from_planks() -> float:
 			return -1.0
 		return -1.0 if global_position.x - west < east - global_position.x else 1.0
 	return 0.0
+
+
+## Whether `x` on the floor stands under the hanging planks, where the hull will not come.
+func under_planks(x: float) -> bool:
+	for l in ledges():
+		if x > l.position.x - PLANK_CLEARANCE and x < l.end.x + PLANK_CLEARANCE:
+			return true
+	return false
 
 
 ## The hanging ledges a stomp shakes (pass 728): each run of planks over the lift's
