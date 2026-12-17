@@ -22,8 +22,11 @@ extends Enemy
 ## In any phase, a hero who stands higher than her leap carries her (the high
 ## ledge, with the Featherstep Boots) sends her up her thread to the vault, and
 ## she hunts him from there with the web and the drop until he is down again
-## (pass 729). Where she will land is marked from the tell's first frame, as
-## wide as what lands, on the floor and on a ledge she falls through.
+## (pass 729). What comes down from the vault - the drop and the ride - ends on
+## the ground he is standing on, the plank under his feet or the chapel floor
+## (pass 745), so the opening it leaves is within his reach. Where she will land
+## is marked from the tell's first frame, as wide as what lands, on that ground
+## and on any plank she falls through to reach it.
 ## Drawn from her Autosprite sheet at 2x (`gloamweaver`, design bible 13.2); the
 ## lanterns, souls and web stay code-drawn (`_px` and `_seg` take half-pixels).
 ## Without the sheet she falls back to a code-drawn body.
@@ -84,6 +87,8 @@ const BODY_H := 18.0
 const PERCH := 100.0
 ## Half the width of what lands in a drop or a ride, and of its mark.
 const LAND_HALF := 30.0
+## A plank counts as the hero's ground while his feet are inside this of its top.
+const STANDS_ON := 3.0
 ## The landing marks are drawn over the room's fog (z 4).
 const MARK_LAYER := 5
 const MIN_SEEN := 0.08
@@ -114,6 +119,9 @@ var web_target := Vector2.ZERO
 var web_tip := Vector2.ZERO
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
+## The y her body rests at when the drop or ride she is in comes down: `floor_y()`,
+## or the top of the plank the hero stood on when it was told (pass 745).
+var _land_y := 0.0
 var _last := ""
 var _next_hang := "web"
 ## Fallen from the vault and not yet on her legs: cut loose and falling, lying
@@ -261,7 +269,8 @@ func _think(delta: float) -> void:
 	velocity = Vector2.ZERO
 	if limp and not state in ["drop", "dropped", "climb", "recover"]:
 		limp = false
-	contact_damage = 0 if limp else CONTACT
+	# Falling, she does not hurt to touch: what hits is the landing (pass 745).
+	contact_damage = 0 if limp or state in ["drop", "ride"] else CONTACT
 	match state:
 		"dormant":
 			pass
@@ -302,7 +311,8 @@ func _think(delta: float) -> void:
 			if state_time >= (FLINCH if state == "flinch" else RECOVER):
 				if on_ceiling:
 					set_state("hang")
-				elif aloft():
+				elif aloft() or on_plank():
+					# Off a plank there is no floor to stalk from: she goes back up her thread.
 					_start_climb()
 				else:
 					set_state("stalk")
@@ -360,7 +370,9 @@ func _think(delta: float) -> void:
 			elif state_time >= REEL_TIME:
 				# Uncut, she rides the strand down onto where it holds him.
 				_from = global_position
-				_to = Vector2(clampf(p.global_position.x, arena.position.x + 30.0, arena.end.x - 30.0), floor_y())
+				var rx := clampf(p.global_position.x, arena.position.x + 30.0, arena.end.x - 30.0)
+				_land_y = landing_ground(rx) - BODY_H
+				_to = Vector2(rx, _land_y)
 				set_state("ride")
 				Sfx.play("dash", 0.05, -2.0)
 			else:
@@ -374,6 +386,8 @@ func _think(delta: float) -> void:
 			if k >= 1.0:
 				on_ceiling = false
 				set_state("recover")
+				# She arrives on her legs: she hurts to touch again from this frame.
+				contact_damage = CONTACT
 				Sfx.play("heavy", 0.05, 2.0)
 				Feel.add_trauma(0.45)
 				hit_player_in_rect(Rect2(global_position - Vector2(30, 14), Vector2(60, BODY_H + 14)), SWEEP_DAMAGE, false)
@@ -381,9 +395,12 @@ func _think(delta: float) -> void:
 			if state_time >= tell(DROP_TELL):
 				_start_drop()
 		"drop":
+			if _land_y <= arena.position.y:
+				# Put into the fall without a tell: she still comes down on his ground.
+				_land_y = landing_ground(global_position.x) - BODY_H
 			velocity.y = DROP_SPEED
-			if global_position.y >= floor_y():
-				global_position.y = floor_y()
+			if global_position.y >= _land_y:
+				global_position.y = _land_y
 				velocity = Vector2.ZERO
 				on_ceiling = false
 				set_state("dropped")
@@ -395,7 +412,7 @@ func _think(delta: float) -> void:
 				contact_damage = 0
 		"dropped":
 			if state_time >= DROPPED_TIME:
-				if phase == 2 or perched():
+				if phase == 2 or perched() or on_plank():
 					_start_climb()
 				else:
 					# She gathers her legs under her before she stalks again.
@@ -483,18 +500,39 @@ func landing_x() -> float:
 	return NAN
 
 
+## The ground a drop or a ride landing at `x` comes to rest on: the top of the plank
+## the hero is standing on, where that plank is under her and her landing is over it,
+## and otherwise the chapel's floor (pass 745). She comes down onto what he stands on,
+## so the opening she leaves is where he can reach it; a hero on the floor under a
+## plank is still come down on through it.
+func landing_ground(x: float) -> float:
+	var p := player()
+	if p == null or p.dead or not p.is_on_floor():
+		return arena.end.y
+	var feet := p.body_rect().end.y
+	for l in ledges():
+		if l.position.y <= global_position.y + 1.0 or l.position.y >= arena.end.y:
+			continue
+		if absf(feet - l.position.y) > STANDS_ON:
+			continue
+		if x > l.position.x and x < l.end.x:
+			return l.position.y
+	return arena.end.y
+
+
 ## The marks of a told drop or ride (pass 729), each a strip whose top is the ground it
-## lies on: the floor where she lands, as wide as what lands (2 * LAND_HALF), and the
-## same width on every ledge she falls through on the way, cut to the ledge's planks.
-## From the tell's first frame. The first is the floor's.
+## lies on: the ground she will land on, as wide as what lands (2 * LAND_HALF), and the
+## same width on every plank she falls through to reach it, cut to the plank's run.
+## From the tell's first frame. The first is the ground she lands on (pass 745).
 func landing_marks() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var x := landing_x()
 	if is_nan(x):
 		return out
-	out.append(Rect2(x - LAND_HALF, arena.end.y, LAND_HALF * 2.0, 4.0))
+	var ground := landing_ground(x)
+	out.append(Rect2(x - LAND_HALF, ground, LAND_HALF * 2.0, 4.0))
 	for l in ledges():
-		if l.position.y <= global_position.y:
+		if l.position.y <= global_position.y or l.position.y >= ground:
 			continue
 		var x0 := maxf(x - LAND_HALF, l.position.x)
 		var x1 := minf(x + LAND_HALF, l.end.x)
@@ -505,8 +543,15 @@ func landing_marks() -> Array[Rect2]:
 
 
 func _start_drop() -> void:
+	_land_y = landing_ground(global_position.x) - BODY_H
 	set_state("drop")
 	Sfx.play("dash", 0.05, -2.0)
+
+
+## She is lying on a plank rather than on the chapel's floor: there is nothing there to
+## stalk from, so she goes back up her thread (pass 745).
+func on_plank() -> bool:
+	return global_position.y < floor_y() - 1.0
 
 
 func sweep_rect() -> Rect2:
@@ -744,8 +789,9 @@ func _draw_marks() -> void:
 		for ex: float in [o.x, o.x + m.size.x - 2.0]:
 			cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
 			cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
-	# The beads: down each edge of a drop; down the strand's line for a ride.
-	var land := Vector2(marks[0].position.x + LAND_HALF, arena.end.y) - global_position
+	# The beads: down each edge of a drop; down the strand's line for a ride. They run
+	# from her to the ground she stops on, which is the first mark's (pass 745).
+	var land := Vector2(marks[0].position.x + LAND_HALF, marks[0].position.y) - global_position
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * LAND_HALF, BODY_H) if state == "drop_tell" else Vector2(side * 6.0, BODY_H)
 		var bottom := land + Vector2(side * LAND_HALF, -10.0)
