@@ -138,6 +138,9 @@ GUARDIAN_TELLS = [
 # and the wall crack are at their strongest in the picture (pass 744's note). Skyrend's
 # volley thrown in under an island, with the hero on the floor in the west pocket, where the
 # stoop cannot reach him and the roc drops to the mouth to throw flat along it (pass 748).
+# Thane Vorrund's burst, 16 frames into its tell, with the fight started in his last phase and
+# the hero on the hall floor in front of him, so the line of floor his spikes will take lies
+# between them with a post at each end (pass 749; his burst had no fight frame before).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
@@ -150,6 +153,7 @@ GUARDIAN_MOMENTS = [
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
     ('skyrend-shelter-throw-tell', 'spires/roost', 'state:volley_tell', '10,25', '760,400', 20),
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
+    ('vorrund-burst-tell', 'vorrhallow/throne_hall', 'state:burst_tell', '34,19', '640,330', 16, ['--boss-hp=0.15']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),
     ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20),

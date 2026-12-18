@@ -63,6 +63,15 @@ const LEAP_AIR := 0.7
 const STAGGER := 1.2
 ## Thrown from the throne: down and open this long, counted from when he lands.
 const FALLEN := 1.8
+## The box he stands in, and the one he lies in once he is thrown down (pass 749):
+## a king on his back is as long as he was tall and no taller than his chest, and
+## every blow is tested against the box, so the opening is where the body is drawn.
+const STANDING := Vector2(34, 62)
+const LYING := Vector2(STANDING.y, STANDING.x)
+## The lying figure, in pixels: half its length east, so the body he is drawn as
+## sits over the box he is struck in, and his back down on the stones.
+const LIE_ALONG := 45.0
+const LIE_BACK := 22.0
 ## How he is thrown: off the dais's front, to land THROWN_REACH px or so before it
 ## and lie where he lands (pass 714; he slid 470 px down the hall before, at 260 px/s
 ## for as long as he was open, and a hero who ran at 165 never reached him).
@@ -151,10 +160,21 @@ func _init() -> void:
 	gold_min = 120
 	gold_max = 160
 	xp = 400
-	body_size = Vector2(34, 62)
+	body_size = STANDING
 	knockback = 0.0
 	launchable = false
 	state = "dormant"
+
+
+## Down off the dais he lies on his back; on his feet he stands. The box follows
+## the pose, so a hero who swings where the king is drawn hits him (pass 749).
+func set_state(s: String) -> void:
+	var was := state
+	super.set_state(s)
+	if s == "fallen" and was != "fallen":
+		set_body_size(LYING)
+	elif was == "fallen" and s != "fallen":
+		set_body_size(STANDING)
 
 
 func _ready() -> void:
@@ -452,24 +472,48 @@ func _possess() -> void:
 		velocity = Vector2.ZERO
 
 
-## The axe driven into the floor: crystal spikes burst out in a line toward you.
-func _burst() -> void:
-	face_player()
-	Sfx.play("break", 0.05, 3.0)
-	Feel.add_trauma(0.35)
+## Where the spikes of a burst would come up, from where he stands and the way he
+## faces: along the ground he stands on, so the line runs over the dais's top as it
+## does over the hall floor, and stops where that ground does (pass 732). Asked
+## both by the burst and by the mark it is told with, so the two cannot disagree.
+func burst_spots() -> PackedVector2Array:
 	var room := get_parent() as Room
+	var spots := PackedVector2Array()
 	for i in SPIKES:
-		# Along the ground he stands on, so the line runs over the dais's top as it
-		# does over the hall floor, and stops where that ground does (pass 732).
 		var at := Vector2(global_position.x + facing * (body_size.x * 0.5 + 12.0 + i * SPIKE_GAP), global_position.y)
 		if not arena.has_point(at - Vector2(0, 4)):
 			break
 		if room != null and not (room.is_solid_at(at + Vector2(0, 4)) or room.is_one_way_at(at + Vector2(0, 4))):
 			break
+		spots.append(at)
+	return spots
+
+
+## The ground a burst takes, as wide as what comes up out of it: from the near edge
+## of the first spike to the far edge of the last. Empty when nothing would come up.
+func burst_line() -> Rect2:
+	var spots := burst_spots()
+	if spots.is_empty():
+		return Rect2()
+	var half := CrystalSpike.WIDTH * 0.5
+	var lo := minf(spots[0].x, spots[spots.size() - 1].x) - half
+	var hi := maxf(spots[0].x, spots[spots.size() - 1].x) + half
+	return Rect2(lo, spots[0].y, hi - lo, 4.0)
+
+
+## The axe driven into the floor: crystal spikes burst out in a line toward you.
+## He is not turned here: the line is aimed as the axe goes up (pass 749), so
+## crossing behind him during the tell takes the hero off it.
+func _burst() -> void:
+	Sfx.play("break", 0.05, 3.0)
+	Feel.add_trauma(0.35)
+	var room := get_parent() as Room
+	var spots := burst_spots()
+	for i in spots.size():
 		var sp := CrystalSpike.new()
 		sp.delay = i * SPIKE_STEP
 		room.add_child(sp)
-		sp.global_position = at
+		sp.global_position = spots[i]
 
 
 ## A blow to his crown throws him down off the dais, open to every blow.
@@ -582,10 +626,36 @@ func leap_mark() -> Rect2:
 	return Rect2(end.x - SLAM_REACH, end.y, SLAM_REACH * 2.0, 4.0)
 
 
+## The ground the burst will take, drawn from the first frame of its tell: a bar of
+## crystal light the length of the line, a post at each end, and the beads of each
+## spike to come along it, so the one blow of his that is not answered at arm's
+## length says how far it reaches before it is thrown (pass 749).
+func _draw_burst_mark() -> void:
+	var m := burst_line()
+	if m.size.x <= 0.0:
+		return
+	var cv := _marks
+	var k := clampf(state_time / tell(BURST_TELL), 0.0, 1.0)
+	var c := Color(CRYSTAL_LIGHT if telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var o := m.position - global_position
+	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
+	for ex: float in [o.x, o.x + m.size.x - 2.0]:
+		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
+		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	for at: Vector2 in burst_spots():
+		var bx := at.x - global_position.x
+		cv.draw_rect(Rect2(bx - 2.0, o.y - 7.0, 4.0, 4.0), Color(0, 0, 0, 0.5))
+		cv.draw_rect(Rect2(bx - 1.0, o.y - 6.0, 2.0, 2.0), Color(c, 1.0))
+
+
 ## The mark of the slam to come: a bar of crystal light on the ground with a post at
 ## each end, and two lines of beads down from the axe to the posts while he gathers,
 ## so the mark says what comes down on it (Gloamweaver's landing, pass 729).
 func _draw_marks() -> void:
+	if state == "burst_tell":
+		_draw_burst_mark()
+		return
 	var m := leap_mark()
 	if m.size.x <= 0.0:
 		return
@@ -663,7 +733,14 @@ func _draw() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var telling := state.ends_with("_tell")
 	var white := flashing() or (state == "dying" and int(state_time * 12.0) % 2 == 0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
+	if state == "fallen":
+		# Thrown off his own dais, the king lies on his back on the flooded stones:
+		# the whole figure turned a quarter turn, crown toward the hall, boots toward
+		# the throne he was knocked from, his front to the vault (pass 749). A quarter
+		# turn keeps every rect square to the pixel grid.
+		draw_set_transform(Vector2(LIE_ALONG, -LIE_BACK), -PI * 0.5, Vector2.ONE)
+	else:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
 	var crouch := 0
 	var lean := 0
 	match state:
@@ -674,7 +751,7 @@ func _draw() -> void:
 		"sweep":
 			crouch = 3
 			lean = 4
-		"fallen", "stagger":
+		"stagger":
 			lean = -4
 			crouch = 2
 		"dying":
@@ -742,8 +819,13 @@ func _draw() -> void:
 	# The great-axe, by state.
 	var tip := Vector2i.ZERO
 	match state:
-		"chop_tell", "burst_tell":
+		"chop_tell":
 			tip = _axe(4 + lean, by + 10, -6, -34, telling)
+		"burst_tell":
+			# Not the chop's raised edge: the axe reversed, head down at his feet,
+			# so the blow that runs along the floor is not told as the one that
+			# comes down at arm's length (pass 749).
+			tip = _axe(2 + lean, by + 12, 10, 28, telling)
 		"possessed":
 			tip = _axe(10, by + 30, 22, 8, false)
 		"chop":
@@ -756,7 +838,10 @@ func _draw() -> void:
 			tip = _axe(6, by + 8, 4, -30, telling)
 		"ward", "summon_tell":
 			tip = _axe(12, by + 4, 2, 40 - crouch, false)
-		"fallen", "stagger", "dying":
+		"fallen":
+			# Knocked out of his hands: it lies on the stones past his boots.
+			tip = _axe(-15, by + 46, 0, 26, false)
+		"stagger", "dying":
 			tip = _axe(10, by + 30, 22, 8, false)
 		_:
 			tip = _axe(12, by + 12, 6, 30, false)

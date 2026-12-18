@@ -699,7 +699,7 @@
     "reward": "Frost Seed, the Severance (his grafting blade) and a skill point; Vorrhallow begins to drain",
     "kind": "guardian",
     "lore": "The dwarf king of the Hollin who would not grieve his queen. With his grafting blade, the Severance, he cut the Ylden's last blossom and set it in stillglass so that nothing he loved would end, and the Everbloom stopped his people mid-flood and mid-breath. Regal, tragic and half crystal, he holds his throne hall still; beaten, he weeps at last and gives up the blade.",
-    "look": "A broad dwarf king a little taller than the hero, in a flood-rotted robe of dark teal with a wine-red, gold-edged mantle, a grey beard hanging to his belt, and a gold crown with magenta crystal grown up through its points. The whole back of him is overgrown with jagged magenta stillglass that glows pink-white at the edges. He wields a great-axe on a dark wooden haft whose blade is half steel and half crystal. He walks heavily and raises the axe overhead, its edge glinting, before each chop. On the throne he plants the axe and stands warded in crystal while his crown blazes. In phase 3 his body cracks open with magenta light blazing through the cracks and he moves frantically. Colours: flooded teal, wine red, gold, grey beard, crystal magenta, steel.",
+    "look": "A broad dwarf king a little taller than the hero, in a flood-rotted robe of dark teal with a wine-red, gold-edged mantle, a grey beard hanging to his belt, and a gold crown with magenta crystal grown up through its points. The whole back of him is overgrown with jagged magenta stillglass that glows pink-white at the edges. He wields a great-axe on a dark wooden haft whose blade is half steel and half crystal. He walks heavily and raises the axe overhead, its edge glinting, before each chop. On the throne he plants the axe and stands warded in crystal while his crown blazes. Thrown from his throne he lies on his back on the stones, crown toward the hall, boots toward the throne, his axe fallen on the stones past his feet. In phase 3 his body cracks open with magenta light blazing through the cracks and he moves frantically. Colours: flooded teal, wine red, gold, grey beard, crystal magenta, steel.",
     "arena_text": "The Hall of Still Water (58,-7, 60x23 tiles), the throne hall off the Thane's Kennels. A long flooded dwarven hall with a dais six tiles high and twelve wide at the east end, his throne on it. A tall bronze-framed glass water clock stands by the west wall; full before the fight, it drains with his health. In phase 2 crystal thorns line the dais top (10 damage), and crystal shards rise from the floor in front of the dais. Door 2 behind the throne is barred by iron until he is beaten and leads up the Glass Rise.",
     "phases": [
       {
@@ -708,7 +708,7 @@
       },
       {
         "name": "Phase 2, the throne (below 50%)",
-        "text": "He leaps onto the dais and wards himself: side blows do nothing and thorns burn the dais top. He stands at the dais's front edge. Every 3.2 s he calls a wave of three crystal shards that rise to the vault, a stair whose next step is his crown. The first waves also raise a Shade Knight of his household guard from the flood (two in a fight at most, one at a time). Strike his crown from above and he is thrown down to the foot of the dais, where he lies open for 1.8 s from when he lands, costing nothing to touch, then duels for 7 s with tells at 0.8x before climbing back."
+        "text": "He leaps onto the dais and wards himself: side blows do nothing and thorns burn the dais top. He stands at the dais's front edge. Every 3.2 s he calls a wave of three crystal shards that rise to the vault, a stair whose next step is his crown. The first waves also raise a Shade Knight of his household guard from the flood (two in a fight at most, one at a time). Strike his crown from above and he is thrown down to the foot of the dais, where he lies on his back on the stones for 1.8 s from when he lands, drawn and struck lying down and costing nothing to touch, then duels for 7 s with tells at 0.8x before climbing back."
       },
       {
         "name": "Phase 3, the Everbloom takes him (below 20%)",
@@ -754,9 +754,9 @@
       },
       {
         "name": "Crystal spike burst (phase 3)",
-        "tell": "After every sweep he raises the axe again, 0.45 s base (0.35 s frantic); each spike glows 0.18 s.",
+        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a bar of crystal light its whole 122 px length, a post at each end, and the bead of each spike to come along it. The aim is set there, not when the axe lands.",
         "effect": "The axe driven into the floor: six crystal spikes burst out in a line toward you, 22 px and 0.08 s apart, 12 each, unparryable.",
-        "counter": "Jump the line or dash through it."
+        "counter": "Jump the line or dash through it, or cross behind him during the tell: he does not turn with you once the axe is down."
       },
       {
         "name": "Body contact",
