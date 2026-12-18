@@ -1269,6 +1269,26 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     light on the ground it stands on, out to `HEAVY_REACH` (69 px: `HEAVY_CARRY` plus the blade's rect) the way it
     faces, with a post at each end and a line of beads from the blade down to the far post while it gathers, held
     through the lunge and gone once the blow is spent. The step back out of it is read before it comes, not after.
+- **Third round (pass 750):** the shadow comes out of the glass onto ground it can stand on. Two things, both at the
+  hall's ends, both from the same cause: while it is the mirror it has no body and stands wherever your reflection
+  falls, which at the ends is inside something.
+  - **The cut from behind comes up on the floor you stand on.** The blow is answered by stepping or jumping off the
+    ground it rises beside you on, so it has to rise on ground, and behind you at the hall's ends there was none.
+    Pressed into the west corner the clamp brought it up 12 px off, inside the door's seal and all but inside you. On
+    a step it came up buried in the landing's stone, two rows of it over its feet. Off a landing's or a step's end it
+    came up in the air over the surface below. `rise_spot` now takes the furthest place it can from `BEHIND` (30 px)
+    in to `RISE_GAP` (its own width and a pixel either side, so the two are never in each other) that has the hall's
+    floor at your own feet and room there for a whole body, behind you before in front of you. In the corner it rises
+    in front of you, and on a 32 px step as far along the step as the step allows. `test_the_cut_from_behind_comes_up_on_the_ground_he_stands_on`.
+  - **The glass breaks and it steps out of what it was standing in.** With the hero pressed into the west corner his
+    reflection stands inside the Crown Gate's own stone and against the east door's seal. The frame the mirror broke,
+    the shadow was given a body, thrown out of the gate, and wedged in the sealed doorway, where nothing it touched
+    was a floor. `shatter` waits on `is_on_floor()`, so it stood there untouchable and still for as long as the
+    player cared to watch and **the fight could not be finished** - a hang, in a fight reached by standing in a
+    corner. `body_fits` (the whole body's box, not the line up its middle, against the walls, the sealed doors and
+    the gate) and `step_out` (the nearest place along the hall where one fits, `STEP_FINE` 2 px at a time out to
+    `STEP_OUT` 96, toward the middle first) are now used by `_break_free` and by both halves of `_split`.
+    `test_the_shadow_steps_out_of_the_glass_in_the_west_corner` and `..._against_the_crown_gate`.
 
 ### 8.9 The Everbloom (the Evercrown)
 - **Concept:** Not a demon king but a parasite: a vast eye-flower of stillglass rooted into the Tree's crown, feeding through veins of light.

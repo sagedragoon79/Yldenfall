@@ -16,6 +16,8 @@ extends TestSuite
 const HP := 9999
 const FLOOR_Y := 320.0
 const LANDING_Y := 256.0
+## The top of either end landing, where the hero stands when he is backed into a corner.
+const LANDING_TOP := 256.0
 const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone", "severance"]
 const BRANCHES := {"Blade": [], "Arcana": ["clear_mind", "siphon"], "Wanderer": ["deep_pockets", "gold_sense"]}
 
@@ -242,6 +244,101 @@ func test_the_cut_from_behind_is_jumped_and_its_opening_is_free() -> void:
 		await _until(func() -> bool: return b.state == "mirror", 200)
 	check(free == jumps.size() + 1, "a jump up to %.2f s into the rise, or a run, answers it (%d of %d)" % [jumps[-1] / 60.0, free, jumps.size() + 1])
 	check(cuts >= jumps.size() + 1, "and each leaves time to cut it as it stands spent (%d cuts)" % cuts)
+
+
+## Phase 1's cut from behind at the hall's edges (pass 750). The blow's premise is that it
+## comes up out of the floor beside you, so the step or the jump off that floor answers it.
+## Behind you at the hall's ends there is no floor to come up out of: in the west corner
+## the clamp brought it up 12 px off, inside the seal and all but inside him; on a step it
+## came up buried in the landing's stone two rows over its feet; and off a landing's or a
+## step's end it came up in the air over the surface below. It takes the ground he stands
+## on now, in front of him where behind him is wall, stone or air, and the jump still
+## answers it there.
+func test_the_cut_from_behind_comes_up_on_the_ground_he_stands_on() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Likeness = s[1]
+	var p := w.player
+	# The hall's edges: the west corner facing out of it, both ends of each step, a
+	# landing's inner end, and the east end's mirror of the corner and the step.
+	var spots := [[2, 15, 1], [9, 17, 1], [10, 17, -1], [8, 15, -1], [56, 15, 1], [50, 17, -1]]
+	var good := 0
+	for sp: Array in spots:
+		p.teleport(cell_feet(sp[0], sp[1]))
+		p.facing = sp[2]
+		_still(p)
+		await _until(func() -> bool: return p.is_on_floor(), 120)
+		p.hp = HP
+		b.set_state("mirror")
+		var rose := await _until(func() -> bool: return b.state == "rise", 500)
+		var feet := b.global_position
+		var on_his_floor := absf(b.ground_under(feet) - p.global_position.y) < 1.0
+		var in_the_clear := b._clear_at(feet)
+		var gap := absf(feet.x - p.global_position.x)
+		if rose and on_his_floor and in_the_clear and gap >= Likeness.RISE_GAP - 0.5:
+			good += 1
+		else:
+			check(false, "at tile %d it rose on his floor=%s clear=%s %.0f px off" % [sp[0], on_his_floor, in_the_clear, gap])
+		await _until(func() -> bool: return b.state == "mirror", 300)
+	check(good == spots.size(), "at every edge of the hall it comes up on the floor he stands on, clear of the stone and at least %.0f px off (%d of %d)" % [Likeness.RISE_GAP, good, spots.size()])
+	# And in the corner, where it used to come up inside him, the jump answers it.
+	p.teleport(cell_feet(2, 15))
+	p.facing = 1
+	_still(p)
+	await _until(func() -> bool: return p.is_on_floor(), 120)
+	p.hp = HP
+	b.set_state("mirror")
+	await _until(func() -> bool: return b.state == "rise", 500)
+	await _jump(p)
+	await frames(24)
+	_still(p)
+	await _until(func() -> bool: return b.state == "recover", 120)
+	check(p.hp == HP, "cornered, a jump over the cut costs him nothing (lost %d)" % (HP - p.hp))
+	var r: Array = await _cut_while(p, b, 30.0, func() -> bool: return b.state == "recover")
+	check(r[0] >= 1 and r[1] == 0, "and the shadow spent beside him is cut for nothing (%d cuts, lost %d)" % [r[0], r[1]])
+
+
+## The glass breaking at the hall's ends (pass 750). While it is the mirror the shadow has
+## no body and stands wherever your reflection falls, and with a hero pressed into one
+## corner that is inside the far door's seal and inside the Crown Gate's own stone. The
+## frame the mirror broke it was given a body, thrown out of the gate and wedged in the
+## sealed doorway, where it never touched a floor: `shatter` waits on `is_on_floor()`, so
+## the shadow stood there untouchable and still for as long as the hero cared to watch, and
+## the fight could not be finished. It steps out onto room of its own now, and so do both
+## halves when it splits there.
+func _steps_out_of_the_glass(corner: float) -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Likeness = s[1]
+	var p := w.player
+	p.teleport(Vector2(corner, LANDING_TOP))
+	_still(p)
+	await _until(func() -> bool: return is_instance_valid(b) and b.state == "mirror" and p.is_on_floor(), 300)
+	# The mirror runs 0.6 s behind him: let it catch up with the corner he is in.
+	await frames(90)
+	if not is_instance_valid(b):
+		check(false, "the shadow is still in the hall")
+		return
+	check(not b.body_fits(b.global_position), "with the hero at %.0f on the west landing the glass holds his shadow where no body fits (%.0f)" % [corner, b.global_position.x])
+	b.hp = roundi(b.max_hp * 0.5) + 2
+	b.take_hit(10, Vector2.RIGHT)
+	var out := await _until(func() -> bool: return is_instance_valid(b) and b.state == "stalk", 240)
+	check(out and is_instance_valid(b) and b.body_fits(b.global_position),
+		"it steps out of the glass onto room of its own, lands and fights (%s at %.0f)" % [(b.state if is_instance_valid(b) else "gone"), (b.global_position.x if is_instance_valid(b) else -1.0)])
+	if not out or not is_instance_valid(b):
+		return
+	# And again where it splits: both halves must land, not only the real one.
+	b.hp = roundi(b.max_hp * 0.2) + 2
+	b.take_hit(10, Vector2.RIGHT)
+	var d: Likeness = b.double
+	var both := await _until(func() -> bool: return is_instance_valid(b) and b.state == "stalk" and (not is_instance_valid(d) or d.state == "stalk"), 300)
+	check(d != null and both, "and split there, both halves land and fight (%s, %s)" % [(b.state if is_instance_valid(b) else "gone"), (d.state if is_instance_valid(d) else "gone")])
+
+func test_the_shadow_steps_out_of_the_glass_in_the_west_corner() -> void:
+	await _steps_out_of_the_glass(40.0)
+
+func test_the_shadow_steps_out_of_the_glass_against_the_crown_gate() -> void:
+	await _steps_out_of_the_glass(56.0)
 
 
 ## The mirror line's trade: one cut where the two meet, then a step away, and the echo

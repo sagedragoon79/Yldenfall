@@ -141,6 +141,10 @@ GUARDIAN_TELLS = [
 # Thane Vorrund's burst, 16 frames into its tell, with the fight started in his last phase and
 # the hero on the hall floor in front of him, so the line of floor his spikes will take lies
 # between them with a post at each end (pass 749; his burst had no fight frame before).
+# The Likeness's cut from behind, 18 frames into its 27 frame rise, with the hero held still
+# at the inner end of the west landing, where the shadow used to come up in the air over the
+# step two rows below him and now comes up on the landing he is standing on (pass 750; the
+# corner itself cannot be used, since the fight does not start within 64 px of the door).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
@@ -155,6 +159,7 @@ GUARDIAN_MOMENTS = [
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
     ('vorrund-burst-tell', 'vorrhallow/throne_hall', 'state:burst_tell', '34,19', '640,330', 16, ['--boss-hp=0.15']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
+    ('likeness-rise-tell', 'vorrhallow/evercrown_gate', 'state:rise', '8,15', '360,200', 18),
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),
     ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20),
     ('core-beam-tell', 'evercrown/veins', 'beam:core', '31,11', '640,330'),

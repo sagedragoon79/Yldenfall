@@ -814,11 +814,11 @@
     "phases": [
       {
         "name": "Phase 1, the mirror (full to 50%)",
-        "text": "It stands where you were 0.6 s ago, mirrored across the seam, in your own pose. Each swing you make comes back at you 0.6 s later from its side, so you only reach each other where you meet at the line. Hold still for 2.2 s and it sinks and rises behind you to cut."
+        "text": "It stands where you were 0.6 s ago, mirrored across the seam, in your own pose. Each swing you make comes back at you 0.6 s later from its side, so you only reach each other where you meet at the line. Hold still for 2.2 s and it sinks and rises on the floor beside you - behind you, or in front of you where behind you is the hall's wall, a landing's stone or the air off a step's end - to cut."
       },
       {
         "name": "Phase 2, its own (below 50%)",
-        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s; spent or reeling it costs nothing to touch. Stand on a step or a landing and it comes after you, jumping each 32 px step and walking off a ledge after you; backing away from you, it stops at the ledge instead."
+        "text": "The glass bursts and it is untouchable for 1 s, then steps out with real physics - onto room of its own, since the mirror can hold it inside the Crown Gate or a sealed doorway when you stand in a corner - and fights with the skill tree branch you have the most nodes in (Blade on a tie or an empty tree). A parried blow staggers it for 1.2 s, and every blow of its own leaves it spent for 0.6 s; spent or reeling it costs nothing to touch. Stand on a step or a landing and it comes after you, jumping each 32 px step and walking off a ledge after you; backing away from you, it stops at the ledge instead."
       },
       {
         "name": "Phase 3, two of you (below 20%)",
@@ -834,9 +834,9 @@
       },
       {
         "name": "Cut from behind (phase 1)",
-        "tell": "Hold still 2.2 s: it sinks into the floor (0.5 s, untouchable), then rises 30 px behind you with its blade raised for 0.45 s.",
+        "tell": "Hold still 2.2 s: it sinks into the floor (0.5 s, untouchable), then rises 30 px behind you with its blade raised for 0.45 s. It comes up only where the hall has floor at your own feet and room for a body: in a corner, on a step or off a landing's end, where behind you is wall, stone or air, it rises in front of you at the same distance instead, never nearer than 20 px.",
         "effect": "A cut for 14, then it stands spent for 0.6 s before blinking back into the mirror.",
-        "counter": "Keep moving, or turn and parry, then punish the 0.6 s it stands spent."
+        "counter": "Keep moving - a jump or a run off the ground it rises on answers it wherever it comes up - or turn and parry, then punish the 0.6 s it stands spent."
       },
       {
         "name": "Blade branch: two cuts and a heavy",
@@ -897,7 +897,7 @@
       "levels/vorrhallow/evercrown_gate.room",
       "workbench/catalog/catalog.json (Guardians)"
     ],
-    "notes": "Bible 8.8's heading calls it 'the Likeness, the Mirror'; the script's and catalog's epithet is 'Kept by the Glass' (used here). The Likeness has no armour: every blow lands in full outside its untouchable moments. The phase 1 echo's 0.4 s glint is SWING_TELL in the script, inside the 0.6 s delay. The heavy's ground mark and the Arcana retreat's ledge check are pass 733 (bible 8.8, second round)."
+    "notes": "Bible 8.8's heading calls it 'the Likeness, the Mirror'; the script's and catalog's epithet is 'Kept by the Glass' (used here). The Likeness has no armour: every blow lands in full outside its untouchable moments. The phase 1 echo's 0.4 s glint is SWING_TELL in the script, inside the 0.6 s delay. The heavy's ground mark and the Arcana retreat's ledge check are pass 733 (bible 8.8, second round). The rise's spot is pass 750 (bible 8.8, third round): `rise_spot` keeps it on the floor the hero stands on. So is the step out of the glass onto ground a body fits on (`step_out`), which both the shatter and the split use."
   },
   {
     "id": "drowned_warden",
