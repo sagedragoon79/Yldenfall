@@ -132,15 +132,19 @@ GUARDIAN_TELLS = [
 # him (pass 736; the veins had no fight frame until then). The Everbloom heart's burst, with
 # the fight started in its last phase, where a root dragging it down is the only opening and
 # the burst that ends the hold is marked on the floor the hero cut it from (pass 737; the
-# heart had no fight frame until then).
+# heart had no fight frame until then). Snapcrown's vine again, with the hero on the east low
+# perch, where the runner climbs the plank's face and runs its top to a bud at its far end
+# (pass 747). Durgan's stomp waits 36 frames of its 42 frame tell now, not 24, so the bars
+# and the wall crack are at their strongest in the picture (pass 744's note).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
     ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30),
     ('foreman-pound-tell', 'tower/foreman_hall', 'state:pound_tell', '5,19', '560,300', 24),
-    ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 24, ['--focus=boss']),
+    ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 36, ['--focus=boss']),
     ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
+    ('snapcrown-vine-climb-tell', 'boughs/crown_leaf', 'state:whip_tell', '43,13', '640,330', 30),
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),

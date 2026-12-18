@@ -449,3 +449,84 @@ func test_the_vine_is_aimed_and_its_tip_cracks_at_the_bud() -> void:
 		check(p.hp == HP, "phase %d: a step away begun as the bud holds is out past the crack (lost %d)" % [phase, HP - p.hp])
 	# The crack stands as tall as a jump and no taller than a low perch's planks.
 	check(Snapcrown.CRACK_HEIGHT > 68.6 and Snapcrown.CRACK_HEIGHT < 96.0, "the crack (%d px) is taller than a jump's 68.6 px and short of the low perches' 96" % Snapcrown.CRACK_HEIGHT)
+
+
+## Pass 747. The jaws fall on the leaf and nowhere else, and the lash lay flat along it, so
+## a hero who stood on one of the crown-leaf's perches was reached by nothing the fight is
+## built on: only the seeds, and the brood from phase 2. The vine climbs now. Its runner
+## creeps out along the leaf to the near edge of the perch he stands on, up its face and out
+## along its top to a bud just past him, held inside the perch's own run; the lash follows
+## that path and strikes only as far as it has come, and its tip cracks at the bud off the
+## perch's top. And while he stands over the leaf the near move is the vine too, however
+## close the plant comes, because the jaws cannot rise to him. The answers up there are the
+## ones the fight names: stride into the lash as it arrives, or be off the perch before it
+## comes.
+func test_the_vine_climbs_to_the_perch_he_stands_on() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var f: Snapcrown = s[1]
+	var p := w.player
+	# The east low perch (feet at 224, from x 224 to 304 on the root's west and 656 to 736
+	# on its east) and the west high perch (feet at 176, x 16 to 128).
+	for perch: Vector3 in [Vector3(700.0, 224.0, 1), Vector3(690.0, 224.0, 2), Vector3(72.0, 176.0, 1)]:
+		await _place(f, p, perch.x, perch.y, int(perch.z))
+		check(f.hero_above_leaf(), "at %d, %d he stands over the leaf, out of the jaws' reach" % [perch.x, perch.y])
+		f._aim_whip()
+		check(f.whip_climbs(), "the runner climbs to him (flat %.0f, rise %.0f, top %.0f)" % [f._whip_flat, f._whip_rise, f._whip_top])
+		check(absf(f.whip_bud_y() - perch.y) < 0.5, "and its bud stands on the perch's own top (%.0f, perch %d)" % [f.whip_bud_y(), perch.y])
+		var ledge := f.hero_ledge()
+		var far := ledge.end.x if f._whip_dir > 0 else ledge.position.x
+		check(absf(f.whip_bud_x() - far) < 1.0, "at the perch's far edge, the whole plank run (bud %.0f, edge %.0f)" % [f.whip_bud_x(), far])
+		check(f.whip_bud_x() >= ledge.position.x - 1.0 and f.whip_bud_x() <= ledge.end.x + 1.0, "and inside the perch's run (bud %.0f, perch %.0f to %.0f)" % [f.whip_bud_x(), ledge.position.x, ledge.end.x])
+		check(absf(f.crack_rect().end.y - perch.y) < 0.5, "the tip cracks off the perch, not the leaf (crack foot %.0f)" % f.crack_rect().end.y)
+	# It reaches him there, standing still, and nothing of the tell does.
+	for perch: Vector3 in [Vector3(700.0, 224.0, 1), Vector3(72.0, 176.0, 1)]:
+		await _place(f, p, perch.x, perch.y, int(perch.z))
+		f.set_state("whip_tell")
+		var tell_hurt := false
+		var hurt := false
+		for i in 240:
+			await frames(1)
+			if p.hp < HP:
+				if f.state == "whip_tell":
+					tell_hurt = true
+				hurt = true
+			if f.state == "idle":
+				break
+		_still(p)
+		check(not tell_hurt, "the runner climbing to %d, %d hurts nothing through the tell" % [perch.x, perch.y])
+		check(hurt, "standing still on the perch at %d, %d, the climbed lash strikes him (lost %d)" % [perch.x, perch.y, HP - p.hp])
+	# The near move is the vine too while he is up there: the jaws would fall on the leaf
+	# below him. Phase 3, with the plant scuttled in under the perch.
+	for phase: int in [1, 3]:
+		var picks := {}
+		for i in 6:
+			await _place(f, p, 700.0, 224.0, phase, 660.0, phase == 3)
+			f._last = ""
+			f._bites = 1
+			f._choose()
+			picks[f._last] = int(picks.get(f._last, 0)) + 1
+		check(int(picks.get("bite", 0)) == 0, "phase %d: within the bite's reach of a perched hero it never bites (%s)" % [phase, picks])
+	# And the answers have room up there: a jump over the flat lash short of the bud, and
+	# a stride into its head. Both are the leaf's own answers (pass 730).
+	for how: String in ["jump", "stride"]:
+		await _place(f, p, 690.0, 224.0, 1)
+		f.set_state("whip_tell")
+		if how == "jump":
+			await frames(roundi(f.tell(Snapcrown.WHIP_TELL) * 60.0) - 6)
+			await _act(p, "jump")
+		else:
+			# He stands a stride past the lip, so the stride goes in as the lash comes over
+			# it; east of the root, the stride into its head runs west.
+			await _until(func() -> bool: return f.state == "whip" and f.whip_reach() >= f._whip_flat + f._whip_rise - 30.0, 240)
+			await _act(p, "dash_away")
+		await _until(func() -> bool: return f.state == "idle", 240)
+		_still(p)
+		check(p.hp == HP, "a %s answers the climbed lash on the perch (lost %d)" % [how, HP - p.hp])
+	# Standing at the bud, the perch's far end, the tip's crack strikes him as it does on
+	# the leaf: the plank is never a rest.
+	await _place(f, p, 730.0, 224.0, 1)
+	f.set_state("whip_tell")
+	await _until(func() -> bool: return f.state == "idle", 240)
+	_still(p)
+	check(p.hp < HP, "standing at the bud on the perch's far end, the crack strikes him (lost %d)" % (HP - p.hp))
