@@ -417,3 +417,65 @@ func test_it_raises_no_wave_at_a_hero_it_cannot_climb_to() -> void:
 	p.teleport(Vector2(27 * Room.TILE, b.surface_y + 8.0))
 	await frames(3)
 	check(b.wave_reaches(), "and it reaches a hero floating in the water")
+
+
+## The thrust at a hero in the water at `at`, with the Warden parked at `bx`. `dive` holds
+## Down from the tell's first frame. Returns [what it cost him, how deep the drive went].
+func _thrust_in_water(at: Vector2, bx: float, phase: int, dive: bool) -> Array:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.phase = phase
+	b.set_state("recover")
+	b.global_position.x = bx
+	p.teleport(at)
+	for i in 60:
+		b.state_time = 0.0
+		b.global_position.x = bx
+		await frames(1)
+	p.hp = HP
+	b.set_state("thrust_tell")
+	var deepest := -INF
+	var fr := 0
+	while b.state in ["thrust_tell", "thrust"] and fr < 300:
+		_still(p)
+		p.input.down = dive
+		await frames(1)
+		deepest = maxf(deepest, (b.thrust_line()[1] as Vector2).y)
+		fr += 1
+	for i in 20:
+		_still(p)
+		await frames(1)
+	return [HP - p.hp, deepest - b.surface_y]
+
+
+## The trident is driven across the water, not down into it (pass 751). It was aimed at the
+## body's centre, so against a swimmer the line stood on end and followed him down as he
+## dived: it plunged as much as 92 px under the surface and he sank onto the tines. The
+## dive is the water's one answer to the wave (6.8), and it is the thrust's too; at the
+## pool's two ends, where the lane stops against the wall and he cannot be further out,
+## the line stood nearest to vertical and no dive at all left it.
+func test_the_thrust_is_driven_across_the_water_and_dived_under() -> void:
+	var spots := [
+		["the open pool", Vector2(480, 330), 560.0],
+		["the pool's west end", Vector2(224, 330), 208.0],
+		["the pool's east end", Vector2(736, 330), 752.0],
+	]
+	for spot: Array in spots:
+		for phase in [1, 2, 3]:
+			var stood := await _thrust_in_water(spot[1], spot[2], phase, false)
+			check(int(stood[0]) > 0, "%s, phase %d: floating at the surface the thrust takes him (%d)" % [spot[0], phase, stood[0]])
+			check(float(stood[1]) <= DrownedWarden.THRUST_DEPTH + 1.0, "and its line reaches %.0f px under the surface, no more than %.0f" % [stood[1], DrownedWarden.THRUST_DEPTH])
+			var dived := await _thrust_in_water(spot[1], spot[2], phase, true)
+			check(int(dived[0]) == 0, "%s, phase %d: a dive begun as the trident draws back takes him under it (%d)" % [spot[0], phase, dived[0]])
+	# On stone it is unchanged: the line runs the trident's whole reach, and the answer
+	# there is the jump, not a crouch.
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	b.global_position.x = 30 * Room.TILE
+	p.teleport(cell_feet(37, 19))
+	await frames(5)
+	b.set_state("thrust_tell")
+	await frames(2)
+	check_near(b.thrust_reach(), DrownedWarden.THRUST_REACH, 0.5, "at a hero on an island the drive runs its full reach (%.0f)" % b.thrust_reach())
