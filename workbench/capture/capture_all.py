@@ -135,7 +135,9 @@ GUARDIAN_TELLS = [
 # heart had no fight frame until then). Snapcrown's vine again, with the hero on the east low
 # perch, where the runner climbs the plank's face and runs its top to a bud at its far end
 # (pass 747). Durgan's stomp waits 36 frames of its 42 frame tell now, not 24, so the bars
-# and the wall crack are at their strongest in the picture (pass 744's note).
+# and the wall crack are at their strongest in the picture (pass 744's note). Skyrend's
+# volley thrown in under an island, with the hero on the floor in the west pocket, where the
+# stoop cannot reach him and the roc drops to the mouth to throw flat along it (pass 748).
 GUARDIAN_MOMENTS = [
     ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
     ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
@@ -146,6 +148,7 @@ GUARDIAN_MOMENTS = [
     ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
     ('snapcrown-vine-climb-tell', 'boughs/crown_leaf', 'state:whip_tell', '43,13', '640,330', 30),
     ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
+    ('skyrend-shelter-throw-tell', 'spires/roost', 'state:volley_tell', '10,25', '760,400', 20),
     ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),

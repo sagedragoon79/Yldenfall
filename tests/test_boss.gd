@@ -2307,7 +2307,8 @@ func _roc_world() -> Array:
 	w.player.hp = 9999
 	await frames(3)
 	var arena := _arena(w)
-	w.player.teleport(cell_feet(8, 25))
+	# Col 16: open floor. Standing under an island the roc throws instead (pass 748).
+	w.player.teleport(cell_feet(16, 25))
 	await _until(func() -> bool: return arena.fighting, 30)
 	var b := get_tree_boss() as Skyrend
 	await _until(func() -> bool: return b != null and b.state == "circle", 200)

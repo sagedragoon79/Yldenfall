@@ -627,15 +627,15 @@
     "attacks": [
       {
         "name": "Feather volley",
-        "tell": "It stops dead in the air and throws its wings wide with a screech, flashing, for 0.6 s.",
-        "effect": "A fan of five storm feathers (seven from phase 2), 0.22 rad apart, at 220 px/s, 8 damage each.",
-        "counter": "Slip between the feathers or parry one: a parried feather flies home and hits it for 12."
+        "tell": "It stops dead in the air and throws its wings wide with a screech, flashing, for 0.6 s. Against a hero standing on the floor under one of the islands it first comes over the open mouth of that shelter and drops down the lane to the floor, harmless as it drops, and throws its wings wide there.",
+        "effect": "A fan of five storm feathers (seven from phase 2), 0.22 rad apart, at 220 px/s, 8 damage each. Thrown in under an island the fan is flat and tight, 0.3 of that spread and aimed level, so it runs the pocket instead of breaking on the stone.",
+        "counter": "Slip between the feathers or parry one: a parried feather flies home and hits it for 12. In a pocket 64 px high there is no room to jump, so the answers there are the shield, facing the throw, or walking out while it drops."
       },
       {
         "name": "Dive bomb",
-        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a bar of storm light as wide as the roc, with a post at each end, lies on the ground under your feet (the floor, a landing, an island's top, or the floor under an island), and two edges of yellow and violet beads run down from its underside to the posts.",
-        "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. Then it climbs back to the sky and costs nothing to touch as it climbs.",
-        "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride. A jump under it is struck."
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a bar of storm light as wide as the roc, with a post at each end, lies on the ground under your feet (the floor, a landing or an island's top), and two edges of yellow and violet beads run down from its underside to the posts.",
+        "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. It never comes down through cloud-stone: a hero under an island is come down on overhead, on the roof, and loses nothing. Planks do not stop it. Then it climbs back to the sky and costs nothing to touch as it climbs.",
+        "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride, or get under an island. A jump under it is struck."
       },
       {
         "name": "Storm bolt (phase 2+)",
@@ -656,7 +656,7 @@
         "counter": "Keep clear of its body between moves."
       }
     ],
-    "strategy": "Skyrend is a Tempest Lance fight. Side blows against the cloud only land at 30%, so the real damage comes from grounding it: cast Tempest Lance at each conduit from the top of its island, anywhere on it (the bolt leaps to a dead conduit within 72 px; from the floor it passes too far under) until all three are lit, then spend the 4.5 s stun hitting as hard as you can. Between groundings, read the volley's wide wings (slip the fan or parry a feather back) and the dive's scream (step out from under it or dash through it). In phase 2 stay on the floor so the storm wakes conduits for you, but light at least one yourself in time, because a lone lit conduit drains after 6 s. Standing high on the islands draws the bolts onto you. In phase 3, ride each updraft and pogo its head. The mistakes that kill are climbing during the storm and waking conduits one by one too slowly.",
+    "strategy": "Skyrend is a Tempest Lance fight. Side blows against the cloud only land at 30%, so the real damage comes from grounding it: cast Tempest Lance at each conduit from the top of its island, anywhere on it (the bolt leaps to a dead conduit within 72 px; from the floor it passes too far under) until all three are lit, then spend the 4.5 s stun hitting as hard as you can. Between groundings, read the volley's wide wings (slip the fan or parry a feather back) and the dive's scream (step out from under it or dash through it). In phase 2 stay on the floor so the storm wakes conduits for you, but light at least one yourself in time, because a lone lit conduit drains after 6 s. Standing high on the islands draws the bolts onto you, and standing on the floor under one of them buys you only a change of weapon: the stoop cannot come through the stone, so it drops to the mouth of the pocket and throws a flat fan in along it, which the shield answers and a jump cannot. In phase 3, ride each updraft and pogo its head. The mistakes that kill are climbing during the storm and waking conduits one by one too slowly.",
     "prompts": [
       {
         "style": "pixel",
@@ -686,7 +686,7 @@
       "levels/spires/roost.room",
       "workbench/catalog/catalog.json (Guardians)"
     ],
-    "notes": "Bible 8.6's heading places Skyrend in 'High Boughs, Carillon', but the Roost is in levels/spires (zone Storm Spires in the catalog). Bible 8.6 says a player perched high always gets the volley rather than a dive; in skyrend.gd _choose() the perch check only fires when the last move was a dive, when the volley was already the pick, so it changes nothing and a high player still gets dives after volleys. The script header says blows land 'at a third'; CLOUD is 0.3, as the bible says. The current catalog picture is a placeholder, so the look is written from the code drawing and bible."
+    "notes": "Bible 8.6's heading places Skyrend in 'High Boughs, Carillon', but the Roost is in levels/spires (zone Storm Spires in the catalog). Bible 8.6 says a player perched high always gets the volley rather than a dive; in skyrend.gd _choose() the perch check only fires when the last move was a dive, when the volley was already the pick, so it changes nothing and a high player still gets dives after volleys. The script header says blows land 'at a third'; CLOUD is 0.3, as the bible says. The current catalog picture is a placeholder, so the look is written from the code drawing and bible. Pass 748: the stoop no longer passes through the islands, and a hero sheltering under one is thrown at from the pocket's mouth instead."
   },
   {
     "id": "thane_vorrund",
