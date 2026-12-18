@@ -929,9 +929,9 @@
     "attacks": [
       {
         "name": "Thrust",
-        "tell": "The trident draws back, aimed at you and tracking you, tines glowing, through a 0.6 s tell (0.53 s, then 0.45 s). For the last 0.25 s in every phase the aim is set, and a line of cyan spring light runs out from the tines to the end of the thrust's reach, with a bright mark at its end.",
-        "effect": "Drives 150 px along the set line, 18 damage. Parryable.",
-        "counter": "Parry it for a 1.4 s reel, open to every blow. Without a shield, back out of its reach from the tell's start, or jump once the line shows (0.3 to 0.05 s before the blow)."
+        "tell": "The trident draws back, aimed at you and tracking you, tines glowing, through a 0.6 s tell (0.53 s, then 0.45 s). For the last 0.25 s in every phase the aim is set, and a line of cyan spring light runs out from the tines to the end of the thrust's reach, with a bright mark at its end. Aimed down at a hero in the water the line ends at the water: it lies across the surface, no more than a hand's breadth (24 px) under it.",
+        "effect": "Drives up to 150 px along the set line, 18 damage, parryable. The drive is across the water, not down into it: it stops where the tines go 24 px under the surface, so it never plunges after a diving hero.",
+        "counter": "Parry it for a 1.4 s reel, open to every blow. Without a shield, back out of its reach from the tell's start, or jump once the line shows (0.3 to 0.05 s before the blow). From the water, dive as the trident draws back, the way you dive a wave: the drive passes over you in every phase and at both ends of the pool."
       },
       {
         "name": "Wave",
@@ -986,7 +986,7 @@
       "levels/sunken/wellspring.room",
       "workbench/catalog/catalog.json (Guardians)"
     ],
-    "notes": "Code and bible agree. The bible says 'within about 12 tiles' for the thrust; the code's THRUST_RANGE is 190 px (about 12 world tiles of 16 px). The undertow is chosen on every fourth move and overrides the wave or geyser that would fall on the same count. Current catalog art is a placeholder."
+    "notes": "Code and bible agree. The bible says 'within about 12 tiles' for the thrust; the code's THRUST_RANGE is 190 px (about 12 world tiles of 16 px). The undertow is chosen on every fourth move and overrides the wave or geyser that would fall on the same count. Current catalog art is a placeholder. Pass 751: the drive is capped at the water (THRUST_DEPTH, TidalWave.DEPTH); until then it was aimed at the body's centre and followed a diving hero as much as 92 px under the surface, so the dive could not answer it."
   },
   {
     "id": "everbloom_avatar",

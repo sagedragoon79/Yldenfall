@@ -11,8 +11,11 @@ extends Enemy
 ## - Thrust (near): it draws the trident back, aimed at you, the tines
 ##   glowing (tell). For the tell's last AIM_SET the aim is set and a line of
 ##   the spring's light runs out along it as far as the trident will reach;
-##   then it drives it out along that line. Parry it and it reels, open to
-##   every blow; without a shield, back out of its reach or jump the line.
+##   then it drives it out along that line. The drive is across the water, not
+##   down into it: it stops where the tines go THRUST_DEPTH under the surface
+##   (pass 751), so a hero under the water is under the blow. Parry it and it
+##   reels, open to every blow; without a shield, back out of its reach, jump
+##   the line, or - from the water - dive under it.
 ## - Wave (out of the trident's reach, and every few attacks): it raises both
 ##   arms and the water churns (tell). The run is set at the tell's first frame
 ##   and lies on the water as a line of the spring's light, rising onto every
@@ -48,6 +51,12 @@ const THRUST_TELL := 0.6
 const AIM_SET := 0.25
 const THRUST_TIME := 0.22
 const THRUST_REACH := 150.0
+## How far under the surface the tines reach: a hand's breadth, the same depth a body
+## has to be under to be beneath a wave (TidalWave.DEPTH). The drive stops there, so the
+## dive that answers the wave answers the thrust too (pass 751); it was aimed at the body's
+## centre and followed a diving hero down, up to 92 px under, and at the pool's two ends,
+## where the lane stops against the wall, the line stood near vertical and no dive left it.
+const THRUST_DEPTH := TidalWave.DEPTH
 const THRUST_DAMAGE := 18
 const WAVE_TELL := 0.7
 ## How far along the run the mark is sampled (one tile, Room.TILE: the grid the wave
@@ -196,9 +205,19 @@ func aim_set() -> bool:
 	return state == "thrust_tell" and state_time >= tell(THRUST_TELL) - AIM_SET
 
 
+## How far along `aim` the drive runs: the trident's reach, cut short where the tines
+## would go more than THRUST_DEPTH under the surface. Aimed up or level it is the full
+## reach; aimed down into the water it ends at the water.
+func thrust_reach() -> float:
+	if aim.y <= 0.0:
+		return THRUST_REACH
+	var floor_y := surface_y + THRUST_DEPTH
+	return clampf((floor_y - hand().y) / aim.y, 0.0, THRUST_REACH)
+
+
 ## Where the thrust will run, from its fist to the end of its reach (room pixels).
 func thrust_line() -> Array:
-	return [hand(), hand() + aim * THRUST_REACH]
+	return [hand(), hand() + aim * thrust_reach()]
 
 
 ## Whether the trident can reach the hero from where it stands.
@@ -485,9 +504,9 @@ func _aim_at_player() -> Vector2:
 	return to.normalized()
 
 
-## Checks the thrust along the trident's line, out to THRUST_REACH.
+## Checks the thrust along the trident's line, out to where the drive stops.
 func _thrust_hits() -> bool:
-	var reach := THRUST_REACH * minf(1.0, state_time / (THRUST_TIME * 0.5))
+	var reach := thrust_reach() * minf(1.0, state_time / (THRUST_TIME * 0.5))
 	var n := int(reach / 12.0)
 	for i in n + 1:
 		var at := hand() + aim * minf(i * 12.0, reach)
@@ -619,7 +638,7 @@ func _draw() -> void:
 			shaft = 70.0
 		"thrust":
 			dir = Vector2(aim.x * f, aim.y)
-			shaft = 70.0 + THRUST_REACH * minf(1.0, state_time / (THRUST_TIME * 0.5)) * 0.6
+			shaft = 70.0 + thrust_reach() * minf(1.0, state_time / (THRUST_TIME * 0.5)) * 0.6
 		"slam_tell":
 			dir = Vector2(0.2, -1).normalized()
 		"slam", "recover":
@@ -644,7 +663,7 @@ func _draw() -> void:
 		# brightening to the blow, with a mark at its end.
 		var k := clampf((state_time - (tell(THRUST_TELL) - AIM_SET)) / AIM_SET, 0.0, 1.0)
 		var from := Vector2(22, -62)
-		var to := from + dir * THRUST_REACH / SCALE
+		var to := from + dir * thrust_reach() / SCALE
 		draw_line(tip + dir * 12.0, to, Color(LAMP, 0.5 + 0.4 * k), 2.0)
 		draw_line(tip + dir * 12.0, to, Color(LAMP_CORE, 0.4 + 0.5 * k), 1.0)
 		draw_line(to - side_v * 6.0, to + side_v * 6.0, Color(LAMP_CORE, 0.6 + 0.4 * k), 2.0)
