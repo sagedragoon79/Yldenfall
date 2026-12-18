@@ -100,6 +100,17 @@ rain's line, the lunge's mark and `test_everbloom_avatar_swings_twice_below_half
 - No workbench picture changed: nothing in this pass draws. The hall, the avatar and the lunge's
   mark are as they were.
 - README's playtest link already points at `sagedragoon79/Yldenfall`; nothing to change there.
+- **The guardian-tell canary flaked once.** The first full run of this pass failed
+  `test_every_guardian_tell_is_heard_as_it_starts` on `snapcrown:bite_tell` - the 25 s fight it
+  plays never reached the bite, and Snapcrown enters it as `set_state(pick + "_tell")`, which the
+  static scan cannot read, so an unreached bite fails the test. Nothing in this pass touches
+  Snapcrown, whose picks hold no randomness at all (`_choose` reads only the distance and the
+  leaf). Run alone it passed; the second full run passed 46,264 checks with none failed, and CI
+  passed. It is the same canary that caught real faults in passes 744 and 750 and the same
+  sensitivity to the run's order that pass 750 recorded: worth watching, since a canary that cries
+  once for nothing is a canary the loop learns to ignore. If it cries again, what to find out is
+  why that fight's hero ends up outside `BITE_RANGE` or over the leaf, since one of those two is
+  the only way the bite is not chosen.
 
 ## Rubric (design bible 15.3)
 

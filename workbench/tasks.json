@@ -3,7 +3,7 @@
  "doing": [
   {
    "t": "Pass 752: the blade is not swung where there is no room to step back from it.",
-   "why": "Sean's standing guardian item, third round, the Everbloom's avatar. Cornered against stone, phase 2's cleave could not be answered at all: a step back and a dash have no floor and the swing that comes back catches the jump as it lands. It now heaves off to arm's length and lunges there. Step: the full suite."
+   "why": "Sean's standing guardian item, third round, the Everbloom's avatar. Cornered against stone, phase 2's cleave could not be answered at all. It now heaves off to arm's length and lunges there. Step: waiting for CI on PR #844, and re-running the local suite after one unrelated flake (snapcrown's bite tell was not reached in a 25 s fight; it passes alone)."
   }
  ],
  "queue": [
