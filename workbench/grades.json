@@ -975,5 +975,18 @@
    "UI and menus": 6.0,
    "Atmosphere and lighting": 5.0
   }
+ },
+ {
+  "t": "Dec 18, 2026",
+  "overall": 5.4,
+  "note": "Pass 748 spread (the Hearthroot plaza, the marsh road, Amber Falls, the canopy bridge, the sky steps, the Vorrhallow throne hall, the Everbloom veins, the Amberlee armourer, and four fight frames: Skyrend's new throw into the shelter, Gloamweaver's drop tell, the Foreman's pound tell and the Haar Wyrm's geyser tell). Five passes since the pass 743 grade (4.0), and a different grader again, so read the list, not the number; it is the highest of the six gradings so far (3.4, 4.5, 5.6, 3.4, 4.0, 5.4) and it called the backdrops the thing carrying the game. Its defects in order: rooms so dark and low in contrast that the walkable surfaces vanish into the backdrop (the marsh road, the sunken chapel), where Hollow Knight keeps a hard value break between what can be stood on and what cannot; foes inconsistent in style and craft, from competent to placeholder (the roc an outline-free blob with a tacked-on beak, the Foreman a shapeless mass with no silhouette, the beetle a third style again); combat frames with no impact language (a flat white crescent for a slash, no spark, no squash, no smear, and dotted-square projectile trails that look like debug markers); hostile and harmless not colour-coded (spikes in the same warm orange as vines and scaffolding); zone palettes sharing no family hue or accent, so the world reads as separate tilesets; the hero too small, too dark and too low in contrast, legible only by his magenta hair; backdrops built from flat repeated silhouettes on an obvious grid with no depth cueing; the Haar Wyrm drawn at a different fidelity from its arena; lighting decorative rather than physical (lamp cones that neither tint the stone nor cast a shadow); platform shapes repetitive and mechanical; mixed pixel densities inside single frames; the shop panel competent but generic; and health bars too thin to track in a fight. Summary: 'competent, atmospheric backdrops carry this; everything that moves lets it down.'",
+  "areas": {
+   "Art and cohesion": 5.0,
+   "Environments": 6.0,
+   "Characters and foes": 4.5,
+   "Combat readability": 4.0,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 5.5
+  }
  }
 ]
