@@ -2839,6 +2839,67 @@ func test_thane_vorrund_takes_the_throne_below_half_and_falls_to_a_crown_blow() 
 	check(hp0 - b.hp == 10, "where every blow lands (%d)" % (hp0 - b.hp))
 
 
+func test_the_thrown_king_lies_where_he_is_drawn() -> void:
+	# Pass 749: thrown from the throne he is drawn on his back, and the box every
+	# blow is tested against turns with him, so the opening is where the body is.
+	var setup := await _king_world()
+	var w: World = setup[0]
+	var b: ThaneVorrund = setup[2]
+	check(b.body_size == ThaneVorrund.STANDING, "on his feet he stands in a standing box (%s)" % b.body_size)
+	w.player.teleport(cell_feet(8, 19))
+	b.hp = roundi(b.max_hp * 0.5) + 2
+	b.take_hit(10, Vector2.RIGHT)
+	await _until(func() -> bool: return b.state == "ward", 90)
+	b.take_hit(10, Vector2(0, 1))
+	await frames(2)
+	check(b.state == "fallen", "a blow on the crown throws him down")
+	check(b.body_size == ThaneVorrund.LYING, "and he lies in a box turned on its side (%s)" % b.body_size)
+	check(b.body_size.x > b.body_size.y, "longer than it is tall, as a king on his back is (%s)" % b.body_size)
+	check(ThaneVorrund.LYING == Vector2(ThaneVorrund.STANDING.y, ThaneVorrund.STANDING.x), "the standing box exactly turned on its side (%s)" % ThaneVorrund.LYING)
+	var down := await _until(func() -> bool: return b.is_on_floor() and absf(b.global_position.y - b.floor_y()) < 2.0, 90)
+	check(down, "he comes down onto the hall floor")
+	check(b.box_top() > b.floor_y() - ThaneVorrund.STANDING.y, "his head is below where it stood (%.0f)" % b.box_top())
+	var up := await _until(func() -> bool: return b.state != "fallen", 240)
+	check(up and b.body_size == ThaneVorrund.STANDING, "and on his feet again he stands in the standing box (%s)" % b.body_size)
+
+
+func test_thane_vorrunds_burst_marks_the_ground_it_takes() -> void:
+	# Pass 749: the one blow of his not answered at arm's length says how far it
+	# reaches, from the first frame of its tell, as every aimed move of this round
+	# does - and its aim is set there, so a hero who crosses behind him is off it.
+	var setup := await _king_world()
+	var w: World = setup[0]
+	var b: ThaneVorrund = setup[2]
+	b.phase = 3
+	w.player.teleport(Vector2(b.global_position.x - 60.0, b.floor_y()))
+	b.global_position = Vector2(b.dais.position.x - 300.0, b.floor_y())
+	b.face_player()
+	var line := b.burst_line()
+	var spots := b.burst_spots()
+	check(spots.size() == ThaneVorrund.SPIKES, "out in the open the burst takes its whole line (%d)" % spots.size())
+	check(line.size.x > 0.0, "and that line is marked on the ground (%s)" % line)
+	var half := CrystalSpike.WIDTH * 0.5
+	for at: Vector2 in spots:
+		check(line.position.x <= at.x - half + 0.01 and at.x + half <= line.end.x + 0.01, "the mark covers the spike at %.0f (%s)" % [at.x, line])
+	check(absf(line.size.x - (CrystalSpike.WIDTH + ThaneVorrund.SPIKE_GAP * (ThaneVorrund.SPIKES - 1))) < 0.01, "and no wider than what comes up out of it (%.0f)" % line.size.x)
+	# The mark stands from the tell's first frame, before a single spike exists.
+	b.set_state("burst_tell")
+	b.state_time = 0.0
+	await frames(1)
+	check(_count(w, CrystalSpike) == 0, "nothing has come up yet")
+	check(b.burst_line().size.x > 0.0, "and the ground it will take is already marked")
+	var aimed := b.facing
+	# Crossing behind him during the tell takes the hero off the line: the burst
+	# is aimed when the axe goes down, not when it lands.
+	w.player.teleport(Vector2(b.global_position.x + 60.0 * aimed * -1.0, b.floor_y()))
+	await _until(func() -> bool: return b.state != "burst_tell", 90)
+	check(b.facing == aimed, "he does not turn with the hero as it falls (%d)" % b.facing)
+	var came: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is CrystalSpike)
+	check(came.size() > 0, "the spikes come up")
+	for sp: Node2D in came:
+		check((sp.global_position.x - b.global_position.x) * aimed > 0.0, "every one of them on the side the axe was aimed (%.0f)" % sp.global_position.x)
+
+
 func test_thane_vorrunds_shards_are_a_stair_while_time_stands_still() -> void:
 	var setup := await _king_world()
 	var w: World = setup[0]

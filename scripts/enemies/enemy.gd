@@ -219,6 +219,9 @@ var game_time := 0.0
 var home := Vector2.ZERO
 var body_size := Vector2(18, 18)
 var body_centered := false
+## The box set up in _ready, so a foe whose shape changes with its state (a
+## guardian thrown down to lie on the stones, pass 749) can turn it on its side.
+var _body_shape: CollisionShape2D
 var uses_gravity := true
 ## Rising Cut launches: how hard, how long it hangs helpless, how big a foe it lifts.
 ## How long a hit stops a foe's thinking; the heavy finisher's lasts 1.8x (0.32 s).
@@ -329,6 +332,7 @@ func _ready() -> void:
 	shape.shape = rect
 	shape.position = Vector2.ZERO if body_centered else Vector2(0, -body_size.y * 0.5)
 	add_child(shape)
+	_body_shape = shape
 	if corrupted and not is_in_group("boss"):
 		_corrupt()
 	hp = max_hp
@@ -363,6 +367,17 @@ func player() -> Player:
 func set_state(s: String) -> void:
 	state = s
 	state_time = 0.0
+
+
+## Resizes the body, and with it the box every blow is tested against: a foe
+## drawn lying down is struck where it lies, not in a standing column over it
+## (pass 749). Its feet stay where they are.
+func set_body_size(size: Vector2) -> void:
+	body_size = size
+	if _body_shape == null:
+		return
+	(_body_shape.shape as RectangleShape2D).size = size
+	_body_shape.position = Vector2.ZERO if body_centered else Vector2(0, -size.y * 0.5)
 
 
 func center() -> Vector2:
