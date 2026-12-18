@@ -9,14 +9,19 @@ extends Enemy
 ## and every blow lands in full. Then it shakes the charge off, the conduits
 ## go dead, and it climbs back into the storm.
 ## - Feather volley: it hangs in the air and throws its wings wide (tell), then
-##   flings a fan of five storm feathers. A parried feather flies back at it.
+##   flings a fan of five storm feathers. A parried feather flies back at it. A feather
+##   dies on stone, so against a hero sheltering on the floor under an island it first
+##   drops to the open mouth of that shelter and throws in along the floor (pass 748).
 ## - Dive bomb: it comes over you, rises, screaming, and fixes on you (tell), then
 ##   stoops through where you stood and climbs away. Can't be parried; step out
 ##   from under it or stride through it. It never stoops from further to one side
 ##   than DIVE_REACH, so the stoop is always steep (pass 713). It slants down to over
 ##   where he stood and drops straight onto it, landing on the ground he stood on, not
 ##   in it; where it will land is marked there from the tell's first frame, as wide as
-##   the roc (pass 731).
+##   the roc (pass 731). Nothing of the storm goes through the elves' cloud-stone: the
+##   stoop ends on the first stone down its own column, so a hero who strides under an
+##   island as it sets is come down on overhead, not through the roof. Planks are not
+##   stone: a walkway does not stop a storm (pass 748).
 ## Circling, it flies clear over a hero standing on the middle island, and it costs
 ## nothing to touch as it climbs away from a dive or rises from the floor (pass 713).
 ## Phase 2 (below half): the storm breaks. Every few seconds a bolt marks the
@@ -41,6 +46,8 @@ const CIRCLE_TIME := 1.6
 const VOLLEY_TELL := 0.6
 const VOLLEY_FEATHERS := 5
 const VOLLEY_FAN := 0.22
+## How much of that fan it throws when it throws in under an island (pass 748).
+const SHELTER_FAN := 0.3
 const DIVE_TELL := 0.65
 ## The furthest to one side of you it stoops from. Past this it comes over first.
 const DIVE_REACH := 140.0
@@ -121,6 +128,10 @@ var _gale: Updraft
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _hit_done := false
+## Set while it throws from the mouth of a shelter: the next fan goes in flat.
+var _flat := false
+## Tile column -> the top of the first cloud-stone down it (stone_above).
+var _stone := {}
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
 var _storm := 0.0
@@ -214,11 +225,12 @@ func sky_point() -> Vector2:
 	return c + Vector2(out * arena.size.x * 0.36, sin(_clock * 1.4) * SKY_BOB + smoothstep(SKY_HIGH, SKY_LOW, absf(out)) * SKY_SAG)
 
 
-## Touching it costs nothing: on the floor, holding the gale, and as it lifts away from a
-## dive or from the floor. Those two leave from beside the hero who answered them: a dive
-## strided through, a grounded bird cut until it rose.
+## Touching it costs nothing: on the floor, holding the gale, as it lifts away from a dive or
+## from the floor, and as it drops to the mouth of a shelter to throw. Those leave from or
+## arrive beside the hero: a dive strided through, a grounded bird cut until it rose, a roc
+## coming down the lane with no blow in it yet (pass 748).
 func harmless_to_touch() -> bool:
-	return not airborne() or state.begins_with("gale") or state in ["climb", "rise"]
+	return not airborne() or state.begins_with("gale") or state in ["climb", "rise", "volley_seek"]
 
 
 ## Where it stoops from: over the hero, or DIVE_REACH to the side of him it is on.
@@ -312,6 +324,22 @@ func _think(delta: float) -> void:
 				return
 			if state_time >= CIRCLE_TIME:
 				_choose()
+		"volley_seek":
+			# He is under stone: it comes over the open mouth of his shelter and drops down
+			# it, never across the stone, and throws in along the floor.
+			face_player()
+			var over := absf(_to.x - global_position.x) > 8.0
+			velocity = Vector2(clampf((_to.x - global_position.x) * 8.0, -DIVE_SEEK, DIVE_SEEK),
+				(sky_point().y - global_position.y) * 2.5 if over else (_to.y - global_position.y) * 6.0)
+			velocity = velocity.limit_length(DIVE_SEEK)
+			if _check_grounding():
+				return
+			if (not over and absf(_to.y - global_position.y) < 8.0) or state_time >= DIVE_SEEK_MAX:
+				global_position = _to
+				velocity = Vector2.ZERO
+				_flat = true
+				set_state("volley_tell")
+				Sfx.play("screech", 0.05, 2.0)
 		"volley_tell":
 			velocity = Vector2.ZERO
 			face_player()
@@ -342,7 +370,7 @@ func _think(delta: float) -> void:
 			if state_time >= tell(DIVE_TELL):
 				_from = global_position
 				var target := stoop_target()
-				_ground = ground_under(target)
+				_ground = stoop_ground(target)
 				_to = stoop_end(target)
 				_hit_done = false
 				set_state("dive")
@@ -477,6 +505,12 @@ func _choose() -> void:
 	# In the duel every other move is the gale.
 	if phase >= 3 and _last != "gale":
 		pick = "gale"
+	# Under an island's cloud-stone neither the stoop nor the gale can be played at him, and
+	# nothing there answers a hero who simply stands (pass 748). It throws instead, and
+	# throws from the mouth of his shelter.
+	var roost := throw_point(stoop_target())
+	if roost.x != INF:
+		pick = "volley"
 	_last = pick
 	if pick != "gale":
 		_last_move = pick
@@ -484,8 +518,15 @@ func _choose() -> void:
 		_begin_gale(p.global_position.x)
 		return
 	if pick == "volley":
-		set_state("volley_tell")
-		Sfx.play("screech", 0.05, 2.0)
+		_flat = false
+		if roost.x != INF:
+			# A lower cry as it comes down the lane; the wings-wide screech is at the mouth.
+			_to = roost
+			set_state("volley_seek")
+			Sfx.play("screech", 0.05, 0.0)
+		else:
+			set_state("volley_tell")
+			Sfx.play("screech", 0.05, 2.0)
 	elif absf(dive_station(p.global_position.x) - global_position.x) >= 4.0:
 		set_state("dive_seek")
 	else:
@@ -511,11 +552,18 @@ func _begin_gale(x: float) -> void:
 func _volley() -> void:
 	var off := player_offset()
 	var aim := off.normalized() if off.x != INF else Vector2(facing, 1).normalized()
+	var fan := VOLLEY_FAN
+	if _flat:
+		# Thrown in under an island: a flat, tight fan that runs the pocket instead of
+		# spending four feathers of five on the stone above and the floor below.
+		aim = Vector2(signf(off.x) if off.x != INF and off.x != 0.0 else facing, 0.0)
+		fan = VOLLEY_FAN * SHELTER_FAN
+		_flat = false
 	var half := (VOLLEY_FEATHERS if phase == 1 else VOLLEY_FEATHERS_2) / 2
 	for k in range(-half, half + 1):
 		var f := HarpyFeather.new()
 		f.thrower = self
-		f.velocity = aim.rotated(k * VOLLEY_FAN) * 220.0
+		f.velocity = aim.rotated(k * fan) * 220.0
 		get_parent().add_child(f)
 		f.global_position = center() + aim * 20.0
 	Sfx.play("feather", 0.05, 2.0)
@@ -540,11 +588,79 @@ func ground_under(at: Vector2) -> float:
 	return floor_y()
 
 
+## The top of the first cloud-stone down the column at `x`, or INF where that column is open
+## sky all the way to the floor. Planks are not stone: a walkway does not stop a storm.
+func stone_above(x: float) -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return INF
+	# The room never moves, so each column is read once and kept (it is asked for every
+	# frame the stoop's mark is drawn).
+	var col := int(floorf(x / Room.TILE))
+	if _stone.has(col):
+		return _stone[col]
+	var found := INF
+	var y := arena.position.y
+	while y < floor_y():
+		if room.is_solid_at(Vector2(x, y)):
+			found = floorf(y / Room.TILE) * Room.TILE
+			break
+		y += 4.0
+	_stone[col] = found
+	return found
+
+
+## The ground a stoop at `target` ends on: the ground under him, unless cloud-stone stands
+## between, and then the stone. Until pass 748 it asked only for the ground under him, so a
+## hero sheltering on the floor under an island was stooped at straight through the island.
+## Nothing of the storm goes through the elves' stone now: it comes down on the roof.
+func stoop_ground(target: Vector2) -> float:
+	var under := ground_under(target)
+	var stone := stone_above(target.x)
+	return stone if stone < under else under
+
+
+## True where `at` stands under cloud-stone: a stoop at it could only come through the stone,
+## and the volley's ordinary line is into the stone too, since a feather dies on it. The
+## fight has to come at what stands there another way (pass 748).
+func sheltered(at: Vector2) -> bool:
+	return stone_above(at.x) < ground_under(at) - 1.0
+
+
+## Where it throws from at a hero under a roof: the open ground a tile past the nearer edge
+## of his shelter, down at the height of the ground he stands on, so the fan runs in under
+## the stone instead of into it. Vector2.INF where he stands under open sky and it throws
+## from wherever it circles.
+func throw_point(at: Vector2) -> Vector2:
+	if not sheltered(at):
+		return Vector2.INF
+	var ground := ground_under(at)
+	var best := INF
+	for dir: float in [-1.0, 1.0]:
+		var x := at.x
+		var found := false
+		while x > arena.position.x and x < arena.end.x:
+			x += dir * 8.0
+			if stone_above(x) >= ground:
+				found = true
+				break
+		if not found:
+			continue
+		# A tile out past the lip, so the throw and the drop both clear the stone.
+		var mouth := x + dir * Room.TILE
+		if best == INF or absf(mouth - global_position.x) < absf(best - global_position.x):
+			best = mouth
+	if best == INF:
+		return Vector2.INF
+	best = clampf(best, arena.position.x + body_size.x * 0.5, arena.end.x - body_size.x * 0.5)
+	return Vector2(best, ground - body_size.y * 0.5 - 2.0)
+
+
 ## Where a stoop at `target` ends: on the ground under it. Until pass 731 it ran on 60 px
 ## past him along its slant, onto the floor or 50 px into an island's stone, so it landed
 ## up to 50 px beyond him and a step away on an island's top stepped into it.
 func stoop_end(target: Vector2) -> Vector2:
-	return Vector2(target.x, ground_under(target) - body_size.y * 0.5)
+	return Vector2(target.x, stoop_ground(target) - body_size.y * 0.5)
 
 
 ## The point `f` (0 to 1) of the way along the stoop by distance: a slant from where it set
@@ -568,7 +684,7 @@ func stoop_mark() -> Rect2:
 	if state == "dive_tell" and player() != null:
 		var target := stoop_target()
 		end = stoop_end(target)
-		ground = ground_under(target)
+		ground = stoop_ground(target)
 	elif state == "dive":
 		end = _to
 		ground = _ground
@@ -621,6 +737,8 @@ func _draw() -> void:
 		white = int(state_time * 12.0) % 2 == 0
 	var flap := sin(t * 5.0) * 0.35
 	match state:
+		"volley_seek":
+			flap = 0.8 + sin(t * 22.0) * 0.15
 		"volley_tell":
 			flap = -0.7
 		"dive_tell":

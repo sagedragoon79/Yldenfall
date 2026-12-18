@@ -36,7 +36,8 @@ func _world() -> Array:
 	p.equipped_spell = "thunder"
 	p.max_mp = 9999.0
 	p.mp = 9999.0
-	p.teleport(cell_feet(8, 25))
+	# Col 16: open floor, with no island over it (pass 748 - under one the roc throws).
+	p.teleport(cell_feet(16, 25))
 	var b: Skyrend = null
 	for i in 60:
 		await frames(1)
@@ -119,12 +120,14 @@ func test_the_dive_comes_over_and_a_step_either_way_is_out_from_under_it() -> vo
 	var p := w.player
 	var reacts := [0, 15, 30, 38]
 	var starts := [0.0, 120.0, 300.0, -420.0]
+	# Col 40: open floor. Under an island the roc throws instead of stooping (pass 748).
+	var stand := 640.0
 	var widest := 0.0
 	for mode: String in ["away", "toward", "dash_away", "dash_toward"]:
 		var clear := 0
 		for dx: float in starts:
 			for react: int in reacts:
-				await _place(b, p, Vector2(480, FLOOR_Y), Vector2(480 + dx, 166))
+				await _place(b, p, Vector2(stand, FLOOR_Y), Vector2(stand + dx, 166))
 				await _dive(b)
 				await frames(react)
 				await _act(p, mode, 1 if dx >= 0.0 else -1)
@@ -137,10 +140,10 @@ func test_the_dive_comes_over_and_a_step_either_way_is_out_from_under_it() -> vo
 		check(clear == 16, "%s, begun 0 to %.2f s into the tell with the roc 0 to 420 px off, leaves the dive and the climb behind (%d of 16)" % [what, reacts[3] / 60.0, clear])
 	check(widest <= Skyrend.DIVE_REACH + 40.0, "it never stoops from further to one side than a stride can leave it (%.0f px; %.0f and a stride's lead)" % [widest, Skyrend.DIVE_REACH])
 	# It comes over first, and the tell starts only when it is there.
-	await _place(b, p, Vector2(480, FLOOR_Y), Vector2(780, 166))
+	await _place(b, p, Vector2(stand, FLOOR_Y), Vector2(stand + 300.0, 166))
 	var seek := await _dive(b)
-	check(seek >= 20 and b.state == "dive_tell" and absf(b.global_position.x - 480.0) <= Skyrend.DIVE_REACH + 4.0,
-		"from 300 px off it comes over him for %.2f s before it fixes on him (%s, %.0f px off)" % [seek / 60.0, b.state, absf(b.global_position.x - 480.0)])
+	check(seek >= 20 and b.state == "dive_tell" and absf(b.global_position.x - stand) <= Skyrend.DIVE_REACH + 4.0,
+		"from 300 px off it comes over him for %.2f s before it fixes on him (%s, %.0f px off)" % [seek / 60.0, b.state, absf(b.global_position.x - stand)])
 	var tell_frames := 0
 	while b.state == "dive_tell" and tell_frames < 200:
 		await frames(1)
@@ -154,7 +157,7 @@ func test_the_dive_comes_over_and_a_step_either_way_is_out_from_under_it() -> vo
 	await frames(2)
 	check(b.contact_damage == Skyrend.TOUCH_DAMAGE, "and circling again it costs %d (%d)" % [Skyrend.TOUCH_DAMAGE, b.contact_damage])
 	# Too late: a step begun well into the stoop.
-	await _place(b, p, Vector2(480, FLOOR_Y), Vector2(600, 166))
+	await _place(b, p, Vector2(stand, FLOOR_Y), Vector2(stand + 120.0, 166))
 	await _dive(b)
 	await _until(func() -> bool: return b.state == "dive" and b.state_time >= 0.3, 200)
 	await _act(p, "away", 1)
@@ -364,10 +367,11 @@ func test_the_gale_is_ridden_to_its_head_in_either_lane() -> void:
 ## The stoop's mark (pass 731). Until then nothing on the ground said where the roc would come
 ## down, and a stoop at a hero on an island went on 50 px into the island's stone. Now, from
 ## the tell's first frame, a bar as wide as the roc lies on the ground he stands on, under his
-## feet, wherever that is: the floor, a landing's planks, an island's top, or the floor under
-## an island (the roc comes down through the cloud-stone, as before). It holds still once the
-## stoop sets, and the roc lands on it exactly and no lower. Standing on it he is struck; a
-## step off it as the stoop sets is clear, on an island's top as on the floor.
+## feet, wherever that is: the floor, a landing's planks or an island's top. It holds still
+## once the stoop sets, and the roc lands on it exactly and no lower. Standing on it he is
+## struck; a step off it as the stoop sets is clear, on an island's top as on the floor. The
+## floor under an island is not in this list any more: since pass 748 the storm does not come
+## down through the cloud-stone, and a hero standing there is thrown at instead.
 func test_the_stoop_is_marked_where_it_lands_and_ends_on_his_ground() -> void:
 	var s := await _world()
 	var w: World = s[0]
@@ -377,8 +381,8 @@ func test_the_stoop_is_marked_where_it_lands_and_ends_on_his_ground() -> void:
 	var spots := [
 		[cell_feet(20, 25), FLOOR_Y, "the open floor"],
 		[cell_feet(36, 25), FLOOR_Y, "the open floor"],
-		[cell_feet(10, 25), FLOOR_Y, "the floor under the west island"],
-		[cell_feet(29, 25), FLOOR_Y, "the floor under the middle island"],
+		[cell_feet(4, 25), FLOOR_Y, "the open floor by the west wall"],
+		[cell_feet(40, 25), FLOOR_Y, "the open floor east of the middle"],
 		[cell_feet(19, 22), 368.0, "a landing's planks"],
 		[cell_feet(10, 19), 320.0, "the west island's top"],
 		[cell_feet(29, 16), 272.0, "the middle island's top"],
@@ -425,3 +429,148 @@ func test_the_stoop_is_marked_where_it_lands_and_ends_on_his_ground() -> void:
 				await _until(func() -> bool: return b.state == "circle", 200)
 		check(clear["away"] == 2 and clear["toward"] == 2, "on %s, a step off the mark either way begun 0.1 s before the stoop sets is clear (away %d of 2, toward %d of 2)" % [spot[1], clear["away"], clear["toward"]])
 		check(clear["jump"] == 0, "on %s, a jump under it is struck (%d of 2 clear)" % [spot[1], clear["jump"]])
+
+
+
+## Pass 748. The three islands roof three pockets of floor, and a hero standing in one was
+## reached by nothing the fight is built on except a stoop that came down through the stone:
+## its body spent three frames inside the island and took 35 off him through the roof. The
+## volley could not reach him at all, since a feather dies on stone, and the storm's bolt
+## takes a conduit while he stands low. Now nothing of the storm goes through the elves'
+## cloud-stone: the stoop ends on the first stone down its own column, on the roof over him.
+## And because the stoop can no longer be played at him there, it throws instead: it comes
+## over the open mouth of his shelter, drops down it to the floor, and throws a flat, tight
+## fan in along the pocket. Standing still through the whole of that is struck; walking out
+## while it drops is clear; facing it with the shield is clear. Planks are not stone - a
+## walkway does not stop a storm - so a hero on a landing is stooped at as pass 731 set it.
+func test_the_storm_never_comes_down_through_the_cloud_stone() -> void:
+	var out := await _world()
+	var w: World = out[0]
+	var b: Skyrend = out[1]
+	var p: Player = w.player
+	var room: Room = w.room
+	# The pockets are the three islands' own columns and nothing else. Cols 6-14 and 45-53
+	# are the side islands, 24-33 the middle one; the planks roof nothing.
+	var roofed := ""
+	for c in range(1, 59):
+		roofed += ("#" if b.sheltered(Vector2(float(c) * 16.0 + 8.0, FLOOR_Y - 16.0)) else ".")
+	check(roofed == ".....#########..........##########..........#########.....",
+		"the floor is roofed under the three islands and nowhere else: %s" % roofed)
+	check(not b.sheltered(Vector2(152, 320.0 - 16.0)),
+		"a hero on the west island's own top is not under stone")
+	check(not b.sheltered(Vector2(480, 272.0 - 16.0)),
+		"a hero on the middle island's own top is not under stone")
+	check(b.stone_above(152.0) == 320.0, "the stone over the west pocket is its island's top")
+	check(b.stone_above(24.0) == INF, "the lane by the west wall is open sky")
+
+	# 1. The stoop ends on the roof, never through it.
+	var spot := Vector2(152, FLOOR_Y)
+	await _place(b, p, spot, Vector2(152, 200))
+	check(b.stoop_ground(Vector2(152, FLOOR_Y - 16.0)) == 320.0,
+		"a stoop down the west pocket's column ends on the island, not the floor under it")
+	b.set_state("dive_tell")
+	await _until(func() -> bool: return b.state == "dive", 200)
+	var in_stone := 0
+	var lowest := 0.0
+	var before := p.hp
+	while b.state == "dive":
+		if room.is_solid_at(b.global_position):
+			in_stone += 1
+		lowest = maxf(lowest, b.global_position.y)
+		_still(p)
+		await frames(1)
+	check(in_stone == 0, "its body never passes inside the island (frames in stone: %d)" % in_stone)
+	check(is_equal_approx(lowest, 320.0 - 32.0 - 26.0) or lowest <= 320.0,
+		"it comes down no lower than the island's top (lowest y %.0f, stone at 320)" % lowest)
+	check(before - p.hp == 0, "and the hero under the roof loses nothing to it (lost %d)" % (before - p.hp))
+
+	# 2. So a sheltered hero is thrown at instead, in every phase.
+	for ph in [1, 2, 3]:
+		await _place(b, p, spot, Vector2(600, 180), ph)
+		b.set_state("circle")
+		b._last = "volley"
+		b._last_move = "volley"
+		b._choose()
+		check(b.state == "volley_seek",
+			"in phase %d it throws at a hero under the stone, not stoops (%s)" % [ph, b.state])
+	check(b._to.x > 240.0 and b._to.x < 320.0,
+		"it throws from the open mouth east of the island (x %.0f)" % b._to.x)
+	check(is_equal_approx(b._to.y, FLOOR_Y - 26.0 - 2.0),
+		"down at the floor he stands on (y %.0f)" % b._to.y)
+
+	# 3. The drop crosses no stone, and standing still through the whole move is struck.
+	await _place(b, p, spot, Vector2(600, 180))
+	b.set_state("circle")
+	b._last = "volley"
+	b._last_move = "volley"
+	b._choose()
+	var crossed := 0
+	for i in 400:
+		if b.state != "volley_seek":
+			break
+		if room.is_solid_at(b.global_position):
+			crossed += 1
+		_still(p)
+		await frames(1)
+	check(crossed == 0, "its drop crosses no stone (frames in stone: %d)" % crossed)
+	check(b.state == "volley_tell", "it arrives and throws its wings wide (%s)" % b.state)
+	check(b.global_position.distance_to(b._to) < 1.0, "at the mouth it came for")
+	var still_hp := p.hp
+	for i in 200:
+		_still(p)
+		await frames(1)
+	var lost_standing := still_hp - p.hp
+	check(lost_standing > 0, "a hero who stands still in the pocket is struck (lost %d)" % lost_standing)
+
+	# 4. Walking out while it drops is clear.
+	await _place(b, p, spot, Vector2(600, 180))
+	b.set_state("circle")
+	b._last = "volley"
+	b._last_move = "volley"
+	b._choose()
+	var walk_hp := p.hp
+	for i in 400:
+		p.input.move_x = -1
+		await frames(1)
+		if i > 60 and b.state == "circle":
+			break
+	_still(p)
+	check(walk_hp - p.hp == 0,
+		"walking out of the pocket from the drop's first frame answers it (lost %d)" % (walk_hp - p.hp))
+	check(p.global_position.x < 96.0, "and he is out from under the island (x %.0f)" % p.global_position.x)
+
+	# 5. Facing it with the shield up answers it where there is no room to step.
+	await _place(b, p, spot, Vector2(264, FLOOR_Y - 28.0))
+	p.has_shield = true
+	p.mp = p.max_mp
+	b._flat = true
+	b.set_state("volley_tell")
+	await _until(func() -> bool: return b.state != "volley_tell", 120)
+	var guard_hp := p.hp
+	for i in 150:
+		_still(p)
+		p.facing = 1
+		p.input.block_pressed = (i % 6) == 0
+		p.input.block_held = true
+		await frames(1)
+	p.input.block_pressed = false
+	p.input.block_held = false
+	check(guard_hp - p.hp == 0, "parried in the pocket, it costs nothing (lost %d)" % (guard_hp - p.hp))
+
+	# 6. Pass 731 stands: on an island's top the stoop lands on the stone he stands on.
+	await _place(b, p, Vector2(152, 320.0), Vector2(152, 200))
+	b.set_state("circle")
+	b._last = "volley"
+	b._last_move = "volley"
+	b._choose()
+	check(b.state.begins_with("dive"), "a hero on the island's top is stooped at (%s)" % b.state)
+	await _until(func() -> bool: return b.state == "dive", 300)
+	var mark := b.stoop_mark()
+	check(is_equal_approx(mark.position.y, 320.0), "the mark lies on the island's top")
+	check(is_equal_approx(mark.size.x, 64.0), "as wide as the roc")
+	var top_hp := p.hp
+	while b.state == "dive":
+		_still(p)
+		await frames(1)
+	check(is_equal_approx(b.global_position.y, 320.0 - 26.0), "and it lands on the stone, not in it")
+	check(top_hp - p.hp > 0, "a hero who stands on the mark is struck (lost %d)" % (top_hp - p.hp))
