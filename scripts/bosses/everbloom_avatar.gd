@@ -7,7 +7,11 @@ extends Enemy
 ##
 ## It stalks you and picks from four attacks:
 ## - Cleave (close): the greatsword goes up overhead (tell), then comes down
-##   in a wide arc in front of it. Parryable; a parry staggers it, open.
+##   in a wide arc in front of it. Parryable; a parry staggers it, open. It is not
+##   swung at a hero who has no floor behind him to step back onto: with his back to
+##   stone the avatar heaves off to arm's length and the lunge is its blow there
+##   (pass 752), since the step back has no room and in the second phase the swing
+##   that comes back catches a jump as it lands.
 ## - Lunge (middle): it sinks into a crouch, blade back (tell), then drives
 ##   across the floor point first. Parryable. The drive is measured as it crouches, so
 ##   the point ends just past where the hero stood, and the ground it will cover is
@@ -78,6 +82,14 @@ const SPIKE_CLIMB := 64.0
 ## A hero whose ground is this far above its own stands over the greatsword: the
 ## lunge passes under him and the cleave is swung at air (pass 717).
 const BLADE_REACH_UP := 40.0
+## The floor a hero needs behind him, away from the avatar, for the cleave's one answer -
+## a step back out of the arc - to be played. Inside it he is `cornered` (pass 752).
+const CORNER_ROOM := 48.0
+## How near it stands to a cornered hero: past the greatsword's reach, where the blow it
+## has is the lunge, which a jump answers in both phases.
+const KEEP_OFF := CLEAVE_RANGE + 16.0
+## How close it walks in otherwise.
+const CLOSE_IN := 30.0
 ## What its touch costs, when it costs anything (harmless_to_touch).
 const TOUCH := 16
 const SPIKE_GAP := 26.0
@@ -250,8 +262,13 @@ func _think(delta: float) -> void:
 		"walk":
 			face_player()
 			var dx := _player_dx()
-			if absf(dx) > 30.0:
+			# It does not stand over a hero with his back to stone: the blade's answer is
+			# a step back, so it heaves off to arm's length instead (pass 752).
+			var keep := KEEP_OFF if cornered() else CLOSE_IN
+			if absf(dx) > keep:
 				velocity.x = signf(dx) * WALK_SPEED
+			elif absf(dx) < keep - 8.0:
+				velocity.x = -signf(dx) * WALK_SPEED
 			if state_time >= WALK_TIME:
 				_choose(absf(dx))
 		"cleave_tell":
@@ -266,8 +283,9 @@ func _think(delta: float) -> void:
 				Feel.add_trauma(0.3)
 				_dust(Vector2(facing * 34.0, 0), "debris")
 			if state_time >= STRIKE_TIME:
-				if phase == 2 and not _second:
-					# In the second phase the blade comes back for another swing.
+				if phase == 2 and not _second and not cornered():
+					# In the second phase the blade comes back for another swing - unless he
+					# now stands with his back to stone, where the first was his last (pass 752).
 					_second = true
 					face_player()
 					set_state("cleave_tell")
@@ -331,6 +349,10 @@ func _choose(dist: float) -> void:
 	var over := over_the_blade()
 	if over:
 		pick = "rain"
+	# Nor does it swing it at a hero who cannot step back out of the arc (pass 752): at that
+	# range its blow is the lunge, which a jump answers, and the ground says where it stops.
+	elif pick == "cleave" and cornered():
+		pick = "lunge"
 	if _since_pull >= 3 or (pick == _last and pick != "cleave" and not over):
 		pick = "pull"
 	_last = pick
@@ -438,6 +460,38 @@ func over_the_blade() -> bool:
 	if p == null or p.dead:
 		return false
 	return ground_under(p.global_position.x, p.global_position.y) < global_position.y - BLADE_REACH_UP
+
+
+## The open floor behind the hero - away from the avatar, at the height of his own body -
+## before stone or the sealed hall's edge: the room the cleave's answer has (pass 752).
+## Measured no further than CORNER_ROOM, which is all the answer needs. The hall's west
+## end is a sealed doorway rather than stone, so the arena's own edge counts as the wall
+## it is while the fight lasts.
+func room_behind() -> float:
+	var p := player()
+	if p == null or p.dead:
+		return CORNER_ROOM
+	var away := signf(p.global_position.x - global_position.x)
+	if away == 0.0:
+		away = -float(facing)
+	var r := p.body_rect()
+	var edge := r.end.x if away > 0.0 else r.position.x
+	var seal := (arena.end.x - edge) if away > 0.0 else (edge - arena.position.x)
+	var d := 0.0
+	var room := get_parent() as Room
+	while d < CORNER_ROOM:
+		if d >= seal:
+			return d
+		if room != null and room.is_solid_at(Vector2(edge + away * (d + 2.0), p.global_position.y - 8.0)):
+			return d
+		d += 4.0
+	return CORNER_ROOM
+
+
+## True while the hero has his back to stone, with no room for the step back the cleave
+## asks of him. The avatar does not swing the blade at him there.
+func cornered() -> bool:
+	return room_behind() < CORNER_ROOM
 
 
 ## The top of the first ground at or under `from_y` at `x`: a plank, the dais or the floor.

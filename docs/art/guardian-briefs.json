@@ -1004,19 +1004,19 @@
     "phases": [
       {
         "name": "Phase 1 (full to 50%)",
-        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). A hero on a plank or the dais, more than 40 px over its feet, stands over the blade: it walks under him and rains, never swinging at air (pass 717). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or a rain on the floor. Its plate halves blows to its front; reeling from a parry or spent after its burst it is bare, and costs nothing to touch. Its lunge is aimed and marked from the tell's first frame, and through the drive and the recover after it the body lies low behind the point and costs nothing to touch either, though the plate still guards it (pass 735)."
+        "text": "It stalks you at 50 px/s for 0.8 s, then picks cleave (within 72 px), lunge (middle) or rain (170 px or more). A hero on a plank or the dais, more than 40 px over its feet, stands over the blade: it walks under him and rains, never swinging at air (pass 717). Nor does it swing at a hero with his back to stone, where the step back the arc asks for has no floor: there it keeps at arm's length and lunges (pass 752). It uses the pull at least every fourth attack, and whenever it would repeat a lunge or a rain on the floor. Its plate halves blows to its front; reeling from a parry or spent after its burst it is bare, and costs nothing to touch. Its lunge is aimed and marked from the tell's first frame, and through the drive and the recover after it the body lies low behind the point and costs nothing to touch either, though the plate still guards it (pass 735)."
       },
       {
         "name": "Phase 2 (below 50%)",
-        "text": "Its tells shrink to 0.75x (never under 0.35 s), every cleave comes back for a second swing, and its pull drags at 95 px/s instead of 70."
+        "text": "Its tells shrink to 0.75x (never under 0.35 s), every cleave comes back for a second swing - except at a cornered hero, whom the swing that comes back would catch as he lands from the jump - and its pull drags at 95 px/s instead of 70."
       }
     ],
     "attacks": [
       {
         "name": "Cleave",
         "tell": "The greatsword goes up overhead, 0.55 s (about 0.41 s in phase 2).",
-        "effect": "A wide overhead arc in front of it (76x64 px), 20 damage. Parryable. In phase 2 it swings a second time after another tell.",
-        "counter": "Parry it for a 1.2 s reel, or step back out of the arc."
+        "effect": "A wide overhead arc in front of it (76x64 px), 20 damage. Parryable. In phase 2 it swings a second time after another tell, unless the hero is cornered by the time of the first, when that first swing is its last.",
+        "counter": "Parry it for a 1.2 s reel, or step back out of the arc. It is not swung where that step has no floor: with less than 48 px of open ground behind the hero, counting the sealed hall's edge, the avatar heaves off past the blade's reach and lunges instead (pass 752)."
       },
       {
         "name": "Lunge",

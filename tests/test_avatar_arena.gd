@@ -456,3 +456,126 @@ func test_a_jump_over_the_lunge_is_not_charged_for_the_landing() -> void:
 		await frames(1)
 	_still(p)
 	check(p.hp < hp1, "walking into it while it stalks still costs a touch (%d)" % (hp1 - p.hp))
+
+
+## The blade is not swung where there is no room to step back out of its arc (pass 752).
+## Cornered - his back against the hall's west wall, or against the west face of the throne's
+## dais - the cleave could not be answered at all: a step back and a dash have no floor, and
+## in the second phase the swing that comes back catches a jump as it lands, so of 34 jump
+## timings across the tell not one cleared it. The avatar now heaves off to arm's length
+## and the blow it has there is the lunge, which a jump answers in both phases.
+func test_the_blade_is_not_swung_where_there_is_no_room_to_step_back() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: EvilAvatar = s[1]
+	var p := w.player
+	# What "cornered" measures: the open floor behind him, away from the avatar.
+	await _face_off(p, b, 520.0, 170.0)
+	check(b.room_behind() >= EvilAvatar.CORNER_ROOM and not b.cornered(), "out in the hall he has room behind him (%.0f px)" % b.room_behind())
+	p.teleport(Vector2(30.0, FLOOR_Y))
+	await _settle(p)
+	b.face_player()
+	check(b.room_behind() < 16.0 and b.cornered(), "against the west wall he has none (%.0f px)" % b.room_behind())
+	p.teleport(Vector2(820.0, FLOOR_Y))
+	await _settle(p)
+	b.global_position = Vector2(700.0, FLOOR_Y)
+	b.face_player()
+	check(b.cornered(), "and none against the dais's west face (%.0f px)" % b.room_behind())
+	# In both phases, at both corners: it never swings, it keeps off, and what it does
+	# instead still costs a hero who stands there.
+	for ph in [1, 2]:
+		for corner: Array in [["the west wall", 30.0, 110.0], ["the dais's west face", 820.0, 740.0]]:
+			b.set_state("dormant")
+			b.global_position = Vector2(corner[2], FLOOR_Y)
+			b.phase = ph
+			b.hp = b.max_hp if ph == 1 else roundi(b.max_hp * 0.4)
+			p.teleport(Vector2(corner[1], FLOOR_Y))
+			await _settle(p)
+			b.set_state("walk")
+			b.face_player()
+			var swung := 0
+			var others := 0
+			var farthest := 0.0
+			var hurt := false
+			var last := ""
+			for i in 10 * 60:
+				_still(p)
+				# He holds his corner: a cornered hero is what this asks about.
+				if absf(p.global_position.x - corner[1]) > 3.0:
+					p.input.move_x = int(signf(corner[1] - p.global_position.x))
+				await frames(1)
+				if b.state != last:
+					last = b.state
+					if last == "cleave_tell":
+						swung += 1
+					elif last in ["lunge_tell", "rain_tell", "pull_tell"]:
+						others += 1
+				if b.state == "walk":
+					farthest = maxf(farthest, absf(b.global_position.x - p.global_position.x))
+				if p.hp < HP:
+					hurt = true
+					p.hp = HP
+			_still(p)
+			check(swung == 0, "phase %d, at %s: it never swings the blade at him (%d)" % [ph, corner[0], swung])
+			check(others >= 2, "phase %d, at %s: it answers him with what he can answer (%d attacks)" % [ph, corner[0], others])
+			check(farthest >= EvilAvatar.KEEP_OFF - 8.0, "phase %d, at %s: it heaves off past the blade's reach (%.0f px)" % [ph, corner[0], farthest])
+			check(hurt, "phase %d, at %s: and holding the corner still costs him" % [ph, corner[0]])
+	# Out in the hall, where the step back has floor, the blade comes out as it always did.
+	for ph in [1, 2]:
+		b.phase = ph
+		b.hp = b.max_hp if ph == 1 else roundi(b.max_hp * 0.4)
+		await _face_off(p, b, 520.0, 40.0)
+		var seen := 0
+		var last2 := ""
+		for i in 8 * 60:
+			_still(p)
+			if absf(p.global_position.x - 480.0) > 3.0:
+				p.input.move_x = int(signf(480.0 - p.global_position.x))
+			await frames(1)
+			if b.state != last2:
+				last2 = b.state
+				if last2 == "cleave_tell":
+					seen += 1
+			p.hp = HP
+		_still(p)
+		check(seen >= 1, "phase %d: on open floor it cleaves as before (%d)" % [ph, seen])
+	# And the step back it asks for answers it there, in both phases.
+	for ph in [1, 2]:
+		for answer in [false, true]:
+			b.phase = ph
+			b.hp = b.max_hp if ph == 1 else roundi(b.max_hp * 0.4)
+			await _face_off(p, b, 520.0, 40.0)
+			b.set_state("cleave_tell")
+			for i in 200:
+				_still(p)
+				if answer:
+					p.input.move_x = -1
+				await frames(1)
+				if b.state in ["walk", "recover"] and i > 4:
+					break
+			_still(p)
+			if answer:
+				check(p.hp == HP, "phase %d: a step back off open floor clears the cleave (%d)" % [ph, HP - p.hp])
+			else:
+				check(p.hp < HP, "phase %d: standing in the arc costs him (%d)" % [ph, HP - p.hp])
+			p.hp = HP
+		b.set_state("walk")
+	# The second swing does not come back at a hero who is cornered by the time of the first.
+	b.phase = 2
+	b.hp = roundi(b.max_hp * 0.4)
+	b.set_state("dormant")
+	b.global_position = Vector2(110.0, FLOOR_Y)
+	p.teleport(Vector2(30.0, FLOOR_Y))
+	await _settle(p)
+	b.face_player()
+	b.set_state("cleave_tell")
+	var twice := false
+	for i in 200:
+		_still(p)
+		await frames(1)
+		if b.state == "cleave" and b._second:
+			twice = true
+		if b.state in ["walk", "recover"] and i > 4:
+			break
+	_still(p)
+	check(not twice, "cornered, the first swing is its last")
