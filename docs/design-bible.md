@@ -1400,6 +1400,20 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     and at 60 to 100 px the jump came down on the avatar for 32 to 40. Through the drive and the recover
     after it the body lies low behind the point and costs nothing to touch. Walking into it at any other
     time still costs 16, and the plate is not opened by lying low.
+    **The cleave, on the third round (pass 752).** The cleave has one answer at this door - the practice
+    kit carries no shield, so it cannot be parried - and that answer is a step back out of the arc. With his
+    back to stone there is no floor to take it. A scripted hero was cornered against the hall's west end and
+    against the west face of the throne's dais, and the cleave was forced at him: standing, stepping back and
+    dashing back all cost 40 at either corner in either phase. A jump cleared it in 6 of 33 timings across the
+    first phase's tell and in **none of 34** in the second, where the swing that comes back catches him as he
+    lands - so phase 2's cleave in a corner could not be answered at all. **It does not swing the blade where
+    there is no room to step back from it.** With less than `CORNER_ROOM` (48 px) of open floor behind the hero,
+    counting the sealed hall's own edge as the wall it is while the fight lasts (`room_behind`, `cornered`), the
+    avatar heaves off to arm's length over its next walk (`KEEP_OFF`, past the greatsword's reach, as the
+    Foreman's charge does since pass 743), the cleave is passed over for the lunge, and a second swing does not
+    come back at a hero cornered by the time of the first. At that range its blow is the lunge, which a jump
+    answers in both phases and whose ground is marked from the tell's first frame, and holding the corner still
+    costs him. Out in the hall, where the step back has floor, the blade comes out as it always did.
   - **Phase 2, as built (pass 82):** the throne's door 2, high on its east wall, opens on **The Veins**
     (`evercrown/veins`, 71,-13 since pass 170, 40x68, `boss: everbloom_veins`), a tall shaft of stillglass flesh climbed on zigzag one-way
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a crystal eye-flower that watches you.
