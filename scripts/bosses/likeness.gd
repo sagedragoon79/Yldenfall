@@ -53,6 +53,14 @@ const SINK_TIME := 0.5
 const RISE_TELL := 0.45
 ## Where it rises, behind you.
 const BEHIND := 30.0
+## The least it stands from you as it comes up (pass 750): its own width and a pixel either
+## side, so the two are never in each other. Pressed into the hall's west corner the old
+## clamp brought it up 12 px off, inside the door's seal and all but inside him.
+const RISE_GAP := Player.BODY_SIZE.x + 2.0
+## How far along the hall it will look for room to stand in when the glass gives it none
+## (pass 750), and how fine every search for room is.
+const STEP_OUT := 96.0
+const STEP_FINE := 2.0
 const RECOVER := 0.6
 const BLINK_TIME := 0.35
 const STAGGER := 1.2
@@ -276,8 +284,9 @@ func _split() -> void:
 	Sfx.play("tell_charge", 0.05, -2.0)
 	var p := player()
 	var px := p.global_position.x if p != null else axis()
+	global_position = step_out(global_position)
 	var other := clampf(2.0 * px - global_position.x, arena.position.x + 16.0, arena.end.x - 16.0)
-	if absf(other - global_position.x) < 40.0 or not _clear_at(Vector2(other, global_position.y)):
+	if absf(other - global_position.x) < 40.0 or not body_fits(Vector2(other, global_position.y)):
 		# No room on your far side (too close, or in the wall): toward the middle instead.
 		other = clampf(global_position.x + (80.0 if global_position.x < axis() else -80.0), arena.position.x + 16.0, arena.end.x - 16.0)
 	var d := Likeness.new()
@@ -290,7 +299,7 @@ func _split() -> void:
 	d.state = "split"
 	d.contact_damage = contact_damage
 	var here := global_position
-	var there := Vector2(other, global_position.y)
+	var there := step_out(Vector2(other, global_position.y))
 	if randf() < 0.5:
 		var swap := here
 		here = there
@@ -383,6 +392,43 @@ func _draw_marks() -> void:
 		cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
 
 
+## True when the whole of its body, not just the line up its middle, fits standing with its
+## feet at `feet`: clear of the walls, of the sealed doors and of the Crown Gate's own stone.
+## The box is inset a pixel so that standing on a floor is not an overlap.
+func body_fits(feet: Vector2) -> bool:
+	var q := PhysicsShapeQueryParameters2D.new()
+	var box := RectangleShape2D.new()
+	box.size = body_size - Vector2(2.0, 2.0)
+	q.shape = box
+	q.collision_mask = Player.LAYER_WORLD
+	q.transform = Transform2D(0.0, feet + Vector2(0, -body_size.y * 0.5))
+	return get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Where it can step out of the glass (pass 750). While it is the mirror it has no collision
+## and stands wherever your reflection falls - and with you pressed into one corner of the
+## hall that is inside the far door's seal, or inside the Crown Gate itself. The frame the
+## glass breaks it is given a body, thrown out of whatever it was standing in, and wedged in
+## the doorway: it never lands, so `shatter` never ends, and the fight stops for good. It
+## steps out onto room of its own instead: `at` where a body fits there, and otherwise the
+## nearest place along the hall where one does, searched `STEP_FINE` at a time out to
+## `STEP_OUT` and toward the middle of the hall first.
+func step_out(at: Vector2) -> Vector2:
+	if body_fits(at):
+		return at
+	var inward := signf(axis() - at.x)
+	if inward == 0.0:
+		inward = 1.0
+	var d := STEP_FINE
+	while d <= STEP_OUT:
+		for dir: float in [inward, -inward]:
+			var there := Vector2(clampf(at.x + dir * d, arena.position.x + 12.0, arena.end.x - 12.0), at.y)
+			if body_fits(there):
+				return there
+		d += STEP_FINE
+	return at
+
+
 ## True when a body standing with its feet at `feet` would be out of the walls.
 func _clear_at(feet: Vector2) -> bool:
 	var q := PhysicsPointQueryParameters2D.new()
@@ -427,6 +473,8 @@ func _break_free() -> void:
 	velocity = Vector2.ZERO
 	uses_gravity = true
 	collision_mask = Player.LAYER_WORLD
+	# Out of whatever the mirror was holding it in, before it is given weight (pass 750).
+	global_position = step_out(global_position)
 	set_state("shatter")
 	Sfx.play("break", 0.05, 2.0)
 	# The glass down the middle of the hall bursts.
@@ -618,14 +666,43 @@ func blade_rect() -> Rect2:
 	return Rect2(global_position + center - size * 0.5, size)
 
 
+## True when it can come up with its feet at `feet`: the hall's own floor is there, at
+## that height, and a body standing on it is out of the stone.
+func _rise_clear(feet: Vector2) -> bool:
+	return absf(ground_under(feet) - feet.y) < 1.0 and body_fits(feet)
+
+
+## Where it comes up (pass 750). The cut from behind is answered by stepping or jumping off
+## the ground it rises beside you on, so it must rise on ground: a place with the hall's
+## floor at your own feet and room there for a whole body. It takes the furthest such place
+## it can, from `BEHIND` (30 px) in to `RISE_GAP`, behind you before in front of you. At the
+## hall's edges behind you is no such place - in the west corner the old clamp put it 12 px
+## off inside the door's seal, on a step it came up buried in the landing's stone, and off a
+## landing's or a step's end it came up in the air over the surface two rows below - so
+## there it rises in front of you instead, and on a step only 32 px wide it stands as far
+## along the step as the step allows.
+func rise_spot(feet: Vector2, face: int) -> Vector2:
+	var lo := arena.position.x + 12.0
+	var hi := arena.end.x - 12.0
+	var d := BEHIND
+	while d >= RISE_GAP:
+		for dir: float in [-face, face]:
+			var at := Vector2(clampf(feet.x + dir * d, lo, hi), feet.y)
+			if absf(at.x - feet.x) >= RISE_GAP and _rise_clear(at):
+				return at
+		d -= STEP_FINE
+	return Vector2(clampf(feet.x, lo, hi), feet.y)
+
+
 ## Up out of the floor just behind the player, blade raised.
 func _rise_behind() -> void:
 	var p := player()
 	var x := global_position.x
 	var y := global_position.y
 	if p != null:
-		x = clampf(p.global_position.x - p.facing * BEHIND, arena.position.x + 12.0, arena.end.x - 12.0)
-		y = p.global_position.y
+		var at := rise_spot(p.global_position, p.facing)
+		x = at.x
+		y = at.y
 	global_position = Vector2(x, y)
 	face_player()
 	_anim = "slash1"
