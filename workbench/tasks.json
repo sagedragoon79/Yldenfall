@@ -2,7 +2,7 @@
  "owner": null,
  "doing": [],
  "queue": [
-  "Pass 753 grade 5.2/10, first defect: the hero is one stiff standing pose in every frame, mid-fight included - no swing, no arc, no recoil, no weapon extended - so a damage number floats with nothing drawn that caused it, and he stands idle among foes as if the scene were paused. The fight pictures are shot on a tell frame; either the hero's own attack frames are not reaching those shots or he has none worth showing.",
+  "Hero art gap found in pass 754: his jump's rise frame reads as the idle pose, so the fight pictures where he jumps a tell (Durgan's stomp, Snapcrown's vine, the Warden's wave, the avatar's lunge) still look stiff. Make a readable rise and fall clip in PixelLab from his approved base (state the expected cost first), then redo those pictures.",
   "Pass 753 grade, second defect: the foes read as assets from separate games - a cartoon piranha plant with flat clean lineart, a loose painterly heron, a brass-and-rivets drill robot, a crude boxy figure that looks unfinished, and small grey lumps whose shape is unreadable. No shared silhouette language and no shared outline rule. (This is the pass 748 grade's second defect again, unmoved.)",
   "Pass 753 grade, third defect: the tells barely exist. The core's beams are thin uniform lines with no origin glow, falloff or impact flare, and Snapcrown's vine gives no tell at all in its own fight frame. Nothing on screen says 'this will hurt you' the way Hollow Knight's keyed-up tells do.",
   "Pass 753 grade, further defects, in its order: pixel density inconsistent inside single frames (fine 1 px lattice beside soft airbrushed backdrops with banding); tiling visibly repetitive (ceiling strips and brick courses unbroken edge to edge); zone palettes with no common tonal thread; the hero poorly separated from several backgrounds (green cloak on green swamp, dark armour on dark violet) with a muddy silhouette of his own; lighting as flat radial blobs that light nothing under them; foreground and backdrop competing so the walkable path has to be inferred; flat symmetric composition, long ledges at one height across the frame; the shop panel a generic square-cornered box with a portrait in a softer style than any in-world sprite; decor repeating verbatim (the same hanging platform, crate and lamp everywhere).",
@@ -99,6 +99,10 @@
   "Audio (from pass 631): Carillon's far lightning is silent. A low, distant roll of thunder a beat after each stroke (RainLanding.stroke_start), quiet under the rain, heard only in the Spires and never once the Sky Spring has broken the storm. Needs a new sound in tools/audio/sfxgen.py and a pass of tools/audio/levels.py --check."
  ],
  "done": [
+  {
+   "t": "Pass 754: the hero plays in the fight pictures",
+   "why": "PR #846, squash-merged. The capture now scripts his answer on the tell frame (a dash, a jump, a raised shield or a cut, per picture), shoots with default settings instead of this PC's settings file, and all 29 fight pictures are redone. Tests in test_capture_act.gd; bible 12.0 says which fight frames go to the grade. Still open: his jump's rise frame reads as idle (first in the queue)."
+  },
   {
    "t": "Pass 753: the Everbloom's core is painted, and the shaft answers every line it draws",
    "why": "PR #845, squash-merged. The arena audit found no fault: every ledge end, every cutting spot and every frame of every leg of the climb has an answer, and at the veins an answer that does not cost the ledge. The core's drawing - the last smooth body in the shaft, two draw_circle calls and seven flat polygons - is now painted in whole world pixels on master palette ramps: faceted petals of black stillglass, a bulb lit as a ball, a crystal lens in a socket, with the pupil, heartbeat and gathering light stepped over a baked body. New art test, mutation-checked five ways. No PixelLab spend."
