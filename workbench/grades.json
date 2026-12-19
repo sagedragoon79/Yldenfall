@@ -1001,5 +1001,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.0
   }
+ },
+ {
+  "t": "Dec 19, 2026",
+  "overall": 5.2,
+  "note": "Pass 755 spread (the Hearthroot market, the Lampwick causeway, the sunlit bough, the amber falls, the storm ledge, the Evercrown heart stair, the Sunken source hall, the Kettleforge smith, and four fight frames: the Heartwood hit, the Warden's wave tell, the avatar's lunge tell and Vorrund's leap tell). One art pass since the pass 753 grade (5.2), a different grader again, so read the list, not the number; the eight gradings now run 3.4, 4.5, 5.6, 3.4, 4.0, 5.4, 5.2, 5.2. For the first time the hero is named as what works: a strong silhouette at every size with readable jump and dash poses (pass 753 called him one stiff standing pose in every frame). Also praised: the shop screen and HUD, and each zone's colour identity. Its defects in order: mixed pixel density, the finely shaded hero beside flat, blocky two-or-three-tone guardians (the Drowned Warden, the Everbloom avatar, Thane Vorrund) and coarser shop people; the guardians lack form and menace, with no shading, rim light or secondary detail and stiff symmetrical poses, the avatar a near-black blob on a dark ground; the tells look like debug overlays, hard cyan or pink rectangles, ledge outlines and dotted square arcs laid over the art; dead black framing, the room a small window inside near-black tile mass, with scribbled red or blue cracks in the borders; the Haar's rain and grey wash and the storm ledge's weather flatten contrast, with stippled dither blobs at the corners; noisy, repetitive tile fills with no large shapes (the heart stair is six near-identical shelves); smooth vector-like backdrops behind crisp pixel tiles in the Boughs and the Heartwood, and the amber fall a flat yellow strip; a small hit spark and small foes that are a few pixels of muddled shape.",
+  "areas": {
+   "Art and cohesion": 4.5,
+   "Environments": 5.5,
+   "Characters and foes": 4.5,
+   "Combat readability": 5.0,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 5.5
+  }
  }
 ]
