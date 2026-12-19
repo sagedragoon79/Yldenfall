@@ -2326,7 +2326,7 @@ The pass 535 grade called the veins in the Everbloom's shaft "flat cyan diamonds
 - **Stepped light**: the bodies are baked once into an image; a bright head of light climbs the main shard's front face, and beads of light run up the vein toward the core, stepped at 10 frames a second like hand-drawn frames. Neighbouring veins pulse out of step. A vein redraws only when its step changes.
 - **Cut**: the main shard snaps off along a jagged line, the side shards lose their tips, a crack runs down the stump, the crystal goes dead night-violet and the vein hangs short and slack.
 
-The hitbox, the pogo, the cut and the fight are unchanged. Judged by eye at 1x and 4x in `evercrown/veins`. `tests/test_light_vein_art.gd` checks the palette, the closed outline, the facets, the climbing light, the cut and the stepped redraw.
+The hitbox, the pogo, the cut and the fight are unchanged. The core the veins feed was painted the same way in pass 753 (12.185). Judged by eye at 1x and 4x in `evercrown/veins`. `tests/test_light_vein_art.gd` checks the palette, the closed outline, the facets, the climbing light, the cut and the stepped redraw.
 
 ### 12.38 Solid mass falls off into darkness (pass 547)
 
@@ -4059,6 +4059,18 @@ The pass 738 grade's second defect, named by three gradings running: "the backdr
 **What did change: the one gradient drawn at runtime.** The valley mist (12.112) deepened a layer's fade from `AIR_FADE` to `AIR_MIST` down a continuous smoothstep, so every row of a sunlit zone's ridge and mid was a shade of its own — an airbrush in front of the play field, the backdrop's counterpart to the floor shade 12.183 had just removed from the rooms. It is now cut into `Backdrop.MIST_LEVELS` steps and dithered between them on `MIST_GRAIN`-pixel blocks of the art's own grid. The step count is `DeepShade.LEVELS` and the block is `DeepShade.GRAIN` at tilegen's density, so the band, a room's shades and a floor's falloff are one step count and one Bayer cell. `shaders/atmosphere.gdshader` and `Backdrop.fade_at` / `Backdrop.mist_step` mirror each other, as they did before.
 
 Judged by eye at 1x and 2x in `boughs/canopy_bridge` and `boughs/sunlit_bough` against a shot of each before: the woods read as they did, with no banding and no visible grain at either scale — the band spans 0.3 of fade, so its five steps are 0.06 apart. `test_the_mist_band_is_dithered_steps_not_a_smooth_ramp` holds it: every pixel of the band is on a step, all six steps are used, two steps meet side by side down the band, the top still takes the fade and the foot the mist at any pixel, and a row averages within three quarters of a step of the smooth ideal. Mutation-checked: dropping the dither fails the mixed rows; keeping the smoothstep fails the step grid and the mixed rows.
+
+
+### 12.185 The Everbloom's core is painted, not drawn with a compass (pass 753)
+
+The pass 738 grade called the Everbloom's core "a horned box with a straight-line beam". It was the last smooth thing in the shaft: `EvilCore` (`scripts/bosses/everbloom_core.gd`) drew itself with two `draw_circle` calls and seven flat polygons, in eight colours of its own, hanging over a room whose ledges, stalk and veins are all painted in whole world pixels on master palette ramps (12.37). It is painted now, on the veins' own pattern:
+
+- **Three materials, three ramps.** Seven petals of black stillglass splayed from the vault (crystal-0 to crystal-3), a bulb of flesh they grow out of (crystal-0 and ember-0 to ember-3), and a lens of crystal set in a socket in it (sky-1 to sky-7). One outline of night-0 closes every shape. No colour of its own: `EvilCore.TONES` is seventeen master values.
+- **Lit as a ball, not as a fan.** Round bodies take their surface normal in three dimensions (`_ball`), so the bulb and the lens read as spheres under the top-left key light instead of as pie wedges out of their centres, which is what a two-dimensional normalize gives. Four even bands of wine over the bulb; the hottest tone is a specular of about fifty pixels (`SPECULAR`), not a cap, because the shaft is dark and the core is in it.
+- **Black glass is lit on its edges.** A petal keeps its body deep and catches the light on its ridge and its lit outer edge only, a step brighter past the halfway point and again at the tip, so the crown reads as faceted glass rather than as seven lit triangles.
+- **Stepped light over a baked body.** The body is baked once (`build_image`, and a near-white twin for the frame a cut vein flashes it); the pupil goes where the eye looks, a heartbeat runs out through the flesh and dies at the bulb's rim without crossing the lens, and the light gathering for a beam rings the pupil instead of filling it. All of it stepped at `STEP_FPS`, 10 frames a second, like hand-drawn frames.
+
+The fight, the hitbox, the beams and the veins are unchanged. Judged by eye at 1x and 5x against a shot of the old core in `evercrown/veins`. `tests/test_everbloom_core_art.gd` checks the palette, the closed outline, the ball lighting, the specular, the faceting and the stepped light. Mutation-checked: a two-dimensional normal fails the ball; a specular at 0.80 fails as a cap; petals lit by the half fail the black glass; a heartbeat across the lens fails; an off-palette wine fails the palette.
 
 
 ## 13. Asset Production Plan
