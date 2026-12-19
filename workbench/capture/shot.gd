@@ -29,6 +29,16 @@ extends Node
 ##                       that breath's wind-up by the Haar Wyrm.
 ##                       --frames is then the longest it waits (give it 600 or so); if
 ##                       the moment never comes nothing is saved and the exit code is 3.
+##   --act=KIND[,...]    with --when: the hero answers the moment instead of standing through
+##                       it (pass 754). KIND is jump, dash, guard or attack, pressed on his own
+##                       input --act-lead=N frames before the picture (default 8), the button
+##                       held from then on; words after it: "left" or "right" (the way he
+##                       leans, and so the way he faces and dashes). A dash is given the
+##                       Stride it needs; a guard needs a shield worn (--wear). With --when=tell, whose
+##                       frame is chosen by the tell's pulse, he acts as the moment comes.
+##
+## The picture is the game as it ships (pass 754): the options are the defaults, never the
+## ones in this PC's user://settings.cfg (CAPTURE_SETTINGS names a file that is never written).
 
 ## The states foes wind up an attack in (Enemy.MIN_TELEGRAPH), for --when=tell.
 const TELLS: Array[String] = ["windup", "tell", "wind", "rev", "swell", "coil", "raise"]
@@ -38,6 +48,13 @@ var _frames := 0
 var _game: Node
 var _moment := -1  # the frame --when's moment came, or -1
 var _lit := 0  # frames in a row a tell has been drawn lit (--when=tell)
+var _acted := false  # --act's press has been made
+var _stood := Vector2.ZERO  # where the hero stood as he acted (--act): --hero's box stays there
+
+## The actions --act knows.
+const ACTS: Array[String] = ["jump", "dash", "guard", "attack"]
+## Where the capture points Settings before the game loads them: no such file, so the defaults.
+const CAPTURE_SETTINGS := "user://capture-settings-never-written.cfg"
 
 
 func _ready() -> void:
@@ -46,6 +63,11 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if _args.has("act") and not ACTS.has(String(_args["act"]).split(",")[0]):
+		printerr("workbench: --act is one of ", ACTS)
+		get_tree().quit(2)
+		return
+	Settings.path = CAPTURE_SETTINGS
 	_game = load("res://scenes/main.tscn").instantiate()
 	add_child(_game)
 
@@ -71,6 +93,16 @@ func _process(_delta: float) -> void:
 			get_tree().quit(3)
 			return
 		var due := _moment + int(_args.get("after", "2"))
+		if _args.has("act") and _moment >= 0 and p != null:
+			var lead := int(_args.get("act-lead", "8"))
+			if String(_args["when"]) == "tell" or _frames >= due - lead:
+				if not _acted:
+					_stood = (p as Node2D).global_position
+					if String(_args["act"]).begins_with("dash"):
+						# A new game's hero has not learned the Stride; one at a guardian's door has.
+						p.abilities["stride"] = true
+				act(p.input, String(_args["act"]).split(","), not _acted)
+				_acted = true
 		if _moment < 0 or _frames < due:
 			return
 		# A tell's pulse is on for every other sixteenth of a second: wait for a
@@ -110,6 +142,10 @@ func _process(_delta: float) -> void:
 					return
 			# The target's feet, in the world viewport's pixels.
 			var feet: Vector2 = target.get_global_transform_with_canvas().origin
+			if _acted and target == p:
+				# The box stays on the ground he acted from (pass 754): a box that followed a
+				# jump showed him standing in mid-frame with the floor and the guardian cut off.
+				feet = (target.get_global_transform_with_canvas() * target.global_transform.affine_inverse()) * _stood
 			var at := Vector2i(int(feet.x) - size.x / 2, int(feet.y) - size.y + 8 * detail)
 			# A guardian that flies is centred in the frame (pass 731): with its feet near the
 			# bottom edge, Skyrend's roost tell was cut off half out of the picture.
@@ -125,6 +161,33 @@ func _process(_delta: float) -> void:
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	img.save_png(out)
 	get_tree().quit()
+
+
+## Puts the hero's answer on his own input (--act; pass 754): `words` is the action and any
+## lean ("left", "right"). The press is made once, on `press`, and stays until his next step
+## takes it (PlayerInput drops a scripted press as it is used); the button is held after it.
+static func act(input: PlayerInput, words: PackedStringArray, press: bool) -> void:
+	input.scripted = true
+	if words.has("left"):
+		input.move_x = -1
+	elif words.has("right"):
+		input.move_x = 1
+	match words[0]:
+		"jump":
+			input.jump_held = true
+			if press:
+				input.jump_pressed = true
+		"dash":
+			if press:
+				input.dash_pressed = true
+		"guard":
+			input.block_held = true
+			if press:
+				input.block_pressed = true
+		"attack":
+			input.attack_held = true
+			if press:
+				input.attack_pressed = true
 
 
 ## True on a frame worth a fight picture (--when). "hit": a spark from the hero's

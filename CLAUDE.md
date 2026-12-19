@@ -91,4 +91,4 @@ http://localhost:8977.
   on 2026-11-18: its sync posted the whole live state every minute and spent most of the account's
   transfer allowance. Don't bring it back without asking Sean.
 - After a meaningful pass, get an independent grade: 8 to 12 screenshots across the game to a
-  separate agent with no hints (two to four of them fight frames, bible 12.0), scored out of 10 against Hollow Knight; add it to `workbench/grades.json`.
+  separate agent with no hints (two to four of them fight frames, at least one a hit and one a guardian's moment, bible 12.0), scored out of 10 against Hollow Knight; add it to `workbench/grades.json`.
