@@ -1014,5 +1014,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 5.5
   }
+ },
+ {
+  "t": "Dec 19, 2026",
+  "overall": 4.7,
+  "note": "Pass 760 spread (the Hearthroot market, the sunken chapel, the sunlit bough, the amber falls, the storm ledge, the Evercrown heart stair, the Sunken source hall, the Kettleforge smith, and four fight frames: the Kettleforge hit, the Warden's wave tell, the avatar's lunge tell and the core's beam tell). Five passes since the pass 755 grade (5.2), a different grader again, so read the list, not the number; the nine gradings now run 3.4, 4.5, 5.6, 3.4, 4.0, 5.4, 5.2, 5.2, 4.7. What works: each zone's colour identity; the forge, both the shop panel and the molten pour in the fight frame (the best focal point in the set); the hero up close. Its defects in order: pixel density and rendering style do not match, the fine hero beside the Warden and the avatar built from blocks three to four times larger with flat fills, and smooth vector-like vines and tendrils behind crisp tiles (the side-on, rimmed guardians of passes 756 to 758 did not move this: it is the texel size, which waits on the PixelLab bases); the camera is too far out, the hero about 45 px in a 540 px frame, foes specks, and a third to half of each room frame solid tile or black void; terrain is repeating tile wallpaper with ruler-straight edges and no large forms; lighting is dithered blobs and a heavy vignette, the sunken chapel a grey-green murk with rain like a dirty lens; combat effects still read as debug overlays, the core's beam a flat band with one-pixel lines and no core, bloom, eye flare or scorch, the ground marks 'brackets and sparkles' like editor gizmos (so passes 759 and 760 softened the marks but did not change how they read), and the Kettleforge hit a small spark where hero and foe merge into one lump; foes blend into their zones (green on green, teal on teal, the ghost lost in fog); backdrops flat, the Warden's wavy bands like a corrupted texture; the amber fall a flat yellow rectangle, spike pits small and dim; the HUD serviceable but generic.",
+  "areas": {
+   "Art and cohesion": 4.0,
+   "Environments": 5.0,
+   "Characters and foes": 4.0,
+   "Combat readability": 4.5,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 5.5
+  }
  }
 ]
