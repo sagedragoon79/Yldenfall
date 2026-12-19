@@ -339,7 +339,7 @@
       },
       {
         "name": "Drop",
-        "tell": "In the vault, once she is over you: she shivers for 0.6 s. From the first frame a bar of pale lantern light on a dark bed, 60 px wide with a post at each end, marks the ground she will come to rest on - the plank under your feet, or the floor - with any plank she comes through on the way marked under it, and beads of dew run down each edge from her to it (pass 729, 745).",
+        "tell": "In the vault, once she is over you: she shivers for 0.6 s. From the first frame a line of pale lantern light under a rising glow, 60 px wide with a flare at each end, marks the ground she will come to rest on - the plank under your feet, or the floor - with any plank she comes through on the way marked under it, and beads of dew run down each edge from her to it (pass 729, 745).",
         "effect": "She falls at 560 px/s and lands for 20 in a 60 px span on the ground you are standing on, then lies stunned there for 1.3 s taking 1.5x damage. Falling, and fallen, she does not hurt to touch until she is on her legs again (pass 711, 745). Off a plank she goes back up her thread.",
         "counter": "Get off the mark, then punish: this is her opening."
       },
@@ -633,7 +633,7 @@
       },
       {
         "name": "Dive bomb",
-        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a bar of storm light as wide as the roc, with a post at each end, lies on the ground under your feet (the floor, a landing or an island's top), and two edges of yellow and violet beads run down from its underside to the posts.",
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a line of storm light under a rising glow, as wide as the roc, with a flare at each end, lies on the ground under your feet (the floor, a landing or an island's top), and two falls of sparks run down from its underside to the flares.",
         "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. It never comes down through cloud-stone: a hero under an island is come down on overhead, on the roof, and loses nothing. Planks do not stop it. Then it climbs back to the sky and costs nothing to touch as it climbs.",
         "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride, or get under an island. A jump under it is struck."
       },
@@ -730,7 +730,7 @@
       },
       {
         "name": "Leap slam",
-        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he crouches and swells, 0.6 s. From that first frame a bar of crystal light as wide as the slam, with a post at each end, marks where he will land, on the ground under your feet, with two lines of beads running down from the axe to its ends; it follows you while he gathers and holds still once he is in the air.",
+        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he crouches and swells, 0.6 s. From that first frame a line of crystal light under a rising glow, as wide as the slam, with a flare at each end, marks where he will land, on the ground under your feet, with sparks arcing from the axe to its ends, as the leap will; it follows you while he gathers and holds still once he is in the air.",
         "effect": "A 0.7 s leap that lands on the marked ground where you stood, the dais's top as readily as the hall floor, a slam of 22 (unparryable) in a 72 px box, and shockwaves rolling each way along that ground at 170 px/s for 12.",
         "counter": "Step off the mark as he leaves the ground, and hop the shockwaves. There is no standing out of his reach: the dais's top is landed on too."
       },
@@ -754,7 +754,7 @@
       },
       {
         "name": "Crystal spike burst (phase 3)",
-        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a bar of crystal light its whole 122 px length, a post at each end, and the bead of each spike to come along it. The aim is set there, not when the axe lands.",
+        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a line of crystal light under a rising glow its whole 122 px length, a flare at each end, and a point of crystal where each spike will stand. The aim is set there, not when the axe lands.",
         "effect": "The axe driven into the floor: six crystal spikes burst out in a line toward you, 22 px and 0.08 s apart, 12 each, unparryable.",
         "counter": "Jump the line or dash through it, or cross behind him during the tell: he does not turn with you once the axe is down."
       },
@@ -840,7 +840,7 @@
       },
       {
         "name": "Blade branch: two cuts and a heavy",
-        "tell": "0.4 s before each cut, 0.5 s before the heavy (a heavy wind-up sound). From the heavy's first tell frame a bar of its blade's light lies on the ground it stands on, out to the 69 px the lunge and blade together reach, with a post at each end and beads running down the blade to the far post.",
+        "tell": "0.4 s before each cut, 0.5 s before the heavy (a heavy wind-up sound). From the heavy's first tell frame a line of its blade's light, under a rising glow, lies on the ground it stands on, out to the 69 px the lunge and blade together reach, with a flare at each end and sparks bowing down from the blade to the far one.",
         "effect": "Two cuts for 14 each, then a lunging heavy blow at 220 px/s for 20.",
         "counter": "Parry any of them for a 1.2 s stagger, or step back past the end of the heavy's bar and punish the 0.6 s after it."
       },
@@ -1020,7 +1020,7 @@
       },
       {
         "name": "Lunge",
-        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2). The drive is measured as it crouches and the ground it will cover is marked from that first frame: a bar of its own crystal light on the floor from its body's edge out to where the point stops, a post standing at that far end, and beads running from the drawn-back blade down to the post.",
+        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2). The drive is measured as it crouches and the ground it will cover is marked from that first frame: a line of its own crystal light, under a rising glow, on the floor from its body's edge out to where the point stops, a flare standing at that far end, and sparks skimming the floor out to it.",
         "effect": "A drive across the floor point first at 260 px/s, 18 damage, parryable. It carries 60 to 150 px: as far as it takes the point 20 px past where the hero stood when it crouched, and no further. It is not followed after that, so a hero who leaves mid-tell is driven at where he stood.",
         "counter": "Jump it as it drives, step past the post its mark stands at, or parry it. Standing still is never the answer at any range it lunges from. It drives and recovers low behind its point, so a jump straight up comes down on it for nothing."
       },

@@ -781,14 +781,12 @@ func _draw_marks() -> void:
 	var since := state_time if state == "drop_tell" else state_time - (REEL_TIME - Enemy.MIN_TELEGRAPH)
 	var k := clampf(since / total, 0.0, 1.0)
 	var hot := LAMP_CORE.lerp(Color.WHITE, 0.6) if telegraph_pulse() else LAMP_CORE
-	var c := Color(hot, 0.7 + 0.3 * k)
+	var c := hot
 	for m in marks:
 		var o := m.position - global_position
-		cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-		cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-		for ex: float in [o.x, o.x + m.size.x - 2.0]:
-			cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-			cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+		TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+		for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
+			TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
 	# The beads: down each edge of a drop; down the strand's line for a ride. They run
 	# from her to the ground she stops on, which is the first mark's (pass 745).
 	var land := Vector2(marks[0].position.x + LAND_HALF, marks[0].position.y) - global_position
