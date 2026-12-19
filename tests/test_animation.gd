@@ -632,3 +632,56 @@ func test_the_bee_is_drawn_at_the_casts_size_in_hard_pixels() -> void:
 		if not near:
 			off += 1
 	check(off == 0, "the wind-up's glint lands on the bee in every frame (%d off)" % off)
+
+
+## Pass 755: a jump is its own pose. The first 128 px jump's rise frame stood upright with the legs
+## together, so in a fight picture it read as the idle stance lifted off the floor (pass 754). The
+## rise (a knee driven up, the cloak streaming) and the fall (the legs apart) must each overlap the
+## idle silhouette by less than JUMP_OVERLAP, wherever the idle is slid to; the old rise was 0.77.
+const JUMP_OVERLAP := 0.66
+
+
+func _silhouette(sheet: Image, d: Dictionary, anim: String) -> PackedByteArray:
+	var cell := Vector2(d.cell[0], d.cell[1])
+	var row := int(d.animations[anim].row)
+	var bits := PackedByteArray()
+	# Every second pixel: the shapes are large, and the search below slides one over the other.
+	for y in range(0, int(cell.y), 2):
+		for x in range(0, int(cell.x), 2):
+			bits.append(1 if sheet.get_pixel(x, row * int(cell.y) + y).a > 0.5 else 0)
+	return bits
+
+
+## The largest share of two silhouettes that coincides (intersection over union), with the second
+## slid up to 40 px up or down and 12 px either way: a pose lifted off the floor is still that pose.
+func _best_overlap(a: PackedByteArray, b: PackedByteArray, w: int, h: int) -> float:
+	var best := 0.0
+	for dy in range(-20, 21):
+		for dx in range(-6, 7):
+			var both := 0
+			var either := 0
+			for y in h:
+				var sy := y - dy
+				for x in w:
+					var sx := x - dx
+					var bv := b[sy * w + sx] if sy >= 0 and sy < h and sx >= 0 and sx < w else 0
+					var av := a[y * w + x]
+					both += av & bv
+					either += av | bv
+			best = maxf(best, both / float(maxi(either, 1)))
+	return best
+
+
+func test_the_jump_is_not_the_idle_stance_in_the_air() -> void:
+	# The one-body hero's own sheet (13.5), read from its files: the hero every game plays.
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/hero128.json"))
+	var sheet := (load("res://assets/sprites/hero128.png") as Texture2D).get_image()
+	var cell := Vector2(d.cell[0], d.cell[1])
+	var w := int(cell.x) / 2
+	var h := int(cell.y) / 2
+	var idle := _silhouette(sheet, d, "idle")
+	for pose: String in ["rise", "fall"]:
+		var o := _best_overlap(_silhouette(sheet, d, pose), idle, w, h)
+		check(o < JUMP_OVERLAP, "the %s is a pose of its own, not the idle stance in the air (overlap %.2f)" % [pose, o])
+	var f: Dictionary = d.animations.rise.frames[0]
+	check(f.has("hand") and f.has("blade"), "the rise still marks the sword hand")

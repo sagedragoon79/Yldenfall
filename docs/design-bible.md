@@ -4362,6 +4362,14 @@ Sean asked for the hero and his gear to be made in PixelLab, quality first. The 
   generations for 12 frames at 256 px) stay in strict profile when the prompt says so, and draw props well (the jump,
   walk, the Delver's Pick pogo and swing). v3-mode attacks turned toward the camera on the recovery; skeleton-v3 jumps came
   out stiff. Outfit transfer works but costs 25 per 3 frames, too dear for whole clips.
+- **The jump is three poses of its own (pass 755).** The 128 px hero's first jump (2026-11-26) rose upright with the
+  legs together, so in a fight picture he read as the idle stance lifted off the floor (pass 754). The clip is now
+  written as skeleton-v3 poses, not a prompt: `rise` drives the front knee up to the waist with the back leg trailing
+  and the cloak streaming, `apex` tucks both knees, and `fall` scissors the legs apart (frames 2, 4 and 6 of
+  `hero/neutral128/jump`). Writing the poses is what cured the stiffness named above: a described jump leaves the legs
+  to the model, and a pose list says where each foot is. The rule, held by
+  `test_the_jump_is_not_the_idle_stance_in_the_air`: the rise and the fall each overlap the idle silhouette by less
+  than 0.66 wherever the idle is slid to (the old rise was 0.77).
 - **The crouch's clips wait for the 128 px hero** (Sean, 2026-11-09): the crouch (6.15) plays the idle drawn squat until
   each set has a held `crouch` pose and a low `crouch_slash`. `tools/art/pixellab_sheets.py` already packs both from
   `hero/<set>_cloak/crouch` and `crouch_slash` once they exist; add them to the set's manifest entry then. They are made
