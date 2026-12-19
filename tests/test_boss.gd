@@ -2815,6 +2815,49 @@ func test_thane_vorrunds_sweep_is_jumped_through_the_real_controller() -> void:
 	check(bible.contains("`test_thane_vorrunds_sweep_is_jumped_through_the_real_controller`"), "bible 8 names the test")
 
 
+func test_thane_vorrund_stands_side_on_in_planes_with_a_rim() -> void:
+	# The robe is a mid tone under its own light, with a shade and a far tone under it.
+	var robe := FoeLight.luma(ThaneVorrund.ROBE)
+	var dark := FoeLight.luma(ThaneVorrund.ROBE_DARK)
+	var far := FoeLight.luma(ThaneVorrund.ROBE_FAR)
+	var lit := FoeLight.luma(ThaneVorrund.ROBE_LIGHT)
+	check(robe >= 0.3 and robe <= 0.5, "his robe is a mid tone (luma %.2f)" % robe)
+	check(FoeLight.luma(ThaneVorrund.OUTLINE) < 0.1, "his line stays dark")
+	check(dark >= FoeLight.FILL_FULL and robe - dark >= 0.1, "the shade is a step under the robe, and one the room's light lifts (%.2f)" % dark)
+	check(far >= FoeLight.FILL_FULL and dark - far >= 0.06, "the far arm sits under the shade, and over the line (%.2f)" % far)
+	check(lit - robe >= 0.1, "the light is a step over the robe (%.2f)" % (lit - robe))
+	check(FoeLight.luma(ThaneVorrund.RIM) > lit + 0.25, "the rim is brighter than any tone of the robe")
+	check(ThaneVorrund.RIM.g > ThaneVorrund.RIM.r and ThaneVorrund.RIM.s < 0.25, "the rim is the hall's cold light, not the stillglass's")
+	check(ThaneVorrund.RIM.s < ThaneVorrund.CRYSTAL.s, "and paler than the stillglass, so the glass stays his accent")
+	var beard := FoeLight.luma(ThaneVorrund.BEARD)
+	check(beard <= FoeLight.FILL_END and FoeLight.luma(ThaneVorrund.BEARD_LIGHT) - beard >= 0.15 and beard - FoeLight.luma(ThaneVorrund.BEARD_DARK) >= 0.15,
+			"his beard is three tones, its body under its own light (%.2f)" % beard)
+	# He leans into his walk, back as the axe goes up, and out behind the blow.
+	var b := ThaneVorrund.new()
+	b.state = "walk"
+	check(b.body_lean() + b.head_lean() > 0, "he leans into his walk")
+	for pair: Array in [["chop_tell", "chop"], ["sweep_tell", "sweep"]]:
+		b.state = pair[0]
+		var back := b.body_lean() + b.head_lean()
+		check(back < 0, "his head goes back in %s (%d)" % [pair[0], back])
+		b.state = pair[1]
+		check(b.body_lean() + b.head_lean() - back >= 6, "and out behind the %s (%d)" % [pair[1], b.body_lean() + b.head_lean() - back])
+	b.state = "stagger"
+	check(b.body_lean() + b.head_lean() <= -5, "a parry throws his head back")
+	for s: String in ["idle", "ward", "summon_tell", "fallen", "leap", "dormant"]:
+		b.state = s
+		check(b.body_lean() == 0 and b.head_lean() == 0, "he stands upright in %s" % s)
+	# The lean is the drawing's alone: the axe bites where the fight says.
+	b.facing = 1
+	b.state = "chop"
+	check(b.axe_rect() == Rect2(b.global_position.x, b.global_position.y - 58.0, 54.0, 58.0), "the chop's box is where it was")
+	b.state = "sweep"
+	check(b.axe_rect() == Rect2(b.global_position.x, b.global_position.y - 22.0, 64.0, 22.0), "and the sweep's")
+	b.free()
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("`test_thane_vorrund_stands_side_on_in_planes_with_a_rim`"), "bible 8.7 names the test")
+
+
 func test_thane_vorrund_takes_the_throne_below_half_and_falls_to_a_crown_blow() -> void:
 	var setup := await _king_world()
 	var w: World = setup[0]
