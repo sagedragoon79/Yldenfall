@@ -100,15 +100,21 @@ const SPEEDS := [1.0, 0.88, 0.75]
 const SCALE := 1.25
 
 const OUTLINE := Color("0c1a22")
-const STONE := Color("b8b4a8")
-const STONE_LIGHT := Color("e2ddd0")
-const STONE_DARK := Color("7a786e")
+## Pale limestone, side on (pass 757): the plane that faces us, the light on its top and
+## its leading edge, the shade down its back, and the far arm and far horn deeper still.
+const STONE := Color("8f9088")
+const STONE_LIGHT := Color("c9c8b8")
+const STONE_DARK := Color("5c625f")
+const STONE_FAR := Color("434a4a")
+## The spring's light down its leading edge: paler than its lamp, so the lamp stays its accent.
+const RIM := Color("d4fff6")
 const BRONZE := Color("3e8a6e")
 const BRONZE_LIGHT := Color("6ac0a0")
 const BRONZE_DARK := Color("1e4a3a")
 const LAMP := Color("8af0e8")
 const LAMP_CORE := Color("f0fff8")
 const WEED := Color("3a6a3a")
+const WEED_DARK := Color("1f3d2a")
 
 ## The water's surface (y) and the run of it the Warden wades (x from, x to).
 var surface_y := 320.0
@@ -586,49 +592,88 @@ func _draw() -> void:
 	var raise := 0.0
 	if state in ["wave_tell", "slam_tell"]:
 		raise = minf(1.0, state_time / 0.3)
-	# The robe of weed and chain trailing in the water below the waist.
+	var hx := lean()
+	var sx := hx * 0.5
+	# The robe of weed and chain trailing back in the water below the waist: the far strands in shade.
+	for i in 4:
+		var x := -13.0 + i * 9.0
+		draw_line(Vector2(x, -30 + bob), Vector2(x - 3.0 + sin(t * 2.0 + i + 1.5) * 4.0, 4), WEED_DARK, 3.0)
 	for i in 5:
-		var x := -18.0 + i * 9.0
-		draw_line(Vector2(x, -30 + bob), Vector2(x + sin(t * 2.0 + i) * 4.0, 6), WEED, 3.0)
-	# The torso: a great block of carved stone banded in bronze.
-	_rect(-24, -78 + bob, 48, 50, OUTLINE)
-	_rect(-22, -76 + bob, 44, 46, STONE)
-	_rect(-22, -76 + bob, 44, 4, STONE_LIGHT)
-	_rect(-22, -36 + bob, 44, 6, STONE_DARK)
-	_rect(-23, -58 + bob, 46, 5, BRONZE_DARK)
-	_rect(-23, -58 + bob, 46, 2, BRONZE_LIGHT)
-	# The chest lamp: shuttered, or open on the spring's light.
+		var x := -17.0 + i * 8.0
+		draw_line(Vector2(x, -30 + bob), Vector2(x - 3.0 + sin(t * 2.0 + i) * 4.0, 6), WEED, 3.0)
+	# The far side, in shade: the far horn, the far pauldron, and the far arm, which
+	# rises with the near one for a wave or a slam.
+	_horn(Vector2(-11 + hx, -105 + bob), BRONZE_DARK, BRONZE_DARK)
+	draw_circle(Vector2(8 + sx, -72 + bob), 9.5, OUTLINE)
+	draw_circle(Vector2(8 + sx, -72 + bob), 8.0, BRONZE_DARK)
+	var far_y := -70.0 + bob - raise * 22.0
+	_rect(11 + sx, far_y - 1.0, 10, 20, OUTLINE)
+	_rect(12 + sx, far_y, 8, 18, STONE_FAR)
+	if raise > 0.0:
+		draw_circle(Vector2(16 + sx, far_y - 2.0), 6.0, OUTLINE)
+		draw_circle(Vector2(16 + sx, far_y - 2.0), 5.0, STONE_FAR)
+	# The torso: a great block of carved stone banded in bronze, its back in shade,
+	# its top and its leading edge in the light.
+	_rect(-21, -78 + bob, 40, 50, OUTLINE)
+	_rect(-19, -76 + bob, 36, 46, STONE)
+	_rect(-19, -76 + bob, 10, 46, STONE_DARK)
+	_rect(-19, -76 + bob, 36, 3, STONE_LIGHT)
+	_rect(12, -73 + bob, 5, 37, STONE_LIGHT)
+	_rect(16, -76 + bob, 1, 40, RIM)
+	# Carved seams, and weed grown into its shaded flank.
+	_rect(-3, -52 + bob, 1, 15, STONE_DARK)
+	_rect(-3, -45 + bob, 7, 1, STONE_DARK)
+	_rect(2, -70 + bob, 1, 10, STONE_DARK)
+	_rect(-18, -44 + bob, 4, 6, WEED)
+	_rect(-15, -40 + bob, 3, 3, WEED_DARK)
+	_rect(-19, -36 + bob, 36, 6, STONE_DARK)
+	_rect(-19, -36 + bob, 10, 6, STONE_FAR)
+	_rect(-20, -58 + bob, 38, 5, BRONZE_DARK)
+	_rect(-9, -58 + bob, 27, 4, BRONZE)
+	_rect(-9, -58 + bob, 27, 1, BRONZE_LIGHT)
+	for i in 3:
+		_rect(-15 + i * 12, -56 + bob, 2, 2, BRONZE_LIGHT if i > 0 else BRONZE)
+	# The chest lamp, on the plane it faces its foe with: shuttered, or open on the spring's light.
 	var chest := 0.25 + 0.1 * sin(t * 2.0)
 	if state in ["undertow_tell", "undertow"]:
 		chest = 0.6 + 0.4 * absf(sin(state_time * 10.0))
 	elif open():
 		chest = 0.9
-	draw_circle(Vector2(0, -48 + bob), 7.0, OUTLINE)
-	draw_circle(Vector2(0, -48 + bob), 5.5, Color(LAMP, chest))
-	draw_circle(Vector2(0, -48 + bob), 2.5, Color(LAMP_CORE, chest))
+	var lamp_at := Vector2(7, -45 + bob)
+	draw_circle(lamp_at, 7.0, OUTLINE)
+	draw_circle(lamp_at, 6.0, BRONZE_DARK)
+	draw_circle(lamp_at, 4.5, Color(LAMP, chest))
+	draw_circle(lamp_at, 2.0, Color(LAMP_CORE, chest))
 	if chest > 0.5:
-		draw_circle(Vector2(0, -48 + bob), 14.0, Color(LAMP, 0.15 * chest))
-	# Shoulders: bronze pauldrons.
-	for side in [-1.0, 1.0]:
-		var sx: float = side * 26.0
-		draw_circle(Vector2(sx, -72 + bob), 11.0, OUTLINE)
-		draw_circle(Vector2(sx, -72 + bob), 9.5, BRONZE)
-		draw_circle(Vector2(sx - 2.0, -75 + bob), 4.0, BRONZE_LIGHT)
-	# The head: a dwarf-king's helm with a broad crest and lamp eyes.
-	_rect(-12, -100 + bob, 24, 22, OUTLINE)
-	_rect(-10, -98 + bob, 20, 19, STONE)
-	_rect(-14, -104 + bob, 28, 7, BRONZE_DARK)
-	_rect(-12, -106 + bob, 24, 4, BRONZE)
-	_rect(-2, -114 + bob, 4, 9, BRONZE)
-	var eyes := 0.6 + 0.2 * sin(t * 3.0)
+		draw_circle(lamp_at, 14.0, Color(LAMP, 0.15 * chest))
+	# The head, in profile: a dwarf-king's horned helm, a nose and a brow of stone, one lamp eye.
+	var hy := -100.0 + bob
+	_rect(-11 + hx, hy, 23, 22, OUTLINE)
+	_rect(-9 + hx, hy + 2, 19, 19, STONE)
+	_rect(-9 + hx, hy + 2, 6, 19, STONE_DARK)
+	_rect(8 + hx, hy + 2, 2, 19, STONE_LIGHT)
+	_rect(10 + hx, hy + 9, 5, 7, OUTLINE)
+	_rect(10 + hx, hy + 10, 4, 5, STONE_LIGHT)
+	_rect(10 + hx, hy + 14, 4, 1, STONE_DARK)
+	_rect(-1 + hx, hy + 5, 11, 2, STONE_DARK)
+	var eyes := 0.8 + 0.15 * sin(t * 3.0)
 	if white or state.ends_with("_tell"):
 		eyes = 1.0
-	_rect(-7, -92 + bob, 5, 3, Color(LAMP, eyes))
-	_rect(3, -92 + bob, 5, 3, Color(LAMP, eyes))
-	# A beard of green-stained stone.
-	_rect(-9, -82 + bob, 18, 10, STONE_DARK)
-	for i in 4:
-		_rect(-8 + i * 5, -74 + bob, 3, 6, BRONZE_DARK)
+	_rect(1 + hx, hy + 7, 8, 5, OUTLINE)
+	_rect(2 + hx, hy + 8, 6, 3, Color(LAMP, eyes))
+	_rect(5 + hx, hy + 9, 3, 1, Color(LAMP_CORE, eyes))
+	_horn(Vector2(-1 + hx, -105 + bob), BRONZE, BRONZE_LIGHT)
+	_rect(-14 + hx, -107 + bob, 32, 11, OUTLINE)
+	_rect(-13 + hx, -103 + bob, 30, 6, BRONZE_DARK)
+	_rect(-11 + hx, -106 + bob, 26, 4, BRONZE)
+	_rect(-4 + hx, -106 + bob, 19, 1, BRONZE_LIGHT)
+	_rect(16 + hx, -103 + bob, 1, 6, RIM)
+	# A beard of green-stained stone, hanging forward off the chin.
+	_rect(1 + hx, -83 + bob, 14, 12, OUTLINE)
+	_rect(2 + hx, -82 + bob, 12, 10, STONE_DARK)
+	_rect(12 + hx, -82 + bob, 2, 9, STONE)
+	for i in 3:
+		_rect(3 + hx + i * 4, -74 + bob, 3, 7, BRONZE_DARK)
 	# The trident arm, and the trident along the aim (or held upright).
 	var dir := Vector2(0, -1)
 	var shaft := 96.0
@@ -646,7 +691,12 @@ func _draw() -> void:
 	var fist := Vector2(22, -62 + bob - raise * 18.0)
 	if state == "thrust_tell":
 		fist -= dir * 14.0
-	_rect(18, -70 + bob - raise * 10.0, 8, 14, STONE_DARK)
+	# The near arm, shoulder to fist, lit along its top.
+	var shoulder := Vector2(-8 + sx, -70 + bob)
+	draw_line(shoulder, fist, OUTLINE, 11.0)
+	draw_line(shoulder, fist, STONE, 8.0)
+	draw_line(shoulder + Vector2(0, 3), fist + Vector2(0, 3), STONE_DARK, 2.0)
+	draw_line(shoulder + Vector2(0, -3), fist + Vector2(0, -3), STONE_LIGHT, 1.0)
 	var butt := fist - dir * 26.0
 	var tip := fist + dir * shaft
 	draw_line(butt, tip, OUTLINE, 5.0)
@@ -668,8 +718,16 @@ func _draw() -> void:
 		draw_line(tip + dir * 12.0, to, Color(LAMP_CORE, 0.4 + 0.5 * k), 1.0)
 		draw_line(to - side_v * 6.0, to + side_v * 6.0, Color(LAMP_CORE, 0.6 + 0.4 * k), 2.0)
 		draw_circle(to, 2.5, Color(LAMP_CORE, 0.6 + 0.4 * k))
-	_rect(-26, -70 + bob - raise * 22.0, 8, 16, STONE_DARK)
+	draw_circle(fist, 7.0, OUTLINE)
 	draw_circle(fist, 6.0, STONE)
+	draw_circle(fist + Vector2(-1, -2), 2.5, STONE_LIGHT)
+	# The near pauldron over the shoulder: bronze, its lower back in shade, the rim on its leading edge.
+	var pad := shoulder + Vector2(0, -2)
+	draw_circle(pad, 11.0, OUTLINE)
+	draw_circle(pad, 9.5, BRONZE_DARK)
+	draw_circle(pad + Vector2(1, -1), 8.0, BRONZE)
+	draw_circle(pad + Vector2(3, -4), 3.5, BRONZE_LIGHT)
+	draw_arc(pad, 9.5, -PI * 0.45, PI * 0.1, 8, RIM, 1.0)
 	if state in ["exposed", "geyser"]:
 		# Water streaming off it from the geyser.
 		for i in 6:
@@ -678,6 +736,29 @@ func _draw() -> void:
 			draw_rect(Rect2(x, -100 + k * 90.0, 2, 6), Color(LAMP_CORE, 0.6 * (1.0 - k)))
 	wash(white)
 	draw_set_transform(Vector2.ZERO)
+
+
+## How far its head leans, in its own pixels, toward its foe (pass 757): into the water it
+## wades through, back as it draws the trident back, and out behind the drive.
+func lean() -> float:
+	match state:
+		"wade":
+			return 2.0
+		"thrust_tell":
+			return -3.0
+		"thrust":
+			return 4.0
+	return 0.0
+
+
+## One horn of the helm, curving up and toward its foe from `at`, its leading edge `lit`.
+func _horn(at: Vector2, body: Color, lit: Color) -> void:
+	var steps: Array[Rect2] = [Rect2(0, -8, 6, 9), Rect2(4, -14, 5, 7), Rect2(8, -18, 3, 5)]
+	for r in steps:
+		draw_rect(Rect2(at + r.position - Vector2.ONE, r.size + Vector2(2, 2)), OUTLINE)
+	for r in steps:
+		draw_rect(Rect2(at + r.position, r.size), body)
+		draw_rect(Rect2(at + r.position + Vector2(r.size.x - 1.0, 0), Vector2(1, r.size.y)), lit)
 
 
 ## Under the water: a dark shape and a trail of bubbles; boiling at the spot it
