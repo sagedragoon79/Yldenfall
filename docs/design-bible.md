@@ -4112,6 +4112,16 @@ The pass 738 grade called the Everbloom's core "a horned box with a straight-lin
 The fight, the hitbox, the beams and the veins are unchanged. Judged by eye at 1x and 5x against a shot of the old core in `evercrown/veins`. `tests/test_everbloom_core_art.gd` checks the palette, the closed outline, the ball lighting, the specular, the faceting and the stepped light. Mutation-checked: a two-dimensional normal fails the ball; a specular at 0.80 fails as a cap; petals lit by the half fail the black glass; a heartbeat across the lens fails; an off-palette wine fails the palette.
 
 
+### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761)
+
+The grade of pass 760 named, in its first defect, "smooth vector-like vines (the sunlit bough) and tendrils (the veins) behind crisp tiles". Three things drew them, each finer than the grain around it:
+
+- **A backdrop limb** (`dead_limb` in `tools/art/tilegen.py`: the boughs' far and mid layers, the Haar's, the Spires' far crown). It laid one texel at a time along a turning angle, a smooth hairline curve. It now sets whole world pixels (`put_block`, a `D` by `D` block), so its edge is a stair.
+- **The Evercrown's mid tendrils** (`evercrown_mid`). Their width and sway changed every texel row. Both now step a world pixel at a time and hold for a world pixel's rows; the bulb at the tip is whole world pixels too. Tones are unchanged (12.20).
+- **An Evercrown shelf's grown arm** (12.166). It was circles of fractional radius stamped every half pixel, with a hairline highlight, beside a stalk baked a world pixel at a time. `PlankSupports.arm_pixels` now gives the arm as cells: the body is the cells whose centres lie inside the same taper, a one-pixel outline round it, its top row lit and its bottom row shaded. No support is drawn with a circle. The arm's path, root, reach and knot are unchanged.
+
+Judged by eye at 1x in `boughs/sunlit_bough` and `evercrown/veins` beside the frames from before. Left as they are: the boughs' great leaves (their dithered blades are a texel fine) and the fog bands. `test_plank_a_grown_arm_is_whole_world_pixels` (`tests/test_plank_supports.gd`) and two checks in `tools/art/test_tilegen.py` hold it.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

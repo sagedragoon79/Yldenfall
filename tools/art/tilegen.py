@@ -2469,8 +2469,22 @@ def blend(under, over, alpha):
     return tuple(int(under[i] * (1 - k) + over[i] * k) for i in range(3)) + (max(under[3], alpha),)
 
 
+def put_block(img, x, y, col):
+    """Sets the whole world pixel (a D by D block) that (x, y) falls in."""
+    bx, by = int(x) // D * D, int(y) // D * D
+    for dy in range(D):
+        for dx in range(D):
+            put(img, bx + dx, by + dy, col)
+
+
 def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
-    """A bare, crooked limb with twigs forking off it."""
+    """A bare, crooked limb with twigs forking off it.
+
+    Painted in whole world pixels (`put_block`, design bible 12.186, pass 761): a
+    limb laid a texel at a time along a turning angle was a smooth hairline curve
+    behind tiles drawn in stepped clusters, which the pass 760 grade read as
+    vector art behind pixel art.
+    """
     x, y = float(x0), float(y0)
     for t in range(length):
         ang += rng.uniform(-0.04, 0.04)
@@ -2479,7 +2493,7 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
         ww = max(1, int(w * (1 - t / length)))
         ww = max(ww, D)
         for d in range(-ww // 2, ww - ww // 2):
-            put(img, x - math.sin(ang) * d, y + math.cos(ang) * d, c(col))
+            put_block(img, x - math.sin(ang) * d, y + math.cos(ang) * d, c(col))
         if depth < 2 and t > length // 4 and rng.random() < 0.006:
             dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1)
 
@@ -3331,15 +3345,21 @@ def evercrown_mid():
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     rng = random.Random(78)
     # Nearer: tendrils of stillglass flesh hanging and rising, crystal growing on them.
+    # Painted in whole world pixels (design bible 12.186, pass 761): the width and the
+    # sway step a world pixel at a time and hold for a world pixel's rows, so the
+    # tendril's edge is a stair of clusters like the tiles in front of it, not a
+    # smooth curve a texel fine.
     for i in range(8):
         x0 = int((i + rng.uniform(0.1, 0.8)) * BG_W / 8)
         down = rng.random() > 0.5
-        ln = rng.randrange(120, 320) * D
+        ln = rng.randrange(120, 320) * D // D * D
         w0 = rng.randrange(10, 20) * D
         for t in range(ln):
             y = t if down else BG_H - 1 - t
-            wdt = max(D, int(w0 * (1 - t / ln)))
-            sway = int(math.sin(t / (30 * D) + i) * 8 * D)
+            tb = t // D * D  # the tendril's row, in whole world pixels
+            wdt = max(D, int(w0 * (1 - tb / ln)) // D * D)
+            sway = int(math.sin(tb / (30 * D) + i) * 8) * D
+            left = (x0 + sway - wdt // 2) // D * D
             for dx in range(wdt):
                 # A lit stillglass tendril, not another dark rib: a crisp night-0
                 # silhouette edge, a crystal-2 glass body and a crystal-3 core
@@ -3348,7 +3368,7 @@ def evercrown_mid():
                 # outlined against it instead of camouflaging into it (the grade's
                 # 'ambiguous translucent blocks / mid tendrils unclear against the
                 # ribbed far wall', pass 503/520; design bible 12.20).
-                edge = min(dx, wdt - 1 - dx)
+                edge = min(dx, wdt - 1 - dx) // D * D
                 if wdt <= 2 * D:
                     col = "crystal-2"
                 elif edge < D:
@@ -3357,15 +3377,17 @@ def evercrown_mid():
                     col = "crystal-2"
                 else:
                     col = "crystal-3"
-                if (t // (6 * D)) % 5 == 0 and dx == wdt // 2:
+                if (tb // (6 * D)) % 5 == 0 and dx // D == wdt // 2 // D:
                     col = "sky-3"  # a bead of the bulb's light, not red (bible 12.48)
-                put(img, x0 + sway + dx - wdt // 2, y, c(col))
+                put(img, left + dx, y, c(col))
         # A cyan bulb at the tip.
-        tip_y = ln if down else BG_H - 1 - ln
-        for dy in range(-3 * D, 3 * D):
-            for dx in range(-3 * D, 3 * D):
-                if dx * dx + dy * dy < 9 * D * D:
-                    put(img, x0 + int(math.sin(ln / (30 * D) + i) * 8 * D) + dx, tip_y + dy, c("sky-6" if dx * dx + dy * dy < 2 * D * D else "sky-3"))
+        tip_y = (ln if down else BG_H - ln) // D * D
+        tip_x = (x0 + int(math.sin(ln / (30 * D) + i) * 8) * D) // D * D
+        for by in range(-3, 3):
+            for bx in range(-3, 3):
+                r2 = (bx + 0.5) ** 2 + (by + 0.5) ** 2
+                if r2 < 9:
+                    put_block(img, tip_x + bx * D, tip_y + by * D, c("sky-6" if r2 < 2 else "sky-3"))
     return img
 
 
