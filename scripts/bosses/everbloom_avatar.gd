@@ -405,23 +405,19 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(LUNGE_TELL), 0.0, 1.0) if state == "lunge_tell" else 1.0
-	var c := Color(CRYSTAL_LIGHT if state == "lunge" or telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var c := CRYSTAL_LIGHT if state == "lunge" or telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
-	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-	var post := o.x + m.size.x - 2.0 if facing > 0 else o.x
-	cv.draw_rect(Rect2(post - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(post, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	var post := o.x + m.size.x - 2.0 if facing > 0 else o.x + 1.0
+	TellMark.flare(cv, post, o.y, TellMark.POST, c, k)
 	if state != "lunge_tell":
 		return
-	var top := Vector2(-facing * 10.0, -body_size.y * 0.55)
-	var bottom := Vector2(post + 1.0, o.y - 10.0)
-	var n := maxi(1, int(top.distance_to(bottom) / 12.0))
-	var run := fposmod(state_time * 5.0, 1.0)
-	for i in n:
-		var at := top.lerp(bottom, (i + run) / n).round()
-		cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
-		cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
+	# Sparks skimming the floor from its feet out to where the point stops: the drive's
+	# own path, not a line through the air.
+	var from := Vector2(facing * 10.0, o.y - 7.0)
+	var to := Vector2(post, o.y - 7.0)
+	var n := maxi(1, int(from.distance_to(to) / 14.0))
+	TellMark.motes(cv, from, to, n, fposmod(state_time * 5.0, 1.0), c, k, 4.0)
 
 
 func cleave_rect() -> Rect2:
