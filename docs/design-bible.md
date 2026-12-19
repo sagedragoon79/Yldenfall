@@ -1358,7 +1358,12 @@ The core (phase 2) has none: no blade reaches it, only the veins.
   - **Phase 1, as built (pass 81):** the Heart Gate's door 2, past the flesh (and since pass 170 the Proving Scar), opens on the **Throne of the Evercrown**
     (`evercrown/throne`, 69,-11 since pass 170, 60x23, `boss: everbloom_avatar`), a long hall with two hanging planks and the throne's
     dais at the east end. The **Avatar on the Throne** (`EvilAvatar`, 360 HP, code-drawn at 1.3x) is a knight of
-    black stillglass with a horned crown, a slit of light for eyes and a crystal greatsword. It stalks you
+    black stillglass with a horned crown, a slit of light for eyes and a crystal greatsword. It stands side on
+    (pass 756): a far leg and horn in shade behind the near ones, a crystal pauldron swept back over the near
+    shoulder, plate in violet mid tones (luma 0.28; it was 0.13 and stood as a near-black smudge in the dark hall,
+    the pass 755 grade's first defect), a shade and a light a step either side, and a cold rim of its own crystal's
+    light down its leading edge. Its legs stride as it walks.
+    `test_everbloom_avatar_is_painted_in_mid_tones_with_a_rim` holds the tones and the stride. It stalks you
     and chooses from four attacks:
     - **Cleave** (close, tell 0.55 s): a wide overhead arc, 20 damage, parryable.
     - **Lunge** (middle, tell 0.5 s): a crouch, then a drive across the floor, 18 damage, parryable. The

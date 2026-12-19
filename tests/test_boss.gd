@@ -3485,6 +3485,35 @@ func test_everbloom_avatar_telegraphs_are_fair() -> void:
 	b.free()
 
 
+## Pass 756: the avatar was painted near black (plate luma 0.13) and stood as a smudge in
+## the throne hall. Its planes are mid tones the hall's light can lift (style guide: 0.2 to
+## 0.4, the line under 0.06), with a shade, a light and a rim well apart from them.
+func test_everbloom_avatar_is_painted_in_mid_tones_with_a_rim() -> void:
+	var plate := FoeLight.luma(EvilAvatar.PLATE)
+	check(plate >= 0.2 and plate <= 0.4, "its plate is a mid tone (luma %.2f)" % plate)
+	check(FoeLight.luma(EvilAvatar.OUTLINE) < 0.06, "its line stays under 0.06 (%.2f)" % FoeLight.luma(EvilAvatar.OUTLINE))
+	var far := FoeLight.luma(EvilAvatar.PLATE_FAR)
+	var dark := FoeLight.luma(EvilAvatar.PLATE_DARK)
+	check(dark < far and far < plate - 0.05, "the far leg sits between the shade and the plate (%.2f, %.2f, %.2f)" % [dark, far, plate])
+	check(plate - dark >= 0.1, "the shade is a step under the plate (%.2f)" % (plate - dark))
+	check(FoeLight.luma(EvilAvatar.PLATE_LIGHT) - plate >= 0.12, "the light is a step over it (%.2f)" % (FoeLight.luma(EvilAvatar.PLATE_LIGHT) - plate))
+	check(FoeLight.luma(EvilAvatar.RIM) - plate >= 0.4, "the rim is far brighter than the plate (%.2f)" % (FoeLight.luma(EvilAvatar.RIM) - plate))
+	check(EvilAvatar.RIM.s < EvilAvatar.CRYSTAL.s, "the rim is paler than the crystal, so the crystal stays its accent")
+	# It walks on legs that move, and stands on legs that do not.
+	var b := EvilAvatar.new()
+	b.state = "walk"
+	var reach := 0.0
+	for i in 60:
+		b.state_time = i / 60.0
+		reach = maxf(reach, absf(b.stride()))
+	check(reach >= 2.0, "its legs stride as it walks (%.1f px)" % reach)
+	for s: String in ["idle", "cleave_tell", "lunge", "staggered"]:
+		b.state = s
+		b.state_time = 0.2
+		check(b.stride() == 0.0, "its legs stand still in %s" % s)
+	b.free()
+
+
 func test_everbloom_avatar_cleaves_and_a_parry_opens_its_plate() -> void:
 	var setup := await _avatar_world()
 	var w: World = setup[0]

@@ -104,10 +104,17 @@ const DYING_TIME := 1.6
 const SCALE := 1.3
 
 const OUTLINE := Color("0c0812")
-const PLATE := Color("2a1e3a")
-const PLATE_LIGHT := Color("4a3a66")
-const PLATE_DARK := Color("170f22")
+## Its plate's planes are mid tones (style guide: luma 0.2 to 0.4), so the hall's light
+## lifts them; painted near black, as it was until pass 756, it stood as a smudge.
+const PLATE := Color("4a3c78")
+const PLATE_LIGHT := Color("7a6cb0")
+const PLATE_DARK := Color("281c44")
+## The far leg, a step back in shade.
+const PLATE_FAR := Color("34285a")
+## The cold light of its own crystal down its leading edge.
+const RIM := Color("9be8ee")
 const CRYSTAL := Color("4ae0d8")
+const CRYSTAL_DARK := Color("2aa0a4")
 const CRYSTAL_LIGHT := Color("b8fff4")
 const VEIN := Color("d03050")
 const CAPE := Color("4a0e24")
@@ -589,7 +596,9 @@ func _process(delta: float) -> void:
 
 
 # --- Drawing ------------------------------------------------------------------
-# Code-drawn at 2x: the origin is at its feet, x mirrored by facing.
+# Code-drawn at 2x: the origin is at its feet, x mirrored by facing. It stands side on
+# (style guide, Facing): a far leg, shoulder and horn in shade behind the near ones, the
+# planes in a mid tone the hall's light can lift, and a cold rim down its leading edge.
 
 func _draw() -> void:
 	var white := flashing() or (state.ends_with("_tell") and telegraph_pulse())
@@ -604,45 +613,72 @@ func _draw() -> void:
 	var plate := Color.WHITE if white else PLATE
 	var light := Color.WHITE if white else PLATE_LIGHT
 	var dark := Color("d8d0e8") if white else PLATE_DARK
-	# The cape behind, torn into points and stirring.
-	var stir := sin(state_time * 4.0) * 2.0
-	var cape := PackedVector2Array([Vector2(-6, -46 + crouch), Vector2(-16 + stir, -4), Vector2(-12, 0), Vector2(-8 + stir, -6), Vector2(-4, 0), Vector2(2, -40 + crouch)])
-	draw_colored_polygon(cape, CAPE_DARK if not white else Color.WHITE)
-	# Legs: greaves, knees and sabatons.
-	for side in [-1.0, 1.0]:
-		var lx: float = side * 5.0 + (side * 2.0 if crouch > 0.0 else 0.0)
-		draw_rect(Rect2(lx - 4.0, -22.0 + crouch * 0.5, 8.0, 22.0 - crouch * 0.5), OUTLINE)
-		draw_rect(Rect2(lx - 3.0, -21.0 + crouch * 0.5, 6.0, 20.0 - crouch * 0.5), plate)
-		draw_rect(Rect2(lx - 3.0, -14.0, 6.0, 2.0), light)
-		draw_rect(Rect2(lx - 4.0, -3.0, 10.0, 3.0), dark)
-	# Torso: a breastplate grown of crystal plates, a vein of red across it.
+	var far := Color("d8d0e8") if white else PLATE_FAR
+	var rim := Color.WHITE if white else RIM
+	var glass := Color.WHITE if white else CRYSTAL
+	var glass_light := Color.WHITE if white else CRYSTAL_LIGHT
+	var glass_dark := Color("d8d0e8") if white else CRYSTAL_DARK
 	var ty := -46.0 + crouch + reel * 0.25
-	draw_rect(Rect2(-10.0, ty - 1.0, 20.0, 26.0), OUTLINE)
-	draw_rect(Rect2(-9.0, ty, 18.0, 24.0), plate)
-	draw_rect(Rect2(-9.0, ty, 18.0, 3.0), light)
-	draw_rect(Rect2(-1.0, ty + 3.0, 2.0, 18.0), dark)
-	if not white:
-		draw_line(Vector2(-8, ty + 8), Vector2(0, ty + 14), Color(VEIN, 0.8), 1.0)
-		draw_line(Vector2(0, ty + 14), Vector2(7, ty + 10), Color(VEIN, 0.8), 1.0)
-		# The stillglass's light at its heart.
-		var k := 0.6 + 0.4 * sin(state_time * 6.0)
-		draw_rect(Rect2(-2.0, ty + 9.0, 4.0, 4.0), Color(CRYSTAL, k))
-	# Pauldrons: crystal spikes over each shoulder.
-	for side in [-1.0, 1.0]:
-		var sx: float = side * 10.0
-		var spike := PackedVector2Array([Vector2(sx - 5.0, ty + 4.0), Vector2(sx + side * 4.0, ty - 10.0), Vector2(sx + 5.0, ty + 4.0)])
-		draw_colored_polygon(spike, CRYSTAL if not white else Color.WHITE)
-		draw_rect(Rect2(sx - 5.0, ty + 1.0, 10.0, 6.0), dark)
-	# Helm: a horned crown of crystal and a slit of light for eyes.
 	var hy := ty - 14.0
-	draw_rect(Rect2(-7.0, hy - 1.0, 14.0, 15.0), OUTLINE)
-	draw_rect(Rect2(-6.0, hy, 12.0, 13.0), plate)
-	draw_rect(Rect2(-6.0, hy, 12.0, 2.0), light)
-	for side in [-1.0, 1.0]:
-		var horn := PackedVector2Array([Vector2(side * 3.0, hy + 1.0), Vector2(side * 9.0, hy - 12.0), Vector2(side * 6.0, hy + 2.0)])
-		draw_colored_polygon(horn, CRYSTAL_LIGHT if not white else Color.WHITE)
+	# The cape behind, torn into points and stirring, a lit fold down it.
+	var stir := sin(state_time * 4.0) * 2.0
+	var cape := PackedVector2Array([Vector2(-6, -46 + crouch), Vector2(-17 + stir, -5), Vector2(-13, 0), Vector2(-9 + stir, -7), Vector2(-5, 0), Vector2(1, -40 + crouch)])
+	draw_colored_polygon(cape, CAPE_DARK if not white else Color.WHITE)
+	if not white:
+		draw_colored_polygon(PackedVector2Array([Vector2(-5, -43 + crouch), Vector2(-12 + stir * 0.5, -13), Vector2(-9 + stir * 0.5, -11), Vector2(-2, -40 + crouch)]), CAPE)
+	# The far horn, in shade.
+	draw_colored_polygon(PackedVector2Array([Vector2(-4.0, hy + 1.0), Vector2(-9.0, hy - 11.0), Vector2(-1.0, hy + 2.0)]), glass)
+	# Legs: the far one behind and darker, the near one leading; they stride as it walks.
+	var stride := stride()
+	var spread := 2.0 if crouch > 0.0 else 0.0
+	var top := -22.0 + crouch * 0.5
+	_draw_leg(-5.0 - spread - stride, top, far, plate if not white else Color.WHITE, dark, Color.TRANSPARENT)
+	_draw_leg(5.0 + spread + stride, top, plate, light, dark, rim)
+	# Torso: a breastplate tapering to the waist, its back in shade, a vein of red across it.
+	draw_colored_polygon(PackedVector2Array([Vector2(-11, ty - 1.0), Vector2(11, ty - 1.0), Vector2(9, ty + 25.0), Vector2(-9, ty + 25.0)]), OUTLINE)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, ty), Vector2(10, ty), Vector2(8, ty + 24.0), Vector2(-8, ty + 24.0)]), plate)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, ty), Vector2(-4, ty), Vector2(-3, ty + 24.0), Vector2(-8, ty + 24.0)]), dark)
+	draw_rect(Rect2(-4.0, ty, 13.0, 3.0), light)
+	draw_rect(Rect2(-3.0, ty + 8.0, 11.0, 1.0), dark)
+	draw_rect(Rect2(-3.0, ty + 15.0, 10.0, 1.0), dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(9, ty), Vector2(10, ty), Vector2(8, ty + 24.0), Vector2(7, ty + 24.0)]), rim)
+	if not white:
+		draw_line(Vector2(-8, ty + 6), Vector2(0, ty + 12), Color(VEIN, 0.9), 1.0)
+		draw_line(Vector2(0, ty + 12), Vector2(7, ty + 7), Color(VEIN, 0.9), 1.0)
+		# The stillglass's light at its heart, and its glow on the plate around it.
+		var k := 0.6 + 0.4 * sin(state_time * 6.0)
+		draw_rect(Rect2(0.0, ty + 9.0, 6.0, 6.0), Color(CRYSTAL, 0.3 * k))
+		draw_rect(Rect2(1.0, ty + 10.0, 4.0, 4.0), Color(CRYSTAL, k))
+		draw_rect(Rect2(2.0, ty + 11.0, 2.0, 2.0), Color(CRYSTAL_LIGHT, k))
+	# A belt and its buckle, and a tasset over the near hip.
+	draw_rect(Rect2(-8.0, ty + 20.0, 16.0, 3.0), dark)
+	draw_rect(Rect2(3.0, ty + 20.0, 3.0, 3.0), glass)
+	draw_colored_polygon(PackedVector2Array([Vector2(-1, ty + 23.0), Vector2(9, ty + 23.0), Vector2(10, ty + 32.0), Vector2(0, ty + 32.0)]), OUTLINE)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, ty + 24.0), Vector2(8, ty + 24.0), Vector2(9, ty + 31.0), Vector2(1, ty + 31.0)]), plate)
+	draw_rect(Rect2(1.0, ty + 30.0, 8.0, 1.0), dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(7, ty + 24.0), Vector2(8, ty + 24.0), Vector2(9, ty + 31.0), Vector2(8, ty + 31.0)]), rim)
+	# Helm: a gorget, a visor that juts toward its foe, a slit of light for eyes.
+	draw_rect(Rect2(-5.0, ty - 2.0, 10.0, 3.0), dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(-7, hy - 1.0), Vector2(6, hy - 1.0), Vector2(9.5, hy + 6.0), Vector2(7, hy + 14.0), Vector2(-7, hy + 14.0)]), OUTLINE)
+	draw_colored_polygon(PackedVector2Array([Vector2(-6, hy), Vector2(5.5, hy), Vector2(8.5, hy + 6.0), Vector2(6, hy + 13.0), Vector2(-6, hy + 13.0)]), plate)
+	draw_rect(Rect2(-6.0, hy, 3.0, 13.0), dark)
+	draw_rect(Rect2(-3.0, hy, 8.0, 2.0), light)
+	draw_rect(Rect2(-3.0, hy + 9.0, 9.0, 1.0), dark)
+	draw_line(Vector2(5.5, hy + 0.5), Vector2(8.0, hy + 6.0), rim, 1.0)
+	draw_line(Vector2(8.0, hy + 6.0), Vector2(6.0, hy + 12.5), rim, 1.0)
 	var glow := EYE if state.ends_with("_tell") or state == "pull" else CRYSTAL
-	draw_rect(Rect2(-1.0, hy + 5.0, 7.0, 2.0), glow)
+	draw_rect(Rect2(1.0, hy + 5.0, 7.0, 2.0), glow)
+	# The near horn, swept back, over the helm.
+	draw_colored_polygon(PackedVector2Array([Vector2(0.0, hy + 1.0), Vector2(-4.0, hy - 13.0), Vector2(5.0, hy + 2.0)]), glass_light)
+	draw_colored_polygon(PackedVector2Array([Vector2(0.0, hy + 1.0), Vector2(-4.0, hy - 13.0), Vector2(2.0, hy + 1.4)]), glass)
+	# The near pauldron: a crystal spike swept back over the shoulder, lit on its leading facet.
+	draw_colored_polygon(PackedVector2Array([Vector2(-13.5, ty + 6.0), Vector2(-11.0, ty - 14.5), Vector2(3.5, ty + 6.0)]), OUTLINE)
+	draw_colored_polygon(PackedVector2Array([Vector2(-12.0, ty + 5.0), Vector2(-10.5, ty - 12.0), Vector2(2.0, ty + 5.0)]), glass)
+	draw_colored_polygon(PackedVector2Array([Vector2(-12.0, ty + 5.0), Vector2(-10.5, ty - 12.0), Vector2(-8.0, ty + 5.0)]), glass_dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(-4.0, ty + 5.0), Vector2(-10.5, ty - 12.0), Vector2(2.0, ty + 5.0)]), glass_light)
+	draw_rect(Rect2(-13.0, ty + 2.0, 17.0, 6.0), OUTLINE)
+	draw_rect(Rect2(-12.0, ty + 3.0, 15.0, 4.0), dark)
+	draw_rect(Rect2(-11.0, ty + 3.0, 14.0, 1.0), light)
 	# Arms and the greatsword, posed by what it is doing.
 	_draw_blade(ty, white)
 	draw_set_transform(Vector2.ZERO)
@@ -653,6 +689,29 @@ func _draw() -> void:
 	if _burst_t >= 0.0:
 		var k := _burst_t / 0.3
 		draw_arc(center() - global_position, BURST_RADIUS * (0.6 + 0.4 * k), 0.0, TAU, 32, Color(CRYSTAL_LIGHT, 1.0 - k), 5.0)
+
+
+## How far each foot is from its standing place, in the drawing's own pixels: the legs
+## scissor as it walks and stand still in every other state.
+func stride() -> float:
+	return sin(state_time * 9.0) * 3.0 if state == "walk" else 0.0
+
+
+## One leg from the hip (`top`) to the floor: a greave in `fill` with its back in `shade`,
+## a knee cop in `trim`, a sabaton pointing the way it faces, and a `rim` down its shin.
+func _draw_leg(lx: float, top: float, fill: Color, trim: Color, shade: Color, rim: Color) -> void:
+	draw_rect(Rect2(lx - 4.0, top - 1.0, 8.0, 1.0 - top), OUTLINE)
+	draw_rect(Rect2(lx - 3.0, top, 6.0, -top), fill)
+	draw_rect(Rect2(lx - 3.0, top, 2.0, -top), shade)
+	draw_rect(Rect2(lx - 3.0, -8.0, 6.0, 1.0), shade)
+	draw_rect(Rect2(lx - 4.0, -16.0, 9.0, 5.0), OUTLINE)
+	draw_rect(Rect2(lx - 3.0, -15.0, 7.0, 3.0), trim)
+	draw_rect(Rect2(lx - 4.0, -4.0, 11.0, 4.0), OUTLINE)
+	draw_rect(Rect2(lx - 3.0, -3.0, 9.0, 2.0), fill)
+	draw_rect(Rect2(lx - 3.0, -1.0, 9.0, 1.0), shade)
+	if rim.a > 0.0:
+		draw_rect(Rect2(lx + 2.0, top, 1.0, -top - 16.0), rim)
+		draw_rect(Rect2(lx + 2.0, -11.0, 1.0, 7.0), rim)
 
 
 ## The greatsword: a long black blade with a cyan edge, in both hands.
