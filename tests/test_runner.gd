@@ -53,6 +53,7 @@ const SUITES := [
 	preload("res://tests/test_warden_arena.gd"),
 	preload("res://tests/test_avatar_arena.gd"),
 	preload("res://tests/test_veins_arena.gd"),
+	preload("res://tests/test_everbloom_core_art.gd"),
 	preload("res://tests/test_heart_arena.gd"),
 	preload("res://tests/test_stone_keel.gd"),
 	preload("res://tests/test_thorn_bulb.gd"),
