@@ -145,25 +145,28 @@ GUARDIAN_TELLS = [
 # at the inner end of the west landing, where the shadow used to come up in the air over the
 # step two rows below him and now comes up on the landing he is standing on (pass 750; the
 # corner itself cannot be used, since the fight does not start within 64 px of the door).
+# The hero answers each of them (pass 754; bible 12.0): `--act` is his dash, jump, guard or cut,
+# pressed `--act-lead` frames before the picture, so no frame shows him standing through a tell.
+# A guard wears a shield (a new game's hero owns none). The Likeness's rise keeps him held still.
 GUARDIAN_MOMENTS = [
-    ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300'),
-    ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5']),
-    ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30),
-    ('foreman-pound-tell', 'tower/foreman_hall', 'state:pound_tell', '5,19', '560,300', 24),
-    ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 36, ['--focus=boss']),
+    ('wyrm-geyser-tell', 'haar/spring_of_haar', 'wyrm:geyser', '16,19', '760,300', 6, ['--act=dash,left', '--act-lead=5']),
+    ('gnarlmaw-plunge-tell', 'heartwood/root_chamber', 'state:plunge_tell', '4,13', '640,330', 36, ['--boss-hp=0.5', '--act=dash,right', '--act-lead=5']),
+    ('foreman-rockfall-tell', 'tower/foreman_hall', 'state:stunned', '8,19', '640,330', 30, ['--act=attack', '--act-lead=6']),
+    ('foreman-pound-tell', 'tower/foreman_hall', 'state:pound_tell', '5,19', '560,300', 24, ['--wear=large_shield', '--act=guard', '--act-lead=10']),
+    ('durgan-stomp-tell', 'tower/kettleforge_lift', 'state:slam_tell', '11,13', '760,330', 36, ['--focus=boss', '--act=jump', '--act-lead=10']),
     ('gloamweaver-drop-tell', 'haar/sunken_chapel', 'state:drop_tell', '30,10', '640,330', 20, ['--shot-attack=10']),
-    ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30),
-    ('snapcrown-vine-climb-tell', 'boughs/crown_leaf', 'state:whip_tell', '43,13', '640,330', 30),
-    ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20),
-    ('skyrend-shelter-throw-tell', 'spires/roost', 'state:volley_tell', '10,25', '760,400', 20),
-    ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss']),
-    ('vorrund-burst-tell', 'vorrhallow/throne_hall', 'state:burst_tell', '34,19', '640,330', 16, ['--boss-hp=0.15']),
-    ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5']),
+    ('snapcrown-vine-tell', 'boughs/crown_leaf', 'state:whip_tell', '12,19', '640,330', 30, ['--act=jump', '--act-lead=10']),
+    ('snapcrown-vine-climb-tell', 'boughs/crown_leaf', 'state:whip_tell', '43,13', '640,330', 30, ['--act=jump', '--act-lead=10']),
+    ('skyrend-dive-tell', 'spires/roost', 'state:dive_tell', '10,19', '760,400', 20, ['--act=dash,right', '--act-lead=5']),
+    ('skyrend-shelter-throw-tell', 'spires/roost', 'state:volley_tell', '10,25', '760,400', 20, ['--wear=large_shield', '--act=guard', '--act-lead=10']),
+    ('vorrund-leap-tell', 'vorrhallow/throne_hall', 'state:leap_tell', '50,13', '640,330', 24, ['--focus=boss', '--act=dash,left', '--act-lead=5']),
+    ('vorrund-burst-tell', 'vorrhallow/throne_hall', 'state:burst_tell', '34,19', '640,330', 16, ['--boss-hp=0.15', '--act=dash,left', '--act-lead=5']),
+    ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5', '--wear=large_shield', '--act=guard', '--act-lead=10']),
     ('likeness-rise-tell', 'vorrhallow/evercrown_gate', 'state:rise', '8,15', '360,200', 18),
-    ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24),
-    ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20),
-    ('core-beam-tell', 'evercrown/veins', 'beam:core', '31,11', '640,330'),
-    ('heart-burst-tell', 'evercrown/heart', 'heart:burst', '30,20', '640,330', 1, ['--boss-hp=0.3']),
+    ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24, ['--act=jump', '--act-lead=10']),
+    ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20, ['--act=jump', '--act-lead=10']),
+    ('core-beam-tell', 'evercrown/veins', 'beam:core', '31,11', '640,330', 6, ['--act=dash,left', '--act-lead=5']),
+    ('heart-burst-tell', 'evercrown/heart', 'heart:burst', '30,20', '640,330', 6, ['--boss-hp=0.3', '--act=dash,left', '--act-lead=5']),
 ]
 
 
@@ -244,14 +247,14 @@ def jobs():
             # the blade travels 0.03 s into it, so two frames on it had just ended.
             add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g + ['--shot-attack=24'], when='hit', after=1, frames=600, ui=''))
         else:
-            # The hero only stands there, so the frame is the foe's wind-up and nothing else.
-            add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g, when='tell', after=4, frames=600, ui=''))
+            # The hero raises his guard as the wind-up starts (pass 754): the answer a player gives.
+            add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g + ['--wear=small_shield', '--act=guard'], when='tell', after=4, frames=600, ui=''))
     # A code-drawn guardian's wind-up (its tint is the wash, TELL_WASH, with no rim):
     # the hero stands mid-floor and the frame is cropped around the guardian.
     for fid, rid in GUARDIAN_TELLS:
         if rid in R:
             g = ['--room=' + rid, '--shot-at=%d,%d' % floor_mid(R[rid]['grid'])]
-            add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g, when='tell', after=4, hero='400,240', focus='boss', frames=900))
+            add('fights', 'fights/%s.png' % fid, lambda o, g=g: shot(o, g + ['--wear=small_shield', '--act=guard'], when='tell', after=4, hero='400,240', focus='boss', frames=900))
     for fid, rid, when, at, box, *more in GUARDIAN_MOMENTS:
         if rid in R:
             g = ['--room=' + rid, '--shot-at=' + at] + (more[1] if len(more) > 1 else [])

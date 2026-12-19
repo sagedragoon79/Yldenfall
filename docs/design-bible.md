@@ -1841,6 +1841,36 @@ staged: the hero is stood beside a foe and swings, and the capture waits for the
 swing's smear, the hit spark and the foe's flash are all drawn (`--when=hit`), or stands and waits
 for a foe's wind-up (`--when=tell`). A capture whose moment never comes saves nothing.
 
+**The hero plays in them (pass 754).** The pass 753 grade was given four guardians' tells and no hit
+frame, and its first defect was the hero: "one stiff standing pose in every frame, mid-fight
+included", with "a damage number floating with nothing drawn that caused it". Both were the
+capture's doing. Every tell picture stood him still through the wind-up, which no player does; and
+the capture loaded this PC's `user://settings.cfg`, where Sean has damage numbers on, so a blow he
+took before the picture left a red 32 over a hero drawn idle. Three rules since:
+
+- **He answers the tell.** The capture's `--act` puts the answer on his own `PlayerInput` a few
+  frames before the picture: a **dash** out from under a marked blow (the Wyrm's geyser, Gnarlmaw's
+  plunge, Skyrend's dive, Vorrund's leap and burst, the core's beam, the heart's burst), a **jump**
+  over one that runs the floor (Durgan's stomp, Snapcrown's vine, the Warden's wave, the avatar's
+  lunge), a raised **guard** against one thrown at him (the Foreman's pound, Skyrend's sheltered
+  throw, the Likeness's heavy, and every ordinary foe's wind-up), or a **cut** at a guardian that is
+  open (the Foreman under his own rockfall, Gloamweaver over the ledge). It is his real move, drawn
+  by the game: a dash is handed the Stride a hero at a guardian's door has, and a guard wears a
+  shield, since a new game's hero owns neither. The one exception is the Likeness's cut from
+  behind, whose picture is of a hero held still (12.0, pass 750).
+- **The box stays on the ground he acted from.** A box that followed his jump showed him standing in
+  mid-frame with the floor and the guardian cut off below.
+- **The pictures are the game as it ships.** The capture points `Settings` at a file that is never
+  written, so every option is its default whatever the PC it runs on.
+
+A grade set's fight frames now include **at least one hit frame and at least one guardian's
+moment**, so the grader sees the blade land as well as the tell (`test_capture_act.gd`).
+
+What this did not fix, and is the hero's art rather than the capture: **his rising jump frame reads
+as his idle stance lifted off the floor** (legs together, arms at his sides, no weapon in hand), so
+the four jump pictures show a hero in the air and still look stiff. The dash, the guard and the cut
+read at 1x. The jump clip is the next hero art item.
+
 **The grade sees the HUD (pass 600).** The pass 595 grade found no HUD in the room shots or the fight
 frames: the workbench saves the world's own render target, which holds none. Since pass 600 the fight
 frames save the whole window (`--ui`), HUD included, at 1280x720; the guardians' wind-ups stay cropped
