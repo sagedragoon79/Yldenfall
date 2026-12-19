@@ -57,7 +57,7 @@
       },
       {
         "name": "Plunge",
-        "tell": "For 0.8 s the ceiling over you cracks amber, opening to 48 px, and the floor under it is marked at that full width from the first frame: an amber bar with a post at each end, and beads of dust falling down the two edges between ceiling and floor. The mark is as wide as what lands (the 44 px head and its bowed rings): a pixel outside it you are missed.",
+        "tell": "For 0.8 s the ceiling over you cracks amber, opening to 48 px, and the floor under it is marked at that full width from the first frame: a line of amber light with a flare at each end, and beads of dust falling down the two edges between ceiling and floor. The mark is as wide as what lands (the 44 px head and its bowed rings): a pixel outside it you are missed.",
         "effect": "The head drives straight down out of the ceiling at 560 px/s to the floor, holds 0.6 s and rises. Contact 20.",
         "counter": "Run out from between the two falling edges, away from the nearer wall; from the floor or a ledge there is time even half a second late. The head and plates are armored, so do not trade blows with it."
       },
@@ -134,7 +134,7 @@
     "attacks": [
       {
         "name": "Pound",
-        "tell": "Fists raised overhead for 0.75 s (0.56 s below half) with a low groan, and the 56 px of ground the fists take marked under them from the tell's first frame: a shadow under a bright bar, with a post at each end as high as the fists reach (30 px), so a hero with no room to step away reads that a jump clears it.",
+        "tell": "Fists raised overhead for 0.75 s (0.56 s below half) with a low groan, and the 56 px of ground the fists take marked under them from the tell's first frame: a line of light on the ground with a flare at each end as high as the fists reach (30 px), so a hero with no room to step away reads that a jump clears it.",
         "effect": "A two-fisted slam that crushes a space 56 px wide in front of it for 22, and a shockwave rolls out each way along the floor (12, 170 px/s, about 0.9 s). Below half it also drops two ceiling rocks.",
         "counter": "Back off out of reach during the fists-up pose and hop the shockwaves. Where there is no room to back off, against a sealed door, jump it: the blow is 30 px high and the mark's posts say so."
       },
@@ -152,7 +152,7 @@
       },
       {
         "name": "Rockfall",
-        "tell": "For 0.7 s the rock works loose at the ceiling, grit falls down the two edges of its path, and the floor and any ledge under it are marked at the rock's width (14 px): a shadow under a bright bar with a post at each end.",
+        "tell": "For 0.7 s the rock works loose at the ceiling, grit falls down the two edges of its path, and the floor and any ledge under it are marked at the rock's width (14 px): a line of light with a short flare at each end.",
         "effect": "A rock drops, 16 damage, spread across the hall with one over you.",
         "counter": "Step off the mark: a body outside it is missed. On a ledge the mark is at your feet, and the rock falls on through the planks to the floor. Keep striking only where the floor is clear."
       },
@@ -234,7 +234,7 @@
       },
       {
         "name": "Stomp",
-        "tell": "The hull rears up for 0.7 s (0.56 s) with a heavy groan; used when you are within 90 px, or on a hanging ledge anywhere. Both ledges are marked from the first frame: a bright bar along the whole ledge with a post at each end, planks rattling harder, grit falling from under them.",
+        "tell": "The hull rears up for 0.7 s (0.56 s) with a heavy groan; used when you are within 90 px, or on a hanging ledge anywhere. Both ledges are marked from the first frame: a line of light along the whole ledge with a flare at each end, planks rattling harder, grit falling from under them.",
         "effect": "A slam for 22 in a strip 88 px wide under it, and a shockwave runs out each way along the floor (12 each). The slam shakes both hanging ledges: the bar is thrown up white and the planks ring for 0.4 s, and a hero who stands on a ledge or lands on one in that time is jolted for 14, once.",
         "counter": "Get clear of the hull, then hop the shockwave. On a ledge, drop through the planks, or jump late in the tell so you are in the air until the planks are still."
       },
@@ -1099,7 +1099,7 @@
     "attacks": [
       {
         "name": "Core beam",
-        "tell": "A thin flickering line from the eye to you with a zap, 0.6 s (0.45 s below half), inside a faint band whose two edges start 22 px to either side and close onto the line as it fires. From that first frame a bar of cyan light with a post at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
+        "tell": "A thin flickering line from the eye to you with a zap, 0.6 s (0.45 s below half), inside a faint band whose two edges start 22 px to either side and close onto the line as it fires. From that first frame a line of cyan light with a flare at each end also lies on the ground he stands on, sparks running down the line from the eye to it, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
         "effect": "A lance of light burns along the line for 0.35 s with a searing sound, 12 px wide, 16 damage, unparryable.",
         "counter": "Step or dash out of the closing band once it is drawn; the line does not follow you. A jump straight up stays in a steep line. On the top ledge beside the core the line lies flat along the ledge: jump it as the edges close, or dash."
       },

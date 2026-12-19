@@ -352,18 +352,18 @@ func _process(delta: float) -> void:
 		super.die()
 
 
-## The pound's mark: a shadow on the ground under a bright bar, with a post at each
-## end standing as high as the fists reach, so the hero can see that the blow is a low
-## one and a jump leaves it. Drawn at full width from the tell's first frame.
+## The pound's mark: a line of light on the ground, with a flare at each end standing
+## as high as the fists reach, so the hero can see that the blow is a low one and a
+## jump leaves it. Drawn at full width from the tell's first frame, through `TellMark`
+## (pass 760; a shadow box, a bar and two posts before).
 func _draw_fx() -> void:
 	if state != "pound_tell":
 		return
 	var k: float = clampf(state_time / tell(POUND_TELL), 0.0, 1.0)
 	var m := pound_mark()
-	_fx.draw_rect(m, Color(0, 0, 0, 0.4 + 0.35 * k))
-	_fx.draw_rect(Rect2(m.position.x, m.end.y - 2.0, m.size.x, 2.0), Color(MARK, 0.45 + 0.5 * k))
-	for ex: float in [m.position.x, m.end.x - 1.0]:
-		_fx.draw_rect(Rect2(ex, m.end.y - POUND_REACH.y, 1.0, POUND_REACH.y), Color(MARK, 0.35 + 0.4 * k))
+	TellMark.ground(_fx, m.position.x, m.end.y, m.size.x, MARK, k)
+	for ex: float in [m.position.x + 1.0, m.end.x - 2.0]:
+		TellMark.flare(_fx, ex, m.end.y, POUND_REACH.y, MARK, k)
 
 
 func _draw() -> void:

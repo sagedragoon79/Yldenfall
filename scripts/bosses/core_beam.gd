@@ -38,6 +38,10 @@ var tell := 0.6
 ## The stretch of the hero's own ground the lance burns, set on the tell's first frame and
 ## held there: it does not follow him (`ground_mark`).
 var mark := Rect2()
+## The sparks that run down a lance's tell from the eye to its mark (pass 760), and how
+## far over the ground the last of them stops.
+const MARK_SPARKS := 6
+const MARK_SPARK_LIFT := 4.0
 var _t := 0.0
 var _hit := false
 var _measured := false
@@ -155,18 +159,23 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-## The mark on the ground: a bar of the core's own light on a dark bed with a post standing
-## at each end, from the tell's first frame, brightening into the lance.
+## The mark on the ground: a line of the core's own light with a flare standing at each
+## end, from the tell's first frame, brightening into the lance (drawn through `TellMark`
+## since pass 760; a bar and posts in black boxes before). While the lance is still a
+## tell, sparks run down it from the eye to the ground it will burn, so the mark has a
+## source.
 func _draw_mark(k: float) -> void:
 	if mark.size.x <= 0.0:
 		return
-	var o := mark.position - global_position
-	var c := Color(LIGHT if _t >= tell else CYAN, 0.55 + 0.45 * k)
-	draw_rect(Rect2(o.x - 1.0, o.y - 1.0, mark.size.x + 2.0, 5.0), Color(0, 0, 0, 0.45 + 0.3 * k))
-	draw_rect(Rect2(o.x, o.y, mark.size.x, 3.0), c)
-	for px: float in [o.x, o.x + mark.size.x - 2.0]:
-		draw_rect(Rect2(px - 1.0, o.y - 7.0, 4.0, 8.0), Color(0, 0, 0, 0.45 + 0.3 * k))
-		draw_rect(Rect2(px, o.y - 6.0, 2.0, 7.0), Color(c, 1.0))
+	var o := Vector2(mark.position.x, mark.end.y) - global_position
+	var c := LIGHT if _t >= tell else CYAN
+	TellMark.ground(self, o.x, o.y, mark.size.x, c, k)
+	for ex: float in [o.x + 1.0, o.x + mark.size.x - 2.0]:
+		TellMark.flare(self, ex, o.y, TellMark.POST, c, k)
+	if _t < tell and absf(direction.y) > 0.001:
+		var reach := (o.y - MARK_SPARK_LIFT) / direction.y
+		if reach > 0.0:
+			TellMark.motes(self, Vector2.ZERO, direction * reach, MARK_SPARKS, fposmod(_t * 5.0, 1.0), c, k)
 
 
 func _draw() -> void:
