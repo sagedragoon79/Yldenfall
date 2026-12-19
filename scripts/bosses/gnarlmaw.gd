@@ -855,11 +855,12 @@ func _draw_fx() -> void:
 				# One on every surface it drives through, so a hero on a ledge reads it
 				# under his own feet (pass 742).
 				for mark: Rect2 in plunge_marks():
+					# A line of amber light and a flare at each end (`TellMark`, pass 760; a
+					# shadow box, a bar and two posts before).
 					var top := mark.end.y
-					_fx.draw_rect(mark, Color(0, 0, 0, 0.35 + 0.4 * k))
-					_fx.draw_rect(Rect2(mark.position.x, top - 2.0, mark.size.x, 2.0), Color(AMBER, 0.3 + 0.45 * k))
-					for side: float in [-1.0, 1.0]:
-						_fx.draw_rect(Rect2(roundf(_target_x + side * PLUNGE_MARK_HALF) - 1.0, top - 8.0, 2.0, 8.0), Color(AMBER, 0.55 + 0.4 * k))
+					TellMark.ground(_fx, mark.position.x, top, mark.size.x, AMBER, k)
+					for ex: float in [mark.position.x + 1.0, mark.end.x - 2.0]:
+						TellMark.flare(_fx, ex, top, TellMark.POST, AMBER, k)
 				for side: float in [-1.0, 1.0]:
 					var x := roundf(_target_x + side * PLUNGE_MARK_HALF)
 					var y := ARENA.position.y + 18.0 + fposmod(_t * 120.0, 12.0)

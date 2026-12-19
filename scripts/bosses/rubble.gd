@@ -19,6 +19,9 @@ const OUTLINE := Color("120f19")
 ## The falling rock's tell: the bars and grit that mark where it lands.
 const MARK := Color("f0c060")
 const MARK_HEIGHT := 3.0
+## How tall the flare at each end of a rock's mark stands: shorter than a guardian's own
+## (`TellMark.POST`), because a rock is the smaller blow and several fall at once.
+const MARK_POST := 8.0
 
 var mode := "thrown"
 var velocity := Vector2.ZERO
@@ -129,7 +132,8 @@ func _draw() -> void:
 	if mode == "fall" and _t < TELL:
 		# The tell (pass 727): the rock itself works loose at the ceiling, grit falls down the
 		# two edges of its path, and every place under it a hero can stand is marked at the
-		# rock's width from the first frame (a shadow, a bright bar and a post at each end).
+		# rock's width from the first frame (a line of light and a flare at each end, drawn
+		# through `TellMark` since pass 760; a shadow box, a bar and posts before).
 		# Until then the tell was three specks of grit and a shadow that grew from 8 to 20 px
 		# on the floor alone, black on a dark floor, under a 14 px rock: it could not be
 		# seen, and a hero on a ledge had his mark on the floor beneath him.
@@ -143,11 +147,10 @@ func _draw() -> void:
 				y += 10.0
 		for m in marks():
 			var r := Rect2(m.position - global_position, m.size)
-			draw_rect(r, Color(0, 0, 0, 0.4 + 0.35 * k))
-			draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), Color(MARK, 0.45 + 0.5 * k))
+			TellMark.ground(self, r.position.x, r.end.y, r.size.x, MARK, k)
 			if is_equal_approx(m.size.x, RADIUS * 2.0):
-				for ex: float in [r.position.x, r.end.x - 1.0]:
-					draw_rect(Rect2(ex, r.end.y - 6.0, 1.0, 6.0), Color(MARK, 0.6 + 0.4 * k))
+				for ex: float in [r.position.x + 1.0, r.end.x - 2.0]:
+					TellMark.flare(self, ex, r.end.y, MARK_POST, MARK, k)
 		# The rock, shaking harder as it comes free.
 		var shake := Vector2(roundf(sin(_t * 70.0) * (0.5 + 1.5 * k)), roundf(2.0 * k))
 		draw_set_transform(shake, sin(_t * 31.0) * 0.25 * k)

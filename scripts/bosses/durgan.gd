@@ -588,9 +588,10 @@ func ledge_wall_x(l: Rect2) -> float:
 
 
 ## The stomp's mark on the hanging ledges (pass 728): from the tell's first frame each
-## ledge carries a bright bar along its whole length with a post at each end, the marks a
-## falling rock wears (pass 727), and its planks rattle harder as the hull rears. As the
-## stomp lands the bar is thrown up white and settles while the planks ring.
+## ledge carries a line of light along its whole length with a flare at each end, the
+## marks a falling rock wears (pass 727; both through `TellMark` since pass 760), and
+## its planks rattle harder as the hull rears. As the stomp lands the line is thrown up
+## white and settles while the planks ring.
 func _draw_ledge_marks() -> void:
 	var landed := state == "slam"
 	var k := 1.0 if landed else clampf(state_time / tell(SLAM_TELL), 0.0, 1.0)
@@ -599,10 +600,11 @@ func _draw_ledge_marks() -> void:
 		var ring := clampf(1.0 - state_time / LEDGE_RING, 0.0, 1.0) if landed else 0.0
 		var lift := -roundf(4.0 * ring * absf(cos(state_time * 40.0))) - (1.0 if landed else 0.0) if landed else -roundf(absf(sin(state_time * 44.0)) * (0.5 + 1.5 * k))
 		var c := Color(1, 1, 1, 0.55 + 0.4 * ring) if landed else Color(Rubble.MARK.lerp(Color.WHITE, 0.6 if telegraph_pulse() else 0.0), 0.7 + 0.3 * k)
-		draw_rect(Rect2(o.x, o.y - LEDGE_MARK_HEIGHT - 1.0 + lift, l.size.x, LEDGE_MARK_HEIGHT + 1.0), Color(0, 0, 0, 0.45 + 0.3 * k))
-		draw_rect(Rect2(o.x, o.y - LEDGE_MARK_HEIGHT + lift, l.size.x, LEDGE_MARK_HEIGHT), c)
-		for ex: float in [o.x, o.x + l.size.x - 2.0]:
-			draw_rect(Rect2(ex, o.y - 8.0 + lift, 2.0, 8.0), Color(c, minf(1.0, c.a + 0.15)))
+		# Light lying on the planks, with a flare at each end (`TellMark`, pass 760; a bar
+		# in a black box with square posts before).
+		TellMark.ground(self, o.x, o.y + lift, l.size.x, c, k)
+		for ex: float in [o.x + 1.0, o.x + l.size.x - 2.0]:
+			TellMark.flare(self, ex, o.y + lift, TellMark.POST, c, k)
 		# What joins the stomp to the planks it shakes (pass 728's open note, closed in 744):
 		# the slam runs up the wall the ledge hangs on. A crack of light climbs it from the
 		# floor to the planks, a step of it lit for each of the four beats of the wind-up,
@@ -617,9 +619,10 @@ func _draw_ledge_marks() -> void:
 				continue
 			var y0 := lerpf(arena.end.y, l.end.y, float(i) / float(steps)) - global_position.y
 			var y1 := lerpf(arena.end.y, l.end.y, float(i + 1) / float(steps)) - global_position.y
-			draw_rect(Rect2(wx - 1.0, y1, 4.0, y0 - y1), Color(0, 0, 0, 0.35 + 0.25 * k))
-			draw_rect(Rect2(wx, y1, 2.0, y0 - y1), c)
-			draw_rect(Rect2(wx + (0.0 if side > 0.0 else -3.0), roundf(lerpf(y0, y1, 0.5)), 5.0, 1.0), c)
+			# Each step is a flare, wide where it leaves the one under it and a pixel at its
+			# tip, so the light thins as it climbs; no dark bed.
+			TellMark.flare(self, wx + 1.0, y0 + 1.0, y0 - y1, c, k)
+			draw_rect(Rect2(wx + (0.0 if side > 0.0 else -3.0), roundf(lerpf(y0, y1, 0.5)), 5.0, 1.0), Color(c, 0.6 * TellMark.strength(k)))
 
 		# Grit shaken out of the planks, falling from under the ledge.
 		if not landed:

@@ -551,16 +551,14 @@ func _draw() -> void:
 		_draw_burst_mark()
 
 
-## The ground the burst blasts: a bar of the heart's own crystal on a dark bed with a post
-## standing at each end, from the tell's first frame, brightening as the root lets go.
+## The ground the burst blasts: a line of the heart's own crystal light with a flare
+## standing at each end, from the tell's first frame, brightening as the root lets go
+## (drawn through `TellMark` since pass 760; a bar and posts in black boxes before).
 func _draw_burst_mark() -> void:
 	if burst_mark.size.x <= 0.0:
 		return
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
-	var o := burst_mark.position - global_position
-	var c := Color(CRYSTAL_LIGHT, 0.55 + 0.45 * k)
-	draw_rect(Rect2(o.x - 1.0, o.y - 1.0, burst_mark.size.x + 2.0, 5.0), Color(0, 0, 0, 0.45 + 0.3 * k))
-	draw_rect(Rect2(o.x, o.y, burst_mark.size.x, 3.0), c)
-	for px: float in [o.x, o.x + burst_mark.size.x - 2.0]:
-		draw_rect(Rect2(px - 1.0, o.y - 7.0, 4.0, 8.0), Color(0, 0, 0, 0.45 + 0.3 * k))
-		draw_rect(Rect2(px, o.y - 6.0, 2.0, 7.0), Color(c, 1.0))
+	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
+	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL_LIGHT, k)
+	for ex: float in [o.x + 1.0, o.x + burst_mark.size.x - 2.0]:
+		TellMark.flare(self, ex, o.y, TellMark.POST, CRYSTAL_LIGHT, k)
