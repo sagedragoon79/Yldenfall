@@ -198,6 +198,18 @@ static func screens_for(size: Vector2i) -> Vector2i:
 	return Vector2i(maxi(1, roundi(size.x / SCREEN_TILES.x)), maxi(1, roundi(size.y / SCREEN_TILES.y)))
 
 
+## A room's place on the map in screens: its header's `screens: w, h` if it has one,
+## else screens_for its size. A room rebuilt to fill the 960x540 view (60x34 tiles,
+## design bible 12.1) is larger than the 40x23 screen the map counts in, and the
+## header lets it keep the cells it had, so one room can grow without moving its
+## neighbours. The map places doors and the hero by their fraction of the room.
+static func header_screens(header: Dictionary, size: Vector2i) -> Vector2i:
+	var xy: PackedStringArray = String(header.get("screens", "")).split(",")
+	if xy.size() == 2 and int(xy[0]) >= 1 and int(xy[1]) >= 1:
+		return Vector2i(int(xy[0]), int(xy[1]))
+	return screens_for(size)
+
+
 func build(text: String) -> void:
 	var parsed := Room.parse(text)
 	header = parsed.header
