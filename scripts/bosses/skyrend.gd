@@ -844,22 +844,16 @@ func _draw_marks() -> void:
 	var cv := _marks
 	var k := clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0
 	var hot := BOLT.lerp(Color.WHITE, 0.6) if state == "dive" or telegraph_pulse() else BOLT
-	var c := Color(hot, 0.7 + 0.3 * k)
+	var c := hot
 	var o := m.position - global_position
-	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-	for ex: float in [o.x, o.x + m.size.x - 2.0]:
-		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
+		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
 	if state != "dive_tell":
 		return
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * body_size.x * 0.5, body_size.y * 0.5)
 		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		var n := maxi(1, int(top.distance_to(bottom) / 10.0))
-		var run := fposmod(state_time * 5.0, 1.0)
-		for i in n:
-			# Each bead on a dark bed, so the rain's streaks don't swallow them.
-			var at := top.lerp(bottom, (i + run) / n).round()
-			cv.draw_rect(Rect2(at.x - 2.0, at.y - 1.0, 4.0, 5.0), Color(0, 0, 0, 0.35 + 0.35 * k))
-			cv.draw_rect(Rect2(at.x - 1.0, at.y, 2.0, 3.0), Color(hot if i % 2 == 0 else ARC, 0.55 + 0.45 * k))
+		# Sparks of storm light falling from each wingtip to the mark's end.
+		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
+		TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k)

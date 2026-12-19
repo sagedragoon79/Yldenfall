@@ -108,6 +108,8 @@ const SLAM_REACH := 36.0
 const OTHER_GROUND := 8.0
 ## The mark of a landing is drawn over the hall's water and dust, under the hero.
 const MARK_LAYER := 5
+## How far the sparks of his leap's mark bow over the straight line, as the leap does.
+const MARK_ARC := 22.0
 const ARMOR := 0.5
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.6
@@ -651,17 +653,14 @@ func _draw_burst_mark() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(BURST_TELL), 0.0, 1.0)
-	var c := Color(CRYSTAL_LIGHT if telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var c := CRYSTAL_LIGHT if telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
-	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-	for ex: float in [o.x, o.x + m.size.x - 2.0]:
-		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
+		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
+	# A point of crystal where each spike will stand.
 	for at: Vector2 in burst_spots():
-		var bx := at.x - global_position.x
-		cv.draw_rect(Rect2(bx - 2.0, o.y - 7.0, 4.0, 4.0), Color(0, 0, 0, 0.5))
-		cv.draw_rect(Rect2(bx - 1.0, o.y - 6.0, 2.0, 2.0), Color(c, 1.0))
+		TellMark.flare(cv, at.x - global_position.x, o.y, 6.0, c, k)
 
 
 ## The mark of the slam to come: a bar of crystal light on the ground with a post at
@@ -677,25 +676,19 @@ func _draw_marks() -> void:
 	var cv := _marks
 	var k := clampf(state_time / tell(LEAP_TELL), 0.0, 1.0) if state == "leap_tell" else 1.0
 	var hot := CRYSTAL_LIGHT if state == "leap" or telegraph_pulse() else CRYSTAL
-	var c := Color(hot, 0.7 + 0.3 * k)
+	var c := hot
 	var o := m.position - global_position
-	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-	for ex: float in [o.x, o.x + m.size.x - 2.0]:
-		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
+		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
 	if state != "leap_tell":
 		return
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * body_size.x * 0.5, -body_size.y)
 		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		var n := maxi(1, int(top.distance_to(bottom) / 10.0))
-		var run := fposmod(state_time * 5.0, 1.0)
-		for i in n:
-			# Each bead on a dark bed, so the hall's water and dust don't swallow it.
-			var at := top.lerp(bottom, (i + run) / n).round()
-			cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
-			cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
+		# Sparks off the raised axe along the arc he will take, either side of him.
+		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
+		TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k, MARK_ARC)
 
 
 func _player_x() -> float:

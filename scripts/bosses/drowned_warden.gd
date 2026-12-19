@@ -799,35 +799,27 @@ func _draw_marks() -> void:
 	# limestone edging the ledges already wear; but it is laid on at full value and 3 px
 	# deep in a black bed, because at half light over the lit pool it could not be seen
 	# at 1x at all. The posts and the beads running along it carry the pulse.
-	var c := Color(LAMP, 0.85 + 0.15 * k)
-	var lit := Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.9 + 0.1 * k)
-	var bed := Color(0, 0, 0, 0.75 + 0.2 * k)
-	# Each stretch is a tread at the height the wave runs at over it, and where that
-	# height changes a thin riser joining the two: a block as wide as the stretch and as
-	# tall as the climb read as a slab of cyan standing in the pool.
+	var c := LAMP
+	var lit := LAMP_CORE if telegraph_pulse() else LAMP
+	# Each stretch is the spring's light lying on the water or the stone at the height the
+	# wave runs at over it. Where that height changes, a blade of the same light climbs the
+	# stone's face and thins as it goes: the line that stood there was read as the ledge's
+	# outline (pass 759).
 	for i in _wave_pts.size() - 1:
 		var a: Vector2 = _wave_pts[i] - global_position
 		var b: Vector2 = _wave_pts[i + 1] - global_position
-		var x0 := minf(a.x, b.x)
-		var w := absf(b.x - a.x) + 2.0
-		cv.draw_rect(Rect2(x0 - 1.0, b.y - 6.0, w, 5.0), bed)
-		cv.draw_rect(Rect2(x0, b.y - 5.0, w - 2.0, 3.0), c)
+		TellMark.ground(cv, minf(a.x, b.x), b.y - 2.0, absf(b.x - a.x), c, k)
 		if a.y != b.y:
-			var y0 := minf(a.y, b.y)
-			var rise := absf(b.y - a.y)
-			cv.draw_rect(Rect2(b.x - 3.0, y0 - 6.0, 5.0, rise + 5.0), bed)
-			cv.draw_rect(Rect2(b.x - 2.0, y0 - 5.0, 3.0, rise + 3.0), c)
-	# The post on the stone it breaks on.
+			TellMark.flare(cv, b.x - 1.0, maxf(a.y, b.y) - 2.0, absf(b.y - a.y) + 4.0, c, k)
+	# The flare on the stone it breaks on.
 	var post: Vector2 = _wave_pts[_wave_pts.size() - 1] - global_position
-	cv.draw_rect(Rect2(post.x - 2.0, post.y - 13.0, 5.0, 13.0), bed)
-	cv.draw_rect(Rect2(post.x - 1.0, post.y - 12.0, 3.0, 12.0), lit)
-	# Beads running out along the line from the arms it has raised, every other tile.
+	TellMark.flare(cv, post.x, post.y - 2.0, TellMark.POST, lit, k)
+	# Crests running out along the line from the arms it has raised, every other tile.
 	var flow := fposmod(state_time * 2.0, 1.0)
 	var i := 0
 	while i < _wave_pts.size() - 1:
-		var at: Vector2 = (_wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position).round()
-		cv.draw_rect(Rect2(at.x - 2.0, at.y - 10.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
-		cv.draw_rect(Rect2(at.x - 1.0, at.y - 9.0, 3.0, 3.0), lit)
+		var at: Vector2 = _wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position
+		TellMark.paint(cv, TellMark.mote_parts(at + Vector2(0, -9.0), 0.5 + 0.5 * flow, lit, k))
 		i += 2
 
 

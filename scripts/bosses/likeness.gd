@@ -86,6 +86,8 @@ const HEAVY_REACH := HEAVY_CARRY + Player.BODY_SIZE.x * 0.5 + 16.0 + Player.SLAS
 const HEAVY_NEAR := Player.BODY_SIZE.x * 0.5 - 2.0
 ## A mark is drawn over the hall's floor and its dust, under the hero.
 const MARK_LAYER := 5
+## How far the sparks of the heavy's mark bow over the straight line, as the swing does.
+const MARK_ARC := 8.0
 const FREE_RECOVER := 0.6
 ## Arcana: how far it keeps from you, and its casting.
 const KEEP := 150.0
@@ -373,23 +375,18 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / HEAVY_TELL, 0.0, 1.0) if state == "heavy_tell" else 1.0
-	var c := Color(CRYSTAL_LIGHT if state == "heavy" or telegraph_pulse() else CRYSTAL, 0.7 + 0.3 * k)
+	var c := CRYSTAL_LIGHT if state == "heavy" or telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
-	cv.draw_rect(Rect2(o.x - 1.0, o.y - 4.0, m.size.x + 2.0, 4.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-	cv.draw_rect(Rect2(o.x, o.y - 3.0, m.size.x, 3.0), c)
-	for ex: float in [o.x, o.x + m.size.x - 2.0]:
-		cv.draw_rect(Rect2(ex - 1.0, o.y - 9.0, 4.0, 9.0), Color(0, 0, 0, 0.5 + 0.3 * k))
-		cv.draw_rect(Rect2(ex, o.y - 8.0, 2.0, 8.0), Color(c, 1.0))
+	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
+		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
 	if state != "heavy_tell":
 		return
 	var top := Vector2(facing * 8.0, -body_size.y * 0.7)
 	var bottom := Vector2(o.x + (m.size.x - 1.0 if facing > 0 else 1.0), o.y - 10.0)
-	var n := maxi(1, int(top.distance_to(bottom) / 10.0))
-	var run := fposmod(state_time * 5.0, 1.0)
-	for i in n:
-		var at := top.lerp(bottom, (i + run) / n).round()
-		cv.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 5.0, 5.0), Color(0, 0, 0, 0.45 + 0.25 * k))
-		cv.draw_rect(Rect2(at.x - 1.0, at.y - 1.0, 3.0, 3.0), Color(c, 0.85))
+	# Sparks off the raised blade down the stroke it will make, bowed as the swing is.
+	var n := maxi(1, int(top.distance_to(bottom) / 12.0))
+	TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k, MARK_ARC)
 
 
 ## True when the whole of its body, not just the line up its middle, fits standing with its

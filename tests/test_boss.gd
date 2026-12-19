@@ -6158,3 +6158,72 @@ func test_a_guardians_death_blow_is_heard_at_every_game_speed() -> void:
 	check(absf(float(game_times[0.7]) - float(game_times[1.0])) < 0.1, "the chime comes after the same game time at 70%% as at full speed (%.2f s, %.2f s)" % [game_times[0.7], game_times[1.0]])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("test_a_guardians_death_blow_is_heard_at_every_game_speed"), "the bible names this test")
+
+
+## Pass 759: the pass 755 grade read the guardians' marks as debug overlays: a hard bar
+## in a black box, a square post at each end, square beads on black squares, the ledge's
+## own outline drawn in cyan. A mark is light with a source and a falloff now, and every
+## guardian that marks the ground draws it through `TellMark`.
+func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
+	var col := Color("7fe0e0")
+	# The ground: a line exactly as wide as what lands, under a glow that thins as it
+	# rises and draws in at its ends.
+	var g := TellMark.ground_parts(100.0, 200.0, 72.0, col, 1.0)
+	var line: Rect2 = g[1][0]
+	check(line.position.x == 100.0 and line.size.x == 72.0, "the hot line is as wide as what lands, from its first pixel to its last")
+	check(line.end.y <= 200.0 and line.size.y <= 2.0, "it lies on the surface, two pixels deep at most")
+	check((g[1][1] as Color).a >= 0.95, "at the end of a tell the line is at full light")
+	var boxed := false
+	var last_a := 2.0
+	var last_w := 73.0
+	var rows := 0
+	for part: Array in g:
+		var r: Rect2 = part[0]
+		var c: Color = part[1]
+		if c.r + c.g + c.b < 0.01 and r.size.y > 2.0:
+			boxed = true
+		if r.position.y < line.position.y and c.r + c.g + c.b > 0.01:
+			rows += 1
+			check(c.a < last_a and r.size.x < last_w and r.size.y == 1.0, "glow row %d is fainter and shorter than the one under it" % rows)
+			check(r.position.x > 100.0 and r.end.x < 172.0, "glow row %d stands inside the line's ends" % rows)
+			last_a = c.a
+			last_w = r.size.x
+	check(rows >= 5, "the glow stands at least five rows off the line (%d)" % rows)
+	check(last_a <= 0.1, "its last row is all but gone (%.2f)" % last_a)
+	check(not boxed, "no black box lies under it, only a seam")
+	check((TellMark.ground_parts(0.0, 0.0, 72.0, col, 0.0)[1][1] as Color).a >= 0.8, "the line can be seen from the tell's first frame")
+	check(TellMark.ground_parts(0.0, 0.0, 0.0, col, 1.0).is_empty(), "no width, no mark")
+	# The flare: wide and bright at its foot, a pixel and faint at its tip.
+	var f := TellMark.flare_parts(50.0, 200.0, TellMark.POST, col, 1.0)
+	var foot: Rect2 = f[0][0]
+	var tip: Rect2 = f[TellMark.FLARE.size() - 1][0]
+	check(foot.end.y <= 200.0 and foot.size.x == 3.0 and tip.size.x == 1.0, "a flare narrows from three pixels to one")
+	check((f[0][1] as Color).a >= 0.95 and (f[TellMark.FLARE.size() - 1][1] as Color).a <= 0.4, "and fades from its foot to its tip")
+	check(absf((foot.end.y - tip.position.y) - TellMark.POST) <= 1.0, "it stands as tall as it was asked to (%.0f)" % (foot.end.y - tip.position.y))
+	for part: Array in f:
+		var c: Color = part[1]
+		check(c.r + c.g + c.b > 0.01, "a flare has no black bed")
+	# The motes: a pixel where they leave the guardian, a cross where they arrive, never
+	# a square.
+	check(TellMark.mote_parts(Vector2(10, 10), 0.1, col, 1.0).size() == 1 and (TellMark.mote_parts(Vector2(10, 10), 0.1, col, 1.0)[0][0] as Rect2).size == Vector2.ONE, "a mote leaves as one pixel")
+	for t: float in [0.5, 0.9]:
+		for part: Array in TellMark.mote_parts(Vector2(10, 10), t, col, 1.0):
+			var r: Rect2 = part[0]
+			check(minf(r.size.x, r.size.y) == 1.0, "a mote at %.1f is drawn in strokes one pixel thick, a cross" % t)
+	var near := TellMark.mote_parts(Vector2(10, 10), 0.5, col, 1.0)
+	var far := TellMark.mote_parts(Vector2(10, 10), 0.9, col, 1.0)
+	check((far[2][0] as Rect2).size.x > (near[2][0] as Rect2).size.x, "a mote grows as it nears the mark")
+	# An arc stands over the straight line at its middle and meets it at both ends.
+	var a := Vector2(0, 0)
+	var b := Vector2(100, 40)
+	check(TellMark.along(a, b, 0.0, 20.0) == a and TellMark.along(a, b, 1.0, 20.0) == b, "an arc starts and ends where the line does")
+	check(is_equal_approx(TellMark.along(a, b, 0.5, 20.0).y, 0.0), "and stands its lift over the line's middle")
+	check(ThaneVorrund.MARK_ARC >= 12.0, "the sparks of the king's leap bow as the leap does")
+	# Every guardian that marks the ground draws it this way, and none keeps a box.
+	for who: String in ["thane_vorrund", "drowned_warden", "everbloom_avatar", "likeness", "skyrend", "gloamweaver"]:
+		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
+		var marks := src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0)
+		check(marks.contains("TellMark.ground(") and marks.contains("TellMark.flare("), "%s lays its mark and its ends with TellMark" % who)
+		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("test_a_guardians_mark_is_light_with_a_falloff_not_a_box"), "the bible names this test")
