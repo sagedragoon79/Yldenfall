@@ -988,5 +988,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 5.5
   }
+ },
+ {
+  "t": "Dec 18, 2026",
+  "overall": 5.2,
+  "note": "Pass 753 spread (the Hearthroot plaza, the marsh road, the canopy bridge, the Everbloom veins, the sunken chapel, the Hearthroot armourer, the dwarf hall, a Vorrhallow room, and four fight frames: the Everbloom core's beam tell, Vorrund's burst tell, Durgan's stomp tell and Snapcrown's vine tell). Five passes since the pass 748 grade (5.4), a different grader again, so read the list, not the number; the seven gradings now run 3.4, 4.5, 5.6, 3.4, 4.0, 5.4, 5.2. It called the tile and backdrop work competent and atmospheric and everything with a body in it the problem. Its defects in order: the hero is one stiff standing pose in every frame, mid-fight included, with no swing, no arc, no recoil and no weapon out, so a damage number floats with nothing drawn that caused it; the foes read as assets from separate games, with no shared silhouette language or outline rule; the tells barely exist, the core's beams being thin uniform lines with no origin glow, falloff or impact flare; pixel density is inconsistent inside single frames, fine 1 px lattice beside soft airbrushed backdrops with visible banding; the tiling repeats visibly, whole ceiling strips and brick courses unbroken edge to edge; the zone palettes have no common tonal thread; the hero is poorly separated from several backgrounds (green cloak on green swamp, dark armour on dark violet) and his own silhouette is muddy; lighting is flat radial blobs rather than a modelled source, lamp pools lighting nothing under them; foreground and backdrop compete, so the walkable path has to be inferred; composition is flat and symmetric, long ledges at one height across the frame; the shop panel is a generic square-cornered box with a portrait painted in a softer style than any in-world sprite; and decor repeats verbatim, the same hanging platform, crate and lamp everywhere.",
+  "areas": {
+   "Art and cohesion": 5.0,
+   "Environments": 5.5,
+   "Characters and foes": 4.0,
+   "Combat readability": 4.0,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 6.0
+  }
  }
 ]
