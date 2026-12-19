@@ -2809,5 +2809,33 @@ def test_the_crystal_halls_near_plane_holds_crystal_masses():
         assert m["blocks"] > 0
 
 
+# --- Backdrop limbs and tendrils in whole world pixels (bible 12.186, pass 761) ---
+def _blocks_are_whole(img, what):
+    px = img.load()
+    for by in range(0, tg.BG_H, tg.D):
+        for bx in range(0, tg.BG_W, tg.D):
+            first = px[bx, by]
+            for dy in range(tg.D):
+                for dx in range(tg.D):
+                    assert px[bx + dx, by + dy] == first, f"{what}: the world pixel at {bx},{by} is split"
+
+
+def test_a_backdrop_limb_is_painted_in_whole_world_pixels():
+    from PIL import Image
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    rng = _r.Random(42)
+    tg.dead_limb(img, 300, 500, 240 * tg.D, 10 * tg.D, -0.3, "bark-2", rng)
+    assert sum(1 for p in img.getdata() if p[3]) > 2000, "the limb is painted"
+    _blocks_are_whole(img, "a limb")
+
+
+def test_the_evercrowns_tendrils_are_painted_in_whole_world_pixels():
+    img = tg.evercrown_mid()
+    names = {tg.c(n)[:3] for n in ("night-0", "crystal-2", "crystal-3", "sky-3", "sky-6")}
+    seen = {p[:3] for p in img.getdata() if p[3]}
+    assert seen and seen <= names, f"tendril tones {seen - names}"
+    _blocks_are_whole(img, "the Evercrown's mid layer")
+
+
 if __name__ == "__main__":
     main()

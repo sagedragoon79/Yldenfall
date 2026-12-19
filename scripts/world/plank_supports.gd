@@ -1082,37 +1082,61 @@ static func rig_parts(br: Dictionary, look: Dictionary) -> Array:
 
 ## A grown arm (pass 689): the shelf's tissue tapering from a flared root on its
 ## stalk or wall to a knot under the deck, outlined, lit along its upper side,
-## shaded along its lower, on the half-pixel grid. Rootlets spread up and down
-## the anchor from its root.
+## shaded along its lower. Rootlets spread up and down the anchor from its root.
+## It is drawn in whole world pixels (`arm_pixels`, pass 761, bible 12.186), the
+## grain of the stalk it grows from.
 func _draw_arm(arm: Dictionary) -> void:
-	var w: Array = _look.wood
+	var px: Dictionary = arm.get("px", {})
+	if px.is_empty():
+		px = PlankSupports.arm_pixels(arm, _look)
+		arm["px"] = px
+	for cell: Vector2i in px:
+		draw_rect(Rect2(cell.x, cell.y, 1.0, 1.0), _c(px[cell]))
+	# The knot where it takes the shelf, with a pore glowing in it, as the bridle's knot had.
+	var tip: Vector2 = arm.tip
+	_draw_parts(PlankSupports.rig_parts({"x": tip.x, "apex": tip.y - 1.0, "foot": tip.y}, _look))
+
+
+## The whole world pixels of a grown arm, cell -> hex tone (pass 761). The pass
+## 760 grade read the arms as "smooth vector-like tendrils behind crisp tiles":
+## they were circles of fractional radius stamped every half pixel, so their
+## edges were smooth curves with a hairline highlight, beside a stalk baked a
+## world pixel at a time. Now the body is the cells whose centres lie inside the
+## taper, with a one-pixel outline round it, its top row of cells lit and its
+## bottom row shaded, so the edge is a stair of pixel clusters as the stalk's is.
+static func arm_pixels(arm: Dictionary, look: Dictionary) -> Dictionary:
+	var w: Array = look.wood
 	var path := PlankSupports.arm_path(arm)
 	var root: Vector2 = arm.root
 	var side: int = arm.side
 	var n := path.size()
-	var radii: Array[float] = []
-	for i in n:
-		var t := float(i) / maxf(n - 1, 1)
-		radii.append(lerpf(ARM_ROOT, ARM_TIP, t) + 2.5 * maxf(0.0, 1.0 - t * 8.0))
+	var body := {}
 	# Rootlets along the anchor's face, up and down from the root.
 	for dir: float in [-1.0, 1.0]:
 		for j in 14:
-			var q := (root + Vector2(-side * (0.5 + 0.02 * j * j), dir * j * 0.75)).snapped(Vector2(0.5, 0.5))
-			var r := 1.5 - j * 0.06
-			_disc(q, r + 0.5, w[2])
-			_disc(q, r, w[1])
+			_stamp(body, root + Vector2(-side * (0.5 + 0.02 * j * j), dir * j * 0.75), 1.5 - j * 0.06)
 	for i in n:
-		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i] + 0.5, w[2])
-	for i in n:
-		_disc(path[i].snapped(Vector2(0.5, 0.5)), radii[i], w[1])
-	for i in n:
-		var r: float = radii[i]
-		var p := path[i].snapped(Vector2(0.5, 0.5))
-		_disc(p + Vector2(0.0, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.4, _look.dark)
-		_disc(p - Vector2(r * 0.15, r * 0.45).snapped(Vector2(0.5, 0.5)), r * 0.35, w[0])
-	# The knot where it takes the shelf, with a pore glowing in it, as the bridle's knot had.
-	var tip: Vector2 = arm.tip
-	_draw_parts(PlankSupports.rig_parts({"x": tip.x, "apex": tip.y - 1.0, "foot": tip.y}, _look))
+		var t := float(i) / maxf(n - 1, 1)
+		_stamp(body, path[i], lerpf(ARM_ROOT, ARM_TIP, t) + 2.5 * maxf(0.0, 1.0 - t * 8.0))
+	var out := {}
+	for cell: Vector2i in body:
+		var above := body.has(cell + Vector2i.UP)
+		var below := body.has(cell + Vector2i.DOWN)
+		out[cell] = String(w[0]) if not above and below else (String(look.dark) if not below and above else String(w[1]))
+		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if not body.has(cell + d):
+				out[cell + d] = String(w[2])
+	return out
+
+
+## Marks the whole world pixels whose centres lie within `r` of `p`.
+static func _stamp(cells: Dictionary, p: Vector2, r: float) -> void:
+	if r <= 0.25:
+		return
+	for y in range(floori(p.y - r), ceili(p.y + r) + 1):
+		for x in range(floori(p.x - r), ceili(p.x + r) + 1):
+			if Vector2(x + 0.5, y + 0.5).distance_squared_to(p) <= r * r:
+				cells[Vector2i(x, y)] = true
 
 
 ## A shelf grown round the stalk (pass 689): a swollen ring of tissue round the
@@ -1136,12 +1160,6 @@ func _draw_collar(c: Dictionary) -> void:
 			draw_rect(Rect2(x + hw * 0.2, y, hw * 0.8, 1.0), _c(_look.dark))
 	draw_rect(Rect2(x + half * 0.35, c.y + 2.0, 1.0, 1.0), _c(_look.bolt))
 	draw_rect(Rect2(x - half * 0.4, c.y + 4.0, 1.0, 1.0), _c(_look.bolt))
-
-
-func _disc(p: Vector2, r: float, hex: String) -> void:
-	if r <= 0.25:
-		return
-	draw_circle(p, r, _c(hex))
 
 
 ## The strap a hanger takes a deck's chord in: up both faces and under the chord.

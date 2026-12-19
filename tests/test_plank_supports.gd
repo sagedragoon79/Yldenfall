@@ -1051,3 +1051,46 @@ func test_plank_each_zone_family_hangs_its_own_rig() -> void:
 	for rig: String in PlankSupports.RIGS:
 		for p: Array in PlankSupports.rig_parts(br, look_of.call(rig)):
 			check(palette.has(p[1]), "%s: %s is a palette value" % [rig, p[1]])
+
+
+## Pass 761 (bible 12.186): a grown arm is whole world pixels, the stalk's grain, not
+## circles stamped on the half pixel (the pass 760 grade's "smooth vector-like tendrils").
+func test_plank_a_grown_arm_is_whole_world_pixels() -> void:
+	var look: Dictionary = PlankSupports.LOOKS["evercrown"]
+	var arm := {"kind": "arm", "anchor": "wall", "side": 1, "root": Vector2(40.25, 90.5), "ctrl": Vector2(70.0, 88.0), "tip": Vector2(96.0, 60.0)}
+	var px := PlankSupports.arm_pixels(arm, look)
+	check(px.size() > 300, "the arm covers enough to read (%d px)" % px.size())
+	var w: Array = look.wood
+	var tones := {}
+	var whole := true
+	var closed := true
+	var lit_over_dark := true
+	for cell: Variant in px:
+		if not cell is Vector2i:
+			whole = false
+			continue
+		tones[px[cell]] = true
+		if px[cell] != w[2]:
+			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				if not px.has(cell + d):
+					closed = false
+		if px[cell] == w[0] and px.get(cell + Vector2i.UP, "") != w[2]:
+			lit_over_dark = false
+	check(whole, "every cell is a whole world pixel")
+	check(closed, "the outline closes round the body")
+	check(lit_over_dark, "the lit row is the body's top row, under the outline")
+	check(tones.has(w[0]) and tones.has(w[1]) and tones.has(w[2]) and tones.has(look.dark) and tones.size() == 4, "four tones: lit, body, shade, outline (%s)" % [tones.keys()])
+	# Its edge is a stair: along the run, the top outline moves a whole pixel at a time.
+	var tops := {}
+	for cell: Vector2i in px:
+		if px[cell] == w[2] and (not tops.has(cell.x) or cell.y < tops[cell.x]):
+			tops[cell.x] = cell.y
+	var steps := 0
+	for x: int in tops:
+		if tops.has(x + 1) and tops[x + 1] != tops[x]:
+			steps += 1
+	check(steps >= 6, "the arm's top edge steps (%d)" % steps)
+	var src := FileAccess.get_file_as_string("res://scripts/world/plank_supports.gd")
+	check(not src.contains("draw_circle("), "no part of a support is drawn with a circle")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.186") and bible.contains("arm_pixels") and bible.contains("put_block"), "the bible says so")
