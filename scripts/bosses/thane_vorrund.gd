@@ -115,20 +115,35 @@ const DYING_TIME := 1.6
 const SCALE := 2.5
 
 const OUTLINE := Color("120c16")
-const ROBE := Color("2e4f5a")
-const ROBE_LIGHT := Color("4f7f88")
-const ROBE_DARK := Color("1c3038")
-const MANTLE := Color("6a2a3a")
+## His robe in four tones (pass 758): the plane that faces us, the light down his
+## front, the shade down his back, and the far arm deeper still.
+const ROBE := Color("40727e")
+const ROBE_LIGHT := Color("5f97a0")
+const ROBE_DARK := Color("2a505c")
+const ROBE_FAR := Color("203c46")
+## The hall's cold light down his leading edge: paler than any tone of his own, and
+## no colour of the stillglass, which stays his accent.
+const RIM := Color("d2f6f2")
+const MANTLE := Color("7a3044")
+const MANTLE_LIGHT := Color("a04a5c")
+const MANTLE_DARK := Color("52222e")
 const SKIN := Color("b88a6a")
-const BEARD := Color("b8b8c0")
-const BEARD_DARK := Color("7a7a88")
+const SKIN_DARK := Color("8a6048")
+const BEARD := Color("9a9aa6")
+const BEARD_LIGHT := Color("d0d0da")
+const BEARD_DARK := Color("6a6a7a")
 const GOLD := Color("e0b050")
+const GOLD_LIGHT := Color("ffe08a")
 const GOLD_DARK := Color("8a6a2a")
+const BOOT := Color("4a3a30")
+const BOOT_LIGHT := Color("6a5644")
+const BOOT_FAR := Color("2a2026")
 const CRYSTAL := Color("e05ad0")
 const CRYSTAL_LIGHT := Color("ffb8f0")
 const CRYSTAL_DARK := Color("7a2a78")
 const STEEL := Color("a8b4bc")
 const STEEL_LIGHT := Color("e8f0f4")
+const STEEL_DARK := Color("6c7a86")
 const HAFT := Color("5a3a22")
 const EYE := Color("ffe0f8")
 
@@ -729,6 +744,67 @@ func _process(delta: float) -> void:
 		super.die()
 
 
+## How far his shoulders lean, in units of the drawing: into each blow, and back
+## when a parry throws him reeling.
+func body_lean() -> int:
+	match state:
+		"chop":
+			return 3
+		"sweep":
+			return 4
+		"stagger":
+			return -4
+	return 0
+
+
+## How far his head leans past his shoulders (pass 758): into his walk, back as the
+## axe goes up or is drawn back, out behind the blow, and back again when he reels.
+## The drawing's alone: the axe's box and every number of the fight stand where they did.
+func head_lean() -> int:
+	match state:
+		"walk", "leap_tell", "burst_tell":
+			return 1
+		"chop_tell", "sweep_tell":
+			return -2
+		"chop", "sweep":
+			return 2
+		"stagger":
+			return -2
+	return 0
+
+
+## Where his near hand holds the axe and the way its haft runs, by state:
+## [x, y, dx, dy, lit], in units of the drawing.
+func _grip(by: int, lean: int, crouch: int, telling: bool) -> Array:
+	match state:
+		"chop_tell":
+			return [4 + lean, by + 10, -8, -42, telling]
+		"burst_tell":
+			# Not the chop's raised edge: the axe reversed, head down at his feet,
+			# so the blow that runs along the floor is not told as the one that
+			# comes down at arm's length (pass 749).
+			return [2 + lean, by + 12, 10, 28, telling]
+		"chop":
+			return [8 + lean, by + 6, 30, 30, false]
+		"sweep_tell":
+			return [-6 + lean, by + 24, -24, 6, telling]
+		"sweep":
+			return [10 + lean, by + 30, 34, 0, false]
+		"leap_tell", "leap":
+			return [6, by + 8, 8, -40, telling]
+		"ward", "summon_tell":
+			return [12, by + 4, 2, 40 - crouch, false]
+		"fallen":
+			# Knocked out of his hands: it lies on the stones past his boots.
+			return [-15, by + 46, 0, 26, false]
+		"stagger", "dying", "possessed":
+			return [10, by + 30, 22, 8, false]
+	return [12, by + 12, 6, 30, false]
+
+
+## Side on, as everything that moves is (pass 758; the enemy style guide): his face
+## and beard lead, the stillglass grows down his back, the far arm and far boot sit
+## behind in shade, and the hall's light rims his leading edge.
 func _draw() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var telling := state.ends_with("_tell")
@@ -742,23 +818,21 @@ func _draw() -> void:
 	else:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
 	var crouch := 0
-	var lean := 0
+	var lean := body_lean()
+	var nod := head_lean()
 	match state:
 		"leap_tell":
 			crouch = 4
-		"chop":
-			lean = 3
 		"sweep":
 			crouch = 3
-			lean = 4
 		"stagger":
-			lean = -4
 			crouch = 2
 		"dying":
 			crouch = mini(int(state_time * 8.0), 10)
 		"possessed":
 			crouch = 2 + (int(state_time * 20.0) % 2)
 	var bob := roundi(sin(t * 2.0)) if state in ["walk", "ward", "idle"] else 0
+	var stride := roundi(sin(t * 5.0)) if state == "walk" else 0
 	# The ward: a shell of crystal light around him on the throne.
 	if warded():
 		var k := 0.5 + 0.5 * sin(t * 4.0)
@@ -766,85 +840,124 @@ func _draw() -> void:
 		_px(-20, -60, 40, 2, Color(CRYSTAL_LIGHT, 0.4 + 0.3 * k), 1.0)
 		_px(-20, -60, 2, 60, Color(CRYSTAL_LIGHT, 0.3 + 0.3 * k), 1.0)
 		_px(18, -60, 2, 60, Color(CRYSTAL_LIGHT, 0.3 + 0.3 * k), 1.0)
-	# Boots and a robe to the ankles, its hem rotted by the flood.
-	_px(-10, -6, 8, 6, OUTLINE, 1.0)
-	_px(2, -6, 8, 6, OUTLINE, 1.0)
 	var by := -44 + crouch + bob
-	var bx := -13 + lean
-	_px(bx - 1, by - 1, 28, 40 - crouch - bob + 1, OUTLINE, 1.0)
-	_px(bx, by, 26, 38 - crouch - bob, ROBE, 1.0)
-	_px(bx, by, 26, 3, ROBE_LIGHT, 1.0)
+	var bx := -12 + lean
+	var h := 38 - crouch - bob
+	var a := _grip(by, lean, crouch, telling)
+	var hand := Vector2i(a[0], a[1])
+	var held := state != "fallen"
+	# Behind him, in shade: the far boot, and the far arm out to the haft.
+	_px(-8 - stride, -6, 8, 6, OUTLINE, 1.0)
+	_px(-7 - stride, -5, 6, 4, BOOT_FAR, 1.0)
+	if held:
+		_limb(Vector2i(bx + 19, by + 5), hand + Vector2i(roundi(a[2] * 0.3), roundi(a[3] * 0.3)), ROBE_FAR, ROBE_FAR)
+	_px(1 + stride, -6, 10, 6, OUTLINE, 1.0)
+	_px(2 + stride, -5, 8, 4, BOOT, 1.0)
+	_px(2 + stride, -5, 8, 1, BOOT_LIGHT, 1.0)
+	# A robe to the ankles in three planes: shade down his back, the light and the
+	# hall's rim down his front, the stillglass's own light on his back edge.
+	_px(bx - 1, by - 1, 26, h + 1, OUTLINE, 1.0)
+	_px(bx, by, 24, h, ROBE, 1.0)
+	_px(bx, by, 8, h, ROBE_DARK, 1.0)
+	_px(bx + 20, by + 5, 3, h - 5, ROBE_LIGHT, 1.0)
+	_px(bx + 23, by + 5, 1, h - 7, RIM, 1.0)
+	_px(bx, by + 6, 1, h - 6, Color(CRYSTAL, 0.55), 1.0)
+	for fx: int in [10, 15]:
+		_px(bx + fx, by + 19, 1, h - 21, ROBE_DARK, 1.0)
+	_px(bx, by + 16, 24, 2, GOLD_DARK, 1.0)
+	_px(bx + 8, by + 16, 16, 1, GOLD, 1.0)
+	# Its hem rotted by the flood.
 	for i in 5:
-		_px(bx + 2 + i * 5, by + 34 - crouch - bob, 3, 2, ROBE_DARK, 1.0)
+		_px(bx + 2 + i * 5, by + h - 3 + (i % 2), 2, 3 - (i % 2), OUTLINE, 1.0)
+	# His crystal half: the back of him grown over with stillglass, each spar with a
+	# point, a lit face and a face in shade.
+	for c: Array in [[-14, -6, 6, 12], [-16, 2, 5, 10], [-12, 10, 5, 8], [-17, -12, 4, 7], [-13, -21, 4, 9]]:
+		var cx: int = bx + 12 + c[0]
+		var cy: int = by + 8 + c[1]
+		var cw: int = c[2]
+		var ch: int = c[3]
+		_px(cx - 1, cy - 1, cw + 2, ch + 2, OUTLINE, 1.0)
+		_px(cx, cy - 4, cw - 1, 4, OUTLINE, 1.0)
+		_px(cx, cy, cw, ch, CRYSTAL, 1.0)
+		_px(cx + cw - 2, cy, 2, ch, CRYSTAL_DARK, 1.0)
+		_px(cx, cy, 1, ch, CRYSTAL_LIGHT, 1.0)
+		_px(cx + 1, cy - 3, cw - 3, 3, CRYSTAL_LIGHT, 1.0)
 	# The royal mantle across his shoulders, gold-edged.
-	_px(bx - 2, by - 2, 30, 7, OUTLINE, 1.0)
-	_px(bx - 1, by - 1, 28, 5, MANTLE, 1.0)
-	_px(bx - 1, by + 3, 28, 1, GOLD, 1.0)
-	# His crystal half: the back of him grown over with stillglass.
-	for c: Array in [[-14, -6, 6, 12], [-16, 2, 5, 10], [-12, 10, 5, 8], [-17, -12, 4, 7]]:
-		_px(bx + 13 + c[0] - 1, by + 8 + c[1] - 1, c[2] + 2, c[3] + 2, OUTLINE, 1.0)
-		_px(bx + 13 + c[0], by + 8 + c[1], c[2], c[3], CRYSTAL, 1.0)
-		_px(bx + 13 + c[0], by + 8 + c[1], 1, c[3], CRYSTAL_LIGHT, 1.0)
-	# Head: a broad face, a beard to his belt, the crown with crystal grown up it.
-	var hx := -7 + lean
+	_px(bx - 2, by - 2, 28, 7, OUTLINE, 1.0)
+	_px(bx - 1, by - 1, 26, 5, MANTLE, 1.0)
+	_px(bx - 1, by - 1, 9, 5, MANTLE_DARK, 1.0)
+	_px(bx + 12, by - 1, 13, 1, MANTLE_LIGHT, 1.0)
+	_px(bx - 1, by + 3, 26, 1, GOLD_DARK, 1.0)
+	_px(bx + 8, by + 3, 17, 1, GOLD, 1.0)
+	_px(bx + 24, by - 1, 1, 4, RIM, 1.0)
+	# Head, in profile: the back of it stillglass, a brow, one eye, a nose.
+	var hx := -5 + lean + nod
 	var hy := by - 13
-	_px(hx - 1, hy - 1, 16, 15, OUTLINE, 1.0)
-	_px(hx, hy, 14, 13, SKIN, 1.0)
-	_px(hx + 8, hy + 4, 2, 2, EYE, 1.0)
-	_px(hx + 3, hy + 4, 2, 2, CRYSTAL_LIGHT, 1.0)
-	_px(hx - 1, hy + 7, 16, 20, OUTLINE, 1.0)
-	_px(hx, hy + 7, 14, 19, BEARD, 1.0)
-	for i in 3:
-		_px(hx + 2 + i * 4, hy + 10, 1, 15, BEARD_DARK, 1.0)
+	_px(hx - 1, hy - 1, 14, 15, OUTLINE, 1.0)
+	_px(hx + 12, hy + 4, 3, 5, OUTLINE, 1.0)
+	_px(hx, hy, 12, 13, SKIN, 1.0)
+	_px(hx, hy, 5, 13, CRYSTAL_DARK, 1.0)
+	_px(hx + 1, hy + 2, 2, 6, CRYSTAL, 1.0)
+	_px(hx + 1, hy + 2, 1, 6, CRYSTAL_LIGHT, 1.0)
+	_px(hx + 5, hy, 2, 13, SKIN_DARK, 1.0)
+	_px(hx + 12, hy + 5, 2, 3, SKIN, 1.0)
+	_px(hx + 11, hy, 1, 3, RIM, 1.0)
+	_px(hx + 7, hy + 3, 5, 1, BEARD_DARK, 1.0)
+	_px(hx + 9, hy + 4, 2, 2, CRYSTAL_LIGHT if cracked() else EYE, 1.0)
+	# A beard to his belt, hung forward off his chin; its tip trails the head.
+	var sway := -signi(nod)
+	_px(hx + 4, hy + 7, 11, 8, OUTLINE, 1.0)
+	_px(hx + 5, hy + 14, 10, 7, OUTLINE, 1.0)
+	_px(hx + 7 + sway, hy + 20, 7, 7, OUTLINE, 1.0)
+	_px(hx + 5, hy + 8, 9, 6, BEARD, 1.0)
+	_px(hx + 6, hy + 14, 8, 6, BEARD, 1.0)
+	_px(hx + 8 + sway, hy + 20, 5, 6, BEARD, 1.0)
+	_px(hx + 5, hy + 8, 2, 6, BEARD_DARK, 1.0)
+	_px(hx + 6, hy + 14, 2, 6, BEARD_DARK, 1.0)
+	_px(hx + 8 + sway, hy + 20, 1, 6, BEARD_DARK, 1.0)
+	_px(hx + 9, hy + 10, 1, 9, BEARD_DARK, 1.0)
+	_px(hx + 11, hy + 12, 1, 9, BEARD_DARK, 1.0)
+	_px(hx + 13, hy + 8, 1, 6, BEARD_LIGHT, 1.0)
+	_px(hx + 13, hy + 14, 1, 6, BEARD_LIGHT, 1.0)
+	_px(hx + 12 + sway, hy + 20, 1, 5, BEARD_LIGHT, 1.0)
+	_px(hx + 8 + sway, hy + 23, 5, 1, GOLD, 1.0)
+	# The crown: gold points over his brow, stillglass grown up its back.
 	var glow := state == "summon_tell" or (warded() and telegraph_pulse())
-	_px(hx - 2, hy - 6, 18, 7, OUTLINE, 1.0)
-	_px(hx - 1, hy - 5, 16, 5, GOLD, 1.0)
-	_px(hx - 1, hy - 1, 16, 1, GOLD_DARK, 1.0)
-	for sx in [0, 5, 10]:
-		_px(hx + sx - 1, hy - 10, 4, 5, OUTLINE, 1.0)
-		_px(hx + sx, hy - 9, 2, 4, CRYSTAL_LIGHT if glow else CRYSTAL, 1.0)
+	_px(hx - 1, hy - 6, 15, 7, OUTLINE, 1.0)
+	_px(hx, hy - 5, 13, 5, GOLD, 1.0)
+	_px(hx, hy - 5, 4, 5, GOLD_DARK, 1.0)
+	_px(hx, hy - 1, 13, 1, GOLD_DARK, 1.0)
+	_px(hx + 5, hy - 5, 8, 1, GOLD_LIGHT, 1.0)
+	_px(hx + 12, hy - 5, 1, 4, RIM, 1.0)
+	_px(hx + 8, hy - 3, 2, 2, CRYSTAL, 1.0)
+	for p: Array in [[0, 6, true], [4, 5, true], [8, 3, false], [11, 2, false]]:
+		var px: int = hx + p[0]
+		var ph: int = p[1]
+		_px(px - 1, hy - 6 - ph, 4, ph + 1, OUTLINE, 1.0)
+		if p[2]:
+			_px(px, hy - 5 - ph, 2, ph, CRYSTAL_LIGHT if glow else CRYSTAL, 1.0)
+			_px(px + 1, hy - 5 - ph, 1, ph, CRYSTAL_LIGHT if glow else CRYSTAL_DARK, 1.0)
+		else:
+			_px(px, hy - 5 - ph, 2, ph, GOLD, 1.0)
+			_px(px + 1, hy - 5 - ph, 1, 1, GOLD_LIGHT, 1.0)
 	if state == "summon_tell":
 		var k := 0.5 + 0.5 * absf(sin(state_time * 18.0))
-		_px(hx - 6, hy - 16, 26, 12, Color(CRYSTAL, 0.3 * k), 1.0)
+		_px(hx - 6, hy - 18, 26, 14, Color(CRYSTAL, 0.3 * k), 1.0)
 	if cracked():
 		# The stillglass through him: cracks of crystal light across robe and face.
 		var k := 0.6 + 0.4 * absf(sin(t * (14.0 if state == "possessed" else 6.0)))
 		for c: Array in [[2, 6, 1, 6], [3, 11, 4, 1], [6, 12, 1, 7], [-4, 16, 6, 1], [-4, 17, 1, 9], [10, 20, 1, 6], [8, 25, 4, 1]]:
 			_px(bx + 8 + c[0], by + c[1], c[2], c[3], Color(CRYSTAL_LIGHT, k), 1.0)
-		_px(hx + 2, hy + 2, 1, 4, Color(CRYSTAL_LIGHT, k), 1.0)
-		_px(hx + 2, hy + 6, 4, 1, Color(CRYSTAL_LIGHT, k), 1.0)
-		_px(hx + 8, hy + 4, 2, 2, CRYSTAL_LIGHT, 1.0)
+		_px(hx + 7, hy + 1, 1, 2, Color(CRYSTAL_LIGHT, k), 1.0)
+		_px(hx + 7, hy + 6, 4, 1, Color(CRYSTAL_LIGHT, k), 1.0)
 		if state == "possessed":
 			_px(-22, -70, 44, 70, Color(CRYSTAL, 0.18 * k), 1.0)
-	# The great-axe, by state.
-	var tip := Vector2i.ZERO
-	match state:
-		"chop_tell":
-			tip = _axe(4 + lean, by + 10, -6, -34, telling)
-		"burst_tell":
-			# Not the chop's raised edge: the axe reversed, head down at his feet,
-			# so the blow that runs along the floor is not told as the one that
-			# comes down at arm's length (pass 749).
-			tip = _axe(2 + lean, by + 12, 10, 28, telling)
-		"possessed":
-			tip = _axe(10, by + 30, 22, 8, false)
-		"chop":
-			tip = _axe(8 + lean, by + 6, 30, 30, false)
-		"sweep_tell":
-			tip = _axe(-6 + lean, by + 24, -24, 6, telling)
-		"sweep":
-			tip = _axe(10 + lean, by + 30, 34, 0, false)
-		"leap_tell", "leap":
-			tip = _axe(6, by + 8, 4, -30, telling)
-		"ward", "summon_tell":
-			tip = _axe(12, by + 4, 2, 40 - crouch, false)
-		"fallen":
-			# Knocked out of his hands: it lies on the stones past his boots.
-			tip = _axe(-15, by + 46, 0, 26, false)
-		"stagger", "dying":
-			tip = _axe(10, by + 30, 22, 8, false)
-		_:
-			tip = _axe(12, by + 12, 6, 30, false)
+	# The great-axe, and the near arm over it to the hand that holds it.
+	var tip := _axe(a[0], a[1], a[2], a[3], a[4])
+	if held:
+		_limb(Vector2i(bx + 13, by + 5), hand, ROBE_LIGHT, SKIN, 4)
+	else:
+		_limb(Vector2i(bx + 13, by + 5), Vector2i(bx + 19, by + 14), ROBE_LIGHT, SKIN, 4)
 	if telling and state != "summon_tell":
 		# The axe's edge catches the light: the tell.
 		var k := 0.5 + 0.5 * absf(sin(state_time * 14.0))
@@ -854,20 +967,40 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## An arm from the shoulder at `from` to the hand at `to`, `thick` across: a sleeve,
+## and a fist at its end.
+func _limb(from: Vector2i, to: Vector2i, sleeve: Color, fist: Color, thick: int = 3) -> void:
+	var d := to - from
+	var steps := maxi(1, maxi(absi(d.x), absi(d.y)) / 2)
+	var half := thick / 2
+	for i in steps + 1:
+		_px(from.x + roundi(d.x * float(i) / steps) - half - 1, from.y + roundi(d.y * float(i) / steps) - half - 1, thick + 2, thick + 2, OUTLINE, 1.0)
+	for i in steps + 1:
+		_px(from.x + roundi(d.x * float(i) / steps) - half, from.y + roundi(d.y * float(i) / steps) - half, thick, thick, fist if i == steps else sleeve, 1.0)
+
+
 ## The axe from his hands at (x, y) along (dx, dy); returns the head's position.
 func _axe(x: int, y: int, dx: int, dy: int, bright: bool) -> Vector2i:
 	var steps := maxi(absi(dx), absi(dy))
 	for i in steps + 1:
 		_px(x + roundi(dx * float(i) / steps) - 1, y + roundi(dy * float(i) / steps) - 1, 4, 4, OUTLINE, 1.0)
 	for i in steps + 1:
-		_px(x + roundi(dx * float(i) / steps), y + roundi(dy * float(i) / steps), 2, 2, HAFT, 1.0)
+		_px(x + roundi(dx * float(i) / steps), y + roundi(dy * float(i) / steps), 2, 2, GOLD if i == steps - 8 else HAFT, 1.0)
 	var hx := x + dx
 	var hy := y + dy
-	# A broad bearded blade, half of it crystal like its master.
-	_px(hx - 7, hy - 7, 14, 14, OUTLINE, 1.0)
-	_px(hx - 6, hy - 6, 12, 12, STEEL_LIGHT if bright else STEEL, 1.0)
-	_px(hx - 6, hy - 6, 5, 12, CRYSTAL, 1.0)
-	_px(hx - 1, hy - 6, 2, 12, OUTLINE, 1.0)
+	# A broad bearded blade, flared to its edge; its back half stillglass, like its master.
+	_px(hx - 8, hy - 5, 7, 10, OUTLINE, 1.0)
+	_px(hx - 2, hy - 5, 6, 10, OUTLINE, 1.0)
+	_px(hx + 2, hy - 8, 6, 16, OUTLINE, 1.0)
+	_px(hx - 7, hy - 4, 6, 8, CRYSTAL, 1.0)
+	_px(hx - 7, hy - 4, 6, 1, CRYSTAL_LIGHT, 1.0)
+	_px(hx - 7, hy + 2, 6, 2, CRYSTAL_DARK, 1.0)
+	_px(hx - 1, hy - 4, 4, 8, STEEL_DARK, 1.0)
+	_px(hx + 3, hy - 7, 4, 14, STEEL_LIGHT if bright else STEEL, 1.0)
+	if not bright:
+		_px(hx + 3, hy + 4, 3, 3, STEEL_DARK, 1.0)
+	_px(hx + 6, hy - 7, 1, 14, STEEL_LIGHT, 1.0)
+	_px(hx - 1, hy - 4, 1, 8, OUTLINE, 1.0)
 	return Vector2i(hx, hy)
 
 
