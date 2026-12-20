@@ -948,7 +948,7 @@ func test_every_world_change_rewrites_its_sign() -> void:
 	check(bad.is_empty(), "every bracketed sign line names a real flag and falls back: %s" % [bad])
 	# The signs that said "when the spring runs" or "something waits" each learn otherwise.
 	var told := [["hearthroot/plaza", "40,19", "spring:heartwood"], ["hearthroot/plaza", "40,19", "spring:sky"],
-		["heartwood/amber_falls", "18,36", "spring:heartwood"], ["heartwood/spring_of_heartwood", "34,16", "spring:heartwood"],
+		["heartwood/amber_falls", "28,36", "spring:heartwood"], ["heartwood/spring_of_heartwood", "34,16", "spring:heartwood"],
 		["heartwood/boss_gate", "16,19", "boss:gnarlmaw"], ["haar/scorched_hall", "5,19", "spring:haar"],
 		["haar/lampwick_causeway", "6,19", "spring:haar"], ["haar/spring_of_haar", "3,19", "spring:haar"],
 		["tower/kettleforge_gate", "28,19", "boss:durgan"], ["spires/spire_foot", "30,19", "conduits:spires/spire_foot"],
@@ -3443,3 +3443,61 @@ func test_the_storm_ledge_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(GameState.MOVED_PICKUPS.get("spires/storm_ledge:26,15", "") == "spires/storm_ledge:35,26", "a save that took the chest has taken it still")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.189") and bible.contains("`test_the_storm_ledge_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 765 (bible 12.190): Amber Falls is the third room rebuilt to fill the view. One
+## old screen wide and two tall, it showed with the trunk's fill down both sides, a third
+## of the frame. It is sixty wide now: the hall is the old hall, ten columns east, and
+## the twenty new columns are open air, a brace of root under the west ledge and a
+## hanging mass in the east bay.
+func test_amber_falls_fills_the_view_and_keeps_its_map_cells() -> void:
+	var size := Vector2i(60, 45)
+	var w := make_world({}, "heartwood/amber_falls")
+	await frames(2)
+	var falls: Dictionary = w.catalog["heartwood/amber_falls"]
+	check(falls.size == size, "Amber Falls is the view's width and its old height (%s)" % falls.size)
+	check(falls.screens == Vector2i(1, 2) and falls.map == Vector2i(10, 0), "and still two cells of the map, one over the other, where it was")
+	var cells := Rect2i(falls.map, falls.screens)
+	var joined := true
+	for id: String in ["heartwood/glove_shrine", "heartwood/fungus_shaft", "heartwood/grub_warren", "heartwood/hornet_gallery"]:
+		var other: Dictionary = w.catalog[id]
+		var theirs := Rect2i(other.map, other.screens)
+		if cells.intersects(theirs) or not cells.grow(1).intersects(theirs):
+			joined = false
+	check(joined, "it covers none of its four neighbours on the map and still touches each")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(Room.margin_for(size).x == Room.FILL_SPARE, "and no fill stands beside it")
+	check(falls.doors[1].edge == "left" and falls.doors[2].edge == "left" and falls.doors[3].edge == "right" and falls.doors[4].edge == "right",
+		"its doors are where they were, two west and two east")
+	w.queue_free()
+	await frames(1)
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/heartwood/amber_falls.room").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	# The hall is the old hall, ten columns east: the falls, their basin, the hangers.
+	var fall := true
+	for y in range(2, 25):
+		if rows[y].substr(34, 3) != "~~~":
+			fall = false
+	check(fall and rows[25].substr(30, 11) == "#~~~~~~~~~#", "the falls drop 23 rows into their basin, as they did")
+	var planks := [[14, 15], [17, 19], [21, 24], [25, 19], [29, 24], [33, 19], [25, 43]]
+	var hung := true
+	for p: Array in planks:
+		if not rows[p[0]].substr(p[1]).begins_with("-----") and not rows[p[0]].substr(p[1]).begins_with("---."):
+			hung = false
+	check(hung, "every hanger is its old run, ten columns east")
+	check(rows[13][41] == "L" and rows[14].substr(39, 7) == "#######", "the Life Fruit is in its alcove still")
+	check(GameState.MOVED_PICKUPS.get("heartwood/amber_falls:31,13", "") == "heartwood/amber_falls:41,13", "and a save that took it has taken it still")
+	# The new columns are air, not trunk: count what is open in each strip.
+	var west := 0
+	var east := 0
+	for y in range(2, 43):
+		west += rows[y].substr(1, 9).count(".")
+		east += rows[y].substr(50, 9).count(".")
+	check(west >= 250, "the west strip is open air under and over the ledge (%d cells of 369)" % west)
+	check(east >= 150, "the east strip is open over both ledges (%d cells of 369)" % east)
+	check(rows[10].substr(0, 10) == "#########`" and rows[18].substr(0, 3) == "#`.", "a brace of root runs from the west ledge down into the wall")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.190") and bible.contains("`test_amber_falls_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
