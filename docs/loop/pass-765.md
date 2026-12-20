@@ -43,7 +43,7 @@ same file; the room was staged before anything else touched it.
 
 ## Test
 
-- `test_amber_falls_fills_the_view_and_keeps_its_map_cells` (`tests/test_rooms.gd`, 13 checks):
+- `test_amber_falls_fills_the_view_and_keeps_its_map_cells` (`tests/test_rooms.gd`, 14 checks):
   the size; two map cells where they were, over none of the four neighbours and touching each;
   the camera's frame inside the room and no fill beside it; two doors west and two east; the
   falls, basin and hangers ten columns east; the Life Fruit in its alcove and its move listed;
