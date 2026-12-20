@@ -51,6 +51,9 @@ same file; the room was staged before anything else touched it.
 - Mutation check: with `screens: 1, 2` taken out of the room, two checks fail ("still two
   cells of the map", "covers none of its four neighbours").
 - `tests/test_reachability.gd` passes with the one constant changed.
+- The first full run lost one check: `test_every_hard_jump_in_the_ordinary_rooms_is_made` could not
+  make the hop from the west ledge onto the Fungus Shaft door's sill, under a ceiling mass the
+  first draft hung in the top-left corner. The mass is gone and the ceiling there is the old one.
 
 ## Bible
 
