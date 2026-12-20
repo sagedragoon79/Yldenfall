@@ -52,6 +52,12 @@ script and matches what was screenshotted; the test's cell checks hold it.
 - `test_a_moved_pickup_stays_taken` (`tests/test_systems.gd`) now reads cracked stone and
   stone seals as cells that keep an id, and passes over all 73 checks.
 - `tests/test_reachability.gd`: the two caches' cells are the new ones.
+- The full run passed 52,261 checks of 52,263. The two misses are one test,
+  `test_every_room_loads_and_settles_inside_the_budget`, on `evercrown/proving_scar` (505 ms
+  for 500, 8.22 ms for 8), a room this pass did not touch. Run alone it missed again, on other
+  rooms each time, and it missed on `origin/main` too (thirteen rooms, the gym at 10 s):
+  another game was running on the PC through the run, so the clock was not the build's. CI
+  runs the same test on a quiet machine.
 
 ## Bible
 
