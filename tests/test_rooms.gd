@@ -953,7 +953,7 @@ func test_every_world_change_rewrites_its_sign() -> void:
 		["haar/lampwick_causeway", "6,19", "spring:haar"], ["haar/spring_of_haar", "3,19", "spring:haar"],
 		["tower/kettleforge_gate", "28,19", "boss:durgan"], ["spires/spire_foot", "30,19", "conduits:spires/spire_foot"],
 		["spires/spire_stair", "3,41", "boss:skyrend"], ["spires/sky_spring", "8,19", "spring:sky"],
-		["vorrhallow/kings_kennels", "76,16", "boss:thane_vorrund"], ["sunken/source_hall", "26,14", "boss:drowned_warden"],
+		["vorrhallow/kings_kennels", "76,16", "boss:thane_vorrund"], ["sunken/source_hall", "40,25", "boss:drowned_warden"],
 		["boughs/windloft", "22,19", "boss:snapcrown"]]
 	var missing := []
 	for t: Array in told:
@@ -3501,3 +3501,49 @@ func test_amber_falls_fills_the_view_and_keeps_its_map_cells() -> void:
 	check(rows[10].substr(0, 10) == "#########`" and rows[18].substr(0, 3) == "#`.", "a brace of root runs from the west ledge down into the wall")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.190") and bible.contains("`test_amber_falls_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
+
+
+## Pass 766 (bible 12.191): the Source Hall is the fourth room rebuilt to fill the view.
+## A vault over a basin (12.156), it was a window in dark brick, the vault a hole in a
+## wall. Its shore, shelf, Life Fruit and doors are the old ones, eleven rows down and
+## fourteen columns east; the vault is the room's whole roof and the pool runs 36 wide.
+func test_the_source_hall_fills_the_view_and_keeps_its_map_cell() -> void:
+	var full := Vector2i(60, 34)
+	var w := make_world({}, "sunken/source_hall")
+	await frames(2)
+	var hall: Dictionary = w.catalog["sunken/source_hall"]
+	check(hall.size == full, "the Source Hall is one view (%s)" % hall.size)
+	check(hall.screens == Vector2i(1, 1) and hall.map == Vector2i(63, -5), "and still one cell of the map, where it was")
+	var duct: Dictionary = w.catalog["sunken/drowned_aqueduct"]
+	var well: Dictionary = w.catalog["sunken/wellspring"]
+	var cell := Rect2i(hall.map, hall.screens)
+	check(not cell.intersects(Rect2i(duct.map, duct.screens)) and not cell.intersects(Rect2i(well.map, well.screens)),
+		"it covers neither neighbour on the map")
+	check(duct.map.x + duct.screens.x == hall.map.x and hall.map.x + hall.screens.x == well.map.x, "and still joins both")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(hall.doors[1].edge == "left" and hall.doors[2].edge == "right", "its doors are where they were, west and east")
+	w.queue_free()
+	await frames(1)
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/sunken/source_hall.room").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	# The vault is the roof: open air from under it to the water and the shore.
+	var air := 0
+	for y in range(2, 26):
+		air += rows[y].count(".")
+	check(air >= 1000, "the vault stands over a thousand cells of open air or more (%d)" % air)
+	var ground := 0
+	for y in range(0, 26):
+		ground += rows[y].substr(1, 58).count("#")
+	check(ground <= 360, "and no more than a quarter of the picture over the floor is brick (%d cells of 1508)" % ground)
+	check(rows[26].substr(1, 36) == "a".repeat(36) and rows[26].substr(37, 4) == "####", "the pool runs 36 columns to the shore, level with it")
+	check(rows[26].substr(41, 8) == "........" and rows[27].substr(41, 8) == "########" and rows[26][49] == "#", "the shore's dip is eight wide and one deep, as it was")
+	check(rows[25][38] == "S" and rows[25][40] == "P" and rows[25][49] == "e", "the shrine, the way in and the Shade Knight stand on the shore as they did")
+	check(rows[21][45] == "L" and rows[22].substr(41, 8) == ".######.", "the Life Fruit is on its shelf, four rows over the shore, still")
+	check(GameState.MOVED_PICKUPS.get("sunken/source_hall:31,10", "") == "sunken/source_hall:45,21", "a save that took it has taken it still")
+	check(rows[28].substr(22, 2) == "##" and rows[27].substr(22, 2) == "aa" and rows[30].substr(9, 3) == "###" and rows[29][10] == "#",
+		"a broken column and the fallen block stand on the bed under two rows of water or more")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.191") and bible.contains("`test_the_source_hall_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")

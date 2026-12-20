@@ -1899,7 +1899,7 @@ included, as the player sees them.
     their edges (`Room._build_fill`): each edge cell carries on outward, so a wall stays wall and a door, shaft or pit
     becomes an open tunnel, in the zone's own ground tiles with no collision, under the deep shade (12.38). Most rooms
     were built one old screen (40x23), so until each zone is rebuilt its rooms read as chambers in the trunk. New and
-    rebuilt rooms are at least one new screen, 60x34 tiles (`levels/README.md`). A rebuilt room keeps its place on the map with `screens:` in its header (12.187, pass 762; Market Row is the first, the Storm Ledge the second, 12.189).
+    rebuilt rooms are at least one new screen, 60x34 tiles (`levels/README.md`). A rebuilt room keeps its place on the map with `screens:` in its header (12.187, pass 762; Market Row is the first, the Storm Ledge the second, 12.189; Amber Falls, 12.190, and the Source Hall, 12.191, follow).
   - **The UI** (HUD, menus, map, title and ending) is laid out on the old 640x360 frame and scaled by 1.5 (`game.gd`
     `UI_SIZE`, `UI_SCALE`), so it keeps its size on screen.
   - **The far, ridge and mid layers** are shown half as large again (`Backdrop.SIZE`, 960x720), so they frame the view
@@ -3656,7 +3656,7 @@ Judged by eye at 1x and 2x in the Source Hall, the Drowned Aqueduct, the Spring 
 
 The grade of pass 665 named the Source Hall's water "a hard-edged box ending in a vertical line". It was: the pool's top two rows stood two tiles over the ledge beside it, so from the surface down to the ledge its right side was a wall of water against open air, held by nothing. The same fault, smaller, was in the Spring Gate: a chest and a figure set in the water each kept a dry cell of their own (the room marks only `a` and `l` cells as water), and one open cell under the stone beside the east door stood dry with water on three sides.
 
-- **The Source Hall's pool lies level with its ledge.** Its surface is now the ledge's top (row 15), five tiles deep (since 12.156 its bed climbs to the ledge in steps), so it meets stone at both ends and laps there (12.97). The shafts of 12.141 still enter it.
+- **The Source Hall's pool lies level with its ledge.** Its surface is now the ledge's top (row 15; row 26 since the hall was rebuilt, 12.191), five tiles deep (since 12.156 its bed climbs to the ledge in steps), so it meets stone at both ends and laps there (12.97). The shafts of 12.141 still enter it.
 - **What is set in the water is under it** (`Room.water_holes`). After the grid is placed, an open cell with water over it, and water or what holds water (stone, a slope, a board, a door) at each side and under it, becomes water; it grows down from the water and then lets go of any cell left open, so a pocket two cells deep fills whole. A cell under the open air over the surface is never filled. The Spring Gate's chest and figure are now in the water; its cell by the door is drawn as water in the room file.
 - **The rule, for every room** (`Room.unheld_water`): no swim water cell has open air at its side or under it. A door counts as holding it (the water goes on into the next room).
 
@@ -3811,7 +3811,7 @@ Judged by eye at 1x and 3x in the canopy bridge and across the eleven fight fram
 
 The grade of pass 675 named "the source hall's water box in its brick border". It was both: the hall's ceiling was one flat brick band four rows deep from wall to wall, so the room was a ruled rectangle of brick, and the pool in it was another, five tiles deep from the west door to the ledge with a flat bed and a sheer brick side.
 
-- **One vault** (`levels/sunken/source_hall.room`). The ceiling springs from row 9 at the west wall and row 8 at the east and rises in five steps a side to an eleven-column crown at row 4 over the middle of the hall; every step, and its corner with each wall, carries a haunch (12.78). The east door, the platform and its Life Fruit keep their headroom.
+- **One vault** (`levels/sunken/source_hall.room`). The ceiling springs from row 9 at the west wall and row 8 at the east and rises in five steps a side to an eleven-column crown at row 4 over the middle of the hall; every step, and its corner with each wall, carries a haunch (12.78). The east door, the platform and its Life Fruit keep their headroom. (Since pass 766 the vault is the room's whole roof, row 13 to row 2: 12.191.)
 - **A basin, not a box.** The pool's bed climbs to the ledge in three steps under the water (one, two and four tiles high), so the deep water shoals before it meets stone, and a fallen block lies on its bed toward the west. The surface still lies level with the ledge (12.142) and the shafts of 12.141 still enter it; they stop on the steps.
 
 Reachability is unchanged. Judged by eye at 1x and 2x. `test_the_source_hall_is_one_vault` (`tests/test_ceiling_forms.gd`) and `test_the_source_halls_basin_climbs_to_its_ledge` (`tests/test_water_held.gd`) hold it.
@@ -4164,6 +4164,18 @@ The third room rebuilt as 12.187 asks, and the first that is taller than the vie
 - Nothing found or fought changed: the Life Fruit, one Hornet, one Blinkhop, two tablets.
 
 Looked at 1x beside the frame from before, at the top and at the floor: the backdrop's roots and trunks run from edge to edge and no fill is in the picture. Seen and left: the two braces are ruler-straight 45-degree lines; the west wall under the brace is one bare tile wide for twenty rows; the east bay is quiet air. Still windows in the trunk: the 56 single screens and the other rooms forty wide. `test_amber_falls_fills_the_view_and_keeps_its_map_cells` (`tests/test_rooms.gd`).
+
+### 12.191 The Source Hall fills the view (pass 766)
+
+The fourth room rebuilt as 12.187 asks, and the one the pass 760 grade named ("the borders of ... the source hall"). The Source Hall (`sunken/source_hall`) was one old screen: its vault (12.156) showed as a hole in a wall of dark brick, with a band of fill over it as tall as the hall and a slab down each side.
+
+- **60x34, one map cell.** The room is the whole view, with `screens: 1, 1`, at 63, -5 where it was, between the Drowned Aqueduct and the Wellspring.
+- **The vault is the roof.** It springs from row 13 at both walls and rises eleven steps a side to a ten-column crown at row 2, steep at the walls and long toward the crown; every step and both wall corners carry a haunch (12.78), 24 in all. Twenty-four rows of air stand between the crown and the water, so the zone's drowned arcade and its light shafts are the picture.
+- **The shore is the old shore, eleven rows down and fourteen columns east.** The shrine, the way in, the dip, the Shade Knight, the shelf and its Life Fruit are cell for cell what they were, so every jump played there is the jump it was. The east shelf of the shore runs six tiles longer to the Wellspring's door. The Life Fruit moved with its shelf (31, 10 to 45, 21), so `GameState.MOVED_PICKUPS` carries a save that took it; the tablet moved with the shore (26, 14 to 40, 25).
+- **The pool is 36 columns wide** (it was 22), five deep at the Aqueduct's door, its surface level with the shore (12.142, now row 26). Its bed climbs to the shore in the three steps of 12.156; the fallen block lies on it toward the west, and a broken column's stub stands on it in the middle, two rows under the surface.
+- Nothing found or fought changed: the Life Fruit, one Spring Eel, one Shade Knight, the shrine, the tablet.
+
+Looked at 1x beside the frame from before: the vault frames the whole picture, and the arcade, the shafts and the falling water fill it; no fill is in the picture. Seen and left: the vault's two flanks are ruler-straight 45-degree lines for four rows at each wall; the air over the pool is quiet (nothing to stand on west of the shore); the east wall under the vault is bare for nine rows over the door. Still windows in the trunk: the 55 single screens and the other rooms forty wide. `test_the_source_hall_fills_the_view_and_keeps_its_map_cell` (`tests/test_rooms.gd`).
 
 ## 13. Asset Production Plan
 
