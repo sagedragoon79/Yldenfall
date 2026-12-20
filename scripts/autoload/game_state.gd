@@ -56,7 +56,7 @@ const MOVED_PICKUPS := {
 	"haar/scorched_hall:34,11": "haar/scorched_hall:34,12",  # pass 508
 	"haar/scorched_hall:37,11": "haar/scorched_hall:37,12",  # pass 508
 	"haar/veiled_rise:3,20": "haar/veiled_rise:3,21",  # pass 508
-	"hearthroot/east_gate:20,19": "hearthroot/east_gate:20,20",  # pass 508
+	"hearthroot/east_gate:20,19": "hearthroot/east_gate:40,31",  # pass 508, then 768
 	"hearthroot/west_gate:2,19": "hearthroot/west_gate:2,31",  # pass 508, then 767
 	"hearthroot/west_gate:24,19": "hearthroot/west_gate:24,31",  # pass 508, then 767
 	"spires/broken_shrine:32,19": "spires/broken_shrine:32,20",  # pass 508
@@ -80,6 +80,7 @@ const MOVED_PICKUPS := {
 	"hearthroot/west_gate:23,18": "hearthroot/west_gate:23,29",
 	"hearthroot/west_gate:23,19": "hearthroot/west_gate:23,30",
 	"hearthroot/west_gate:23,20": "hearthroot/west_gate:23,31",
+	"hearthroot/east_gate:20,20": "hearthroot/east_gate:40,31",  # pass 768, the room rebuilt at 60x34
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken

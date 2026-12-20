@@ -3606,3 +3606,66 @@ func test_the_west_gate_fills_the_view_and_keeps_its_map_cell() -> void:
 		"one shallow vault: a diagonal at each wall and a crown of 42 columns")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.192") and bible.contains("`test_the_west_gate_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 768 (bible 12.193): the East Gate, the stair up to the Heartwood, was one old screen, a
+## lit box in a wall of brick. It is the whole view now, in its old map cell; the old stair is
+## cell for cell what it was, twenty columns east and eleven rows down, under one shallow
+## vault, and the lift's chain runs to the roof.
+func test_the_east_gate_fills_the_view_and_keeps_its_map_cell() -> void:
+	var w := make_world({}, "hearthroot/east_gate")
+	await frames(3)
+	var gate: Dictionary = w.catalog["hearthroot/east_gate"]
+	check(gate.size == Vector2i(60, 34), "the East Gate is one view (%s)" % gate.size)
+	check(gate.screens == Vector2i(1, 1) and gate.map == Vector2i(4, 0), "and still one cell of the map, where it was")
+	var market: Dictionary = w.catalog["hearthroot/market"]
+	check(not Rect2i(gate.map, gate.screens).intersects(Rect2i(market.map, market.screens)) and market.map.x + market.screens.x == gate.map.x,
+		"it does not cover Market Row on the map, and still joins it")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(gate.doors[1].edge == "left" and gate.doors[2].edge == "right", "its doors are where they were, west and east")
+	# The lift: its cage on the road, its stop the cage's tile, its chain up to the vault's crown.
+	var cage: LiftCage = null
+	for child in w.room.get_children():
+		if child is LiftCage:
+			cage = child
+	var stop: Array = LiftCage.STOPS.filter(func(s: Array) -> bool: return s[0] == "hearthroot/east_gate")[0]
+	check(cage != null and Vector2i((cage.position / 16.0).floor()) == Vector2i(24, 31) and stop[2] == Vector2i(24, 30),
+		"the lift's cage stands on the road at 24, 30, and a ride sets you down there")
+	var roof := cage.position.y - LiftCage.H - cage.chain
+	check(cage.chain > LiftCage.CHAIN_MIN and roof >= 16.0 and roof < 32.0,
+		"its chain runs up a tile into the vault's crown (%d px long, to y %d)" % [cage.chain, roof])
+	check(not w.room.is_solid_at(Vector2(24.5, 30.5) * 16.0) and w.room.is_solid_at(Vector2(24.5, 31.5) * 16.0), "onto open road")
+	w.queue_free()
+	await frames(1)
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/hearthroot/east_gate.room").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	var air := 0
+	var ground := 0
+	for y in range(2, 27):
+		air += rows[y].count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 1200, "the vault stands over twelve hundred cells of open air or more (%d)" % air)
+	check(ground <= 200, "and no more than a seventh of the picture over the road is brick (%d cells of 1450)" % ground)
+	# The old stair, cell for cell, twenty columns east and eleven rows down.
+	check(rows[27].substr(20, 40) == ".".repeat(16) + "#".repeat(24) and rows[28].substr(20, 40) == ".".repeat(16) + "%%...." + "#".repeat(18)
+		and rows[30].substr(20, 40) == rows[28].substr(20, 40) and rows[31].substr(20, 40) == "#".repeat(15) + ".%%..$." + "#".repeat(18),
+		"the road, the dip, the hidden cache and the first step are the old ones")
+	check(rows[26].substr(36, 24) == "......" + "#".repeat(18) and rows[23].substr(36, 24) == rows[26].substr(36, 24)
+		and rows[22].substr(42, 18) == "......" + "#".repeat(12) and rows[19].substr(42, 18) == rows[22].substr(42, 18)
+		and rows[18].substr(42, 18) == ".".repeat(17) + "2" and rows[15].substr(42, 18) == rows[18].substr(42, 18) and rows[14][59] == "#",
+		"three steps of four tiles climb to the Heartwood's door")
+	check(rows[27].substr(0, 20) == "1" + ".".repeat(19) and rows[30].substr(0, 20) == rows[27].substr(0, 20) and rows[31].substr(0, 20) == "#".repeat(20),
+		"the road runs twenty columns longer, from Market Row's door")
+	check(rows[2].substr(8, 44) == "`" + ".".repeat(42) + "'" and rows[9].substr(0, 3) == "#`." and rows[9].substr(57, 3) == ".'#",
+		"one shallow vault: a diagonal at each wall and a crown of 42 columns")
+	check(GameState.MOVED_PICKUPS.get("hearthroot/east_gate:20,20", "") == "hearthroot/east_gate:40,31"
+		and GameState.MOVED_PICKUPS.get("hearthroot/east_gate:20,19", "") == "hearthroot/east_gate:40,31", "a save that opened the chest has opened it still")
+	var old := GameState.fresh()
+	old.collected = {"hearthroot/east_gate:20,19": true}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	check(now.collected.keys() == ["hearthroot/east_gate:40,31"], "a save older than pass 508 comes all the way over (%s)" % [now.collected.keys()])
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.193") and bible.contains("`test_the_east_gate_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")

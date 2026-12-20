@@ -3022,7 +3022,7 @@ func test_a_sign_and_the_pause_menu_take_turns() -> void:
 	g._start("hearthroot/east_gate")
 	g.world.use_game_state = false
 	var p: Player = g.player
-	p.global_position = cell_feet(12, 19)
+	p.global_position = cell_feet(32, 30)
 	p.velocity = Vector2.ZERO
 	await frames(20)
 	var menu: ListMenu = g.menu

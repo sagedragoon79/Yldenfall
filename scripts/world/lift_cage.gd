@@ -25,7 +25,7 @@ const LAMP_CORE := Color("fff2b0")
 const STOPS := [
 	["tower/kettleforge", "Kettleforge", Vector2i(71, 19)],
 	["tower/foot", "Tower Foot", Vector2i(24, 41)],
-	["hearthroot/east_gate", "Hearthroot, East Gate", Vector2i(4, 19)],
+	["hearthroot/east_gate", "Hearthroot, East Gate", Vector2i(24, 30)],
 ]
 ## Room id -> the stop a ride goes to by default.
 const USUAL := {"tower/kettleforge": "tower/foot", "tower/foot": "tower/kettleforge", "hearthroot/east_gate": "tower/foot"}
@@ -33,13 +33,34 @@ const FLAG := "boss:durgan"
 const W := 28.0
 const H := 44.0
 
+## The chain's shortest length over the cage's roof, in px (what it was drawn at until pass 768).
+const CHAIN_MIN := 170.0
+## How far up a room the chain is followed, in tiles.
+const CHAIN_REACH := 68
+
 var room_id := ""
+## The chain's length over the cage's roof, in px: up to the room's roof (pass 768).
+var chain := CHAIN_MIN
 
 
 func _ready() -> void:
 	super()
 	prompt_height = H + 4.0
 	z_index = -1
+	_hang.call_deferred()
+
+
+## The chain runs to the first solid tile over the cage, and a tile into it (pass 768: under
+## the East Gate's vault it had ended in the open air, eighteen rows short of the roof).
+func _hang() -> void:
+	var room := get_parent() as Room
+	if room == null:
+		return
+	for n in range(1, CHAIN_REACH):
+		var up := float(n) * Room.TILE
+		if room.is_solid_at(global_position - Vector2(0.0, up + Room.TILE * 0.5)):
+			chain = maxf(CHAIN_MIN, up + Room.TILE - H)
+			return
 
 
 func running() -> bool:
@@ -97,7 +118,7 @@ func _draw() -> void:
 	var sway := sin(t * 1.3) * (1.0 if running() else 0.0)
 	var i := 0
 	var y := top - 13
-	while y > top - 340:
+	while y > top - int(chain * 2.0):
 		var x := roundi(sway * float(top - 13 - y) / 160.0)
 		if i % 2 == 0:
 			_px(x - 3, y - 8, 6, 9, OUTLINE)
