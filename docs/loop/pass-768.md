@@ -50,7 +50,11 @@ the stair's face is three bare risers; the walls are bare under the vault.
 - Mutation checks: with the chain left at its old length, one check fails (170 px, to y 282);
   with `screens: 1, 1` taken out of the room, one check fails.
 - `tests/test_systems.gd`: the tablet test stands on the tablet's new cell.
-- SUITE
+- The full run passed 52,282 checks of 52,284. The two misses are one test,
+  `test_a_journey_after_the_end_stays_lean`, on its frame-time bound (a second worst frame of
+  85.9 ms and of 54.4 ms, for 50), which this pass did not touch. Run alone straight after, it
+  passed all 18 checks: the PC was busy through the long run, so the clock was not the
+  build's. CI ran the same test on a quiet machine and passed.
 
 ## Bible
 
