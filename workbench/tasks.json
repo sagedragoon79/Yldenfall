@@ -1,6 +1,11 @@
 {
  "owner": null,
- "doing": [],
+ "doing": [
+  {
+   "t": "Pass 763: the boughs' great leaves on the pixel grid",
+   "why": "The queue's second item (the first waits on Sean's OK of the bases): what is left of the pass 760 grade's first defect is leaf_shape. Built and looked at; the full suite is running."
+  }
+ ],
  "queue": [
   "Pass 755 grade 5.2/10 (5.2 at pass 753, a different grader; read the list, not the number). Its first and second defects are one item: the guardians are flat, blocky two-or-three-tone shapes at a coarser pixel scale than the hero, with no shading, rim light or secondary detail and stiff symmetrical poses (the Drowned Warden, the Everbloom avatar, Thane Vorrund; the avatar is a near-black blob on a dark ground). This is the PixelLab guardian work, which waits on Sean's OK for the bases under \"stuck\"; until then, a rim and a mid-tone fill on the code-drawn guardians is the unattended part. [Pass 756: the Everbloom's avatar is done (side on, mid tones, a rim). Pass 757: the Drowned Warden is done (side on, planes, a rim, a lean). Pass 758: Thane Vorrund is done (side on, planes, a rim, a lean), so all three guardians the grade named are done in code. What is left of this item, the coarse rectangles against the hero's grain, waits on Sean's OK of the PixelLab bases.]",
   "Pass 760 grade 4.7/10 (5.2 at pass 755, a different grader; read the list, not the number). Its first defect is the pass 755 grade's again: pixel density and rendering style do not match - the fine hero beside the Drowned Warden and the Everbloom avatar built from blocks three to four times larger with flat fills, and smooth vector-like vines (the sunlit bough) and tendrils (the veins) behind crisp tiles. The side-on, rimmed guardians of passes 756 to 758 did not move it: it is the texel size, which is the PixelLab guardian work waiting on Sean's OK of the bases. The unattended part is the backdrops: redraw the smooth vines and tendrils on the pixel grid. [Pass 761: the backdrop limbs, the Evercrown's tendrils and the shelves' grown arms are whole world pixels (bible 12.186). Left of the unattended part: the boughs' great leaves (leaf_shape), blades dithered a texel fine with a smooth oval edge. The rest, the guardians' texel size, waits on Sean's OK of the PixelLab bases.]",

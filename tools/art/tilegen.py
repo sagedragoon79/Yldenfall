@@ -2584,16 +2584,52 @@ def cloud(img, cx, cy, w, h, rng, top="sky-7", body="sky-6", shade="sky-5"):
             put(img, x, y, c(col))
 
 
-def leaf_shape(img, cx, cy, length, width, ang, col, vein, rng):
-    """One great leaf of the canopy: a pointed oval with a midrib."""
+# The great leaves' side veins (design bible 12.188): one every LEAF_VEIN_STEP world
+# pixels along the midrib, raked toward the tip, on blades at least LEAF_VEIN_MIN wide.
+LEAF_VEIN_STEP = 6
+LEAF_VEIN_MIN = 12
+LEAF_VEIN_RAKE = 0.8
+
+
+def leaf_cells(cx, cy, length, width, ang):
+    """{(wx, wy): "body" | "vein"} for one great leaf, in world pixels.
+
+    The blade is a lens (two parabolas meeting in a point at each end) `length` by
+    `width` render pixels, turned by `ang` about (cx, cy). A world pixel is in the
+    blade when its centre is; the rim (a cell with open air on one of its four sides),
+    the midrib and the raked side veins take the vein tone.
+    """
     ca, sa = math.cos(ang), math.sin(ang)
-    for t in range(-length // 2, length // 2):
-        k = 1 - (2 * t / length) ** 2
-        half = int(width * 0.5 * math.sqrt(max(0.0, k)))
-        for d in range(-half, half + 1):
-            x = cx + ca * t - sa * d
-            y = cy + sa * t + ca * d
-            put(img, x, y, c(vein if d == 0 or (half and abs(d) == half) else col))
+    half_l, half_w = length / D / 2, width / D / 2
+    wcx, wcy = cx / D, cy / D
+    reach = int(half_l) + 2
+    local = {}
+    for wy in range(int(wcy) - reach, int(wcy) + reach + 1):
+        for wx in range(int(wcx) - reach, int(wcx) + reach + 1):
+            dx, dy = wx + 0.5 - wcx, wy + 0.5 - wcy
+            t, d = ca * dx + sa * dy, -sa * dx + ca * dy
+            if abs(t) < half_l and abs(d) <= half_w * (1 - (t / half_l) ** 2):
+                local[(wx, wy)] = (t, d)
+    cells = {}
+    for (wx, wy), (t, d) in local.items():
+        rim = any(n not in local for n in ((wx - 1, wy), (wx + 1, wy), (wx, wy - 1), (wx, wy + 1)))
+        rib = abs(d) < 0.5
+        side = (half_w * 2 >= LEAF_VEIN_MIN and abs(d) >= 1.5
+                and (t + half_l - abs(d) * LEAF_VEIN_RAKE) % LEAF_VEIN_STEP < 1)
+        cells[(wx, wy)] = "vein" if rim or rib or side else "body"
+    return cells
+
+
+def leaf_shape(img, cx, cy, length, width, ang, col, vein, rng):
+    """One great leaf of the canopy: a pointed blade with a rim, a midrib and side veins.
+
+    Painted in whole world pixels (`leaf_cells`, design bible 12.188, pass 763). The
+    blade was stamped a texel at a time along a turned axis, which left a smooth oval
+    edge and a texel-fine dither of holes across the blade, behind tiles drawn in
+    stepped clusters.
+    """
+    for (wx, wy), tone in leaf_cells(cx, cy, length, width, ang).items():
+        put_block(img, wx * D, wy * D, c(vein if tone == "vein" else col))
 
 
 def boughs_far():

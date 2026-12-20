@@ -4133,6 +4133,16 @@ No room had been rebuilt in three weeks because the map counts in 40x23 screens 
 
 Looked at 1x beside the frame from before: the town's far wall and its lamps fill the frame where a window in dark stone stood. Still windows in the trunk: the other 57 single screens, the storm ledge, the amber falls and the source hall among them; each is a rebuild of its own, one or two a pass, reachability checked each time. `test_a_rebuilt_room_fills_the_view_and_keeps_its_map_cell` (`tests/test_rooms.gd`).
 
+### 12.188 A great leaf is whole world pixels (pass 763)
+
+What 12.186 left: the great leaves of the High Boughs' far and mid layers (`leaf_shape` in `tools/art/tilegen.py`). A leaf was stamped one texel at a time along a turned axis, so its edge was a smooth oval and the turning left a texel-fine dither of holes across the blade; its midrib was a hairline. Beside the stepped limbs of 12.186 the leaves were the last smooth shapes in the zone's backdrop.
+
+- **`leaf_cells`** gives a leaf as world pixels. The blade is a lens, two parabolas that meet in a point at each end, where the oval's ends were round. A world pixel is in the blade when its centre is, so the blade has no holes.
+- **The rim** (a cell with open air on one of its four sides), **the midrib** and **the side veins** take the vein tone; the rest takes the blade's. A side vein leaves the midrib every `LEAF_VEIN_STEP` (6) world pixels on both sides, raked toward the tip, on a blade at least `LEAF_VEIN_MIN` (12) world pixels wide. The far layer's leaves are mostly narrower and carry a rim and a midrib only, so the haze stays calm.
+- Tones, counts, places and sizes are unchanged: the mid layer's `leaf-2` or `leaf-3` with `leaf-1` veins, the far layer's `sky-4` with `sky-5`.
+
+Judged by eye at 1x in `boughs/sunlit_bough` beside the frame from before: the cluster behind the hung shelf reads as drawn leaves with stepped edges. Three checks in `tools/art/test_tilegen.py` hold it (whole world pixels and two tones; a closed blade with a rim, a midrib and side veins; the shipped layers are fresh).
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
