@@ -57,8 +57,8 @@ const MOVED_PICKUPS := {
 	"haar/scorched_hall:37,11": "haar/scorched_hall:37,12",  # pass 508
 	"haar/veiled_rise:3,20": "haar/veiled_rise:3,21",  # pass 508
 	"hearthroot/east_gate:20,19": "hearthroot/east_gate:20,20",  # pass 508
-	"hearthroot/west_gate:2,19": "hearthroot/west_gate:2,20",  # pass 508
-	"hearthroot/west_gate:24,19": "hearthroot/west_gate:24,20",  # pass 508
+	"hearthroot/west_gate:2,19": "hearthroot/west_gate:2,31",  # pass 508, then 767
+	"hearthroot/west_gate:24,19": "hearthroot/west_gate:24,31",  # pass 508, then 767
 	"spires/broken_shrine:32,19": "spires/broken_shrine:32,20",  # pass 508
 	"spires/broken_shrine:35,19": "spires/broken_shrine:35,20",  # pass 508
 	"spires/spire_stair:2,19": "spires/spire_stair:2,20",  # pass 508
@@ -68,6 +68,18 @@ const MOVED_PICKUPS := {
 	"spires/storm_ledge:26,15": "spires/storm_ledge:35,26",  # pass 764, the room rebuilt at 60x34
 	"heartwood/amber_falls:31,13": "heartwood/amber_falls:41,13",  # pass 765, the room widened to 60
 	"sunken/source_hall:31,10": "sunken/source_hall:45,21",  # pass 766, the room rebuilt at 60x34
+	# Pass 767, the West Gate rebuilt at 60x34: its Life Fruit, its chest, and each cell of its
+	# cracked stone and its stone seal, eleven rows down.
+	"hearthroot/west_gate:2,20": "hearthroot/west_gate:2,31",
+	"hearthroot/west_gate:24,20": "hearthroot/west_gate:24,31",
+	"hearthroot/west_gate:4,17": "hearthroot/west_gate:4,28",
+	"hearthroot/west_gate:4,18": "hearthroot/west_gate:4,29",
+	"hearthroot/west_gate:4,19": "hearthroot/west_gate:4,30",
+	"hearthroot/west_gate:4,20": "hearthroot/west_gate:4,31",
+	"hearthroot/west_gate:23,17": "hearthroot/west_gate:23,28",
+	"hearthroot/west_gate:23,18": "hearthroot/west_gate:23,29",
+	"hearthroot/west_gate:23,19": "hearthroot/west_gate:23,30",
+	"hearthroot/west_gate:23,20": "hearthroot/west_gate:23,31",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken
@@ -75,8 +87,8 @@ const MOVED_PICKUPS := {
 const GROWN_GATES := {
 	"boughs/north_bough:4,16": "boughs/north_bough:4,15",
 	"haar/scorched_hall:35,12": "haar/scorched_hall:35,11",
-	"hearthroot/west_gate:4,20": "hearthroot/west_gate:4,19",
-	"hearthroot/west_gate:23,20": "hearthroot/west_gate:23,19",
+	"hearthroot/west_gate:4,31": "hearthroot/west_gate:4,30",  # pass 508 (4, 20 from 4, 19); pass 767 moved both walls eleven rows down
+	"hearthroot/west_gate:23,31": "hearthroot/west_gate:23,30",
 	"heartwood/dwarf_larder:5,16": "heartwood/dwarf_larder:5,17",
 	"spires/spire_foot:8,16": "spires/spire_foot:8,17",
 	"tower/kettleforge_stair:13,9": "tower/kettleforge_stair:13,10",

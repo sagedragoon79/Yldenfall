@@ -10,7 +10,7 @@ const PICKUPS := "GXOdhnzLWF*$SN&{(}:"
 const AMBER_SECRETS := [["heartwood/amber_falls", 41, 13]]
 ## Caches behind cracked stone outside the Delver's Pick rooms (pass 135): the town
 ## shows you one from the first step, and only the Delver's Pick opens it.
-const DELVERS_PICK_SECRETS := [["hearthroot/west_gate", 2, 20]]
+const DELVERS_PICK_SECRETS := [["hearthroot/west_gate", 2, 31]]
 ## Pickups only a second jump reaches, once the Featherstep Boots are found (bible 4.1, A3).
 ## The Sky Steps' purse sits on the climb's first island, a boots leap up from the
 ## one below (pass 211: it had been listed as the Stride's). Pass 219 raised the
@@ -31,7 +31,7 @@ const WIND_SECRETS := [["boughs/thicket_road", 38, 8]]
 const FIRE_SECRETS := [["spires/spires", 76, 19]]
 ## Caches behind cracked stone seals, which only a Lithic Fracture cast shatters
 ## (bible 4.5, pass 497): [room, tile x, tile y]. Optional, off the critical path.
-const FRACTURE_SECRETS := [["hearthroot/west_gate", 24, 20], ["heartwood/dwarf_larder", 6, 19],
+const FRACTURE_SECRETS := [["hearthroot/west_gate", 24, 31], ["heartwood/dwarf_larder", 6, 19],
 	["tower/ore_vault", 20, 20], ["tower/old_flue", 35, 39]]
 ## Rooms beyond cracked stone, open only once the Foreman gives up the Delver's Pick,
 ## or above the flue damper, open once Durgan falls (the "winch" ability),

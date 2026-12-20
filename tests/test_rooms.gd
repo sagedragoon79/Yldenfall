@@ -3547,3 +3547,62 @@ func test_the_source_hall_fills_the_view_and_keeps_its_map_cell() -> void:
 		"a broken column and the fallen block stand on the bed under two rows of water or more")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.191") and bible.contains("`test_the_source_hall_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 767 (bible 12.192): the West Gate, where a new game begins, was one old screen, a lit
+## box in a wall of brick. It is the whole view now, in its old map cell; the old gate is cell
+## for cell what it was, eleven rows down, under one shallow vault, and the road leaves under
+## a gatehouse.
+func test_the_west_gate_fills_the_view_and_keeps_its_map_cell() -> void:
+	var w := make_world({}, "hearthroot/west_gate")
+	await frames(2)
+	var gate: Dictionary = w.catalog["hearthroot/west_gate"]
+	check(gate.size == Vector2i(60, 34), "the West Gate is one view (%s)" % gate.size)
+	check(gate.screens == Vector2i(1, 1) and gate.map == Vector2i(0, 0), "and still one cell of the map, where it was")
+	var plaza: Dictionary = w.catalog["hearthroot/plaza"]
+	check(not Rect2i(gate.map, gate.screens).intersects(Rect2i(plaza.map, plaza.screens)) and gate.map.x + gate.screens.x == plaza.map.x,
+		"it does not cover the plaza on the map, and still joins it")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(gate.doors[1].edge == "right", "its door is where it was, east")
+	var stood := Vector2i((w.player.global_position / 16.0).floor())
+	check(stood.x == 7 and stood.y in [30, 31], "a new game begins on the old spot, eleven rows down (%s)" % stood)
+	w.queue_free()
+	await frames(1)
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/hearthroot/west_gate.room").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	var air := 0
+	var ground := 0
+	for y in range(2, 27):
+		air += rows[y].count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 1200, "the vault stands over twelve hundred cells of open air or more (%d)" % air)
+	check(ground <= 200, "and no more than a seventh of the picture over the road is brick (%d cells of 1450)" % ground)
+	# The old gate, cell for cell, eleven rows down.
+	check(rows[27].substr(0, 26) == "#####.................####" and rows[28].substr(0, 26) == "#...C..................[.#"
+		and rows[29].substr(0, 26) == "#...C.........####.....[.#" and rows[30].substr(0, 26) == "#...C..P......####.....[.#"
+		and rows[31].substr(0, 26) == "#.L.C.###############..[$#", "the cache, the way in, the step and the sealed vault are the old ones")
+	var moved := true
+	for cell: Vector2i in [Vector2i(2, 20), Vector2i(24, 20), Vector2i(4, 17), Vector2i(4, 18), Vector2i(4, 19), Vector2i(4, 20),
+			Vector2i(23, 17), Vector2i(23, 18), Vector2i(23, 19), Vector2i(23, 20)]:
+		moved = moved and GameState.MOVED_PICKUPS.get("hearthroot/west_gate:%d,%d" % [cell.x, cell.y], "") == "hearthroot/west_gate:%d,%d" % [cell.x, cell.y + 11]
+	check(moved, "a save keeps the fruit and the chest taken and each broken cell broken")
+	# A save from before pass 508 took the fruit a row higher and broke walls three cells tall.
+	var old := GameState.fresh()
+	old.collected = {"hearthroot/west_gate:2,19": true, "hearthroot/west_gate:4,17": true, "hearthroot/west_gate:4,18": true, "hearthroot/west_gate:4,19": true}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var keys: Array = now.collected.keys()
+	keys.sort()
+	check(keys == ["hearthroot/west_gate:2,31", "hearthroot/west_gate:4,28", "hearthroot/west_gate:4,29", "hearthroot/west_gate:4,30", "hearthroot/west_gate:4,31"],
+		"a save older than pass 508 comes all the way over, the wall's fourth cell with it (%s)" % [keys])
+	# The gatehouse: ten rows of wall with five merlons, the road a passage four tall under it.
+	check(rows[16].substr(50, 10) == "#.#.#.#.##" and rows[17].substr(50, 10) == "##########" and rows[26].substr(50, 10) == "'#########",
+		"the gatehouse stands over the road out, merlons on its head")
+	check(rows[27].substr(26, 34) == ".".repeat(33) + "1" and rows[30].substr(45, 15) == ".".repeat(14) + "1" and rows[31].substr(25, 35) == "#".repeat(35),
+		"the road runs under it to the plaza's door, four tiles tall")
+	check(rows[2].substr(8, 44) == "`" + ".".repeat(42) + "'" and rows[9].substr(0, 3) == "#`." and rows[9].substr(57, 3) == ".'#",
+		"one shallow vault: a diagonal at each wall and a crown of 42 columns")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.192") and bible.contains("`test_the_west_gate_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")

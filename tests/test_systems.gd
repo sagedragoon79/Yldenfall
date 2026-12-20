@@ -1397,8 +1397,9 @@ func _pickup_char(pickup_id: String) -> String:
 	if y >= grid.size() or x >= String(grid[y]).length():
 		return ""
 	var c := String(grid[y])[x]
-	# Key doors keep an id the same way (pass 508 moved four down a row with their vaults).
-	return c if "GXOdhnzLWF*&{(}$Jg".contains(c) else ""
+	# Key doors keep an id the same way (pass 508 moved four down a row with their vaults), and
+	# so does each cell of cracked stone or a stone seal (pass 767 moved the West Gate's).
+	return c if "GXOdhnzLWF*&{(}$JgC[".contains(c) else ""
 
 
 ## Pass 184: the Hand Dagger is now the Short Sword. A save from before
