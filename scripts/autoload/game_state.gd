@@ -67,6 +67,7 @@ const MOVED_PICKUPS := {
 	"vorrhallow/meteor_rise:4,19": "vorrhallow/meteor_rise:4,20",  # pass 508
 	"spires/storm_ledge:26,15": "spires/storm_ledge:35,26",  # pass 764, the room rebuilt at 60x34
 	"heartwood/amber_falls:31,13": "heartwood/amber_falls:41,13",  # pass 765, the room widened to 60
+	"sunken/source_hall:31,10": "sunken/source_hall:45,21",  # pass 766, the room rebuilt at 60x34
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken
