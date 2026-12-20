@@ -7,7 +7,7 @@ const START_ROOM := "hearthroot/west_gate"
 const PICKUPS := "GXOdhnzLWF*$SN&{(}:"
 ## Secrets that only open once the Heartwood Spring hardens the sap (bible 4.4):
 ## [room, tile x, tile y].
-const AMBER_SECRETS := [["heartwood/amber_falls", 31, 13]]
+const AMBER_SECRETS := [["heartwood/amber_falls", 41, 13]]
 ## Caches behind cracked stone outside the Delver's Pick rooms (pass 135): the town
 ## shows you one from the first step, and only the Delver's Pick opens it.
 const DELVERS_PICK_SECRETS := [["hearthroot/west_gate", 2, 20]]
