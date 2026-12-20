@@ -7,7 +7,7 @@ extends TestSuite
 ## spurs, its walls bulge, and the chest stands on a crag, not a table.
 
 const ROOM := "res://levels/spires/storm_ledge.room"
-const CHEST := Vector2i(26, 15)
+const CHEST := Vector2i(35, 26)
 
 
 func _grid() -> Array[String]:

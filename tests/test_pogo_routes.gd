@@ -52,7 +52,7 @@ const RUNS := [
 	["tower/slag_heap", 19, 20, 26, Vector2i(19, 15), Vector2i(27, 15)],
 	["tower/slag_heap", 19, 62, 65, Vector2i(61, 19), Vector2i(70, 18)],
 	["tower/smelter", 19, 44, 50, Vector2i(43, 14), Vector2i(51, 14)],
-	["spires/storm_ledge", 21, 15, 21, Vector2i(14, 19), Vector2i(22, 19)],
+	["spires/storm_ledge", 32, 24, 30, Vector2i(23, 30), Vector2i(31, 30)],
 ]
 
 ## The Ring of Thorns' three legs: where he starts, the bounces in order (the middle of

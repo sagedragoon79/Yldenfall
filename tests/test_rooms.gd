@@ -3394,3 +3394,52 @@ func test_a_rebuilt_room_fills_the_view_and_keeps_its_map_cell() -> void:
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.187") and bible.contains("`screens: 1, 1`") and bible.contains("`test_a_rebuilt_room_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
 	check(FileAccess.get_file_as_string("res://levels/README.md").contains("`screens: w, h`"), "and the levels' README")
+
+
+## Pass 764 (bible 12.189): the Storm Ledge is the second room rebuilt to fill the view.
+## An open ledge under a broken island, it was a window in dark stone: the trunk's fill
+## made a cave of it. Its floor, pit, crag and doors are the old ones, eleven rows down
+## and nine columns east; the eleven rows went to the sky under the island.
+func test_the_storm_ledge_fills_the_view_and_keeps_its_map_cell() -> void:
+	var full := Vector2i(60, 34)
+	var w := make_world({}, "spires/storm_ledge")
+	await frames(2)
+	var ledge: Dictionary = w.catalog["spires/storm_ledge"]
+	check(ledge.size == full, "the Storm Ledge is one view (%s)" % ledge.size)
+	check(ledge.screens == Vector2i(1, 1) and ledge.map == Vector2i(49, -10), "and still one cell of the map, where it was")
+	var leaf: Dictionary = w.catalog["boughs/crown_leaf"]
+	var steps: Dictionary = w.catalog["spires/sky_steps"]
+	var cell := Rect2i(ledge.map, ledge.screens)
+	check(not cell.intersects(Rect2i(leaf.map, leaf.screens)) and not cell.intersects(Rect2i(steps.map, steps.screens)),
+		"it covers neither neighbour on the map")
+	check(leaf.map.x + leaf.screens.x == ledge.map.x and ledge.map.x + ledge.screens.x == steps.map.x, "and still joins both")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(ledge.doors[1].edge == "left" and ledge.doors[2].edge == "right", "its doors are where they were, west and east")
+	w.queue_free()
+	await frames(1)
+	# The grid: the sky under the island, and the old floor under that.
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/spires/storm_ledge.room").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	var lowest := 0
+	for x in range(1, full.x - 1):
+		var y := 0
+		while rows[y][x] == "#":
+			y += 1
+		lowest = maxi(lowest, y)
+	var floor_top := full.y
+	for x in range(1, full.x - 1):
+		var y := full.y - 1
+		while rows[y][x] == "#":
+			y -= 1
+		floor_top = mini(floor_top, y + 1)
+	check(floor_top - lowest >= 10, "ten rows of open storm or more run wall to wall between the island and the crag (%d)" % (floor_top - lowest))
+	var pit := rows[32].count("o")
+	check(pit == 7 and rows[32].find("o") == 24 and rows[31].substr(24, 7) == ".......", "the thorn pit is seven bulbs wide, as it was (%d)" % pit)
+	check(rows[26][35] == "$" and rows[27].substr(33, 5) == "#####" and rows[27][32] == "." and rows[31][32] == "#" and rows[30][32] == ".",
+		"the chest's crag stands four rows over the low floor, as it did")
+	check(GameState.MOVED_PICKUPS.get("spires/storm_ledge:26,15", "") == "spires/storm_ledge:35,26", "a save that took the chest has taken it still")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.189") and bible.contains("`test_the_storm_ledge_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
