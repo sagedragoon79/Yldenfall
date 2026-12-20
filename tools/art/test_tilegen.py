@@ -2837,5 +2837,51 @@ def test_the_evercrowns_tendrils_are_painted_in_whole_world_pixels():
     _blocks_are_whole(img, "the Evercrown's mid layer")
 
 
+
+# --- The boughs' great leaves in whole world pixels (bible 12.188, pass 763) ---
+def test_a_great_leaf_is_painted_in_whole_world_pixels():
+    from PIL import Image
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    tg.leaf_shape(img, 301, 403, 70 * tg.D, 24 * tg.D, 1.1, "leaf-2", "leaf-1", _r.Random(1))
+    seen = {p[:3] for p in img.getdata() if p[3]}
+    assert seen == {tg.c("leaf-2")[:3], tg.c("leaf-1")[:3]}, "a leaf is its blade and its vein tone, no more"
+    _blocks_are_whole(img, "a great leaf")
+
+
+def test_a_great_leaf_is_a_closed_blade_with_a_rim_a_midrib_and_side_veins():
+    cells = tg.leaf_cells(301, 403, 70 * tg.D, 24 * tg.D, 1.1)
+    assert len(cells) > 600, f"the blade is {len(cells)} world pixels"
+    # No holes: the stamped leaf left a texel-fine dither across the blade.
+    xs = [x for x, _ in cells]
+    ys = [y for _, y in cells]
+    for y in range(min(ys), max(ys) + 1):
+        row = sorted(x for x, yy in cells if yy == y)
+        assert row == list(range(row[0], row[-1] + 1)), f"row {y} of the blade has a hole"
+    # Every cell on the rim is the vein tone, and the blade inside it is mostly body.
+    for (x, y), tone in cells.items():
+        if any(n not in cells for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+            assert tone == "vein", f"the rim at {x},{y} is open"
+    body = sum(1 for t in cells.values() if t == "body")
+    assert 0.45 < body / len(cells) < 0.8, f"{body} of {len(cells)} cells are blade"
+    # The midrib runs tip to tip through the middle; side veins leave it on both sides.
+    assert cells[(150, 201)] == "vein", "the midrib crosses the leaf's middle"
+    inner = {k for k, t in cells.items() if t == "vein"
+             and all(n in cells for n in ((k[0] - 1, k[1]), (k[0] + 1, k[1]), (k[0], k[1] - 1), (k[0], k[1] + 1)))}
+    assert len(inner) > 70 + 40, f"{len(inner)} vein cells inside the rim: a midrib and no side veins"
+    # A narrow leaf (the far layer's) carries a midrib only.
+    small = tg.leaf_cells(301, 403, 30 * tg.D, 8 * tg.D, 0.4)
+    inner_small = [k for k, t in small.items() if t == "vein"
+                   and all(n in small for n in ((k[0] - 1, k[1]), (k[0] + 1, k[1]), (k[0], k[1] - 1), (k[0], k[1] + 1)))]
+    assert 0 < len(inner_small) <= 30, f"{len(inner_small)} inner vein cells on a narrow leaf"
+
+
+def test_the_shipped_bough_layers_carry_the_gridded_leaves():
+    from PIL import Image
+    for name, fn in (("boughs_far", tg.boughs_far), ("boughs_mid", tg.boughs_mid)):
+        shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
+        assert shipped.tobytes() == fn().convert("RGBA").tobytes(), f"{name}.png is stale: rerun tilegen.py"
+    _blocks_are_whole(tg.boughs_mid(), "the boughs' mid layer")
+
+
 if __name__ == "__main__":
     main()
