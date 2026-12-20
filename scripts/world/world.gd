@@ -233,7 +233,7 @@ func _catalog_room(room_id: String, text: String) -> void:
 		"zone": header.get("zone", ""),
 		"map": map,
 		"size": size,
-		"screens": Room.screens_for(size),
+		"screens": Room.header_screens(header, size),
 		"doors": doors,
 		"shrines": shrines,
 		## Pickup ids of the room's items and chests (Treasure Sense, design bible 9).

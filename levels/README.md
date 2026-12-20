@@ -138,6 +138,9 @@ but a hall or arena may be a screen and a half wide (60 tiles), and the Heart Ga
 camera stops at a room's edges, so a part screen only means the camera travels less.
 `tests/test_rooms.gd` (`test_every_room_keeps_the_bibles_size`) holds the bounds.
 `map: x, y` places the room's top-left corner on the map grid, counted in screens.
+`screens: w, h` says how many map cells the room takes; leave it out and its size decides (a
+screen is 40x23). A room rebuilt to 60x34 from one old screen keeps its cell with
+`screens: 1, 1` (design bible 12.187), so its neighbours stay where they are.
 
 Mark a door with a digit, repeated over every cell of the opening, and add a `door:` line.
 - A door touching the left or right edge is walked through. Put floor right under it; the

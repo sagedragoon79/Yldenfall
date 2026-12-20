@@ -3357,3 +3357,40 @@ func test_a_rooms_floor_is_not_one_flat_line() -> void:
 	await frames(1)
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("`test_a_rooms_floor_is_not_one_flat_line`"), "the bible names the test")
+
+
+## Pass 762 (bible 12.187): the view is 60 by 34 tiles, and a room built one old screen
+## (40x23) shows as a window in the trunk, 44% of the frame. A rebuilt room fills the
+## view; its header's `screens:` keeps its place on the map, which counts 40x23 screens.
+func test_a_rebuilt_room_fills_the_view_and_keeps_its_map_cell() -> void:
+	var full := Vector2i(60, 34)
+	check(Room.screens_for(full) == Vector2i(2, 2), "by its size, a room of one view would take four map cells")
+	check(Room.header_screens({"screens": "1, 1"}, full) == Vector2i(1, 1), "its header keeps it to one")
+	check(Room.header_screens({"screens": "2, 1"}, full) == Vector2i(2, 1), "or to any cells it names")
+	check(Room.header_screens({}, full) == Vector2i(2, 2) and Room.header_screens({"screens": "0, 1"}, full) == Vector2i(2, 2)
+		and Room.header_screens({"screens": "wide"}, full) == Vector2i(2, 2), "no header, or a bad one, is the size's count")
+	check(Vector2(full * Room.TILE).x >= GameCamera.VIEW.x and Vector2(full * Room.TILE).y >= GameCamera.VIEW.y,
+		"60x34 tiles cover the view")
+	check(Room.margin_for(full) == Vector2i(Room.FILL_SPARE, Room.FILL_SPARE), "so no fill is in the frame past its edges")
+	check(Room.margin_for(Vector2i(40, 23)).x > Room.FILL_SPARE + 9, "as it is beside an old screen")
+	# Market Row, the first room rebuilt.
+	var w := make_world({}, "hearthroot/market")
+	await frames(2)
+	var market: Dictionary = w.catalog["hearthroot/market"]
+	check(market.size == full, "Market Row is one view (%s)" % market.size)
+	check(market.screens == Vector2i(1, 1) and market.map == Vector2i(3, 0), "and still one cell of the map, where it was")
+	var east: Dictionary = w.catalog["hearthroot/east_gate"]
+	var plaza: Dictionary = w.catalog["hearthroot/plaza"]
+	var cell := Rect2i(market.map, market.screens)
+	check(not cell.intersects(Rect2i(east.map, east.screens)) and not cell.intersects(Rect2i(plaza.map, plaza.screens)),
+		"it covers neither neighbour on the map")
+	check(plaza.map.x + plaza.screens.x == market.map.x and market.map.x + market.screens.x == east.map.x, "and still joins both")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(market.doors[1].edge == "left" and market.doors[2].edge == "right", "its doors are where they were, west and east")
+	w.queue_free()
+	await frames(1)
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.187") and bible.contains("`screens: 1, 1`") and bible.contains("`test_a_rebuilt_room_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+	check(FileAccess.get_file_as_string("res://levels/README.md").contains("`screens: w, h`"), "and the levels' README")
