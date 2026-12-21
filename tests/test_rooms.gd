@@ -3732,3 +3732,50 @@ func test_the_fountain_plaza_fills_the_view_and_keeps_its_map_cells() -> void:
 	check(now.collected.keys() == ["hearthroot/plaza:26,24"], "and its save comes over (%s)" % [now.collected.keys()])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.194") and bible.contains("`test_the_fountain_plaza_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
+
+
+## Pass 770 (bible 12.195): the King's Hall, where the Reeve stands, was one old screen, a lit
+## box in a wall of brick. It is the whole view now, in its old map cell: the door where it
+## was, the old dais twelve columns up the hall, and the two piers framing it under one vault.
+func test_the_kings_hall_fills_the_view_and_keeps_its_map_cell() -> void:
+	var w := make_world({}, "hearthroot/king_hall")
+	await frames(3)
+	var hall: Dictionary = w.catalog["hearthroot/king_hall"]
+	check(hall.size == Vector2i(60, 34), "the King's Hall is one view (%s)" % hall.size)
+	check(hall.screens == Vector2i(1, 1) and hall.map == Vector2i(1, -1), "and still one cell of the map, where it was")
+	var plaza: Dictionary = w.catalog["hearthroot/plaza"]
+	check(not Rect2i(hall.map, hall.screens).intersects(Rect2i(plaza.map, plaza.screens)) and hall.map.y + hall.screens.y == plaza.map.y,
+		"it does not cover the plaza on the map, and still stands over it")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(hall.doors[1].edge == "inner", "its door is an inner door still (%s)" % hall.doors[1].edge)
+	# The Reeve on the middle of the dais, a tile over the floor.
+	check(w.room.is_solid_at(Vector2(43.5, 30.5) * 16.0) and not w.room.is_solid_at(Vector2(43.5, 29.5) * 16.0)
+		and not w.room.is_solid_at(Vector2(38.5, 30.5) * 16.0) and not w.room.is_solid_at(Vector2(48.5, 30.5) * 16.0),
+		"the dais stands a tile over the floor, with floor either side of it")
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/hearthroot/king_hall.room").split("---\n", false, 1)
+	check(parts[0].contains("npc: 43, 29, king") and parts[0].contains("door: 1, hearthroot/plaza, 3"), "the Reeve stands on the middle of the dais, and the door leads to the plaza")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	var air := 0
+	var ground := 0
+	for y in range(2, 30):
+		air += rows[y].count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 1500, "the vault stands over fifteen hundred cells of open air or more (%d)" % air)
+	check(ground <= 110, "and no more than a fifteenth of the picture over the floor is brick (%d cells of 1624)" % ground)
+	check(rows[30] == "#.....1" + ".".repeat(32) + "/#######\\" + ".".repeat(11) + "#" and rows[31] == "#".repeat(60),
+		"the door where it was, and the old dais twelve columns up the hall")
+	var framed := true
+	for y in range(2, 21):
+		framed = framed and rows[y][37] == "#" and rows[y][49] == "#" and rows[y][36] != "#" and rows[y][38] == "." and rows[y][48] == "." and rows[y][50] != "#"
+	check(framed and rows[21][37] == "." and rows[21][49] == "." and rows[29].substr(1, 58) == ".".repeat(58),
+		"two piers a tile wide hang to row 20, a tile clear of each ramp, with open hall under them")
+	check(rows[2].substr(8, 44) == "`" + ".".repeat(28) + "#" + ".".repeat(11) + "#." + "'" and rows[9].substr(0, 3) == "#`." and rows[9].substr(57, 3) == ".'#",
+		"one shallow vault: a diagonal at each wall and a crown the piers hang from")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.195") and bible.contains("`test_the_kings_hall_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
