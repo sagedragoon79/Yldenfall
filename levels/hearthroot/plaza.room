@@ -1,17 +1,18 @@
 name: Fountain Plaza
 zone: hearthroot
 map: 1, 0
+screens: 2, 1
 chest_gold: 60
-prop: 40, 19, spring_wall
-prop: 40, 19, fountain
-sign: 40, 19, [spring:heartwood spring:haar spring:sky] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. It runs full again, for the first time in a season.
-sign: 40, 19, [spring:heartwood] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
-sign: 40, 19, [spring:haar] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
-sign: 40, 19, [spring:sky] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
-sign: 40, 19, The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Dry these nine years.
-npc: 50, 19, townsfolk_well, !spring:sky
-npc: 50, 19, townsfolk_well_glad, spring:sky
-npc: 22, 17, festival_piper, spring:sky
+prop: 40, 30, spring_wall
+prop: 40, 30, fountain
+sign: 40, 30, [spring:heartwood spring:haar spring:sky] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. It runs full again, for the first time in a season.
+sign: 40, 30, [spring:heartwood] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
+sign: 40, 30, [spring:haar] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
+sign: 40, 30, [spring:sky] The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Water runs into it again. Not every spring flows yet.
+sign: 40, 30, The Fountain of Hearthroot.|Fed by the three springs of the Ylden. Dry these nine years.
+npc: 50, 30, townsfolk_well, !spring:sky
+npc: 50, 30, townsfolk_well_glad, spring:sky
+npc: 22, 28, festival_piper, spring:sky
 door: 1, hearthroot/west_gate, 1
 door: 2, hearthroot/market, 1
 door: 3, hearthroot/king_hall, 1
@@ -26,6 +27,17 @@ door: 4, hearthroot/ringreader_temple, 1
 #####`..................................................................'#######
 ###`.......................................................................'####
 #`............................................................................'#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
+#..............................................................................#
 #..............................................................................#
 #..............................................................................#
 #..............................................................................#

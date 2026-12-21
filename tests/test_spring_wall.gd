@@ -214,7 +214,7 @@ func _plaza_grid() -> Array[String]:
 ## over both terraces and both gates, so the court is the tallest space.
 func test_the_fountain_plaza_is_not_a_level_box() -> void:
 	var grid := _plaza_grid()
-	check(grid.size() == 23 and grid[0].length() == 80, "the room keeps its size")
+	check(grid.size() == 34 and grid[0].length() == 80, "the room is as wide as it was, and as tall as the view (pass 769)")
 	var wide := grid[0].length()
 	var back := char(92)
 	var slopes := "/" + back
@@ -241,10 +241,10 @@ func test_the_fountain_plaza_is_not_a_level_box() -> void:
 		floors[y] = true
 		ceilings[top] = true
 	var level := floor_of[1]
-	check(level == 19 and floor_of[wide - 2] == level, "both gates open on the old floor")
+	check(level == 30 and floor_of[wide - 2] == level, "both gates open on the old floor, eleven rows down (pass 769)")
 	check(floors.size() == 3, "the floor stands at three heights (%s)" % [floors.keys()])
 	check(ceilings.size() >= 4, "the ceiling's underside stands at four heights (%s)" % [ceilings.keys()])
-	check(grid[19][35] == "#" and grid[19][45] == "#" and floor_of[35] == level - 1 and floor_of[45] == level - 1, "the posts at the wall's feet are as they were")
+	check(grid[level][35] == "#" and grid[level][45] == "#" and floor_of[35] == level - 1 and floor_of[45] == level - 1, "the posts at the wall's feet are as they were")
 	# The Three Mouths need their floor and the air over their crown (12.58).
 	for x in range(33, 48):
 		check((floor_of[x] == level or x in posts) and top_of[x] == 2, "the fountain court's floor and ceiling are as they were at tile %d" % x)
@@ -281,7 +281,7 @@ func test_the_fountain_plaza_is_not_a_level_box() -> void:
 		if floor_of[e] != level:
 			check(false, "the east gate's floor is level (tile %d)" % e)
 	# Nothing to pick up moved, and nothing here hurts: it is a town.
-	check(grid[13][26] == "$" and grid[14].substr(24, 6) == "------", "the chest is on its plank, where it was")
+	check(grid[level - 6][26] == "$" and grid[level - 5].substr(24, 6) == "------", "the chest is on its plank, where it was")
 	check(floor_of[24] == level - 2 and floor_of[29] == level - 2, "and the plank stands over the terrace, three tiles up")
 	var hazards := 0
 	for row: String in grid:

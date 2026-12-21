@@ -902,7 +902,7 @@ func test_hearthroot_holds_a_festival_for_the_last_spring() -> void:
 
 
 func test_the_tree_blooms_once_the_everbloom_is_dead() -> void:
-	var w := make_world({}, "hearthroot/plaza", cell_feet(10, 19))
+	var w := make_world({}, "hearthroot/plaza", cell_feet(10, 30))
 	await frames(2)
 	check(w.blossom.zone == "" and w.motes.count() > 0, "before the end: Hearthroot's dust, and no blossom")
 	var dust := w.motes.count()

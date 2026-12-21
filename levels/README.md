@@ -140,7 +140,8 @@ camera stops at a room's edges, so a part screen only means the camera travels l
 `map: x, y` places the room's top-left corner on the map grid, counted in screens.
 `screens: w, h` says how many map cells the room takes; leave it out and its size decides (a
 screen is 40x23). A room rebuilt to 60x34 from one old screen keeps its cell with
-`screens: 1, 1` (design bible 12.187), so its neighbours stay where they are.
+`screens: 1, 1` (design bible 12.187), so its neighbours stay where they are; a room two
+old screens wide made as tall as the view (80x34) keeps its two with `screens: 2, 1` (12.194).
 
 Mark a door with a digit, repeated over every cell of the opening, and add a `door:` line.
 - A door touching the left or right edge is walked through. Put floor right under it; the
