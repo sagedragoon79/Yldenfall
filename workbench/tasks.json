@@ -1,11 +1,6 @@
 {
  "owner": null,
- "doing": [
-  {
-   "t": "Pass 776: the Crown Lookout fills the view",
-   "why": "building, after audit and tests passed filtered"
-  }
- ],
+ "doing": [],
  "queue": [
   "Pass 755 grade 5.2/10 (5.2 at pass 753, a different grader; read the list, not the number). Its first and second defects are one item: the guardians are flat, blocky two-or-three-tone shapes at a coarser pixel scale than the hero, with no shading, rim light or secondary detail and stiff symmetrical poses (the Drowned Warden, the Everbloom avatar, Thane Vorrund; the avatar is a near-black blob on a dark ground). This is the PixelLab guardian work, which waits on Sean's OK for the bases under \"stuck\"; until then, a rim and a mid-tone fill on the code-drawn guardians is the unattended part. [Pass 756: the Everbloom's avatar is done (side on, mid tones, a rim). Pass 757: the Drowned Warden is done (side on, planes, a rim, a lean). Pass 758: Thane Vorrund is done (side on, planes, a rim, a lean), so all three guardians the grade named are done in code. What is left of this item, the coarse rectangles against the hero's grain, waits on Sean's OK of the PixelLab bases.]",
   "Pass 760 grade 4.7/10 (5.2 at pass 755, a different grader; read the list, not the number). Its first defect is the pass 755 grade's again: pixel density and rendering style do not match - the fine hero beside the Drowned Warden and the Everbloom avatar built from blocks three to four times larger with flat fills, and smooth vector-like vines (the sunlit bough) and tendrils (the veins) behind crisp tiles. The side-on, rimmed guardians of passes 756 to 758 did not move it: it is the texel size, which is the PixelLab guardian work waiting on Sean's OK of the bases. The unattended part is the backdrops: redraw the smooth vines and tendrils on the pixel grid. [Pass 761: the backdrop limbs, the Evercrown's tendrils and the shelves' grown arms are whole world pixels (bible 12.186). Left of the unattended part: the boughs' great leaves (leaf_shape), blades dithered a texel fine with a smooth oval edge. The rest, the guardians' texel size, waits on Sean's OK of the PixelLab bases.] [Pass 763: the boughs' great leaves are whole world pixels too (bible 12.188), so the unattended part is finished. All that is left of this item, the guardians' texel size, waits on Sean's OK of the PixelLab bases.]",
@@ -117,6 +112,9 @@
   "Pass 757: tools/art/lineup.gd cannot show a foe that draws at a negative z_index (the Drowned Warden comes out as an empty row behind the sheet's backdrop). Put the backdrop on a layer under everything."
  ],
  "done": [
+  {
+   "t": "Pass 776: the Crown Lookout fills the view (#868). The watch room west of the Bell Loft rebuilt from 40x23 to 60x34 in its old map cell: the same pitched roof as the Bell Loft next door, so the two rooms read as one cap over the tower's crown, and the floor runs on 24 columns east of the chest to the new wall (bible 12.201). The two Gear Bats, the Stillglass Shard, the Potion Shard, the three planks, the west door, the shrine and the chest are what they were; an old save keeps its shrine, its chest and its two shards. The local suite passed all 52,507 checks (a first run stopped at the script's 45-minute limit, so it ran again with a longer one) and CI passed. The room's picture is redone."
+  },
   {
    "t": "Pass 775: the Bell Loft fills the view (#867). The top of Hollin Tower rebuilt from 40x23 to 60x34 in its old map cell: a pitched roof, the bell beam that the fallen bell's headstock hangs from, two more planks that climb to the beam's top, and a bank on the floor, so the room leaves the list of rooms kept flat (bible 12.200). The ledge, the false wall, the chest, the two old planks and the door are what they were; an old save keeps its chest. The local suite passed all 52,472 checks (a first run stopped at the script's 45-minute limit, so it ran again with a longer one) and CI passed. The room's picture is redone."
   },
