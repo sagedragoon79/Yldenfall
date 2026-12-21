@@ -3158,7 +3158,7 @@ func test_the_boss_rush_is_entered_and_left_with_the_buttons() -> void:
 	var p: Player = g.player
 	var menu: ListMenu = g.menu
 	await frames(30)
-	p.teleport(cell_feet(21, 19))
+	p.teleport(cell_feet(28, 29))
 	await frames(10)
 	var by_ringreader := p.global_position
 	p.hp = 5

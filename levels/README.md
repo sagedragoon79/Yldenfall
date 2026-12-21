@@ -186,6 +186,8 @@ A slope (`/`, `\`) starts on open floor at its low side and meets ground at its 
 stack them diagonally for a taller ramp, with ground under each. Walkers turn at a ramp.
 - Moving a pickup (any item, chest or shard) changes its id, which is its room and cell. Add
   the move to `GameState.MOVED_PICKUPS` so a save that took it doesn't find it again (pass 213).
+- Rebuilding a room with a shrine or a Ringreader moves where a save rests. Add the room to
+  `GameState.MOVED_RESTS` so an old save wakes on the new floor (pass 771, design bible 12.196).
 - A find meant to be out of reach until an ability (the `*_SECRETS` lists) needs a real gate.
   The checker's jumps are short of real ones, so it can never prove "out of reach". Use a
   gate tile (veil, bramble, cracked stone, amber), or for the Featherstep Boots a rise of 5 rows or
