@@ -50,7 +50,15 @@ over the gates.
 - `tests/test_spring_wall.gd`: the terrace test reads the room at 34 rows and its floor at
   row 30. `tests/test_rooms.gd`: the sign test reads the fountain's sign at 40, 30.
   `tests/test_world.gd`: the bloom test starts the hero on the floor's new row.
-- SUITE
+- The full run passed 52,302 checks of 52,305. The three misses are two tests on their
+  frame-time bounds, in rooms this pass did not touch:
+  `test_every_room_loads_and_settles_inside_the_budget` (`trials/stillness` loaded in 654 ms
+  for 500; `sunken/wellspring` averaged 8.99 ms a frame for 8) and
+  `test_every_foes_spoils_rest_in_its_room` (`haar/marsh_road`, 12.72 ms). Run alone straight
+  after, the second passed; the first missed again on two other rooms
+  (`evercrown/proving_scar`, `heartwood/dwarf_hall`). It names a different set each run on this
+  PC (see "stuck" on the workbench, pass 738), so the clock is not the build's. CI ran both
+  on a quiet machine and passed (test in 47m13s, and mix).
 
 ## Bible
 
