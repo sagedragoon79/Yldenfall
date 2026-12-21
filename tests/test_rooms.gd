@@ -3868,3 +3868,90 @@ func test_the_hall_of_rings_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(clear, "and the hall under them is open from wall to chamber")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.196") and bible.contains("`test_the_hall_of_rings_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 772 (bible 12.197): the Fallen Bridge was sixty tiles wide and one old screen tall, a
+## strip of storm between a roof of brick and its floor. It is the whole view now, in its two
+## map cells: the piers, the four spans and the footing as they were, eleven rows down, and
+## the eleven rows gone to the sky, under what is left of the bridge's great arch.
+func test_the_fallen_bridge_fills_the_view_and_keeps_its_map_cells() -> void:
+	var w := make_world({}, "spires/fallen_bridge")
+	await frames(3)
+	var bridge: Dictionary = w.catalog["spires/fallen_bridge"]
+	check(bridge.size == Vector2i(60, 34), "the Fallen Bridge is one view (%s)" % bridge.size)
+	check(bridge.screens == Vector2i(2, 1) and bridge.map == Vector2i(52, -11), "and still two cells of the map, where it was (%s at %s)" % [bridge.screens, bridge.map])
+	var shrine: Dictionary = w.catalog["spires/broken_shrine"]
+	var town: Dictionary = w.catalog["spires/spires"]
+	check(shrine.map.x + shrine.screens.x == bridge.map.x and bridge.map.x + bridge.screens.x == town.map.x and shrine.map.y == bridge.map.y and town.map.y == bridge.map.y,
+		"between the Broken Shrine and Carillon, touching both")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(bridge.doors[1].edge == "left" and bridge.doors[2].edge == "right", "its doors are walked through still (%s, %s)" % [bridge.doors[1].edge, bridge.doors[2].edge])
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/spires/fallen_bridge.room").split("---\n", false, 1)
+	check(parts[0].contains("sign: 4, 23, THE BRIDGE OF CARILLON"), "the sign stands on the near pier still")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	# What is played is the old room, row for row: the piers, the four spans, the footing.
+	const PLAYED: Array[String] = [
+		"#..........................................................#",
+		"#..........................................................#",
+		"#..........................................................#",
+		"#..........................................................#",
+		"#....................H.....................................#",
+		"1........................................y.................2",
+		"1..........................................................2",
+		"1..........................................................2",
+		"1.......................####...............................2",
+		"#######......#####......####................###.....########",
+		"#######......#####................####......###....o########",
+		"#######...........................####.............o########",
+		"#######............................................o########",
+		"#######............................................o########",
+		"#######............................................o########",
+		"#######.......................t....................o########",
+		"############################################################",
+		"############################################################",
+		"############################################################",
+	]
+	var same := rows.size() == 34
+	for i in PLAYED.size():
+		same = same and rows[15 + i] == PLAYED[i]
+	check(same, "the piers, the spans, the footing and all three foes are the old room's, eleven rows down")
+	# The sky: the west springer, the east stub, three stones afloat between them.
+	var air := 0
+	var ground := 0
+	for y in range(1, 15):
+		air += rows[y].substr(1, 58).count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 560, "five hundred and sixty cells of the new rows or more are open storm (%d)" % air)
+	check(ground <= 240, "and no more than three tenths of them are stone (%d of 812)" % ground)
+	check(rows[0] == "#".repeat(60) and rows[14] == "##`" + ".".repeat(56) + "#", "the arch springs from the west wall four rows over the door")
+	check(rows[3].substr(1, 22) == "#".repeat(22) and rows[4].substr(16, 10) == "`" + ".".repeat(9) and rows[1][24] == "`",
+		"its crown runs three rows deep to column 22 and is broken off there")
+	check(rows[11].substr(56, 4) == ".'##" and rows[8].substr(52, 2) == ".'" and rows[4].substr(48, 3) == "..#" and rows[2][49] == "#",
+		"the east stub is shorter: seven columns of haunch and a sheer break")
+	var stones := 0
+	for cell: Array in [[26, 3, 4], [34, 4, 3], [42, 5, 3]]:
+		var x: int = cell[0]
+		var y: int = cell[1]
+		var wide: int = cell[2]
+		if rows[y].substr(x - 1, wide + 2) == "." + "#".repeat(wide) + "." and rows[y + 1].substr(x - 1, wide + 2) == "." + "#".repeat(wide) + "." \
+				and rows[y - 1].substr(x, wide).count("#") == 0 and rows[y + 2].substr(x, wide).count("#") == 0:
+			stones += 1
+	check(stones == 3, "three stones of the lost arch float between them, each lower than the last (%d)" % stones)
+	var open := true
+	for y in range(8, 19):
+		open = open and rows[y].substr(9, 43) == ".".repeat(43)
+	check(open, "under the stones eleven rows of storm run open, forty-three columns wide")
+	var room := Room.from_file("res://levels/spires/fallen_bridge.room")
+	arena.add_child(room)
+	var keel := room.get_node_or_null("StoneKeel") as StoneKeel
+	var lefts: Array = keel.keels.map(func(k: Dictionary) -> int: return k.left) if keel != null else []
+	check(26 in lefts and 34 in lefts and 42 in lefts and 13 in lefts and 44 in lefts, "and each floating stone, old and new, hangs on a keel (%s)" % [lefts])
+	room.queue_free()
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.197") and bible.contains("`test_the_fallen_bridge_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
