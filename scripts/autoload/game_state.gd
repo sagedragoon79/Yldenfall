@@ -42,6 +42,7 @@ const RENAMED_ITEMS := {"hand_dagger": "short_sword", "giant_blade": "dwarvish_b
 ## they stood on, so an old save wakes beside the Ringreader and not in the air or in stone.
 const MOVED_RESTS := {
 	"hearthroot/ringreader_temple": [400.0, Vector2(112, 160)],  # pass 771: 7 columns east, 10 rows down, onto the dais
+	"spires/broken_shrine": [400.0, Vector2(192, 128)],  # pass 773: 12 columns east, 8 rows down, onto the shrine's stair
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
@@ -65,8 +66,13 @@ const MOVED_PICKUPS := {
 	"hearthroot/east_gate:20,19": "hearthroot/east_gate:40,31",  # pass 508, then 768
 	"hearthroot/west_gate:2,19": "hearthroot/west_gate:2,31",  # pass 508, then 767
 	"hearthroot/west_gate:24,19": "hearthroot/west_gate:24,31",  # pass 508, then 767
-	"spires/broken_shrine:32,19": "spires/broken_shrine:32,20",  # pass 508
-	"spires/broken_shrine:35,19": "spires/broken_shrine:35,20",  # pass 508
+	"spires/broken_shrine:32,19": "spires/broken_shrine:52,31",  # pass 508, then 773
+	"spires/broken_shrine:35,19": "spires/broken_shrine:55,31",  # pass 508, then 773
+	# Pass 773 rebuilt the Broken Shrine to fill the view: its hidden chamber went 20 columns
+	# east and 11 rows down with the east wall, and the Life Fruit's plank 11 rows down.
+	"spires/broken_shrine:32,20": "spires/broken_shrine:52,31",  # pass 773, the Stillglass Shard
+	"spires/broken_shrine:35,20": "spires/broken_shrine:55,31",  # pass 773, the chest
+	"spires/broken_shrine:8,9": "spires/broken_shrine:8,20",  # pass 773, the Life Fruit
 	"spires/spire_stair:2,19": "spires/spire_stair:2,20",  # pass 508
 	"spires/spire_stair:4,19": "spires/spire_stair:4,20",  # pass 508
 	"vorrhallow/meteor_rise:2,19": "vorrhallow/meteor_rise:2,20",  # pass 508

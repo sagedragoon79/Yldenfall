@@ -3955,3 +3955,113 @@ func test_the_fallen_bridge_fills_the_view_and_keeps_its_map_cells() -> void:
 	room.queue_free()
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.197") and bible.contains("`test_the_fallen_bridge_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
+
+
+## Pass 773 (bible 12.198): the Broken Shrine was one old screen, a lit box in a wall of brick,
+## and nothing in it was a shrine with its roof torn away. It is the whole view now, in its old
+## map cell: the shrine stands on a stair between two lamps, what is left of the roof hangs
+## from the west wall, three stones of it float over the stair, and the hidden chamber is at
+## the east wall still. A save that rested here wakes on the stair.
+func test_the_broken_shrine_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "spires/broken_shrine"
+	var w := make_world({}, id)
+	await frames(3)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34), "the Broken Shrine is one view (%s)" % here.size)
+	check(here.screens == Vector2i(1, 1) and here.map == Vector2i(51, -11), "and still one cell of the map, where it was (%s at %s)" % [here.screens, here.map])
+	var steps: Dictionary = w.catalog["spires/sky_steps"]
+	var bridge: Dictionary = w.catalog["spires/fallen_bridge"]
+	check(steps.map.x + steps.screens.x == here.map.x and here.map.x + here.screens.x == bridge.map.x,
+		"between the Sky Steps and the Fallen Bridge, touching both")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(here.doors[1].edge == "left" and here.doors[2].edge == "right", "its doors are walked through still (%s, %s)" % [here.doors[1].edge, here.doors[2].edge])
+	# The shrine on the stair, three rows over the floor, where an old save's rest is moved to.
+	var shrines := w.room.get_children().filter(func(c: Node) -> bool: return c is SaveShrine)
+	var old_at := Vector2(20 * 16 + 8, 20 * 16)  # where the shrine stood in the old room
+	var rest: Array = GameState.MOVED_RESTS.get(id, [0.0, Vector2.ZERO])
+	var move: Vector2 = rest[1]
+	check(move == Vector2(192, 128) and shrines.size() == 1 and (shrines[0] as SaveShrine).global_position == old_at + move,
+		"the shrine stands where the old rest is moved to (%s)" % [shrines.map(func(c: Node2D) -> Vector2: return c.global_position)])
+	var lamps := w.room.get_children().filter(func(c: Node) -> bool: return c is TownLamp)
+	check(lamps.size() == 2 and (lamps[0] as Node2D).global_position.x < 24 * 16 and (lamps[1] as Node2D).global_position.x > 42 * 16,
+		"a lamp burns either side of the stair (%d)" % lamps.size())
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [old_at.x, old_at.y]
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var at := Vector2(float(now.save_pos[0]), float(now.save_pos[1]))
+	check(at == old_at + Vector2(192, 128), "a save that rested in the old room rests on the stair (%s)" % at)
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	check(again.save_pos == now.save_pos, "and a save moved once is not moved again")
+	w.player.teleport(at)
+	await frames(20)
+	var body := w.player.body_rect().grow(-3.0)
+	check(w.player.is_on_floor() and not w.room.is_solid_at(body.position) and not w.room.is_solid_at(body.end)
+		and absf(w.player.global_position.y - 448.0) < 1.0, "an old save wakes standing on the stair's top (%s)" % w.player.global_position)
+	for moved: Array in [["8,9", "8,20"], ["32,20", "52,31"], ["35,20", "55,31"], ["32,19", "52,31"], ["35,19", "55,31"]]:
+		check(GameState.MOVED_PICKUPS.get("%s:%s" % [id, moved[0]], "") == "%s:%s" % [id, moved[1]], "a save that took the find at %s has taken it still" % moved[0])
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("sign: 36, 27, A shrine of the elves") and parts[0].contains("sign: 56, 23, The bridge to Carillon")
+		and parts[0].contains("secret: 51, 28, 57, 31") and parts[0].contains("chest: 55, 31, 700"),
+		"the two tablets, the hidden chamber and its chest's gold")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	# What was played is here still: the planks, the fruit, the beetle, the ledge and the chamber.
+	const PLAYED: Array[String] = [
+		"#.......L..................................................2",
+		"#.....-----................................................2",
+		"#..........................................................2",
+		"#..........................................................2",
+		"#.....................................................######",
+		"#............----.....................................######",
+		"#.....................................................######",
+		"1...............................S.................##########",
+		"1........................./############\\..........%.......##",
+		"1......................../##############\\.........%.......##",
+		"1........t............../################\\........%.......##",
+		"#################################################.%.(..$..##",
+		"############################################################",
+		"############################################################",
+	]
+	var same := rows.size() == 34
+	for i in PLAYED.size():
+		same = same and rows[20 + i] == PLAYED[i]
+	check(same, "the planks, the Life Fruit, the beetle, the stair with its shrine, the east ledge and the old chamber")
+	var air := 0
+	var ground := 0
+	for y in range(1, 20):
+		air += rows[y].substr(1, 58).count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 980, "nine hundred and eighty cells over the planks or more are open storm (%d)" % air)
+	check(ground <= 110, "and no more than a tenth of them are stone (%d of 1102)" % ground)
+	check(rows[0] == "#".repeat(60) and rows[1].substr(1, 23) == "#".repeat(22) + "." and rows[2].substr(1, 18) == "#".repeat(17) + "."
+		and rows[3].substr(1, 12) == "#".repeat(11) + "." and rows[4].substr(0, 7) == "#####`." and rows[8].substr(0, 3) == "#`.",
+		"the roof that is left hangs from the west wall, thinning to its break at column 22")
+	check(rows[1].substr(49, 2) == ".'" and rows[4].substr(56, 4) == ".'##" and rows[5].substr(55, 5) == "....#",
+		"the east stub is shorter: eight columns and four rows")
+	var stones := 0
+	for cell: Array in [[24, 2, 5], [31, 5, 5], [40, 3, 6]]:
+		var x: int = cell[0]
+		var y: int = cell[1]
+		var wide: int = cell[2]
+		if rows[y].substr(x - 1, wide + 2) == "." + "#".repeat(wide) + "." and rows[y + 1].substr(x - 1, wide + 2) == "." + "#".repeat(wide) + "." \
+				and rows[y + 2].substr(x, wide).count("#") == 0:
+			stones += 1
+	check(stones == 3, "three stones of the roof float over the stair, the middle one fallen lowest (%d)" % stones)
+	var open := true
+	for y in range(9, 20):
+		open = open and rows[y].substr(1, 58) == ".".repeat(58)
+	check(open, "under them eleven rows of storm run open from wall to wall")
+	var room := Room.from_file("res://levels/%s.room" % id)
+	arena.add_child(room)
+	var keel := room.get_node_or_null("StoneKeel") as StoneKeel
+	var lefts: Array = keel.keels.map(func(k: Dictionary) -> int: return k.left) if keel != null else []
+	check(24 in lefts and 31 in lefts and 40 in lefts, "and each floating stone hangs on a keel (%s)" % [lefts])
+	room.queue_free()
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.198") and bible.contains("`test_the_broken_shrine_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
