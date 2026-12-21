@@ -4242,3 +4242,77 @@ func test_the_bell_loft_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(high == 12 and west <= 3, "from the door the chest is reached, and the highest footing is the beam's top (row %d, column %d)" % [high, west])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.200") and bible.contains("`test_the_bell_loft_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 776 (bible 12.201): the Crown Lookout, west of the Bell Loft, was one old screen under
+## a flat roof, a lit box in brick. It is the whole view and keeps its map cell; what was
+## played is eleven rows down with no column moved, the roof matches the Bell Loft's next
+## door, and the floor opens further east of the chest. An old save keeps its shrine, its
+## chest and its two shards.
+func test_the_crown_lookout_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "tower/crown_lookout"
+	var w := make_world({}, id)
+	await frames(3)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34), "the Crown Lookout is one view (%s)" % here.size)
+	check(here.screens == Vector2i(1, 1) and here.map == Vector2i(17, -7), "and still one cell of the map, where it was (%s at %s)" % [here.screens, here.map])
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(here.doors[1].edge == "left" and here.doors[2].edge == "bottom", "the west door and the floor shaft are walked and dropped through still (%s, %s)" % [here.doors[1].edge, here.doors[2].edge])
+	# The shrine on the floor, where an old save's rest is moved to.
+	var shrines := w.room.get_children().filter(func(c: Node) -> bool: return c is SaveShrine)
+	var old_at := Vector2(12 * 16 + 8, 20 * 16)  # where the shrine stood in the old room
+	var move: Vector2 = GameState.MOVED_RESTS[id][1]
+	check(move == Vector2(0, 176) and shrines.size() == 1 and (shrines[0] as SaveShrine).global_position == old_at + move,
+		"the shrine stands where the old rest is moved to (%s)" % [shrines.map(func(c: Node2D) -> Vector2: return c.global_position)])
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [old_at.x, old_at.y]
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var at := Vector2(float(now.save_pos[0]), float(now.save_pos[1]))
+	check(at == old_at + move, "a save that rested in the old room rests on the new floor (%s)" % at)
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	check(again.save_pos == now.save_pos, "and a save moved once is not moved again")
+	# The chest and the two shards: an old save's taken state follows them to their new cells.
+	for moved: Array in [["34,19", "34,30"], ["37,4", "37,15"], ["35,7", "35,18"]]:
+		check(GameState.MOVED_PICKUPS.get("%s:%s" % [id, moved[0]], "") == "%s:%s" % [id, moved[1]], "a save that took %s has it still" % moved[0])
+	old = GameState.fresh()
+	old.collected = {id + ":34,19": true, id + ":37,4": true, id + ":35,7": true}
+	now = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var whole := true
+	for cell: String in ["34,30", "37,15", "35,18"]:
+		whole = whole and now.collected.has("%s:%s" % [id, cell])
+	check(whole and now.collected.size() == 3, "an old save's chest and shards are at their new cells (%s)" % [now.collected.keys()])
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("sign: 20, 30, From the crown of the tower:") and parts[0].contains("chest_gold: 250"),
+		"the tablet, eleven rows down, and the chest's gold unchanged")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	check(rows.size() == 34, "the room is 34 rows (%d)" % rows.size())
+	check(rows[15][14] == "B" and rows[15][26] == "B" and rows[15][37] == "(", "the two Gear Bats and the Stillglass Shard are where they were, eleven rows down")
+	check(rows[18][35] == "F", "the Potion Shard is where it was, eleven rows down")
+	check(rows[19].substr(33, 5) == "-----" and rows[23].substr(29, 5) == "-----" and rows[27].substr(24, 5) == "-----",
+		"the three planks climb where they did, eleven rows down")
+	var doorway := true
+	for y in range(27, 31):
+		doorway = doorway and rows[y][0] == "1"
+	check(doorway and rows[26][0] == "#", "the west door is four cells tall, on the floor")
+	check(rows[30][12] == "S" and rows[30][34] == "$", "the shrine and the chest are on the floor where they were, eleven rows down")
+	check(rows[30].substr(35, 24) == ".".repeat(24), "the floor runs on east of the chest to the wall, 24 columns where it was 4")
+	var shaft := true
+	for y in [31, 32, 33]:
+		shaft = shaft and rows[y].substr(5, 3) == "222"
+	check(shaft, "the floor shaft to the Rafters is the same three columns, at the room's bottom edge")
+	# The roof matches the Bell Loft's, next door: six steps a side from an 18-wide ridge to the walls at row 7.
+	var pitch := rows[0] == "#".repeat(60)
+	for step: Array in [[1, 20], [2, 13], [3, 7], [4, 4], [5, 2], [6, 1]]:
+		var y: int = step[0]
+		var k: int = step[1]
+		pitch = pitch and rows[y] == "#".repeat(k) + "`" + ".".repeat(58 - 2 * k) + "'" + "#".repeat(k)
+	check(pitch and rows[7] == "#" + ".".repeat(58) + "#", "the roof is pitched, six steps a side from the ridge to the walls, as the Bell Loft's")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.201") and bible.contains("`test_the_crown_lookout_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
