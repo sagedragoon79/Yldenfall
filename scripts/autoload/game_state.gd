@@ -102,6 +102,7 @@ const MOVED_PICKUPS := {
 	"spires/spire_foot:8,17": "spires/spire_foot:8,28",
 	"spires/spire_foot:8,18": "spires/spire_foot:8,29",
 	"spires/spire_foot:8,19": "spires/spire_foot:8,30",
+	"tower/bell_loft:3,19": "tower/bell_loft:3,30",  # pass 775, the Bell Loft rebuilt at 60x34: its chest, eleven rows down
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken

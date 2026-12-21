@@ -3290,7 +3290,6 @@ func test_a_door_gives_back_the_air_moves() -> void:
 func test_a_rooms_floor_is_not_one_flat_line() -> void:
 	# Rooms where no bank fits, each for a reason the bible gives.
 	var kept := {
-		"tower/bell_loft": "the fallen bell and the secret fill the floor",
 		"tower/cistern": "grubs, a chest and a low plank leave no room",
 		"tower/kettleforge_stair": "a row of floor spikes is its floor",
 		"vorrhallow/meteor_rise": "its floor is the lip of the Sunken Spring's shaft",
@@ -4171,3 +4170,75 @@ func test_the_spire_foot_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(high == 24 and east, "with every ability the highest footing is the west ledge, and the gate's room is reached (row %d)" % high)
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.199") and bible.contains("`test_the_spire_foot_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 775 (bible 12.200): the Bell Loft, the top of Hollin Tower, was one old screen under
+## a flat roof, a lit box in brick. It is the whole view and keeps its map cell; what was
+## played is eleven rows down, the roof is pitched, the bell lies under the beam it fell from,
+## two more planks climb to that beam, and the floor has a bank. An old save keeps its chest.
+func test_the_bell_loft_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "tower/bell_loft"
+	var w := make_world({}, id)
+	await frames(3)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34), "the Bell Loft is one view (%s)" % here.size)
+	check(here.screens == Vector2i(1, 1) and here.map == Vector2i(16, -7), "and still one cell of the map, where it was (%s at %s)" % [here.screens, here.map])
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(here.doors.size() == 1 and here.doors[1].edge == "right", "its one door is walked through still (%s)" % here.doors[1].edge)
+	check(GameState.MOVED_PICKUPS.get(id + ":3,19", "") == id + ":3,30", "a save that opened the chest has it open still")
+	var old := GameState.fresh()
+	old.collected = {id + ":3,19": true}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	check(now.collected.has(id + ":3,30") and now.collected.size() == 1, "an old save's chest is the chest at its new cell (%s)" % [now.collected.keys()])
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("sign: 46, 30, BELL LOFT.") and parts[0].contains("prop: 52, 30, fallen_bell") and parts[0].contains("secret: 2, 27, 8, 30"),
+		"the tablet, the bell and the secret's cover, eleven rows down, the tablet six columns west of the bell as before")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	# What was played is here still: the ledge, the secret and its chest, and the two planks.
+	const WEST: Array[String] = ["#########.", "#########.", "##.....%%.", "##.....%%.", "##.....%%.", "##.$...%%."]
+	var same := rows.size() == 34
+	for i in WEST.size():
+		same = same and rows[25 + i].substr(0, 10) == WEST[i]
+	check(same and rows[27].substr(13, 8) == ".------." and rows[23].substr(19, 8) == ".------.", "the ledge, the secret, the chest and the two old planks")
+	for y in range(27, 31):
+		same = same and rows[y][59] == "1"
+	check(same and rows[26][59] == "#" and rows[31] == "#".repeat(60), "the door is four cells of the east wall, on the floor")
+	check(rows[19].substr(25, 8) == ".------." and rows[16].substr(31, 7) == ".-----.", "two more planks climb east, each within a jump of the last")
+	# The bell beam: two rows of stone from column 38 to the east wall, sixteen rows over the floor.
+	var beam := rows[12].substr(1, 58).count("#") == 0 and rows[15].substr(1, 58).count("#") == 0
+	for y in [13, 14]:
+		beam = beam and rows[y].substr(37, 23) == "." + "#".repeat(22) and rows[y].substr(1, 37).count("#") == 0
+	check(beam, "the bell beam runs from column 38 to the east wall, open under and over")
+	check(rows[15][44] == "B" and rows[30][30] == "I", "the Gear Bat roosts under the beam and the Iron Dwarf walks the floor")
+	check(rows[29].substr(32, 12) == "./########\\." and rows[30].substr(31, 14) == "./##########\\.",
+		"a bank two tiles high rises on the floor between the dwarf and the tablet")
+	# The roof is pitched: it steps down from a ridge eighteen columns wide to the walls at row 7.
+	var pitch := rows[0] == "#".repeat(60)
+	for step: Array in [[1, 20], [2, 13], [3, 7], [4, 4], [5, 2], [6, 1]]:
+		var y: int = step[0]
+		var k: int = step[1]
+		pitch = pitch and rows[y] == "#".repeat(k) + "`" + ".".repeat(58 - 2 * k) + "'" + "#".repeat(k)
+	check(pitch and rows[7] == "#" + ".".repeat(58) + "#", "the roof is pitched, six steps a side from the ridge to the walls")
+	var air := 0
+	for y in range(1, 25):
+		air += rows[y].substr(1, 58).count(".")
+	check(air >= 1200, "over the ledge six sevenths of the loft or more is open (%d of 1392)" % air)
+	# With the Delver's Pick alone (what the road here asks) the chest is touched and the beam is stood on.
+	var texts := {id: FileAccess.get_file_as_string("res://levels/%s.room" % id)}
+	var reach := Reach.new(texts, {"delvers_pick": true}, true)
+	var spots: Dictionary = reach.reachable(Reach.key(id, 58, 30))
+	var high := 99
+	var west := 99
+	for k: String in spots:
+		var u: Array = Reach.unkey(k)
+		high = mini(high, int(u[2]))
+		west = mini(west, int(u[1]))
+	check(high == 12 and west <= 3, "from the door the chest is reached, and the highest footing is the beam's top (row %d, column %d)" % [high, west])
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.200") and bible.contains("`test_the_bell_loft_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
