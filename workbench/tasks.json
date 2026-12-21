@@ -112,6 +112,9 @@
  ],
  "done": [
   {
+   "t": "Pass 773: the Broken Shrine fills the view (#865). The shrine between the Sky Steps and the Fallen Bridge rebuilt from 40x23 to 60x34 in its old map cell: the shrine stands on a stair between two lamp posts, what is left of the roof hangs from the west wall, and three stones of it float over the stair (bible 12.198). The planks, the Life Fruit, the beetle, the east ledge and the hidden chamber are what they were; an old save wakes on the stair and keeps its finds. The local suite passed all 52,397 checks and CI passed. The room's picture is redone."
+  },
+  {
    "t": "Pass 772: the Fallen Bridge fills the view (#864). The bridge between the Broken Shrine and Carillon rebuilt from 60x23 to 60x34 in its two map cells: what is played is the old room eleven rows down, and the new rows are sky under what is left of the bridge's arch, a west springer, an east stub and three stones afloat between them (bible 12.197). The local suite passed all 52,356 checks and CI passed. The room's picture and the Spires hit frame are redone."
   },
   {
