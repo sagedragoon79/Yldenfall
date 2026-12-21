@@ -94,6 +94,14 @@ const MOVED_PICKUPS := {
 	"hearthroot/west_gate:23,19": "hearthroot/west_gate:23,30",
 	"hearthroot/west_gate:23,20": "hearthroot/west_gate:23,31",
 	"hearthroot/east_gate:20,20": "hearthroot/east_gate:40,31",  # pass 768, the room rebuilt at 60x34
+	# Pass 774 rebuilt the Spire Foot to fill the view: its Grain Shard, the Tempest Lance
+	# scroll and each cell of its cracked stone, eleven rows down.
+	"spires/spire_foot:5,19": "spires/spire_foot:5,30",
+	"spires/spire_foot:16,19": "spires/spire_foot:16,30",
+	"spires/spire_foot:8,16": "spires/spire_foot:8,27",
+	"spires/spire_foot:8,17": "spires/spire_foot:8,28",
+	"spires/spire_foot:8,18": "spires/spire_foot:8,29",
+	"spires/spire_foot:8,19": "spires/spire_foot:8,30",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken
@@ -104,7 +112,7 @@ const GROWN_GATES := {
 	"hearthroot/west_gate:4,31": "hearthroot/west_gate:4,30",  # pass 508 (4, 20 from 4, 19); pass 767 moved both walls eleven rows down
 	"hearthroot/west_gate:23,31": "hearthroot/west_gate:23,30",
 	"heartwood/dwarf_larder:5,16": "heartwood/dwarf_larder:5,17",
-	"spires/spire_foot:8,16": "spires/spire_foot:8,17",
+	"spires/spire_foot:8,27": "spires/spire_foot:8,28",  # pass 508 (8, 16 from 8, 17); pass 774 moved the wall eleven rows down
 	"tower/kettleforge_stair:13,9": "tower/kettleforge_stair:13,10",
 	"tower/old_flue:34,36": "tower/old_flue:34,37",
 	"tower/ore_vault:19,17": "tower/ore_vault:19,18",
