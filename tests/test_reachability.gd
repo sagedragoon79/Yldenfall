@@ -604,7 +604,7 @@ func test_elven_stride_crosses_the_gap_to_the_warden_cache() -> void:
 	check(STRIDE_ROOMS.all(func(id: String) -> bool: return rooms.has(id)), "and the Stride reaches the sky islands")
 	# Carillon's spell gates (bible 4.5), checked on the same flood to keep the suite quick.
 	check(reach.touchable(strided, "spires/spires", 66, 13), "the bell-ringer on the gallery can be reached")
-	check(reach.touchable(strided, "spires/spire_foot", 16, 19), "the Tempest Lance scroll can be reached without it")
+	check(reach.touchable(strided, "spires/spire_foot", 16, 30), "the Tempest Lance scroll can be reached without it")
 	for s: Array in FIRE_SECRETS:
 		check(not reach.touchable(strided, s[0], s[1], s[2]), "%s is out of reach behind the bramble" % [s])
 	check(THUNDER_ROOMS.all(func(id: String) -> bool: return not rooms.has(id)), "the conduit gate keeps the Spire Stair shut")

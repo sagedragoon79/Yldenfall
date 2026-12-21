@@ -951,7 +951,7 @@ func test_every_world_change_rewrites_its_sign() -> void:
 		["heartwood/amber_falls", "28,36", "spring:heartwood"], ["heartwood/spring_of_heartwood", "34,16", "spring:heartwood"],
 		["heartwood/boss_gate", "16,19", "boss:gnarlmaw"], ["haar/scorched_hall", "5,19", "spring:haar"],
 		["haar/lampwick_causeway", "6,19", "spring:haar"], ["haar/spring_of_haar", "3,19", "spring:haar"],
-		["tower/kettleforge_gate", "28,19", "boss:durgan"], ["spires/spire_foot", "30,19", "conduits:spires/spire_foot"],
+		["tower/kettleforge_gate", "28,19", "boss:durgan"], ["spires/spire_foot", "50,30", "conduits:spires/spire_foot"],
 		["spires/spire_stair", "3,41", "boss:skyrend"], ["spires/sky_spring", "8,19", "spring:sky"],
 		["vorrhallow/kings_kennels", "76,16", "boss:thane_vorrund"], ["sunken/source_hall", "40,25", "boss:drowned_warden"],
 		["boughs/windloft", "22,19", "boss:snapcrown"]]
@@ -4065,3 +4065,109 @@ func test_the_broken_shrine_fills_the_view_and_keeps_its_map_cell() -> void:
 	room.queue_free()
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.198") and bible.contains("`test_the_broken_shrine_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 774 (bible 12.199): the Spire Foot, the old lift-house, was one old screen, a lit
+## box in a wall of brick. It is the whole view and keeps its map cell; what was played is
+## eleven rows down (and, past the gate, twenty columns east), the spire is the east wall,
+## and three stones climb toward it. An old save keeps its finds and its broken wall.
+func test_the_spire_foot_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "spires/spire_foot"
+	var w := make_world({}, id)
+	await frames(3)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34), "the Spire Foot is one view (%s)" % here.size)
+	check(here.screens == Vector2i(1, 1) and here.map == Vector2i(56, -11), "and still one cell of the map, where it was (%s at %s)" % [here.screens, here.map])
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(here.doors[1].edge == "left" and here.doors[2].edge == "right", "its doors are walked through still (%s, %s)" % [here.doors[1].edge, here.doors[2].edge])
+	var gates := runner.get_tree().get_nodes_in_group("conduit_gate")
+	var conduits := runner.get_tree().get_nodes_in_group("conductor")
+	check(gates.size() == 4 and gates.all(func(g: Node2D) -> bool: return int(g.global_position.x / 16.0) == 53),
+		"the gate is four tiles of the spire's face, at column 53 (%d)" % gates.size())
+	check(conduits.size() == 1 and int((conduits[0] as Node2D).global_position.x / 16.0) == 46, "one conduit stands before it, at column 46")
+	var lamps := w.room.get_children().filter(func(c: Node) -> bool: return c is TownLamp)
+	check(lamps.size() == 2 and (lamps[0] as Node2D).global_position.x < 53 * 16 and (lamps[1] as Node2D).global_position.x > 54 * 16,
+		"a lamp burns before the gate and another behind it (%d)" % lamps.size())
+	# An old save: the shard, the scroll and the broken wall, each at its old cell.
+	for moved: Array in [["5,19", "5,30"], ["16,19", "16,30"], ["8,16", "8,27"], ["8,17", "8,28"], ["8,18", "8,29"], ["8,19", "8,30"]]:
+		check(GameState.MOVED_PICKUPS.get("%s:%s" % [id, moved[0]], "") == "%s:%s" % [id, moved[1]], "a save that took or broke %s has it still" % moved[0])
+	check(GameState.GROWN_GATES.get(id + ":8,27", "") == id + ":8,28" and not GameState.GROWN_GATES.has(id + ":8,16"),
+		"the wall's cell grown by pass 508 is named where it stands now")
+	var old := GameState.fresh()
+	old.collected = {id + ":8,17": true, id + ":8,18": true, id + ":8,19": true, id + ":5,19": true}  # a save from before pass 508
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var whole := true
+	for cell: String in ["8,27", "8,28", "8,29", "8,30", "5,30"]:
+		whole = whole and now.collected.has("%s:%s" % [id, cell])
+	check(whole and now.collected.size() == 5, "a save that broke the old wall of three has broken all four cells, and took the shard (%s)" % [now.collected.keys()])
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("sign: 4, 24, THE SPIRES.") and parts[0].contains("sign: 50, 30, [conduits:spires/spire_foot]")
+		and parts[0].contains("sign: 50, 30, The gate is cold."), "the two tablets, the gate's with both its lines")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	# What was played is here still: the west door, the ledge, the wall and its shard, the plank
+	# and the scroll, eleven rows down; the gate, its room and the east door, twenty columns east too.
+	const WEST: Array[String] = [
+		"1...............", "1...............", "1...............", "1...............",
+		"#########.......", "#########.......",
+		"####....C.......", "####....C.----..", "####....C.......", "####.*..C.......",
+	]
+	const EAST: Array[String] = ["k.....2", "k.....2", "k.....2", "k.....2"]
+	var same := rows.size() == 34
+	for i in WEST.size():
+		same = same and rows[21 + i].substr(0, 16) == WEST[i]
+	for i in EAST.size():
+		same = same and rows[27 + i].substr(53, 7) == EAST[i]
+	check(same and rows[30][16] == "h" and rows[20][21] == "H", "the door, the ledge, the cracked stone and its shard, the plank, the scroll, the hornet, the gate and its room")
+	check(rows[30][30] == "]" and rows[30][46] == "c" and rows[30].substr(9, 44).count("#") == 0 and rows[31] == "#".repeat(60),
+		"the floor from the ledge to the gate is 44 columns, with the sentinel and the conduit on it")
+	# The spire: a face from the floor to the roof at column 53, flaring into the roof.
+	var face := true
+	for y in range(5, 27):
+		face = face and rows[y].substr(52, 8) == ".#######" if y < 19 else face and rows[y].substr(52, 8) == ".#.....#"
+	check(face and rows[18].substr(53, 7) == "#######", "the spire's face runs to the roof, and the room behind the gate is twelve rows under its mass")
+	check(rows[1].substr(42, 3) == ".'#" and rows[2].substr(46, 3) == ".'#" and rows[3].substr(49, 3) == ".'#" and rows[4].substr(51, 3) == ".'#",
+		"the spire flares into the roof in four steps")
+	check(rows[0] == "#".repeat(60) and rows[1].substr(0, 22) == "#".repeat(20) + "`." and rows[2].substr(0, 15) == "#".repeat(13) + "`."
+		and rows[3].substr(0, 9) == "#######`." and rows[7].substr(0, 3) == "#`." and rows[8].substr(0, 2) == "#.",
+		"the west roof hangs over the door and thins to the wall at row 8")
+	var stones := 0
+	for cell: Array in [[23, 14, 6, 2], [32, 9, 7, 3], [43, 5, 4, 2]]:
+		var x: int = cell[0]
+		var y: int = cell[1]
+		var wide: int = cell[2]
+		var deep: int = cell[3]
+		var whole_stone := rows[y - 1].substr(x, wide).count("#") == 0 and rows[y + deep].substr(x, wide).count("#") == 0
+		for dy in deep:
+			whole_stone = whole_stone and rows[y + dy].substr(x - 1, wide + 2) == "." + "#".repeat(wide) + "."
+		if whole_stone:
+			stones += 1
+	check(stones == 3, "three stones climb east toward the spire, the middle one the largest (%d)" % stones)
+	var air := 0
+	for y in range(1, 21):
+		air += rows[y].substr(1, 52).count(".")
+	check(air >= 910, "over the door's sill seven eighths of the hall or more is open storm (%d of 1040)" % air)
+	var room := Room.from_file("res://levels/%s.room" % id)
+	arena.add_child(room)
+	var keel := room.get_node_or_null("StoneKeel") as StoneKeel
+	var lefts: Array = keel.keels.map(func(k: Dictionary) -> int: return k.left) if keel != null else []
+	check(23 in lefts and 32 in lefts and 43 in lefts, "and each floating stone hangs on a keel (%s)" % [lefts])
+	room.queue_free()
+	# No one reaches the stones: with every ability the checker stands on the floor, the plank and the ledge only.
+	var texts := {id: FileAccess.get_file_as_string("res://levels/%s.room" % id)}
+	var reach := Reach.new(texts, {"glove": true, "boots": true, "stride": true, "delvers_pick": true, "thunder": true}, true)
+	var spots: Dictionary = reach.reachable(Reach.key(id, 2, 24))
+	var high := 99
+	var east := false
+	for k: String in spots:
+		var u: Array = Reach.unkey(k)
+		high = mini(high, int(u[2]))
+		east = east or int(u[1]) > 53
+	check(high == 24 and east, "with every ability the highest footing is the west ledge, and the gate's room is reached (row %d)" % high)
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.199") and bible.contains("`test_the_spire_foot_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
