@@ -43,6 +43,7 @@ const RENAMED_ITEMS := {"hand_dagger": "short_sword", "giant_blade": "dwarvish_b
 const MOVED_RESTS := {
 	"hearthroot/ringreader_temple": [400.0, Vector2(112, 160)],  # pass 771: 7 columns east, 10 rows down, onto the dais
 	"spires/broken_shrine": [400.0, Vector2(192, 128)],  # pass 773: 12 columns east, 8 rows down, onto the shrine's stair
+	"tower/crown_lookout": [400.0, Vector2(0, 176)],  # pass 776: 11 rows down, no column moved
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
@@ -103,6 +104,11 @@ const MOVED_PICKUPS := {
 	"spires/spire_foot:8,18": "spires/spire_foot:8,29",
 	"spires/spire_foot:8,19": "spires/spire_foot:8,30",
 	"tower/bell_loft:3,19": "tower/bell_loft:3,30",  # pass 775, the Bell Loft rebuilt at 60x34: its chest, eleven rows down
+	# Pass 776 rebuilt the Crown Lookout to fill the view: its chest, its Stillglass Shard
+	# and its Potion Shard, eleven rows down, no column moved.
+	"tower/crown_lookout:34,19": "tower/crown_lookout:34,30",
+	"tower/crown_lookout:37,4": "tower/crown_lookout:37,15",
+	"tower/crown_lookout:35,7": "tower/crown_lookout:35,18",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken
