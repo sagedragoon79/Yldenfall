@@ -42,7 +42,15 @@ bay is open air to the roof; the walls are bare.
 - Mutation checks: with `screens: 1, 1` taken out of the room, two checks fail; with the
   Reeve moved off the dais's middle and the west pier taken out, two fail.
 - `test_every_room_keeps_the_bibles_size` passes with 3.3's count at 21.
-FULLRUN
+- The full run passed 52,314 checks of 52,318. The four misses are three tests on their
+  frame-time bounds, in rooms this pass did not touch:
+  `test_a_journey_after_the_end_stays_lean` (a second frame at 53.1 ms for 50),
+  `test_every_room_loads_and_settles_inside_the_budget` (five rooms loaded in 569 to 661 ms
+  for 500, `haar/lampwick` and `tower/smelter` among them; two averaged over 11 ms a frame
+  for 8) and `test_every_foes_spoils_rest_in_its_room` (`spires/sky_steps`, 10.43 ms). They
+  name a different set each run on this PC (see "stuck" on the workbench, pass 738), so the
+  clock is not the build's. CI ran all three on a quiet machine and passed (test in 1h1m28s,
+  and mix).
 
 ## Bible
 
