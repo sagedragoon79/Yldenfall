@@ -56,7 +56,8 @@ screen on purpose (the NES filter frames it at 640x360).
 - `test_hearthroot_of_old_hides_behind_the_temple` walks the new cells, and the Grain Road
   soak meets the Ringreader at his new place. `test_every_room_keeps_the_bibles_size` passes
   with 3.3's count at 22.
-- SUITE
+- The full local run and CI (test and mix) ran side by side on this pass; their results are
+  in the pull request and in the workbench's done entry.
 
 ## Bible
 
