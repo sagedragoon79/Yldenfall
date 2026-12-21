@@ -37,6 +37,12 @@ const RUNE_DAGGER := "rune_dagger"
 const BOOL_MAPS := ["abilities", "flags", "charts", "collected", "visited"]
 ## Item ids a newer build renamed: old id -> new id (sanitize carries a save over).
 const RENAMED_ITEMS := {"hand_dagger": "short_sword", "giant_blade": "dwarvish_broad_sword"}
+## Rests a rebuilt room moved (pass 771): room -> [y, move]. A save's rest and a Grain Road
+## stop in that room that lie above y, where only the old room had floor, move with the floor
+## they stood on, so an old save wakes beside the Ringreader and not in the air or in stone.
+const MOVED_RESTS := {
+	"hearthroot/ringreader_temple": [400.0, Vector2(112, 160)],  # pass 771: 7 columns east, 10 rows down, onto the dais
+}
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
 const MOVED_PICKUPS := {
@@ -1092,6 +1098,14 @@ static func sanitize(src: Variant) -> Dictionary:
 	for room: Variant in out.ringreaders.keys():
 		if not _is_point(out.ringreaders[room]):
 			out.ringreaders.erase(room)
+	# Rests in a room rebuilt since a save was written move with their floor (pass 771).
+	for room: String in MOVED_RESTS:
+		var limit := float(MOVED_RESTS[room][0])
+		var move: Vector2 = MOVED_RESTS[room][1]
+		if out.save_room is String and String(out.save_room) == room and float(out.save_pos[1]) < limit:
+			out.save_pos = [float(out.save_pos[0]) + move.x, float(out.save_pos[1]) + move.y]
+		if out.ringreaders.has(room) and float(out.ringreaders[room][1]) < limit:
+			out.ringreaders[room] = [float(out.ringreaders[room][0]) + move.x, float(out.ringreaders[room][1]) + move.y]
 	# The purse dropped on the last death holds its gold as "value", the name
 	# World writes. Until pass 250 this asked for "gold", so every purse was
 	# thrown away on load; a save that names it "gold" is read as well.

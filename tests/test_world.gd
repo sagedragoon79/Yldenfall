@@ -1116,7 +1116,7 @@ func test_retro_rooms_keep_everything_inside_the_frame() -> void:
 
 
 func test_hearthroot_of_old_hides_behind_the_temple() -> void:
-	var w := make_world({}, "hearthroot/ringreader_temple", cell_feet(30, 19))
+	var w := make_world({}, "hearthroot/ringreader_temple", cell_feet(50, 30))
 	await frames(5)
 	check(not w.retro.visible and Music.track == "hearthroot", "the temple is drawn and scored as usual (%s)" % Music.track)
 	check(not GameState.flag("secret:hearthroot/ringreader_temple"), "the chamber starts hidden")
@@ -1125,10 +1125,10 @@ func test_hearthroot_of_old_hides_behind_the_temple() -> void:
 	p.input.move_x = 1
 	for i in 120:
 		await frames(1)
-		if p.global_position.x > 36.5 * Room.TILE:
+		if p.global_position.x > 56.5 * Room.TILE:
 			break
 	p.input.move_x = 0
-	check(p.global_position.x > 36.0 * Room.TILE, "the player walks through the temple's east wall (%s)" % p.global_position)
+	check(p.global_position.x > 56.0 * Room.TILE, "the player walks through the temple's east wall (%s)" % p.global_position)
 	check(GameState.flag("secret:hearthroot/ringreader_temple"), "and finds the hidden chamber")
 	await frames(10)
 	p.input.up_pressed = true

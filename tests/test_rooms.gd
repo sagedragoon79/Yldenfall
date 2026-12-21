@@ -3779,3 +3779,92 @@ func test_the_kings_hall_fills_the_view_and_keeps_its_map_cell() -> void:
 		"one shallow vault: a diagonal at each wall and a crown the piers hang from")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.195") and bible.contains("`test_the_kings_hall_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 771 (bible 12.196): the Hall of Rings, the Ringreader's temple, was one old screen. It
+## is the whole view now, in its old map cell: three ring windows hang from one vault, the
+## Ringreader stands on a dais under the middle one, and the hidden chamber is at the east wall
+## still. A save that rested here wakes on the dais.
+func test_the_hall_of_rings_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "hearthroot/ringreader_temple"
+	var w := make_world({}, id)
+	await frames(3)
+	var hall: Dictionary = w.catalog[id]
+	check(hall.size == Vector2i(60, 34), "the Hall of Rings is one view (%s)" % hall.size)
+	check(hall.screens == Vector2i(1, 1) and hall.map == Vector2i(2, -1), "and still one cell of the map, where it was")
+	var plaza: Dictionary = w.catalog["hearthroot/plaza"]
+	check(not Rect2i(hall.map, hall.screens).intersects(Rect2i(plaza.map, plaza.screens)) and hall.map.y + hall.screens.y == plaza.map.y,
+		"it does not cover the plaza on the map, and still stands over it")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(hall.doors[1].edge == "inner" and hall.doors[2].edge == "inner", "both its doors are inner doors still")
+	# The Ringreader on the dais, a tile over the floor, where an old save's rest is moved to.
+	check(w.room.is_solid_at(Vector2(29.5, 30.5) * 16.0) and not w.room.is_solid_at(Vector2(29.5, 29.5) * 16.0)
+		and not w.room.is_solid_at(Vector2(24.5, 30.5) * 16.0) and not w.room.is_solid_at(Vector2(35.5, 30.5) * 16.0),
+		"the dais stands a tile over the floor, with floor either side of it")
+	var readers := w.room.get_children().filter(func(c: Node) -> bool: return c is Npc and (c as Npc).npc_id == "ringreader")
+	var old_at := Vector2(22 * 16 + 8, 20 * 16)  # where the Ringreader stood in the old hall
+	var move: Vector2 = GameState.MOVED_RESTS[id][1]
+	check(readers.size() == 1 and (readers[0] as Npc).global_position == old_at + move,
+		"the Ringreader stands where the old rest is moved to (%s)" % [readers.map(func(c: Npc) -> Vector2: return c.global_position)])
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [old_at.x, old_at.y]
+	old.ringreaders = {id: [old_at.x, old_at.y], "heartwood/amberlee": [200.0, 320.0]}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var at := Vector2(float(now.save_pos[0]), float(now.save_pos[1]))
+	check(at == old_at + move and Vector2(float(now.ringreaders[id][0]), float(now.ringreaders[id][1])) == old_at + move,
+		"a save that rested in the old hall rests on the dais, and its Grain Road stop with it (%s)" % at)
+	check(float(now.ringreaders["heartwood/amberlee"][1]) == 320.0, "another town's stop stays where it was")
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	check(again.save_pos == now.save_pos and again.ringreaders[id] == now.ringreaders[id], "and a save moved once is not moved again")
+	# The Grain Road's arrival, a step past the stop: on the dais, in no stone.
+	w.player.teleport(at + Vector2(Menus.GRAIN_STEP, 0))
+	await frames(20)
+	var body := w.player.body_rect().grow(-3.0)
+	check(w.player.is_on_floor() and not w.room.is_solid_at(body.position) and not w.room.is_solid_at(body.end)
+		and absf(w.player.global_position.y - 480.0) < 1.0, "an old save's arrival stands on the dais (%s)" % w.player.global_position)
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("npc: 29, 29, ringreader") and parts[0].contains("sign: 50, 30, ") and parts[0].contains("secret: 53, 28, 58, 31")
+		and parts[0].contains("door: 1, hearthroot/plaza, 4") and parts[0].contains("door: 2, hearthroot/old_hearthroot, 1"),
+		"the Ringreader, the tablet, the hidden chamber and the two doors")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	var air := 0
+	var ground := 0
+	for y in range(2, 31):
+		air += rows[y].count(".")
+		ground += rows[y].substr(1, 58).count("#")
+	check(air >= 1400, "the vault stands over fourteen hundred cells of open air or more (%d)" % air)
+	check(ground <= 240, "and no more than a seventh of the picture over the floor is brick (%d cells of 1682)" % ground)
+	check(rows[30] == "#.....1" + ".".repeat(18) + "/########\\" + ".".repeat(18) + "%.....#" and rows[31] == "#".repeat(52) + ".%..2..#"
+		and rows[27] == "#" + ".".repeat(52) + "#".repeat(7) and rows[32] == "#".repeat(60),
+		"the door where it was, the dais under the middle ring, and the old chamber behind its false wall at the east end")
+	var rings: Array[String] = [
+		"########`.....################################.....'########",
+		"#######`......################################......'#######",
+		"######`.......##`....'####`......'####`....'##.......'######",
+		"#####`........#`......'##`........'##`......'#........'#####",
+		"####`.........#........#`..........'#........#.........'####",
+		"###`..........#........#............#........#..........'###",
+		"##`...........#........#............#........#...........'##",
+		"#`............#........#............#........#............'#",
+		"#.............#\\....../#............#\\....../#.............#",
+		"#.............##\\..../##............##\\..../##.............#",
+		"#.............##########............##########.............#",
+		"#......................#\\........../#......................#",
+		"#......................##\\......../##......................#",
+		"#......................###\\....../###......................#",
+		"#......................##############......................#",
+	]
+	check(rows.slice(2, 17) == rings, "three ring windows hang from one vault: two of eight tiles and one of twelve between them")
+	var clear := true
+	for y in range(17, 30):
+		clear = clear and rows[y].substr(1, 51) == ".".repeat(51)
+	check(clear, "and the hall under them is open from wall to chamber")
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.196") and bible.contains("`test_the_hall_of_rings_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")

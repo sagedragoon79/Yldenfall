@@ -865,12 +865,12 @@ func _debug_open() -> void:
 		GameState.say(npc.get("name", ""), Npc.lines(npc, "lines") if npc.has("lines") else [npc.get("greeting", "")])
 	if _args.has("trial"):
 		var spec := String(_args["trial"]).split(",")
-		Trials.begin(spec[0], Trials.TEMPLE, Vector2(22 * Room.TILE, 20 * Room.TILE))
+		Trials.begin(spec[0], Trials.TEMPLE, Vector2(29 * Room.TILE, 30 * Room.TILE))
 		if spec.size() > 1:
 			Trials.run.time = float(spec[1])
 	if _args.has("rush"):
 		var spec := String(_args["rush"]).split(",")
-		BossRush.begin(Trials.TEMPLE, Vector2(22 * Room.TILE, 20 * Room.TILE))
+		BossRush.begin(Trials.TEMPLE, Vector2(29 * Room.TILE, 30 * Room.TILE))
 		BossRush.run.index = int(spec[0])
 		if spec.size() > 1:
 			BossRush.run.time = float(spec[1])

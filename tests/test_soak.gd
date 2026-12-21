@@ -548,8 +548,8 @@ func test_grain_road_and_lift_travel_soak() -> void:
 	arena.add_child(menu)
 	GameState.set_flag("spring:heartwood")
 	GameState.set_flag("boss:durgan")
-	for stop: Array in [["hearthroot/ringreader_temple", 22], ["heartwood/amberlee", 12], ["tower/kettleforge", 10]]:
-		GameState.meet_ringreader(stop[0], Vector2(int(stop[1]) * Room.TILE + 8, 20 * Room.TILE))
+	for stop: Array in [["hearthroot/ringreader_temple", 29, 30], ["heartwood/amberlee", 12, 20], ["tower/kettleforge", 10, 20]]:
+		GameState.meet_ringreader(stop[0], Vector2(int(stop[1]) * Room.TILE + 8, int(stop[2]) * Room.TILE))
 	var problems: Array[String] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
