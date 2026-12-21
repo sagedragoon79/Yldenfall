@@ -947,7 +947,7 @@ func test_every_world_change_rewrites_its_sign() -> void:
 				bad.append("%s %s: no plain line to fall back on" % [id, cell])
 	check(bad.is_empty(), "every bracketed sign line names a real flag and falls back: %s" % [bad])
 	# The signs that said "when the spring runs" or "something waits" each learn otherwise.
-	var told := [["hearthroot/plaza", "40,19", "spring:heartwood"], ["hearthroot/plaza", "40,19", "spring:sky"],
+	var told := [["hearthroot/plaza", "40,30", "spring:heartwood"], ["hearthroot/plaza", "40,30", "spring:sky"],
 		["heartwood/amber_falls", "28,36", "spring:heartwood"], ["heartwood/spring_of_heartwood", "34,16", "spring:heartwood"],
 		["heartwood/boss_gate", "16,19", "boss:gnarlmaw"], ["haar/scorched_hall", "5,19", "spring:haar"],
 		["haar/lampwick_causeway", "6,19", "spring:haar"], ["haar/spring_of_haar", "3,19", "spring:haar"],
@@ -3669,3 +3669,66 @@ func test_the_east_gate_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(now.collected.keys() == ["hearthroot/east_gate:40,31"], "a save older than pass 508 comes all the way over (%s)" % [now.collected.keys()])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.193") and bible.contains("`test_the_east_gate_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+
+## Pass 769 (bible 12.194): the Fountain Plaza, the town's square, was two old screens side by
+## side: a strip 23 tiles tall with a band of brick over it and under it. It is as tall as the
+## view now, in its two map cells; the vault is the vault it was, the square is cell for cell
+## what it was eleven rows down, and the eleven rows between are open hall.
+func test_the_fountain_plaza_fills_the_view_and_keeps_its_map_cells() -> void:
+	var w := make_world({}, "hearthroot/plaza")
+	await frames(3)
+	var plaza: Dictionary = w.catalog["hearthroot/plaza"]
+	check(plaza.size == Vector2i(80, 34), "the plaza is as tall as the view (%s)" % plaza.size)
+	check(plaza.screens == Vector2i(2, 1) and plaza.map == Vector2i(1, 0), "and still two cells of the map, where it was")
+	var gate: Dictionary = w.catalog["hearthroot/west_gate"]
+	var market: Dictionary = w.catalog["hearthroot/market"]
+	check(gate.map.x + gate.screens.x == plaza.map.x and plaza.map.x + plaza.screens.x == market.map.x and gate.map.y == plaza.map.y and market.map.y == plaza.map.y,
+		"it still joins the West Gate and Market Row on the map")
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(w.room.pixel_rect().size.y - seen.size.y < 16.0, "top to bottom, the frame is the room")
+	check(plaza.doors[1].edge == "left" and plaza.doors[2].edge == "right" and plaza.doors.has(3) and plaza.doors.has(4),
+		"its gates are where they were, west and east, and the hall's and the temple's doors are its own")
+	var wall: Node2D = null
+	var fountain: Node2D = null
+	for child in w.room.get_children():
+		if child is SpringWall:
+			wall = child
+		elif child is Fountain:
+			fountain = child
+	check(wall != null and fountain != null and Vector2i((fountain.position / 16.0).floor()).x == 40
+		and w.room.is_solid_at(Vector2(40.5, 31.5) * 16.0) and not w.room.is_solid_at(Vector2(40.5, 30.5) * 16.0),
+		"the fountain and its headwall stand on the court's floor at column 40, eleven rows down")
+	w.queue_free()
+	await frames(1)
+	var rows: Array[String] = []
+	for line: String in FileAccess.get_file_as_string("res://levels/hearthroot/plaza.room").replace("\r", "").split("---\n", false, 1)[1].split("\n", false):
+		rows.append(line)
+	var air := 0
+	var ground := 0
+	for y in range(2, 29):
+		air += rows[y].count(".")
+		ground += rows[y].substr(1, 78).count("#")
+	check(air >= 1900, "the vault stands over nineteen hundred cells of open air (%d)" % air)
+	check(ground <= 175, "and no more than a twelfth of the picture over the square is brick (%d cells of 2106)" % ground)
+	var hall := true
+	for y in range(9, 20):
+		hall = hall and rows[y] == "#" + ".".repeat(78) + "#"
+	check(hall, "eleven rows of open hall stand between the vault's feet and the old square")
+	# The vault, as pass 663 built it (test_the_plaza_ceiling_is_one_vault holds its shape).
+	check(rows[2].substr(33, 17) == "`" + ".".repeat(15) + "'" and rows[8] == "#`" + ".".repeat(76) + "'#", "the vault is the one it was: the crown over the court at row 2, its feet at row 8")
+	# The square, cell for cell, eleven rows down.
+	check(rows[24].substr(20, 12) == "......$....." and rows[25].substr(20, 12) == "....------..", "the chest is on its trestle")
+	check(rows[29] == "1.........../#################\\...............................4................2"
+		and rows[30] == "1........../###################\\...#.........#........./##############\\........2"
+		and rows[28].substr(0, 19) == "1" + ".".repeat(17) + "3", "the two terraces, their ramps and doors, the court and its posts are the old ones")
+	check(rows[26][0] == "#" and rows[27][0] == "1" and rows[30][79] == "2" and rows[31] == "#".repeat(80), "the gates are four tiles tall on the square's floor")
+	check(GameState.MOVED_PICKUPS.get("hearthroot/plaza:26,13", "") == "hearthroot/plaza:26,24", "a save that opened the chest has opened it still")
+	var old := GameState.fresh()
+	old.collected = {"hearthroot/plaza:26,13": true}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	check(now.collected.keys() == ["hearthroot/plaza:26,24"], "and its save comes over (%s)" % [now.collected.keys()])
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.194") and bible.contains("`test_the_fountain_plaza_fills_the_view_and_keeps_its_map_cells`"), "the bible says so")
