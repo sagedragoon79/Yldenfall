@@ -111,7 +111,9 @@
   "Pass 757: tools/art/lineup.gd cannot show a foe that draws at a negative z_index (the Drowned Warden comes out as an empty row behind the sheet's backdrop). Put the backdrop on a layer under everything."
  ],
  "done": [
-  "Pass 770: the King's Hall fills the view (#862). Rebuilt from 40x23 to 60x34 in its old map cell; the door where it was, the old dais twelve columns up the hall, the two piers framing the Reeve under the gates' vault (bible 12.195). CI passed; the local suite passed 52,314 of 52,318, the four misses frame-time bounds in rooms not touched. The hall's picture is redone. Independent grade: 5.3/10.",
+  {
+   "t": "Pass 770: the King's Hall fills the view (#862). Rebuilt from 40x23 to 60x34 in its old map cell; the door where it was, the old dais twelve columns up the hall, the two piers framing the Reeve under the gates' vault (bible 12.195). CI passed; the local suite passed 52,314 of 52,318, the four misses frame-time bounds in rooms not touched. The hall's picture is redone. Independent grade: 5.3/10."
+  },
   {
    "t": "Pass 769: the Fountain Plaza fills the view (#861). The seventh room rebuilt for the pass 760 grade's 'camera too far out', and the first that was never a single screen: hearthroot/plaza is 80x34, as tall as the view, in its two map cells. The old square (terraces, court, trestle, gates and doors) is the same shape eleven rows down, under the same vault; the eleven rows between are open hall, so the skyline stands whole behind the fountain and no band of brick is left over or under the room. A save keeps the chest taken. CI green (test and mix). The local suite passed 52,302 of 52,305 checks: the three misses are frame-time budgets in rooms this pass did not touch (trials/stillness, sunken/wellspring, haar/marsh_road; a different set on a rerun), the busy-PC problem under 'stuck'. The plaza's workbench picture is redone."
   },
