@@ -17,4 +17,6 @@ workbench/catalog/*/
 workbench/catalog/catalog.json
 workbench/clips/*
 !workbench/clips/.gdignore
+# The remote workbench: its staged site and what was last published (workbench/REMOTE.md)
+workbench/.remote/
 shots/
