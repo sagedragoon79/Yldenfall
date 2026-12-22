@@ -596,7 +596,6 @@ func _process(_delta: float) -> void:
 				boss.phase = 3
 			elif boss.health_fraction() <= ThaneVorrund.PHASES[0]:
 				boss.phase = 2
-			boss._check_phase()
 		elif boss is Likeness and boss.state == "intro" and boss.hp == Likeness.MAX_HP:
 			boss.hp = roundi(Likeness.MAX_HP * float(_args["boss-hp"]))
 			if boss.health_fraction() <= Likeness.PHASES[0]:

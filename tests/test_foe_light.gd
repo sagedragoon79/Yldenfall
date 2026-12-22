@@ -109,7 +109,7 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 	check(FoeLight.ACCENTS.size() >= 18, "most foes have an accent (%d)" % FoeLight.ACCENTS.size())
 	for id: String in FoeLight.ACCENTS:
 		var a: Array = FoeLight.ACCENTS[id]
-		check(ResourceLoader.exists("res://scripts/enemies/%s.gd" % id), "%s is a foe" % id)
+		check(ResourceLoader.exists("res://scripts/enemies/%s.gd" % id) or ResourceLoader.exists("res://scripts/bosses/%s.gd" % id), "%s is a foe or a guardian" % id)
 		check(a.size() == 6 and a[1] > 0.0 and a[1] <= 35.0, "%s: one band of hue, not half the wheel" % id)
 		check(a[4] >= 0.5 and a[5] >= 0.3, "%s: the lift shows" % id)
 		# The sheet holds the colour, and it is a part of the foe, never its body.

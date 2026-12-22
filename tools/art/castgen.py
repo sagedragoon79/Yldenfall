@@ -1600,6 +1600,9 @@ def main():
     write_sheet("meteor_slug", (64, 44), (32, 41), METEOR_SLUG, autosprite_only, density=2)
     write_sheet("spring_eel", (56, 40), (28, 20), SPRING_EEL, autosprite_only, density=2)
     write_sheet("lantern_ghost", (80, 64), (40, 32), LANTERN_GHOST, autosprite_only, density=2)
+    # Every animation comes from the manifest (tools/art/thane_clips.py).
+    for king in ("thane_vorrund", "thane_vorrund_cracked"):
+        write_sheet(king, (150, 130), (62, 127), [], autosprite_only, density=2)
     npcs = json.loads((ROOT / "data" / "npcs.json").read_text())
     for npc_id, info in npcs.items():
         look = info.get("look", {})

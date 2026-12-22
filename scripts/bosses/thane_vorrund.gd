@@ -68,10 +68,6 @@ const FALLEN := 1.8
 ## every blow is tested against the box, so the opening is where the body is drawn.
 const STANDING := Vector2(34, 62)
 const LYING := Vector2(STANDING.y, STANDING.x)
-## The lying figure, in pixels: half its length east, so the body he is drawn as
-## sits over the box he is struck in, and his back down on the stones.
-const LIE_ALONG := 45.0
-const LIE_BACK := 22.0
 ## How he is thrown: off the dais's front, to land THROWN_REACH px or so before it
 ## and lie where he lands (pass 714; he slid 470 px down the hall before, at 260 px/s
 ## for as long as he was open, and a hero who ran at 165 never reached him).
@@ -113,41 +109,19 @@ const MARK_ARC := 22.0
 const ARMOR := 0.5
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.6
-## The drawing is laid out in half-pixels at this scale.
-const SCALE := 2.5
-
-const OUTLINE := Color("120c16")
-## His robe in four tones (pass 758): the plane that faces us, the light down his
-## front, the shade down his back, and the far arm deeper still.
-const ROBE := Color("40727e")
-const ROBE_LIGHT := Color("5f97a0")
-const ROBE_DARK := Color("2a505c")
-const ROBE_FAR := Color("203c46")
-## The hall's cold light down his leading edge: paler than any tone of his own, and
-## no colour of the stillglass, which stays his accent.
-const RIM := Color("d2f6f2")
-const MANTLE := Color("7a3044")
-const MANTLE_LIGHT := Color("a04a5c")
-const MANTLE_DARK := Color("52222e")
-const SKIN := Color("b88a6a")
-const SKIN_DARK := Color("8a6048")
-const BEARD := Color("9a9aa6")
-const BEARD_LIGHT := Color("d0d0da")
-const BEARD_DARK := Color("6a6a7a")
-const GOLD := Color("e0b050")
-const GOLD_LIGHT := Color("ffe08a")
-const GOLD_DARK := Color("8a6a2a")
-const BOOT := Color("4a3a30")
-const BOOT_LIGHT := Color("6a5644")
-const BOOT_FAR := Color("2a2026")
+## His two sheets (design bible 8.7, 2026-12-21): the king, and the king the Everbloom has taken (phase 3).
+const SHEET := "thane_vorrund"
+const CRACKED_SHEET := "thane_vorrund_cracked"
+## The last seconds of the intro, of the opening after a blow, and of his time on the
+## stones, in which he turns side on, hauls the axe up, and gets to his feet.
+const TURN_TIME := 0.18
+const RISE_TIME := 0.32
+const GETUP_TIME := 0.5
+## Where the axe lies once he is thrown, from his middle: past his crown, on the open
+## side, since his boots are all but against the dais.
+const AXE_LIES := Vector2(-108, 0)
 const CRYSTAL := Color("e05ad0")
 const CRYSTAL_LIGHT := Color("ffb8f0")
-const CRYSTAL_DARK := Color("7a2a78")
-const STEEL := Color("a8b4bc")
-const STEEL_LIGHT := Color("e8f0f4")
-const STEEL_DARK := Color("6c7a86")
-const HAFT := Color("5a3a22")
-const EYE := Color("ffe0f8")
 
 ## The hall's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 928, 256)
@@ -155,6 +129,8 @@ var arena := Rect2(16, 64, 928, 256)
 var dais := Rect2(736, 224, 192, 96)
 var phase := 1
 var _struck := false
+## The state his present one followed: which blow he is recovering from.
+var _after := ""
 var _next := ""
 var _wave := 0.0
 var _duel := 0.0
@@ -188,6 +164,8 @@ func _init() -> void:
 func set_state(s: String) -> void:
 	var was := state
 	super.set_state(s)
+	if s != was:
+		_after = was
 	if s == "fallen" and was != "fallen":
 		set_body_size(LYING)
 	elif was == "fallen" and s != "fallen":
@@ -197,6 +175,8 @@ func set_state(s: String) -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
+	# Read now, so the taking of him does not stop the fight to load a sheet.
+	Sheet.get_sheet(CRACKED_SHEET)
 	_marks = Node2D.new()
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
@@ -726,6 +706,8 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
+	# The dead are not redrawn by Enemy's own frame, and he sinks to his knees.
+	queue_redraw()
 	if int(state_time * 10.0) % 3 == 0:
 		var d := Dust.new()
 		d.setup("debris")
@@ -737,271 +719,89 @@ func _process(delta: float) -> void:
 		super.die()
 
 
-## How far his shoulders lean, in units of the drawing: into each blow, and back
-## when a parry throws him reeling.
-func body_lean() -> int:
+## What he is drawn from this frame: [sheet, animation, seconds into it].
+func pose() -> Array:
+	var sheet := CRACKED_SHEET if cracked() and state != "possessed" else SHEET
+	var t := state_time
 	match state:
-		"chop":
-			return 3
-		"sweep":
-			return 4
-		"stagger":
-			return -4
-	return 0
-
-
-## How far his head leans past his shoulders (pass 758): into his walk, back as the
-## axe goes up or is drawn back, out behind the blow, and back again when he reels.
-## The drawing's alone: the axe's box and every number of the fight stand where they did.
-func head_lean() -> int:
-	match state:
-		"walk", "leap_tell", "burst_tell":
-			return 1
-		"chop_tell", "sweep_tell":
-			return -2
-		"chop", "sweep":
-			return 2
-		"stagger":
-			return -2
-	return 0
-
-
-## Where his near hand holds the axe and the way its haft runs, by state:
-## [x, y, dx, dy, lit], in units of the drawing.
-func _grip(by: int, lean: int, crouch: int, telling: bool) -> Array:
-	match state:
-		"chop_tell":
-			return [4 + lean, by + 10, -8, -42, telling]
-		"burst_tell":
-			# Not the chop's raised edge: the axe reversed, head down at his feet,
-			# so the blow that runs along the floor is not told as the one that
-			# comes down at arm's length (pass 749).
-			return [2 + lean, by + 12, 10, 28, telling]
-		"chop":
-			return [8 + lean, by + 6, 30, 30, false]
-		"sweep_tell":
-			return [-6 + lean, by + 24, -24, 6, telling]
-		"sweep":
-			return [10 + lean, by + 30, 34, 0, false]
-		"leap_tell", "leap":
-			return [6, by + 8, 8, -40, telling]
-		"ward", "summon_tell":
-			return [12, by + 4, 2, 40 - crouch, false]
+		"dormant":
+			return [SHEET, "front", t]
+		"intro":
+			# He roars toward us, then turns side on, as everything that moves is.
+			if t < INTRO_TIME - TURN_TIME:
+				return [SHEET, "intro", t]
+			return [SHEET, "turn", t - (INTRO_TIME - TURN_TIME)]
+		"walk", "idle":
+			return [sheet, "walk", t]
+		"ward":
+			return [SHEET, "idle", t]
+		"to_throne":
+			return [sheet, "leap", t]
+		"recover":
+			return _recovering(sheet, t)
 		"fallen":
-			# Knocked out of his hands: it lies on the stones past his boots.
-			return [-15, by + 46, 0, 26, false]
-		"stagger", "dying", "possessed":
-			return [10, by + 30, 22, 8, false]
-	return [12, by + 12, 6, 30, false]
-
-
-## Side on, as everything that moves is (pass 758; the enemy style guide): his face
-## and beard lead, the stillglass grows down his back, the far arm and far boot sit
-## behind in shade, and the hall's light rims his leading edge.
-func _draw() -> void:
-	var t := Time.get_ticks_msec() * 0.001
-	var telling := state.ends_with("_tell")
-	var white := flashing() or (state == "dying" and int(state_time * 12.0) % 2 == 0)
-	if state == "fallen":
-		# Thrown off his own dais, the king lies on his back on the flooded stones:
-		# the whole figure turned a quarter turn, crown toward the hall, boots toward
-		# the throne he was knocked from, his front to the vault (pass 749). A quarter
-		# turn keeps every rect square to the pixel grid.
-		draw_set_transform(Vector2(LIE_ALONG, -LIE_BACK), -PI * 0.5, Vector2.ONE)
-	else:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	var crouch := 0
-	var lean := body_lean()
-	var nod := head_lean()
-	match state:
-		"leap_tell":
-			crouch = 4
-		"sweep":
-			crouch = 3
-		"stagger":
-			crouch = 2
-		"dying":
-			crouch = mini(int(state_time * 8.0), 10)
+			if _lain > FALLEN - GETUP_TIME:
+				return [SHEET, "getup", _lain - (FALLEN - GETUP_TIME)]
+			return [SHEET, "fall", t]
 		"possessed":
-			crouch = 2 + (int(state_time * 20.0) % 2)
-	var bob := roundi(sin(t * 2.0)) if state in ["walk", "ward", "idle"] else 0
-	var stride := roundi(sin(t * 5.0)) if state == "walk" else 0
-	# The ward: a shell of crystal light around him on the throne.
+			if collision_mask == 0:
+				return [SHEET, "leap", t]
+			# Come down off the throne he has less time for it: he starts at the roar.
+			return [SHEET, "possess", t - (POSSESSED - Sheet.length(SHEET, "possess"))]
+		"dying", "dead":
+			return [CRACKED_SHEET, "death", t]
+	return [sheet, state if Sheet.has_anim(sheet, state) else "walk", t]
+
+
+## After a blow the axe stays where it struck, which is his opening; then he hauls
+## it up again, in time to stand as he walks on.
+func _recovering(sheet: String, t: float) -> Array:
+	var held := "sweep"
+	var up := "rise"
+	if _after == "burst_tell":
+		held = "burst"
+		up = "wrench"
+	elif _after == "leap":
+		held = "slam"
+	if t >= RECOVER - RISE_TIME:
+		return [sheet, up, t - (RECOVER - RISE_TIME)]
+	# The sweep's own frames have played: its last is held.
+	return [sheet, held, t + (STRIKE_TIME if held == "sweep" else 0.0)]
+
+
+## Side on, as everything that moves is (the enemy style guide), from the sheets made
+## from the base Sean approved (`tools/art/thane_clips.py`): the king, and the king the
+## stillglass has taken. Only his light is code: the ward about him on the throne, and
+## the glass blazing as it takes him.
+func _draw() -> void:
+	var now := pose()
+	var sheet: String = now[0]
+	var anim: String = now[1]
+	var t: float = maxf(0.0, now[2])
+	var way := facing
+	if state == "fallen":
+		# Thrown off the dais's front he goes over backward, crown toward the hall and
+		# boots toward the throne he was knocked from, whichever way he faced.
+		facing = 1
+	var f := Sheet.frame_at(sheet, anim, t)
 	if warded():
-		var k := 0.5 + 0.5 * sin(t * 4.0)
-		_px(-20, -60, 40, 60, Color(CRYSTAL, 0.12 + 0.08 * k), 1.0)
-		_px(-20, -60, 40, 2, Color(CRYSTAL_LIGHT, 0.4 + 0.3 * k), 1.0)
-		_px(-20, -60, 2, 60, Color(CRYSTAL_LIGHT, 0.3 + 0.3 * k), 1.0)
-		_px(18, -60, 2, 60, Color(CRYSTAL_LIGHT, 0.3 + 0.3 * k), 1.0)
-	var by := -44 + crouch + bob
-	var bx := -12 + lean
-	var h := 38 - crouch - bob
-	var a := _grip(by, lean, crouch, telling)
-	var hand := Vector2i(a[0], a[1])
-	var held := state != "fallen"
-	# Behind him, in shade: the far boot, and the far arm out to the haft.
-	_px(-8 - stride, -6, 8, 6, OUTLINE, 1.0)
-	_px(-7 - stride, -5, 6, 4, BOOT_FAR, 1.0)
-	if held:
-		_limb(Vector2i(bx + 19, by + 5), hand + Vector2i(roundi(a[2] * 0.3), roundi(a[3] * 0.3)), ROBE_FAR, ROBE_FAR)
-	_px(1 + stride, -6, 10, 6, OUTLINE, 1.0)
-	_px(2 + stride, -5, 8, 4, BOOT, 1.0)
-	_px(2 + stride, -5, 8, 1, BOOT_LIGHT, 1.0)
-	# A robe to the ankles in three planes: shade down his back, the light and the
-	# hall's rim down his front, the stillglass's own light on his back edge.
-	_px(bx - 1, by - 1, 26, h + 1, OUTLINE, 1.0)
-	_px(bx, by, 24, h, ROBE, 1.0)
-	_px(bx, by, 8, h, ROBE_DARK, 1.0)
-	_px(bx + 20, by + 5, 3, h - 5, ROBE_LIGHT, 1.0)
-	_px(bx + 23, by + 5, 1, h - 7, RIM, 1.0)
-	_px(bx, by + 6, 1, h - 6, Color(CRYSTAL, 0.55), 1.0)
-	for fx: int in [10, 15]:
-		_px(bx + fx, by + 19, 1, h - 21, ROBE_DARK, 1.0)
-	_px(bx, by + 16, 24, 2, GOLD_DARK, 1.0)
-	_px(bx + 8, by + 16, 16, 1, GOLD, 1.0)
-	# Its hem rotted by the flood.
-	for i in 5:
-		_px(bx + 2 + i * 5, by + h - 3 + (i % 2), 2, 3 - (i % 2), OUTLINE, 1.0)
-	# His crystal half: the back of him grown over with stillglass, each spar with a
-	# point, a lit face and a face in shade.
-	for c: Array in [[-14, -6, 6, 12], [-16, 2, 5, 10], [-12, 10, 5, 8], [-17, -12, 4, 7], [-13, -21, 4, 9]]:
-		var cx: int = bx + 12 + c[0]
-		var cy: int = by + 8 + c[1]
-		var cw: int = c[2]
-		var ch: int = c[3]
-		_px(cx - 1, cy - 1, cw + 2, ch + 2, OUTLINE, 1.0)
-		_px(cx, cy - 4, cw - 1, 4, OUTLINE, 1.0)
-		_px(cx, cy, cw, ch, CRYSTAL, 1.0)
-		_px(cx + cw - 2, cy, 2, ch, CRYSTAL_DARK, 1.0)
-		_px(cx, cy, 1, ch, CRYSTAL_LIGHT, 1.0)
-		_px(cx + 1, cy - 3, cw - 3, 3, CRYSTAL_LIGHT, 1.0)
-	# The royal mantle across his shoulders, gold-edged.
-	_px(bx - 2, by - 2, 28, 7, OUTLINE, 1.0)
-	_px(bx - 1, by - 1, 26, 5, MANTLE, 1.0)
-	_px(bx - 1, by - 1, 9, 5, MANTLE_DARK, 1.0)
-	_px(bx + 12, by - 1, 13, 1, MANTLE_LIGHT, 1.0)
-	_px(bx - 1, by + 3, 26, 1, GOLD_DARK, 1.0)
-	_px(bx + 8, by + 3, 17, 1, GOLD, 1.0)
-	_px(bx + 24, by - 1, 1, 4, RIM, 1.0)
-	# Head, in profile: the back of it stillglass, a brow, one eye, a nose.
-	var hx := -5 + lean + nod
-	var hy := by - 13
-	_px(hx - 1, hy - 1, 14, 15, OUTLINE, 1.0)
-	_px(hx + 12, hy + 4, 3, 5, OUTLINE, 1.0)
-	_px(hx, hy, 12, 13, SKIN, 1.0)
-	_px(hx, hy, 5, 13, CRYSTAL_DARK, 1.0)
-	_px(hx + 1, hy + 2, 2, 6, CRYSTAL, 1.0)
-	_px(hx + 1, hy + 2, 1, 6, CRYSTAL_LIGHT, 1.0)
-	_px(hx + 5, hy, 2, 13, SKIN_DARK, 1.0)
-	_px(hx + 12, hy + 5, 2, 3, SKIN, 1.0)
-	_px(hx + 11, hy, 1, 3, RIM, 1.0)
-	_px(hx + 7, hy + 3, 5, 1, BEARD_DARK, 1.0)
-	_px(hx + 9, hy + 4, 2, 2, CRYSTAL_LIGHT if cracked() else EYE, 1.0)
-	# A beard to his belt, hung forward off his chin; its tip trails the head.
-	var sway := -signi(nod)
-	_px(hx + 4, hy + 7, 11, 8, OUTLINE, 1.0)
-	_px(hx + 5, hy + 14, 10, 7, OUTLINE, 1.0)
-	_px(hx + 7 + sway, hy + 20, 7, 7, OUTLINE, 1.0)
-	_px(hx + 5, hy + 8, 9, 6, BEARD, 1.0)
-	_px(hx + 6, hy + 14, 8, 6, BEARD, 1.0)
-	_px(hx + 8 + sway, hy + 20, 5, 6, BEARD, 1.0)
-	_px(hx + 5, hy + 8, 2, 6, BEARD_DARK, 1.0)
-	_px(hx + 6, hy + 14, 2, 6, BEARD_DARK, 1.0)
-	_px(hx + 8 + sway, hy + 20, 1, 6, BEARD_DARK, 1.0)
-	_px(hx + 9, hy + 10, 1, 9, BEARD_DARK, 1.0)
-	_px(hx + 11, hy + 12, 1, 9, BEARD_DARK, 1.0)
-	_px(hx + 13, hy + 8, 1, 6, BEARD_LIGHT, 1.0)
-	_px(hx + 13, hy + 14, 1, 6, BEARD_LIGHT, 1.0)
-	_px(hx + 12 + sway, hy + 20, 1, 5, BEARD_LIGHT, 1.0)
-	_px(hx + 8 + sway, hy + 23, 5, 1, GOLD, 1.0)
-	# The crown: gold points over his brow, stillglass grown up its back.
-	var glow := state == "summon_tell" or (warded() and telegraph_pulse())
-	_px(hx - 1, hy - 6, 15, 7, OUTLINE, 1.0)
-	_px(hx, hy - 5, 13, 5, GOLD, 1.0)
-	_px(hx, hy - 5, 4, 5, GOLD_DARK, 1.0)
-	_px(hx, hy - 1, 13, 1, GOLD_DARK, 1.0)
-	_px(hx + 5, hy - 5, 8, 1, GOLD_LIGHT, 1.0)
-	_px(hx + 12, hy - 5, 1, 4, RIM, 1.0)
-	_px(hx + 8, hy - 3, 2, 2, CRYSTAL, 1.0)
-	for p: Array in [[0, 6, true], [4, 5, true], [8, 3, false], [11, 2, false]]:
-		var px: int = hx + p[0]
-		var ph: int = p[1]
-		_px(px - 1, hy - 6 - ph, 4, ph + 1, OUTLINE, 1.0)
-		if p[2]:
-			_px(px, hy - 5 - ph, 2, ph, CRYSTAL_LIGHT if glow else CRYSTAL, 1.0)
-			_px(px + 1, hy - 5 - ph, 1, ph, CRYSTAL_LIGHT if glow else CRYSTAL_DARK, 1.0)
-		else:
-			_px(px, hy - 5 - ph, 2, ph, GOLD, 1.0)
-			_px(px + 1, hy - 5 - ph, 1, 1, GOLD_LIGHT, 1.0)
-	if state == "summon_tell":
-		var k := 0.5 + 0.5 * absf(sin(state_time * 18.0))
-		_px(hx - 6, hy - 18, 26, 14, Color(CRYSTAL, 0.3 * k), 1.0)
-	if cracked():
-		# The stillglass through him: cracks of crystal light across robe and face.
-		var k := 0.6 + 0.4 * absf(sin(t * (14.0 if state == "possessed" else 6.0)))
-		for c: Array in [[2, 6, 1, 6], [3, 11, 4, 1], [6, 12, 1, 7], [-4, 16, 6, 1], [-4, 17, 1, 9], [10, 20, 1, 6], [8, 25, 4, 1]]:
-			_px(bx + 8 + c[0], by + c[1], c[2], c[3], Color(CRYSTAL_LIGHT, k), 1.0)
-		_px(hx + 7, hy + 1, 1, 2, Color(CRYSTAL_LIGHT, k), 1.0)
-		_px(hx + 7, hy + 6, 4, 1, Color(CRYSTAL_LIGHT, k), 1.0)
-		if state == "possessed":
-			_px(-22, -70, 44, 70, Color(CRYSTAL, 0.18 * k), 1.0)
-	# The great-axe, and the near arm over it to the hand that holds it.
-	var tip := _axe(a[0], a[1], a[2], a[3], a[4])
-	if held:
-		_limb(Vector2i(bx + 13, by + 5), hand, ROBE_LIGHT, SKIN, 4)
-	else:
-		_limb(Vector2i(bx + 13, by + 5), Vector2i(bx + 19, by + 14), ROBE_LIGHT, SKIN, 4)
-	if telling and state != "summon_tell":
-		# The axe's edge catches the light: the tell.
-		var k := 0.5 + 0.5 * absf(sin(state_time * 14.0))
-		_px(tip.x - 1, tip.y - 6, 3, 13, Color(STEEL_LIGHT, 0.9 * k), 1.0)
-		_px(tip.x - 6, tip.y - 1, 13, 3, Color(STEEL_LIGHT, 0.9 * k), 1.0)
-	wash(white)
+		_aura(sheet, anim, f, 0.45 + 0.25 * sin(state_time * 4.0))
+	elif state == "possessed" and collision_mask != 0:
+		_aura(sheet, anim, f, 0.35 + 0.35 * absf(sin(state_time * 14.0)))
+	if state == "fallen" and anim == "fall" and _lain > 0.0:
+		# Knocked out of his hands: the axe lies on the stones past his crown.
+		draw_set_transform(AXE_LIES)
+		Sheet.draw(self, SHEET, "axe", 0)
+		draw_set_transform(Vector2.ZERO)
+	var white := flashing() or (state == "dying" and state_time < DYING_TIME * 0.5 and int(state_time * 12.0) % 2 == 0)
+	draw_sheet(sheet, anim, t, white or (state.ends_with("_tell") and telegraph_pulse()))
+	facing = way
+
+
+## Crystal light standing round him: his own silhouette, stepped out and faint, behind him.
+func _aura(sheet: String, anim: String, f: int, k: float) -> void:
+	for reach: float in [6.0, 4.0, 2.0]:
+		for step: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:
+			draw_set_transform((step * reach).round(), 0.0, Vector2(facing, 1))
+			Sheet.draw(self, sheet, anim, f, Color(CRYSTAL_LIGHT if reach == 2.0 else CRYSTAL, k * 0.35), true)
 	draw_set_transform(Vector2.ZERO)
-
-
-## An arm from the shoulder at `from` to the hand at `to`, `thick` across: a sleeve,
-## and a fist at its end.
-func _limb(from: Vector2i, to: Vector2i, sleeve: Color, fist: Color, thick: int = 3) -> void:
-	var d := to - from
-	var steps := maxi(1, maxi(absi(d.x), absi(d.y)) / 2)
-	var half := thick / 2
-	for i in steps + 1:
-		_px(from.x + roundi(d.x * float(i) / steps) - half - 1, from.y + roundi(d.y * float(i) / steps) - half - 1, thick + 2, thick + 2, OUTLINE, 1.0)
-	for i in steps + 1:
-		_px(from.x + roundi(d.x * float(i) / steps) - half, from.y + roundi(d.y * float(i) / steps) - half, thick, thick, fist if i == steps else sleeve, 1.0)
-
-
-## The axe from his hands at (x, y) along (dx, dy); returns the head's position.
-func _axe(x: int, y: int, dx: int, dy: int, bright: bool) -> Vector2i:
-	var steps := maxi(absi(dx), absi(dy))
-	for i in steps + 1:
-		_px(x + roundi(dx * float(i) / steps) - 1, y + roundi(dy * float(i) / steps) - 1, 4, 4, OUTLINE, 1.0)
-	for i in steps + 1:
-		_px(x + roundi(dx * float(i) / steps), y + roundi(dy * float(i) / steps), 2, 2, GOLD if i == steps - 8 else HAFT, 1.0)
-	var hx := x + dx
-	var hy := y + dy
-	# A broad bearded blade, flared to its edge; its back half stillglass, like its master.
-	_px(hx - 8, hy - 5, 7, 10, OUTLINE, 1.0)
-	_px(hx - 2, hy - 5, 6, 10, OUTLINE, 1.0)
-	_px(hx + 2, hy - 8, 6, 16, OUTLINE, 1.0)
-	_px(hx - 7, hy - 4, 6, 8, CRYSTAL, 1.0)
-	_px(hx - 7, hy - 4, 6, 1, CRYSTAL_LIGHT, 1.0)
-	_px(hx - 7, hy + 2, 6, 2, CRYSTAL_DARK, 1.0)
-	_px(hx - 1, hy - 4, 4, 8, STEEL_DARK, 1.0)
-	_px(hx + 3, hy - 7, 4, 14, STEEL_LIGHT if bright else STEEL, 1.0)
-	if not bright:
-		_px(hx + 3, hy + 4, 3, 3, STEEL_DARK, 1.0)
-	_px(hx + 6, hy - 7, 1, 14, STEEL_LIGHT, 1.0)
-	_px(hx - 1, hy - 4, 1, 8, OUTLINE, 1.0)
-	return Vector2i(hx, hy)
-
-
-## Draws a rect of the design (laid out in units of 1/SCALE half-pixels),
-## snapped to the half-pixel grid so neighbouring rects still tile.
-func _px(x: int, y: int, w: int, h: int, color: Color, alpha: float) -> void:
-	var x0 := floorf(x * SCALE)
-	var y0 := floorf(y * SCALE)
-	var x1 := maxf(floorf((x + w) * SCALE), x0 + 1.0)
-	var y1 := maxf(floorf((y + h) * SCALE), y0 + 1.0)
-	draw_rect(Rect2(x0 * 0.5, y0 * 0.5, (x1 - x0) * 0.5, (y1 - y0) * 0.5), Color(color, color.a * alpha))
