@@ -78,6 +78,9 @@ gets them the same way:
   it (`master.png` as `color_image` where that is the only option). Sheets made before the redo keep
   their own palette, `"colors": 40` to `56`, cut from the reference clip, plus the ramps they name,
   until they are redrawn. 96 at most (a test). No pure black or white.
+  **Exception, Thane Vorrund (2026-12-21):** the master palette has no teal ramp, and his approved robe
+  broke into blue, olive and grey on it. His sheet keeps one 48-color palette of its own, shared by
+  both views (`tools/art/thane_polish.py`).
 - **Light:** top-left key light. A dark foe (night armour, black chitin) gets a `"gain"` and
   a `"rim"` in its zone's light colour, as the Iron Dwarf has, so it stands off dark walls.
 - **One key for the cast (bible 12.149):** paint the body so its median value sits near 0.43
