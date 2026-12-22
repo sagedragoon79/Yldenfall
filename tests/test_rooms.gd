@@ -4316,3 +4316,59 @@ func test_the_crown_lookout_fills_the_view_and_keeps_its_map_cell() -> void:
 	check(pitch and rows[7] == "#" + ".".repeat(58) + "#", "the roof is pitched, six steps a side from the ridge to the walls, as the Bell Loft's")
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.201") and bible.contains("`test_the_crown_lookout_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")
+
+func test_the_ore_vault_fills_the_view_and_keeps_its_map_cell() -> void:
+	var id := "tower/ore_vault"
+	var w := make_world({}, id)
+	await frames(3)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34), "the Ore Vault is one view (%s)" % here.size)
+	check(here.screens == Vector2i(1, 1) and here.map == Vector2i(13, -2), "and still one cell of the map, where it was (%s at %s)" % [here.screens, here.map])
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s in %s)" % [seen, w.room.pixel_rect()])
+	check(here.doors[1].edge == "right", "the door is still walked through on the east wall (%s)" % here.doors[1].edge)
+	# The two chests, the Mana Dew, and each cell of the cracked stone and its seal: an old
+	# save's taken or broken state follows them to their new cells, eleven rows down.
+	for moved: Array in [["8,20", "8,31"], ["15,20", "15,31"], ["20,20", "20,31"], ["10,16", "10,27"], ["11,16", "11,27"], ["12,16", "12,27"], ["19,17", "19,28"], ["19,18", "19,29"], ["19,19", "19,30"], ["19,20", "19,31"]]:
+		check(GameState.MOVED_PICKUPS.get("%s:%s" % [id, moved[0]], "") == "%s:%s" % [id, moved[1]], "a save that took or broke %s has it still" % moved[0])
+	var old := GameState.fresh()
+	old.collected = {id + ":8,20": true, id + ":15,20": true, id + ":20,20": true, id + ":10,16": true, id + ":11,16": true, id + ":12,16": true, id + ":19,17": true, id + ":19,18": true, id + ":19,19": true, id + ":19,20": true}
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var whole := true
+	for cell: String in ["8,31", "15,31", "20,31", "10,27", "11,27", "12,27", "19,28", "19,29", "19,30", "19,31"]:
+		whole = whole and now.collected.has("%s:%s" % [id, cell])
+	check(whole and now.collected.size() == 10, "an old save's chests, Mana Dew, cracked stone and seal are at their new cells (%s)" % [now.collected.keys()])
+	# The grown gate (pass 508) followed the seal's cells down eleven rows too.
+	check(GameState.GROWN_GATES.get("%s:19,28" % id, "") == "%s:19,29" % id, "the grown seal cell still knows the cell it grew from")
+	w.queue_free()
+	await frames(1)
+	var parts := FileAccess.get_file_as_string("res://levels/%s.room" % id).split("---\n", false, 1)
+	check(parts[0].contains("sign: 33, 26, The ore vault of Kettleforge.") and parts[0].contains("chest_gold: 260"),
+		"the tablet, eleven rows down, and the chest's gold unchanged")
+	var rows: Array[String] = []
+	for line: String in parts[1].split("\n", false):
+		rows.append(line)
+	check(rows.size() == 34, "the room is 34 rows (%d)" % rows.size())
+	check(rows[23].substr(20, 5) == "-----" and rows[23][59] == "1", "the one-way platform and the door are where they were, eleven rows down")
+	check(rows[26][28] == "I" and rows[26][59] == "1", "the Iron Dwarf is where it was, eleven rows down")
+	var doorway := true
+	for y in range(23, 27):
+		doorway = doorway and rows[y][59] == "1"
+	check(doorway, "the door is four cells tall, on the east wall")
+	check(rows[27].substr(10, 3) == "CCC", "the cracked stone is where it was, eleven rows down")
+	var seal := true
+	for y in range(28, 32):
+		seal = seal and rows[y][19] == "["
+	check(seal, "the cracked stone seal is where it was, eleven rows down")
+	check(rows[31][8] == "$" and rows[31][15] == "W" and rows[31][20] == "$", "the two chests and the Mana Dew are where they were, eleven rows down")
+	# The roof is one shallow vault, the gates' (12.192): a diagonal of eight haunches at each
+	# wall, from row 9 down to a crown at row 2 that runs 42 columns.
+	var vault := rows[0] == "#".repeat(60) and rows[1] == "#".repeat(60)
+	for step: Array in [[2, 8], [3, 7], [4, 6], [5, 5], [6, 4], [7, 3], [8, 2], [9, 1]]:
+		var y: int = step[0]
+		var k: int = step[1]
+		vault = vault and rows[y] == "#".repeat(k) + "`" + ".".repeat(58 - 2 * k) + "'" + "#".repeat(k)
+	check(vault, "the roof is one shallow vault, eight haunches a side from a 42-wide crown to the walls at row 9")
+	var bible2 := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible2.contains("### 12.202") and bible2.contains("`test_the_ore_vault_fills_the_view_and_keeps_its_map_cell`"), "the bible says so")

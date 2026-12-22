@@ -109,6 +109,18 @@ const MOVED_PICKUPS := {
 	"tower/crown_lookout:34,19": "tower/crown_lookout:34,30",
 	"tower/crown_lookout:37,4": "tower/crown_lookout:37,15",
 	"tower/crown_lookout:35,7": "tower/crown_lookout:35,18",
+	# Pass 777 rebuilt the Ore Vault to fill the view: its two chests, its Mana Dew, and each
+	# cell of its cracked stone and its stone seal, eleven rows down, no column moved.
+	"tower/ore_vault:8,20": "tower/ore_vault:8,31",
+	"tower/ore_vault:15,20": "tower/ore_vault:15,31",
+	"tower/ore_vault:20,20": "tower/ore_vault:20,31",
+	"tower/ore_vault:10,16": "tower/ore_vault:10,27",
+	"tower/ore_vault:11,16": "tower/ore_vault:11,27",
+	"tower/ore_vault:12,16": "tower/ore_vault:12,27",
+	"tower/ore_vault:19,17": "tower/ore_vault:19,28",
+	"tower/ore_vault:19,18": "tower/ore_vault:19,29",
+	"tower/ore_vault:19,19": "tower/ore_vault:19,30",
+	"tower/ore_vault:19,20": "tower/ore_vault:19,31",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken
@@ -122,7 +134,7 @@ const GROWN_GATES := {
 	"spires/spire_foot:8,27": "spires/spire_foot:8,28",  # pass 508 (8, 16 from 8, 17); pass 774 moved the wall eleven rows down
 	"tower/kettleforge_stair:13,9": "tower/kettleforge_stair:13,10",
 	"tower/old_flue:34,36": "tower/old_flue:34,37",
-	"tower/ore_vault:19,17": "tower/ore_vault:19,18",
+	"tower/ore_vault:19,28": "tower/ore_vault:19,29",  # pass 508 (19, 17 from 19, 18); pass 777 moved both cells eleven rows down
 	"tower/slag_heap:70,15": "tower/slag_heap:70,16",
 	"tower/sorting_floor:9,9": "tower/sorting_floor:9,10",
 }
