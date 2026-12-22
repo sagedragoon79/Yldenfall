@@ -32,7 +32,7 @@ const FIRE_SECRETS := [["spires/spires", 76, 19]]
 ## Caches behind cracked stone seals, which only a Lithic Fracture cast shatters
 ## (bible 4.5, pass 497): [room, tile x, tile y]. Optional, off the critical path.
 const FRACTURE_SECRETS := [["hearthroot/west_gate", 24, 31], ["heartwood/dwarf_larder", 6, 19],
-	["tower/ore_vault", 20, 20], ["tower/old_flue", 35, 39]]
+	["tower/ore_vault", 20, 31], ["tower/old_flue", 35, 39]]
 ## Rooms beyond cracked stone, open only once the Foreman gives up the Delver's Pick,
 ## or above the flue damper, open once Durgan falls (the "winch" ability),
 ## and the Haar, reached by the ore road east of the Deep Workings (its rooms
