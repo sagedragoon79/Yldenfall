@@ -30,7 +30,11 @@ def newest(n=16):
                     try: L.append((os.path.getmtime(p), i, os.path.relpath(p, base)))
                     except OSError: pass
     L.sort(reverse=True)
-    return [{'url': '/shot/%d/%s' % (i, urllib.parse.quote(r)), 'name': r, 'age': int(time.time() - t)} for t, i, r in L[:n]]
+    # A picture waiting on Sean ("for-approval" in its name, or the palette question's) stays
+    # at the top however old it is; the rest are the n newest.
+    wait = [x for x in L if ('for-approval' in x[2] or 'posterized' in x[2]) and not x[2].startswith('approved')]
+    L = wait + [x for x in L if x not in wait][:n]
+    return [{'url': '/shot/%d/%s' % (i, urllib.parse.quote(r)), 'name': ('Waiting on you: ' if (i, r) in [(w[1], w[2]) for w in wait] else '') + r, 'age': int(time.time() - t)} for t, i, r in L]
 def clips():
     try: L = sorted(((os.path.getmtime(os.path.join(CLIPS, f)), f) for f in os.listdir(CLIPS) if f.lower().endswith(('.gif', '.webm', '.mp4'))), reverse=True)
     except OSError: L = []
@@ -108,6 +112,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if u.path == '/note/remove':
                 L = [x for x in L if x['id'] != d.get('id')]; save_notes(L); return self.send(b'{}', 'application/json')
         self.send(b'not found', 'text/plain', 404)
-PORT = int(CFG.get('port', 8977))
-print('workbench on http://localhost:%d' % PORT, flush=True)
-http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+if __name__ == '__main__':   # remote.py imports this file for its state
+    PORT = int(CFG.get('port', 8977))
+    print('workbench on http://localhost:%d' % PORT, flush=True)
+    http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

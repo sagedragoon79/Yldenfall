@@ -87,8 +87,11 @@ http://localhost:8977.
 - The workbench's Art direction group (zone art prompts, guardian briefs) reads `docs/art/zone-prompts.json` and
   `docs/art/guardian-briefs.json`. They are written by hand from the bible and the boss scripts: update them when a
   zone's look or a guardian's fight changes.
-- The workbench is local only. A hosted copy on Vercel (with `push.py` and `deploy.py`) was retired
-  on 2026-11-18: its sync posted the whole live state every minute and spent most of the account's
-  transfer allowance. Don't bring it back without asking Sean.
+- Sean's remote copy is a private claude.ai artifact (his ask, 2026-12-22). Sync it at the start and the end of every
+  pass, never on a timer: the steps are in `workbench/REMOTE.md`, the script is `workbench/remote.py`. Never share it.
+- The old hosted copy on Vercel (with `push.py` and `deploy.py`) was retired on 2026-11-18: its sync posted the whole
+  live state every minute and spent most of the account's transfer allowance. Don't bring it back without asking Sean.
+- Commit any edit to a workbench file other than its data (`tasks.json`, `notes.json`, `grades.json`, `numbers.json`)
+  on a branch, never leave it loose on main: a scheduled pass stands down until main is clean.
 - After a meaningful pass, get an independent grade: 8 to 12 screenshots across the game to a
   separate agent with no hints (two to four of them fight frames, at least one a hit and one a guardian's moment, bible 12.0), scored out of 10 against Hollow Knight; add it to `workbench/grades.json`.
