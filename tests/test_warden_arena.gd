@@ -479,3 +479,52 @@ func test_the_thrust_is_driven_across_the_water_and_dived_under() -> void:
 	b.set_state("thrust_tell")
 	await frames(2)
 	check_near(b.thrust_reach(), DrownedWarden.THRUST_REACH, 0.5, "at a hero on an island the drive runs its full reach (%.0f)" % b.thrust_reach())
+
+
+func test_the_wardens_polished_base_stands_on_one_ground_line() -> void:
+	# The base every clip of it is made from (art pass 12): as tall as its hit box, both
+	# feet on one line, and both views on one palette, with the cyan of its eyes and lamp.
+	var shared := {}
+	# view: the columns of the near foot, and of the far one
+	var feet := {"east": [Vector2i(72, 116), Vector2i(124, 146)], "south-east": [Vector2i(54, 90), Vector2i(122, 162)]}
+	for view: String in feet:
+		var path := "res://art/pixellab/bosses/drowned_warden/polish/%s.png" % view
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		check(img != null and img.get_size() == Vector2i(256, 256), "%s is on the 256 px canvas" % view)
+		if img == null:
+			continue
+		img.convert(Image.FORMAT_RGBA8)
+		var soles: Array[int] = []
+		for span: Vector2i in feet[view]:
+			soles.append(_lowest(img, span))
+		check(absi(soles[0] - soles[1]) <= 1, "%s: both feet stand on one line (%s)" % [view, soles])
+		var cyan := 0
+		var soft := 0
+		var top := 256
+		for y in 256:
+			for x in 256:
+				var c := img.get_pixel(x, y)
+				if c.a == 0.0:
+					continue
+				soft += int(c.a < 1.0)
+				shared[c.to_rgba32()] = true
+				if x < 150:
+					top = mini(top, y)
+				if c.h > 0.47 and c.h < 0.55 and c.s > 0.6 and c.v > 0.75:
+					cyan += 1
+		var tall := (soles[0] + 1 - top) / 2.0
+		check(tall >= 100.0 and tall <= 116.0, "%s: it is as tall as its hit box (%.1f)" % [view, tall])
+		check(soft == 0, "%s: no pixel is half clear (%d)" % [view, soft])
+		check(cyan >= 60, "%s: its eyes and lamp are the spring's cyan (%d px)" % [view, cyan])
+	check(shared.size() <= 48, "the two views share one palette (%d)" % shared.size())
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("`test_the_wardens_polished_base_stands_on_one_ground_line`"), "bible 8.10 names the test")
+
+
+## The lowest painted row in a span of columns.
+func _lowest(img: Image, columns: Vector2i) -> int:
+	for y in range(img.get_height() - 1, -1, -1):
+		for x in range(columns.x, columns.y):
+			if img.get_pixel(x, y).a > 0.0:
+				return y
+	return -1

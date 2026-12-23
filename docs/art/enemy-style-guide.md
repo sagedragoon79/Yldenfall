@@ -81,6 +81,9 @@ gets them the same way:
   **Exception, Thane Vorrund (2026-12-21):** the master palette has no teal ramp, and his approved robe
   broke into blue, olive and grey on it. His sheet keeps one 48-color palette of its own, shared by
   both views (`tools/art/thane_polish.py`).
+  **Exception, the Drowned Warden (art pass 12):** the master palette has no blue-green ramp, and his
+  verdigris turned grey-olive and his cyan pale on it. His two views share one 48-color palette of
+  their own (`tools/art/warden_polish.py`).
 - **Light:** top-left key light. A dark foe (night armour, black chitin) gets a `"gain"` and
   a `"rim"` in its zone's light colour, as the Iron Dwarf has, so it stands off dark walls.
 - **One key for the cast (bible 12.149):** paint the body so its median value sits near 0.43
@@ -213,6 +216,13 @@ What worked for the hero and the Shade Knight, cheapest first:
    "Waiting for Sean's OK on the `<character>` base" under `stuck`. A note asking for changes means
    a retake and a new review picture. While waiting, make bases for the next characters in the
    order (no more than three waiting at once) and otherwise do non-art work.
+1e. **Polish an approved base at guardian scale (art pass 12).** A base drawn at 112 or 128 px is
+   coarser than the hero once it stands at its fight's size. Scale it up without smoothing to fill the
+   256 px canvas, then redraw it with `edit_image_pro_flash` (9 generations): "redraw this same sprite
+   in much finer pixel detail, same size, same pose", then the materials, the light and "every edge,
+   outline and shaft at one pixel". Redraw each view in words. The three-quarter view made by reference
+   to the finished side view kept the source's coarse outline. Then check the far foot: the generator
+   lifts it, so stand it on the near foot's line (`ground_line` in `tools/art/warden_polish.py`).
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it
