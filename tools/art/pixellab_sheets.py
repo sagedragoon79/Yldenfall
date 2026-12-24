@@ -9,6 +9,7 @@ frames from the strips as usual.
 
 Usage: python3 tools/art/pixellab_sheets.py      rebuilds every strip in SHEETS
 """
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -140,6 +141,12 @@ ENEMY_SHEETS = {
 NO_SLAB_CLEANING = set()
 # Art pass 6: the Glass Slug's grey-violet foot is a flat dull grey the cleaner would eat.
 NO_SLAB_CLEANING |= {"meteor_slug"}
+# The Drowned Warden (design bible 8.10): the picks and the fist's marks are written by
+# tools/art/warden_clips.py. The slab cleaner would eat the grey of his stone.
+ENEMY_SHEETS["drowned_warden"] = {f"{c}.png": "bosses/drowned_warden/clips/" + c for c in (
+    "front", "turn", "wade", "thrust", "thrust2", "wave", "undertow", "slam", "exposed", "stagger", "roar", "death",
+    "death_dark", "trident")}
+NO_SLAB_CLEANING |= {"drowned_warden"}
 
 # The 128 px hero (one body, design bible 5.6 and 12.1): body-only clips with empty hands, made with
 # skeleton-v3 on the neutral PixelLab state (3a665ec6), 176 px frames. The game draws the sword and
@@ -154,9 +161,11 @@ NO_SLAB_CLEANING |= {"hero128"}
 
 def frames_of(folder):
     # Prefer Sean's cleaned frames (art/cleanup/<folder>) over the raw PixelLab output.
-    clean = sorted((CLEANUP / folder).glob("[0-9][0-9].png"))
-    if clean:
-        return clean
+    # A guardian's are filed by its name alone: bosses/<boss>/clips/turn is art/cleanup/<boss>/turn.
+    for place in (folder, re.sub(r"^bosses/(\w+)/clips/", r"\1/", folder)):
+        clean = sorted((CLEANUP / place).glob("[0-9][0-9].png"))
+        if clean:
+            return clean
     return sorted(p for p in (SOURCES / folder).glob("[0-9][0-9].png"))
 
 

@@ -1597,6 +1597,8 @@ def main():
     write_sheet("mothling", (40, 36), (20, 18), MOTHLING, autosprite_only, density=2)
     write_sheet("clockwork_hound", (72, 48), (36, 45), CLOCKWORK_HOUND, autosprite_only, density=2)
     write_sheet("crystal_dwarf", (72, 56), (36, 53), CRYSTAL_DWARF, autosprite_only, density=2)
+    # The Drowned Warden: every animation comes from the manifest (tools/art/warden_clips.py).
+    write_sheet("drowned_warden", (126, 132), (54, 129), [], autosprite_only, density=2)
     write_sheet("meteor_slug", (64, 44), (32, 41), METEOR_SLUG, autosprite_only, density=2)
     write_sheet("spring_eel", (56, 40), (28, 20), SPRING_EEL, autosprite_only, density=2)
     write_sheet("lantern_ghost", (80, 64), (40, 32), LANTERN_GHOST, autosprite_only, density=2)

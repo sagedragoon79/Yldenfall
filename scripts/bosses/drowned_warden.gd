@@ -96,25 +96,32 @@ const DYING_TIME := 2.0
 const WADE_DEPTH := 26.0
 const LURK_DEPTH := 120.0
 const SPEEDS := [1.0, 0.88, 0.75]
-## The drawing is laid out at this fraction of its size.
-const SCALE := 1.25
+## Where the thrust is measured from, his fist at shoulder height, before facing.
+const HAND := Vector2(27.5, -77.5)
+
+## His sheet (design bible 8.10, pass 779; tools/art/warden_clips.py). In every clip that swings the
+## trident his fist is empty, and the trident is a part of its own that turns there.
+const SHEET := "drowned_warden"
+## From the trident's butt to where his fist closes on it, and from there to its points.
+const GRIP := 49.0
+const TINES := 72.5
+## How far the trident slides through his fist: back as it is drawn, out as it is driven.
+const DRAWN_BACK := 22.0
+const SLIDE := Vector2(-42.0, 42.0)
+## How long the trident takes to come down onto his aim as it is drawn back.
+const LEVEL_TIME := 0.2
+## Aimed steeper than this he stabs up over his head, or down past his chest.
+const STEEP := 0.6
+## The last seconds of the intro in which he turns side on, and of the opening after a
+## blow in which he stands up out of it.
+const TURN_TIME := 0.22
+const RISE_TIME := 0.24
+## His chest lamp while it is open on the spring's light (the undertow).
+const LAMP_AT := Vector2(26, -63)
 
 const OUTLINE := Color("0c1a22")
-## Pale limestone, side on (pass 757): the plane that faces us, the light on its top and
-## its leading edge, the shade down its back, and the far arm and far horn deeper still.
-const STONE := Color("8f9088")
-const STONE_LIGHT := Color("c9c8b8")
-const STONE_DARK := Color("5c625f")
-const STONE_FAR := Color("434a4a")
-## The spring's light down its leading edge: paler than its lamp, so the lamp stays its accent.
-const RIM := Color("d4fff6")
-const BRONZE := Color("3e8a6e")
-const BRONZE_LIGHT := Color("6ac0a0")
-const BRONZE_DARK := Color("1e4a3a")
 const LAMP := Color("8af0e8")
 const LAMP_CORE := Color("f0fff8")
-const WEED := Color("3a6a3a")
-const WEED_DARK := Color("1f3d2a")
 
 ## The water's surface (y) and the run of it the Warden wades (x from, x to).
 var surface_y := 320.0
@@ -123,6 +130,8 @@ var phase := 1
 var aim := Vector2.RIGHT
 var _count := 0
 var _struck := false
+## The state his present one followed: which blow he is recovering from.
+var _after := ""
 var _geyser_x := 0.0
 var _waves := 0
 ## The run the wave will take, set at the tell's first frame (pass 734): which way it
@@ -157,6 +166,8 @@ func _ready() -> void:
 	# It wades straight through the islands; they hide its lower half.
 	collision_mask = 0
 	z_index = -1
+	# Read now, so waking him does not stop the fight to load a sheet.
+	Sheet.get_sheet(SHEET)
 	_marks = Node2D.new()
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
@@ -200,6 +211,8 @@ func harmless_to_touch() -> bool:
 ## The wave's run is set here too, so it is measured on the tell's first frame however the
 ## tell was begun (pass 734).
 func set_state(new_state: String) -> void:
+	if new_state != state:
+		_after = state
 	super.set_state(new_state)
 	contact_damage = 0 if harmless_to_touch() else TOUCH
 	if new_state == "wave_tell":
@@ -496,7 +509,7 @@ func _keep_in_lane() -> void:
 
 ## Where the trident's tines start: its fist at shoulder height.
 func hand() -> Vector2:
-	return global_position + Vector2(facing * 22.0, -62.0) * SCALE
+	return global_position + Vector2(facing * HAND.x, HAND.y)
 
 
 func _aim_at_player() -> Vector2:
@@ -561,6 +574,8 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
+	# The dead no longer tick: without this the killing blow's flash stayed on him to the end.
+	_flash = maxf(0.0, _flash - delta)
 	# It crumbles and sinks back into the spring it kept.
 	global_position.y += 30.0 * delta
 	if int(state_time * 10.0) % 3 == 0:
@@ -576,189 +591,149 @@ func _process(delta: float) -> void:
 
 
 # --- Drawing ------------------------------------------------------------------
-# Code-drawn at 2x density: the origin is at its feet (under the water), x
-# mirrored by facing. The water is drawn over its lower half by the room.
+# From his sheet: the origin is at his feet (under the water), x mirrored by facing.
+# The water is drawn over his lower half by the room.
+
+## What he is drawn from this frame: [animation, seconds into it].
+func pose() -> Array:
+	var t := state_time
+	match state:
+		"dormant":
+			return ["front", 0.0]
+		"intro":
+			# He rises facing us, lifting his head, then turns side on, as everything that moves is.
+			if t < INTRO_TIME - TURN_TIME:
+				return ["front", t]
+			return ["turn", t - (INTRO_TIME - TURN_TIME)]
+		"thrust":
+			return _stab(t)
+		"dive":
+			# His knees give and he goes under.
+			return ["death", 0.2 + minf(t, 0.35)]
+		"geyser":
+			return ["slam_tell", 0.1 + t]
+		"recover":
+			if _after == "slam":
+				if t < RECOVER - RISE_TIME:
+					return ["slam", 1.0]
+				return ["death", 0.59 - minf(t - (RECOVER - RISE_TIME), 0.38)]
+			return _stab(THRUST_TIME + t) if t < RECOVER - RISE_TIME * 0.5 else ["wade", 0.0]
+		"dying", "dead":
+			return ["death", t]
+	return [state if Sheet.has_anim(SHEET, state) else "wade", t]
+
+
+## The drive's pose: a lunge with the arm full out, or, aimed steep, up over his head or
+## down past his chest.
+func _stab(t: float) -> Array:
+	if aim.y < -STEEP:
+		return ["slam_tell", 0.1 + t]
+	if aim.y > STEEP:
+		return ["thrust_tell", 1.0]
+	return ["thrust", t]
+
+
+## Where the trident is this frame, for him facing right: [fist, the way the tines point,
+## how far it has slid out through his grip]. Empty when the frame has it drawn in his hand.
+func trident() -> Array:
+	var p := pose()
+	var info := Sheet.info(SHEET, p[0], Sheet.frame_at(SHEET, p[0], maxf(0.0, p[1])))
+	if not info.has("hand"):
+		return []
+	var fist := Vector2(info.hand[0], info.hand[1])
+	var dir := Vector2.RIGHT.rotated(deg_to_rad(float(info.blade)))
+	var slide := float(info.get("slide", 0.0))
+	if state == "geyser":
+		return [fist, Vector2.UP, slide]
+	var driven := state == "thrust" or (state == "recover" and _after == "thrust")
+	if state != "thrust_tell" and not driven:
+		return [fist, dir, slide]
+	# Along his aim: from the fist he is drawn with to where the drive ends.
+	var to: Vector2 = thrust_line()[1] - global_position
+	to.x *= facing
+	to -= fist
+	if state == "thrust_tell":
+		var k := clampf(state_time / LEVEL_TIME, 0.0, 1.0)
+		return [fist, Vector2.UP.rotated(Vector2.UP.angle_to(to) * k), -DRAWN_BACK * k]
+	var out := clampf(to.length() - TINES, SLIDE.x, SLIDE.y)
+	if state == "thrust":
+		out = lerpf(-DRAWN_BACK, out, minf(1.0, state_time / (THRUST_TIME * 0.5)))
+	return [fist, to.normalized(), out]
+
+
+## The trident's points, relative to his feet and as he faces.
+func tines() -> Vector2:
+	var tri := trident()
+	if tri.is_empty():
+		return Vector2.ZERO
+	var at: Vector2 = tri[0] + (tri[1] as Vector2) * (TINES + float(tri[2]))
+	return Vector2(at.x * facing, at.y)
+
 
 func _draw() -> void:
 	var t := Time.get_ticks_msec() * 0.001
-	if submerged():
-		wash(false)
+	# Going under he is seen to sink, and is lost in the deep water over the last of it.
+	self_modulate.a = clampf((DIVE_TIME - state_time) / (DIVE_TIME * 0.4), 0.0, 1.0) if state == "dive" else 1.0
+	if submerged() and state != "dive":
 		_draw_lurking(t)
 		return
 	var white := flashing() or (state.ends_with("_tell") and telegraph_pulse())
-	var f := float(facing)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(f, 1) * SCALE)
-	var bob := sin(t * 1.6) * 1.5
-	var raise := 0.0
-	if state in ["wave_tell", "slam_tell"]:
-		raise = minf(1.0, state_time / 0.3)
-	var hx := lean()
-	var sx := hx * 0.5
-	# The robe of weed and chain trailing back in the water below the waist: the far strands in shade.
-	for i in 4:
-		var x := -13.0 + i * 9.0
-		draw_line(Vector2(x, -30 + bob), Vector2(x - 3.0 + sin(t * 2.0 + i + 1.5) * 4.0, 4), WEED_DARK, 3.0)
-	for i in 5:
-		var x := -17.0 + i * 8.0
-		draw_line(Vector2(x, -30 + bob), Vector2(x - 3.0 + sin(t * 2.0 + i) * 4.0, 6), WEED, 3.0)
-	# The far side, in shade: the far horn, the far pauldron, and the far arm, which
-	# rises with the near one for a wave or a slam.
-	_horn(Vector2(-11 + hx, -105 + bob), BRONZE_DARK, BRONZE_DARK)
-	draw_circle(Vector2(8 + sx, -72 + bob), 9.5, OUTLINE)
-	draw_circle(Vector2(8 + sx, -72 + bob), 8.0, BRONZE_DARK)
-	var far_y := -70.0 + bob - raise * 22.0
-	_rect(11 + sx, far_y - 1.0, 10, 20, OUTLINE)
-	_rect(12 + sx, far_y, 8, 18, STONE_FAR)
-	if raise > 0.0:
-		draw_circle(Vector2(16 + sx, far_y - 2.0), 6.0, OUTLINE)
-		draw_circle(Vector2(16 + sx, far_y - 2.0), 5.0, STONE_FAR)
-	# The torso: a great block of carved stone banded in bronze, its back in shade,
-	# its top and its leading edge in the light.
-	_rect(-21, -78 + bob, 40, 50, OUTLINE)
-	_rect(-19, -76 + bob, 36, 46, STONE)
-	_rect(-19, -76 + bob, 10, 46, STONE_DARK)
-	_rect(-19, -76 + bob, 36, 3, STONE_LIGHT)
-	_rect(12, -73 + bob, 5, 37, STONE_LIGHT)
-	_rect(16, -76 + bob, 1, 40, RIM)
-	# Carved seams, and weed grown into its shaded flank.
-	_rect(-3, -52 + bob, 1, 15, STONE_DARK)
-	_rect(-3, -45 + bob, 7, 1, STONE_DARK)
-	_rect(2, -70 + bob, 1, 10, STONE_DARK)
-	_rect(-18, -44 + bob, 4, 6, WEED)
-	_rect(-15, -40 + bob, 3, 3, WEED_DARK)
-	_rect(-19, -36 + bob, 36, 6, STONE_DARK)
-	_rect(-19, -36 + bob, 10, 6, STONE_FAR)
-	_rect(-20, -58 + bob, 38, 5, BRONZE_DARK)
-	_rect(-9, -58 + bob, 27, 4, BRONZE)
-	_rect(-9, -58 + bob, 27, 1, BRONZE_LIGHT)
-	for i in 3:
-		_rect(-15 + i * 12, -56 + bob, 2, 2, BRONZE_LIGHT if i > 0 else BRONZE)
-	# The chest lamp, on the plane it faces its foe with: shuttered, or open on the spring's light.
-	var chest := 0.25 + 0.1 * sin(t * 2.0)
+	var tri := trident()
+	if not tri.is_empty():
+		_draw_trident(tri, white)
+	var now := pose()
+	draw_sheet(SHEET, now[0], maxf(0.0, now[1]), white)
 	if state in ["undertow_tell", "undertow"]:
-		chest = 0.6 + 0.4 * absf(sin(state_time * 10.0))
-	elif open():
-		chest = 0.9
-	var lamp_at := Vector2(7, -45 + bob)
-	draw_circle(lamp_at, 7.0, OUTLINE)
-	draw_circle(lamp_at, 6.0, BRONZE_DARK)
-	draw_circle(lamp_at, 4.5, Color(LAMP, chest))
-	draw_circle(lamp_at, 2.0, Color(LAMP_CORE, chest))
-	if chest > 0.5:
-		draw_circle(lamp_at, 14.0, Color(LAMP, 0.15 * chest))
-	# The head, in profile: a dwarf-king's horned helm, a nose and a brow of stone, one lamp eye.
-	var hy := -100.0 + bob
-	_rect(-11 + hx, hy, 23, 22, OUTLINE)
-	_rect(-9 + hx, hy + 2, 19, 19, STONE)
-	_rect(-9 + hx, hy + 2, 6, 19, STONE_DARK)
-	_rect(8 + hx, hy + 2, 2, 19, STONE_LIGHT)
-	_rect(10 + hx, hy + 9, 5, 7, OUTLINE)
-	_rect(10 + hx, hy + 10, 4, 5, STONE_LIGHT)
-	_rect(10 + hx, hy + 14, 4, 1, STONE_DARK)
-	_rect(-1 + hx, hy + 5, 11, 2, STONE_DARK)
-	var eyes := 0.8 + 0.15 * sin(t * 3.0)
-	if white or state.ends_with("_tell"):
-		eyes = 1.0
-	_rect(1 + hx, hy + 7, 8, 5, OUTLINE)
-	_rect(2 + hx, hy + 8, 6, 3, Color(LAMP, eyes))
-	_rect(5 + hx, hy + 9, 3, 1, Color(LAMP_CORE, eyes))
-	_horn(Vector2(-1 + hx, -105 + bob), BRONZE, BRONZE_LIGHT)
-	_rect(-14 + hx, -107 + bob, 32, 11, OUTLINE)
-	_rect(-13 + hx, -103 + bob, 30, 6, BRONZE_DARK)
-	_rect(-11 + hx, -106 + bob, 26, 4, BRONZE)
-	_rect(-4 + hx, -106 + bob, 19, 1, BRONZE_LIGHT)
-	_rect(16 + hx, -103 + bob, 1, 6, RIM)
-	# A beard of green-stained stone, hanging forward off the chin.
-	_rect(1 + hx, -83 + bob, 14, 12, OUTLINE)
-	_rect(2 + hx, -82 + bob, 12, 10, STONE_DARK)
-	_rect(12 + hx, -82 + bob, 2, 9, STONE)
-	for i in 3:
-		_rect(3 + hx + i * 4, -74 + bob, 3, 7, BRONZE_DARK)
-	# The trident arm, and the trident along the aim (or held upright).
-	var dir := Vector2(0, -1)
-	var shaft := 96.0
-	match state:
-		"thrust_tell":
-			dir = Vector2(aim.x * f, aim.y)
-			shaft = 70.0
-		"thrust":
-			dir = Vector2(aim.x * f, aim.y)
-			shaft = 70.0 + thrust_reach() * minf(1.0, state_time / (THRUST_TIME * 0.5)) * 0.6
-		"slam_tell":
-			dir = Vector2(0.2, -1).normalized()
-		"slam", "recover":
-			dir = Vector2(1, 0.6).normalized() if state == "slam" or state_time < 0.2 else Vector2(0, -1)
-	var fist := Vector2(22, -62 + bob - raise * 18.0)
-	if state == "thrust_tell":
-		fist -= dir * 14.0
-	# The near arm, shoulder to fist, lit along its top.
-	var shoulder := Vector2(-8 + sx, -70 + bob)
-	draw_line(shoulder, fist, OUTLINE, 11.0)
-	draw_line(shoulder, fist, STONE, 8.0)
-	draw_line(shoulder + Vector2(0, 3), fist + Vector2(0, 3), STONE_DARK, 2.0)
-	draw_line(shoulder + Vector2(0, -3), fist + Vector2(0, -3), STONE_LIGHT, 1.0)
-	var butt := fist - dir * 26.0
-	var tip := fist + dir * shaft
-	draw_line(butt, tip, OUTLINE, 5.0)
-	draw_line(butt, tip, BRONZE, 3.0)
-	var side_v := Vector2(-dir.y, dir.x)
-	var glow := white or state in ["thrust_tell", "slam_tell"]
-	for k in [-1.0, 0.0, 1.0]:
-		var base: Vector2 = tip + side_v * k * 7.0
-		draw_line(tip - dir * 4.0 + side_v * k * 7.0, base + dir * 12.0, OUTLINE, 4.0)
-		draw_line(tip - dir * 4.0 + side_v * k * 7.0, base + dir * 12.0, LAMP if glow else BRONZE_LIGHT, 2.0)
-	draw_line(tip - dir * 4.0 + side_v * -7.0, tip - dir * 4.0 + side_v * 7.0, BRONZE, 3.0)
+		# Its chest open on the spring's light, which gathers in steps and holds.
+		var k := minf(1.0, state_time / 0.4) if state == "undertow_tell" else 0.7 + 0.3 * absf(sin(state_time * 10.0))
+		var at := Vector2(LAMP_AT.x * facing, LAMP_AT.y)
+		for r: float in [22.0, 15.0, 9.0]:
+			draw_circle(at, roundf(r * k), Color(LAMP, 0.22))
+		draw_circle(at, 3.0 * k, Color(LAMP_CORE, 0.8 * k))
 	if aim_set():
-		# The aim is set: a line of the spring's light as far as the thrust will reach,
-		# brightening to the blow, with a mark at its end.
-		var k := clampf((state_time - (tell(THRUST_TELL) - AIM_SET)) / AIM_SET, 0.0, 1.0)
-		var from := Vector2(22, -62)
-		var to := from + dir * thrust_reach() / SCALE
-		draw_line(tip + dir * 12.0, to, Color(LAMP, 0.5 + 0.4 * k), 2.0)
-		draw_line(tip + dir * 12.0, to, Color(LAMP_CORE, 0.4 + 0.5 * k), 1.0)
-		draw_line(to - side_v * 6.0, to + side_v * 6.0, Color(LAMP_CORE, 0.6 + 0.4 * k), 2.0)
-		draw_circle(to, 2.5, Color(LAMP_CORE, 0.6 + 0.4 * k))
-	draw_circle(fist, 7.0, OUTLINE)
-	draw_circle(fist, 6.0, STONE)
-	draw_circle(fist + Vector2(-1, -2), 2.5, STONE_LIGHT)
-	# The near pauldron over the shoulder: bronze, its lower back in shade, the rim on its leading edge.
-	var pad := shoulder + Vector2(0, -2)
-	draw_circle(pad, 11.0, OUTLINE)
-	draw_circle(pad, 9.5, BRONZE_DARK)
-	draw_circle(pad + Vector2(1, -1), 8.0, BRONZE)
-	draw_circle(pad + Vector2(3, -4), 3.5, BRONZE_LIGHT)
-	draw_arc(pad, 9.5, -PI * 0.45, PI * 0.1, 8, RIM, 1.0)
+		_draw_aim()
 	if state in ["exposed", "geyser"]:
 		# Water streaming off it from the geyser.
 		for i in 6:
-			var x := -22.0 + i * 9.0
+			var x := -28.0 + i * 11.0
 			var k := fmod(t * 2.0 + i * 0.3, 1.0)
-			draw_rect(Rect2(x, -100 + k * 90.0, 2, 6), Color(LAMP_CORE, 0.6 * (1.0 - k)))
-	wash(white)
+			draw_rect(Rect2(x, roundf(-112.0 + k * 100.0), 2, 7), Color(LAMP_CORE, 0.6 * (1.0 - k)))
+
+
+## The trident, turned at his fist and drawn before him: he holds it in his far hand.
+func _draw_trident(tri: Array, white: bool) -> void:
+	var fist: Vector2 = tri[0]
+	var turned := Transform2D((tri[1] as Vector2).angle() + PI * 0.5, fist) * Transform2D(0.0, Vector2(0.0, GRIP - float(tri[2])))
+	if white:
+		var rim := HIT_RIM_COLOR if flashing() else TELL_TINT
+		for step: Vector2 in RIM_STEPS:
+			draw_set_transform_matrix(_sheet_transform(step) * turned)
+			Sheet.draw(self, SHEET, "trident", 0, rim, true)
+	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO) * turned)
+	Sheet.draw(self, SHEET, "trident", 0)
+	if flashing():
+		Sheet.draw(self, SHEET, "trident", 0, Color(SOFT_TINT, 0.6), true)
+	elif state in ["thrust_tell", "thrust", "slam_tell", "wave_tell"]:
+		# The spring's light running up into the tines as the blow gathers.
+		var k := 1.0 if state == "thrust" else clampf(state_time / 0.35, 0.0, 1.0)
+		var s := Sheet.get_sheet(SHEET)
+		var top := (s.origin as Vector2).y - (GRIP + TINES) * float(s.density)
+		var lit := Rect2(0.0, top - 4.0, (s.cell as Vector2).x, 92.0 * k)
+		Sheet.draw_part(self, SHEET, "trident", 0, lit, Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.55 * k), true)
 	draw_set_transform(Vector2.ZERO)
 
 
-## How far its head leans, in its own pixels, toward its foe (pass 757): into the water it
-## wades through, back as it draws the trident back, and out behind the drive.
-func lean() -> float:
-	match state:
-		"wade":
-			return 2.0
-		"thrust_tell":
-			return -3.0
-		"thrust":
-			return 4.0
-	return 0.0
-
-
-## One horn of the helm, curving up and toward its foe from `at`, its leading edge `lit`.
-func _horn(at: Vector2, body: Color, lit: Color) -> void:
-	var steps: Array[Rect2] = [Rect2(0, -8, 6, 9), Rect2(4, -14, 5, 7), Rect2(8, -18, 3, 5)]
-	for r in steps:
-		draw_rect(Rect2(at + r.position - Vector2.ONE, r.size + Vector2(2, 2)), OUTLINE)
-	for r in steps:
-		draw_rect(Rect2(at + r.position, r.size), body)
-		draw_rect(Rect2(at + r.position + Vector2(r.size.x - 1.0, 0), Vector2(1, r.size.y)), lit)
+## The aim is set: a line of the spring's light from the tines as far as the thrust will
+## reach, brightening to the blow, with a mark at its end.
+func _draw_aim() -> void:
+	var k := clampf((state_time - (tell(THRUST_TELL) - AIM_SET)) / AIM_SET, 0.0, 1.0)
+	var to: Vector2 = thrust_line()[1] - global_position
+	var from := tines()
+	var side := (to - from).normalized().orthogonal()
+	draw_line(from, to, Color(LAMP, 0.5 + 0.4 * k), 3.0)
+	draw_line(from, to, Color(LAMP_CORE, 0.4 + 0.5 * k), 1.0)
+	draw_line(to - side * 8.0, to + side * 8.0, Color(LAMP_CORE, 0.6 + 0.4 * k), 2.0)
+	draw_circle(to, 3.0, Color(LAMP_CORE, 0.6 + 0.4 * k))
 
 
 ## Under the water: a dark shape and a trail of bubbles; boiling at the spot it
@@ -821,7 +796,3 @@ func _draw_marks() -> void:
 		var at: Vector2 = _wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position
 		TellMark.paint(cv, TellMark.mote_parts(at + Vector2(0, -9.0), 0.5 + 0.5 * flow, lit, k))
 		i += 2
-
-
-func _rect(x: float, y: float, w: float, h: float, c: Color) -> void:
-	draw_rect(Rect2(x, y, w, h), c)
