@@ -1954,7 +1954,7 @@ included, as the player sees them.
 
 ### 12.2 Palette
 
-- One **master palette of 96 colors**: 12 ramps of 8 shades, made by `tools/art/palette.py` and stored in
+- One **master palette of 104 colors**: 13 ramps of 8 shades, made by `tools/art/palette.py` and stored in
   `art/palette/master.gpl` (GIMP, Aseprite), `master.png` (swatches) and `master.json` (PixelLab's
   `target_palette` shape). Eight ramps are saturated (night, stone, bark, leaf, sky, ember, gold, crystal). Four are
   **muted** (umber, ash, moss, ochre: leather and old wood, weathered stone, lichen and moss, dry grass and straw),
@@ -1962,7 +1962,9 @@ included, as the player sees them.
   graveyard tileset showed why: with the saturated ramps alone, dull browns turned red, grey stone turned lavender
   and moss broke into speckles. The muted ramps cut the colour error by about a third. Sky and haze gradients keep
   to the eight saturated ramps (`palette.MUTED`), so the night stays blue-violet. New ramps go at the end, so the
-  names of the first eight never change.
+  names of the first eight never change. The thirteenth, **slate**, is a ramp of cool neutrals (pass 780; Sean approved
+  it on 2026-12-21): the 96 had no desaturated blue-grey, so fog put on them went violet or olive (12.184). It is the
+  Haar's sky and fog; no other sky takes it (12.203).
 - **One palette for the 2x redo (Sean, 2026-11-07).** Every new asset is drawn in the master palette from the start:
   each PixelLab call that takes `target_palette` gets `master.json` (or a zone's sub-palette of it), and a call that
   takes only `color_image` gets `master.png`. The importer then maps every pixel to the palette as a safety net.
@@ -4094,7 +4096,7 @@ The pass 738 grade's second defect, named by three gradings running: "the backdr
 
 **Measured.** Every shipped parallax layer, counted off the master palette (`test_the_backdrop_art_is_off_the_master_palette`): the `mid`, `fore` and `hang` layers are already clean, and so is `boughs_far`; the `far` and `ridge` layers are not. They ship between 112 and 640 colours that are not master colours, because the painters blend — a mote's glow, a ridge's soft edge, an alpha composite — and a blend of two palette colours is not one. `heartwood_ridge` is the worst at 640 of its 646. The grade is reading something real.
 
-**The prescription cannot be followed as written.** Snapping those layers back onto the 96 was tried three ways in this pass — nearest in RGB, nearest in Oklab, and nearest inside the pixel's own ramp — and every one of them swung the zones' hues, because the master palette (12.2) has no desaturated cool neutrals: it is 12 ramps that are either saturated or warm-muted. The Haar's slate sky goes violet and its mist bank olive; the Heartwood ridge's soft brown falloff, whose gradient is in its *alpha*, comes out as a two-tone checkerboard. `shots/haar-far-posterized.png` (the workbench's Shots tab; `shots/` is local, not committed) holds three layers side by side, as they ship and as the snap makes them. Two further measurements say the same thing: the zone hazes themselves (12.5, 12.48) are off-palette by design, and snapping them collapses the Evercrown's wine onto plain `night-1` — the one violet 12.48 was written to get away from. **The palette has to grow a cool neutral ramp before the backdrops can be posterized, and the 96 is Sean's number.** That decision is in the queue; nothing here changes the art.
+**The prescription cannot be followed as written.** Snapping those layers back onto the 96 was tried three ways in this pass — nearest in RGB, nearest in Oklab, and nearest inside the pixel's own ramp — and every one of them swung the zones' hues, because the master palette (12.2) has no desaturated cool neutrals: it is 12 ramps that are either saturated or warm-muted. The Haar's slate sky goes violet and its mist bank olive; the Heartwood ridge's soft brown falloff, whose gradient is in its *alpha*, comes out as a two-tone checkerboard. `shots/haar-far-posterized.png` (the workbench's Shots tab; `shots/` is local, not committed) holds three layers side by side, as they ship and as the snap makes them. Two further measurements say the same thing: the zone hazes themselves (12.5, 12.48) are off-palette by design, and snapping them collapses the Evercrown's wine onto plain `night-1` — the one violet 12.48 was written to get away from. **The palette has to grow a cool neutral ramp before the backdrops can be posterized, and the 96 is Sean's number.** That decision is in the queue; nothing here changes the art. (Sean approved the ramp on 2026-12-21, and pass 780 posterized the layers: 12.203.)
 
 **What did change: the one gradient drawn at runtime.** The valley mist (12.112) deepened a layer's fade from `AIR_FADE` to `AIR_MIST` down a continuous smoothstep, so every row of a sunlit zone's ridge and mid was a shade of its own — an airbrush in front of the play field, the backdrop's counterpart to the floor shade 12.183 had just removed from the rooms. It is now cut into `Backdrop.MIST_LEVELS` steps and dithered between them on `MIST_GRAIN`-pixel blocks of the art's own grid. The step count is `DeepShade.LEVELS` and the block is `DeepShade.GRAIN` at tilegen's density, so the band, a room's shades and a floor's falloff are one step count and one Bayer cell. `shaders/atmosphere.gdshader` and `Backdrop.fade_at` / `Backdrop.mist_step` mirror each other, as they did before.
 
@@ -4316,6 +4318,20 @@ The fifteenth room rebuilt as 12.187 asks, and the first of Kettleforge's ore wo
 - **Old saves.** The two chests keep their opened state, and each cell of the cracked stone and its seal keeps its broken state (`GameState.MOVED_PICKUPS`); the seal's cell grown by pass 508 still knows the cell it grew from, eleven rows down (`GameState.GROWN_GATES`).
 
 Looked at 1x beside the frame from before: no fill is in the picture, the vault frames the hall, and the Iron Dwarf stands in the brighter light near the door. Seen and left: the new east floor is bare, with nothing dressed into it; the vault's haunches are plain stone, with no lamp or rune marking the dwarves' hoard; the crack down to the sub-vault reads as a stray patch of rubble rather than a door. Still windows in the trunk: 46 single screens and the other rooms 23 tiles tall. `test_the_ore_vault_fills_the_view_and_keeps_its_map_cell` (`tests/test_rooms.gd`).
+
+### 12.203 The backdrops are on the master palette (pass 780)
+
+The second half of 12.184, once Sean had approved the thirteenth ramp (2026-12-21). The `far` and `ridge` layers shipped 67 to 429 colors each, nearly all of them blends of two master colors, and four gradings read them as airbrushed. Every backdrop layer now ships master colors only, bar two tones of the masonry foregrounds (12.162). `posterize` in `tools/art/tilegen.py` does it as the last step before a layer is saved, so the painters are unchanged.
+
+- **A layer keeps to its own ramps.** Even with slate in the palette, the nearest of all 104 swung the hues again: the Haar's fog to olive, the stone ridges to violet, the Boughs' shadows to moss. A ridge is put on its own ramp (`RIDGE_COLOR`) and a far layer on the ramps it is painted in (`POST_RAMPS`). The ramps of its lights count from their second step up only, so a dark blend can't turn into one.
+- **A flat field is one solid step.** Dithered to its exact value it was a screen door over a whole hill. Where the light turns, the seam between two steps of one ramp is a checker of whole world pixels, with solid steps on both sides. A quarter and three quarters were tried too, and laid a lattice of lone dots on every slope.
+- **A thin line stays a line.** A patch of checker under four world pixels across takes its nearest solid step, or the lit edge of a house turns into dashes.
+- **The Haar's sky is slate.** It was a violet night steeped in green by a blend. It is now a dark step above and the next below, with grain on the seam only (`HAAR_SEAM`), and its fog banks are the steps over that. The far limbs show through the fog, where they were nearly lost.
+- **A house, a spire and a terrace are built of a stone of their own.** The wall tones of 12.94 and 12.98 were a few parts in 255 and rounded away, so both skylines came out one color, which their tests caught. After it is posterized, each house, spire and band of the hill moves to a ramp of its own at the same step (`TOWN_STONE`, `SPIRE_STONE`, `SPIRE_HILL`: stone, slate, ash, umber and night, and stone a step up), so its shading stays.
+
+What it costs: the ridges have two or three values where they had a slope of them, so the crystal halls' ridges show fewer facets, and the mist over a near crest is gone from the stone ridges. They read as cut planes. The zone hazes (12.5) and the day air (12.112) stay off the palette by design, since they are light and not paint.
+
+Judged at 1x and at full size in twelve rooms against frames from before, one or more in every zone. `test_every_backdrop_layer_is_on_the_master_palette` (`tests/test_backdrop.gd`) reads every shipped layer and holds slate to the Haar's sky; `tools/art/test_tilegen.py` holds the flat field, the seam, the thin line and the lights.
 
 ## 13. Asset Production Plan
 

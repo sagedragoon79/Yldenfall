@@ -28,6 +28,7 @@ import random
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1875,7 +1876,8 @@ def gradient_ramp(top, bottom, stops=8):
     — the moire dot-grid the independent grade flagged (pass 500/501, bible 12.6)."""
     tr, br = c(top)[:3], c(bottom)[:3]
     # Atmosphere, not material: only the saturated ramps (palette.MUTED, pass 506).
-    sky = [n for n in PAL if n.split("-")[0] not in palette.MUTED]
+    # (Slate, pass 780, is the Haar's own: no other sky takes it.)
+    sky = [n for n in PAL if n.split("-")[0] not in palette.MUTED + ("slate",)]
     ramp = []
     for s in range(stops):
         t = s / (stops - 1)
@@ -2498,14 +2500,18 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
             dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1)
 
 
+HAAR_SEAM = (0.12, 0.34)  # where the sky turns from its dark step to its pale one, down the layer
+
+
 def haar_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("night-1"))
-    gradient(img, "night-1", "stone-1")
-    # Steep the whole sky in a green murk.
-    murk = c("leaf-0")
+    # The murk is slate (12.203): a dark step above, the next below, and grain only on
+    # the seam. It was a violet night steeped in green by a blend, a colour of its own on
+    # every row.
     for y in range(BG_H):
+        lit = (y / BG_H - HAAR_SEAM[0]) / (HAAR_SEAM[1] - HAAR_SEAM[0])
         for x in range(BG_W):
-            img.putpixel((x, y), blend(img.getpixel((x, y)), murk, 90 + 50 * y // BG_H))
+            put(img, x, y, c("slate-1" if lit > hash2(x // D, y // D, 9) else "slate-0"))
     rng = random.Random(31)
     # Far limbs of the Tree, drowned in fog: the lower, the paler.
     for i in range(9):
@@ -5062,6 +5068,37 @@ def _town_window(img, x, y, w, h, name, alpha, arched=False):
             _over(img, x + xx, y + yy, name, alpha)
 
 
+# What a wall is built of (design bible 12.203, pass 780): the ramp it takes in place of
+# the ridge's own, and how many steps up. On the master palette a wall tone of 28 parts in
+# 255 rounds away, and the whole row would be one color again (12.94, 12.98).
+TOWN_STONE = (("stone", 0), ("slate", 0), ("umber", 0), ("ash", 0), ("stone", 1))
+SPIRE_STONE = (("stone", 0), ("slate", 0), ("ash", 0), ("stone", 1))
+SPIRE_HILL = (("slate", 0), ("ash", 0), ("stone", 0), ("night", 0), ("night", 0))  # its terraces, from the crest down
+
+
+def _made_of(img, columns, top, foot, stone):
+    """Notes that `columns` of `img`, from top(x) down to foot(x), are built of `stone`;
+    ridge_layer lays it once the layer is on the palette."""
+    img.info.setdefault("stone", []).extend((x, max(0, top(x)), min(BG_H, foot(x)), stone) for x in columns)
+
+
+def _lay_stone(out, notes):
+    """Moves each noted stretch of a posterized ridge from its stone ramp to its own."""
+    names = {v[:3]: n for n, v in PAL.items()}
+    px = out.load()
+    swap = {}
+    for x, y0, y1, (ramp, up) in notes:
+        for y in range(y0, y1):
+            p = px[x, y]
+            key = (p[:3], ramp, up)
+            if key not in swap:
+                was, i = names[p[:3]].rsplit("-", 1)
+                # Its darkest step is a shadow or a slit: that stays the ridge's.
+                swap[key] = PAL[f"{ramp}-{int(i) + up}"][:3] if was == "stone" and int(i) >= 1 else p[:3]
+            px[x, y] = swap[key] + (p[3],)
+    return out
+
+
 def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
     """The town's far plane (design bible 12.94): each house has a wall tone of its
     own, a roof lit on its west slope and dark on its east, a lit west wall and a
@@ -5081,6 +5118,8 @@ def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
         peak_dx = max(cols, key=lambda dx: hs["roof"][dx])
         tone, tone_a = TOWN_WALL[int(hash2(hs["cx"] // D, k, 71) * len(TOWN_WALL)) % len(TOWN_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
+        _made_of(img, ((hs["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: near_tops[x] - 10 * D,
+                 TOWN_STONE[int(hash2(hs["cx"] // D, k, 173) * len(TOWN_STONE)) % len(TOWN_STONE)])
         lean_west = hs["roof"][cols[0]] < hs["roof"][cols[-1]]
         for n, dx in enumerate(cols):
             x = (hs["cx"] + dx) % BG_W
@@ -5169,6 +5208,10 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
             band = sum(1 for ly in lines if y >= ly)
             if band:
                 _over(img, x, y, seam, SPIRE_TERRACE_A * band)
+        for k, stone in enumerate(SPIRE_HILL):
+            y0 = max([hill[x]] + lines[:k])
+            y1 = min(lines[k:] + [foot])
+            _made_of(img, (x,), lambda _: y0, lambda _: min(y1, foot), stone)
         for k, ly in enumerate(lines):
             # Stretches of walling still stand along a terrace: a lit lip over a dark line.
             if ly + D < foot and hash2(x // (22 * D), k, 137) > 0.38:
@@ -5191,6 +5234,8 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
         tone, tone_a = SPIRE_WALL[int(hash2(sp["cx"] // D, k, 139) * len(SPIRE_WALL)) % len(SPIRE_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
         eave_y = RIDGE_BASE - int(round(sp["ground"] + sp["wall"]))
+        _made_of(img, ((sp["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: min(near_tops[x] - 10 * D, hill[x]),
+                 SPIRE_STONE[int(hash2(sp["cx"] // D, k, 173) * len(SPIRE_STONE)) % len(SPIRE_STONE)])
         base_y = RIDGE_BASE - int(round(sp["ground"] + sp["base"][1])) if sp["base"] else None
         for dx in cols:
             x = (sp["cx"] + dx) % BG_W
@@ -5536,6 +5581,128 @@ def ridge(zone):
     return img
 
 
+# Posterized backdrops (design bible 12.203, pass 780). The painters above blend: a
+# mote's glow, a ridge's light, a bank of fog. A blend of two master colours is not a
+# master colour, so a far or ridge layer shipped 60 to 430 colours off the palette and
+# read as an airbrush. `posterize` puts every blend back on the master palette:
+#  - Only on the ramps the layer is painted in (POST_RAMPS; a ridge's own colour).
+#    The nearest of all 104 swings a zone's hue: fog to olive, a stone ridge to violet.
+#  - `accents` are the ramps of its lights, from their second step up, so a dark
+#    blend can never turn into the near-black of one.
+#  - A flat field takes its nearest solid step, however far that is. Dithered, it is a
+#    screen door over the whole of a hill or a wall.
+#  - Where the light turns, a checker of whole world pixels on the seam between two steps
+#    of one ramp, and the solid steps either side of it. (A quarter and three quarters
+#    were tried: a lattice of lone dots on every slope.)
+#    A patch of dither thinner than POST_PATCH takes its nearest solid step instead,
+#    or a wall's lit edge turns into a dashed line.
+# A colour already on the palette, and every pixel's alpha, stays as it is.
+POST_PATCH = 4       # world px: the least a dithered patch spans, each way
+POST_FLAT = 4        # world px: a field of one colour this wide and tall is flat
+POST_SEAM = 0.05     # a blend this much past a quarter of the way to the next step checkers
+POST_RAMPS = {       # zone: (the far layer's ramps, its lights')
+    "hearthroot": (("night", "stone", "bark"), ("gold", "ember")),
+    "heartwood": (("night", "stone", "bark"), ("gold", "sky", "leaf")),
+    "tower": (("night", "stone", "bark", "ember", "crystal"), ("gold",)),
+    "haar": (("slate",), ("leaf", "gold", "sky")),
+    "spires": (("night", "crystal"), ("gold", "sky")),
+    "vorrhallow": (("night", "sky", "stone"), ("crystal",)),
+    "evercrown": (("night", "crystal"), ("sky",)),
+    "sunken": (("night", "sky", "stone"), ("gold", "leaf")),
+    "trials": (("night", "stone", "crystal"), ("gold", "sky")),
+}
+
+
+def _oklab(rgb):
+    """sRGB 0-255 to Oklab, where an even step looks even."""
+    r, g, b = ((v / 255 / 12.92 if v <= 10.31475 else ((v / 255 + 0.055) / 1.055) ** 2.4) for v in rgb)
+    lo = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    me = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    sh = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * lo + 0.7936177850 * me - 0.0040720468 * sh,
+            1.9779984951 * lo - 2.4285922050 * me + 0.4505937099 * sh,
+            0.0259040371 * lo + 0.7827717662 * me - 0.8086757660 * sh)
+
+
+def _gap(a, b):
+    return sum((a[i] - b[i]) ** 2 for i in range(3))
+
+
+def _wide(mask, n):
+    """`mask` (numpy bools) less every part narrower or lower than `n` cells: a
+    morphological opening with an n by n square, wrapping sideways as the layers do."""
+    def slide(m, op, sign):
+        out = m.copy()
+        for dy in range(n):
+            for dx in range(n):
+                out = op(out, np.roll(m, (sign * dy, sign * dx), (0, 1)))
+        return out
+    return slide(slide(mask, np.logical_and, -1), np.logical_or, 1)
+
+
+def posterize(img, ramps, accents=()):
+    """`img` with every blended colour put back on the master palette (see above)."""
+    lab = {n: _oklab(PAL[n][:3]) for n in PAL}
+    solid = {PAL[n][:3]: n for n in PAL}
+    picks = []                       # (one step, the next, their Oklab, what a checker costs)
+    for n in PAL:
+        ramp, i = n.rsplit("-", 1)
+        if ramp not in ramps and not (ramp in accents and int(i) >= 1):
+            continue
+        picks.append((n, n, lab[n], 0.0))
+        up = f"{ramp}-{int(i) + 1}"
+        if up in PAL:
+            half = tuple((lab[n][k] + lab[up][k]) / 2 for k in range(3))
+            picks.append((n, up, half, POST_SEAM * _gap(lab[n], lab[up])))
+    a = np.array(img)
+    key = (a[..., 0].astype(int) << 16) | (a[..., 1].astype(int) << 8) | a[..., 2]
+    found, inv = np.unique(key, return_inverse=True)
+    inv = inv.reshape(key.shape)
+    lo, hi, near = [], [], []
+    for k in found:
+        rgb = (int(k) >> 16, (int(k) >> 8) & 255, int(k) & 255)
+        if rgb in solid:
+            low = high = close = solid[rgb]
+        else:
+            at = _oklab(rgb)
+            low, high = min(picks, key=lambda p: _gap(p[2], at) + p[3])[:2]
+            close = min((low, high), key=lambda n: _gap(lab[n], at))
+        lo.append(PAL[low][:3])
+        hi.append(PAL[high][:3])
+        near.append(PAL[close][:3])
+    lo, hi, near = np.array(lo)[inv], np.array(hi)[inv], np.array(near)[inv]
+    y, x = np.indices(key.shape)
+    same = (key == np.roll(key, -1, 0)) & (key == np.roll(key, -1, 1))
+    flat = _wide(same, POST_FLAT * D)
+    dithered = _wide((lo != hi).any(-1) & ~flat & (a[..., 3] > 0), POST_PATCH * D)
+    up = (x // D + y // D) % 2 == 1
+    rgb = np.where(dithered[..., None], np.where(up[..., None], hi, lo), near)
+    out = a.copy()
+    out[..., :3] = np.where(a[..., 3:] > 0, rgb, a[..., :3])
+    return Image.fromarray(out, "RGBA")
+
+
+def far_layer(zone):
+    """The far layer as it ships: painted, then on the master palette."""
+    img = BACKGROUNDS[zone][0]()
+    return posterize(img, *POST_RAMPS[zone]) if zone in POST_RAMPS else img
+
+
+def mid_layer(zone):
+    """The mid layer as it ships. The Haar's near fog lies over its limbs: the one mid that blends."""
+    img = BACKGROUNDS[zone][1]()
+    return posterize(img, ("slate",)) if zone == "haar" else img
+
+
+def ridge_layer(zone):
+    """The ridge as it ships, on its own ramp and its lights'."""
+    light = RIDGE_LIGHT.get(zone)
+    ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
+    img = ridge(zone)
+    out = posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
+    return _lay_stone(out.copy(), img.info.get("stone", ()))
+
+
 BACKGROUNDS = {
     "heartwood": (heartwood_far, heartwood_mid),
     "hearthroot": (hearthroot_far, hearthroot_mid),
@@ -5555,12 +5722,12 @@ def main():
     for zone in ZONES:
         build_tileset(zone)
     BG.mkdir(parents=True, exist_ok=True)
-    for zone, (far, mid) in BACKGROUNDS.items():
-        save_png(far(), BG / f"{zone}_far.png")
+    for zone, (_, mid) in BACKGROUNDS.items():
+        save_png(far_layer(zone), BG / f"{zone}_far.png")
         if mid:
-            save_png(mid(), BG / f"{zone}_mid.png")
+            save_png(mid_layer(zone), BG / f"{zone}_mid.png")
     for zone in RIDGE_KIND:
-        save_png(ridge(zone), BG / f"{zone}_ridge.png")
+        save_png(ridge_layer(zone), BG / f"{zone}_ridge.png")
     for zone in FORE_KIND:
         save_png(foreground(zone), BG / f"{zone}_fore.png")
     for zone in HANG_KIND:

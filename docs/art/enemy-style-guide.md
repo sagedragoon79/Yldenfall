@@ -73,7 +73,7 @@ gets them the same way:
 
 - **Outline:** the importer drops the source's own soft rim and draws the master 1 px full
   outline. Ask PixelLab for "single color black outline"; never draw a coloured glow outline.
-- **Palette:** new art for the 2x redo is drawn in the 96-color master palette (bible 12.2, Sean
+- **Palette:** new art for the 2x redo is drawn in the 104-color master palette (bible 12.2, Sean
   2026-11-07): pass `art/palette/master.json` as `target_palette` to every PixelLab call that takes
   it (`master.png` as `color_image` where that is the only option). Sheets made before the redo keep
   their own palette, `"colors": 40` to `56`, cut from the reference clip, plus the ramps they name,

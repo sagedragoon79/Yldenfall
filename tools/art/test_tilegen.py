@@ -2585,9 +2585,9 @@ def test_no_two_growths_in_a_row_share_a_habit():
 
 def test_the_shipped_vorrhallow_backdrops_are_fresh():
     from PIL import Image
-    for painter, name in ((tg.vorrhallow_far, "vorrhallow_far"), (tg.vorrhallow_mid, "vorrhallow_mid")):
+    for painter, name in ((tg.far_layer, "vorrhallow_far"), (tg.mid_layer, "vorrhallow_mid")):
         shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
-        assert shipped.tobytes() == painter().convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
+        assert shipped.tobytes() == painter("vorrhallow").convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
 
 
 def _island_runs(cells, share):
@@ -2881,6 +2881,64 @@ def test_the_shipped_bough_layers_carry_the_gridded_leaves():
         shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
         assert shipped.tobytes() == fn().convert("RGBA").tobytes(), f"{name}.png is stale: rerun tilegen.py"
     _blocks_are_whole(tg.boughs_mid(), "the boughs' mid layer")
+
+
+# --- Posterized backdrops (design bible 12.203, pass 780) ----------------------
+
+
+def _mixed(a, b, t):
+    pa, pb = tg.c(a), tg.c(b)
+    return tuple(round(pa[i] + (pb[i] - pa[i]) * t) for i in range(3)) + (236,)
+
+
+def _names(img, box):
+    names = {v[:3]: k for k, v in tg.PAL.items()}
+    return [names[img.getpixel((x, y))[:3]] for y in range(box[1], box[3]) for x in range(box[0], box[2])]
+
+
+def test_a_posterized_flat_field_is_solid_and_keeps_its_ramp():
+    # Halfway between two steps, where a dither would lay a screen door over the hill.
+    img = tg.Image.new("RGBA", (128, 128), _mixed("stone-0", "stone-1", 0.5))
+    out = tg.posterize(img, ("stone",), ("gold",))
+    assert len(set(_names(out, (0, 0, 128, 128)))) == 1, "a flat field is one solid step"
+    assert _names(out, (0, 0, 1, 1))[0].startswith("stone-"), "on the layer's own ramp"
+    assert {p[3] for p in out.get_flattened_data()} == {236}, "with its alpha as it was"
+
+
+def test_a_posterized_slope_checkers_on_the_seam_only():
+    img = tg.Image.new("RGBA", (128, 128))
+    for y in range(128):
+        for x in range(128):
+            img.putpixel((x, y), _mixed("stone-1", "stone-2", y / 127))
+    out = tg.posterize(img, ("stone",))
+    top, bottom = _names(out, (0, 0, 128, 24)), _names(out, (0, 104, 128, 128))
+    assert set(top) == {"stone-1"} and set(bottom) == {"stone-2"}, "the ends of a slope are solid"
+    d = tg.D
+    seam = [[_names(out, (x, y, x + 1, y + 1))[0] for x in range(0, 32, d)] for y in range(60 // d * d, 60 // d * d + 4 * d, d)]
+    assert all(row[i] != row[i + 1] for row in seam for i in range(len(row) - 1)), "the seam is a checker of world pixels"
+
+
+def test_a_thin_blended_line_is_not_dashed():
+    img = tg.Image.new("RGBA", (128, 128), tg.c("stone-1"))
+    for x in range(128):
+        for y in range(60, 62):
+            img.putpixel((x, y), _mixed("stone-1", "stone-2", 0.5)[:3] + (255,))
+    line = set(_names(tg.posterize(img, ("stone",)), (0, 60, 128, 62)))
+    assert len(line) == 1, f"a thin line takes one solid step, got {line}"
+
+
+def test_posterizing_keeps_a_fog_out_of_the_lights_near_blacks():
+    # A light's ramp is only taken from its second step up; palette colours stay put.
+    img = tg.Image.new("RGBA", (64, 64), (24, 30, 26, 255))
+    assert set(_names(tg.posterize(img, ("slate",), ("leaf",)), (0, 0, 64, 64))) <= {"slate-0", "slate-1"}
+    kept = tg.Image.new("RGBA", (64, 64), tg.c("ember-4"))
+    assert set(_names(tg.posterize(kept, ("slate",)), (0, 0, 64, 64))) == {"ember-4"}, "a palette colour stays"
+
+
+def test_only_the_haars_sky_is_slate():
+    # (A night over leaf is where its dark steps would creep in.)
+    for top, bottom in [("night-0", "stone-1"), ("night-0", "sky-2"), ("night-0", "leaf-1"), ("night-1", "leaf-2")]:
+        assert not [n for n in tg.gradient_ramp(top, bottom) if n.startswith("slate-")], f"{top}->{bottom} took slate"
 
 
 if __name__ == "__main__":

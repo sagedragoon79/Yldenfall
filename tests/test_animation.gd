@@ -82,7 +82,7 @@ func test_every_hero_frame_marks_the_crown_for_the_helmet() -> void:
 
 
 func test_the_master_palette_has_muted_ramps_and_a_pixellab_copy() -> void:
-	# Bible 12.2 (pass 506): 12 ramps of 8, the last four muted, and master.json carries
+	# Bible 12.2 (passes 506, 780): 13 ramps of 8, four of them muted and the last cool neutrals, and master.json carries
 	# the same colours in order for PixelLab's target_palette.
 	var colors: Array = []
 	var ramps := {}
@@ -92,9 +92,14 @@ func test_the_master_palette_has_muted_ramps_and_a_pixellab_copy() -> void:
 		if parts.size() >= 4 and parts[0].is_valid_int():
 			colors.append("#%02x%02x%02x" % [int(parts[0]), int(parts[1]), int(parts[2])])
 			ramps[parts[3].get_slice("-", 0)] = true
-	check(colors.size() == 96 and ramps.size() == 12, "the master palette is 12 ramps of 8 (%d colours, %d ramps)" % [colors.size(), ramps.size()])
+	check(colors.size() == 104 and ramps.size() == 13, "the master palette is 13 ramps of 8 (%d colours, %d ramps)" % [colors.size(), ramps.size()])
 	for ramp in ["umber", "ash", "moss", "ochre"]:
 		check(ramps.has(ramp), "the master palette has the muted %s ramp" % ramp)
+	# The cool neutrals (Sean, 2026-12-21): last, and nearly grey at every step.
+	check(ramps.keys().back() == "slate", "the new ramp goes at the end, so no older name moves")
+	for hex: String in colors.slice(-8):
+		var c := Color(hex)
+		check(maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b)) <= 0.1 and c.b >= c.r, "slate is a cool neutral (%s)" % hex)
 	var target = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
 	check(target is Dictionary and target.get("colors", []) == colors, "master.json lists the master colours in order for PixelLab")
 
