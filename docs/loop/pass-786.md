@@ -18,7 +18,7 @@ the queue was the pass 785 grade's third defect: the falls "look like debug over
 ## Tests
 
 - New suite `tests/test_falls.gd`, six tests: uneven edges, four tones, honey's brightness, the layers' speeds, every
-  fall landing on stone, and a pool lit under its stream.
+  fall landing on stone, and a pool lit under its stream. The landing test finds the rooms itself: eight falls in five rooms.
 - The brightness limit was first guessed at 0.42, and the stream measured 0.43. It is now two thirds of the old fill's
   0.68, set after that measurement and after the pictures were judged.
 - Mutation checks: a straight edge, one tone, a fall that stops at its cells, the dark box and a bright honey each

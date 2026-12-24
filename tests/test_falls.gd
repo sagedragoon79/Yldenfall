@@ -73,10 +73,23 @@ func test_the_threads_run_at_speeds_of_their_own() -> void:
 	check(FallSheet.HONEY.speed * 4.0 < FallSheet.WATER.speed, "honey crawls beside water")
 
 
+## Every room with an `f` cell in its grid.
+func _rooms_with_falls() -> Array[String]:
+	var out: Array[String] = []
+	for zone in DirAccess.get_directories_at("res://levels"):
+		for file in DirAccess.get_files_at("res://levels/" + zone):
+			if not file.ends_with(".room"):
+				continue
+			var text := FileAccess.get_file_as_string("res://levels/%s/%s" % [zone, file])
+			if text.get_slice("\n---\n", 1).contains("f"):
+				out.append(zone + "/" + file.get_basename())
+	return out
+
+
 ## Every fall in the game reaches stone, water or sap; none stops in the air.
 func test_every_fall_lands() -> void:
 	var seen := 0
-	for id in ["vorrhallow/drowned_market", "vorrhallow/waterfall_stair", "vorrhallow/kings_stair"]:
+	for id in _rooms_with_falls():
 		var room := Room.from_file("res://levels/%s.room" % id, id)
 		arena.add_child(room)
 		await frames(1)
@@ -94,7 +107,7 @@ func test_every_fall_lands() -> void:
 				check(fall.below == 0 and not fall.roofed, "the stair's come over a lip")
 		room.queue_free()
 		await frames(1)
-	check(seen == 4, "four falls (%d)" % seen)
+	check(seen >= 8, "eight falls or more in the game (%d)" % seen)
 
 
 func test_a_pool_is_lit_on_top_under_the_stream_too() -> void:
