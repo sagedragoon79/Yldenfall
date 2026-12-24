@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generates the 96-color master palette (design bible section 12.2).
+"""Generates the 104-color master palette (design bible section 12.2).
 
-12 ramps of 8 shades: 8 saturated ramps and 4 muted ones (pass 506). Shadows hue-shift toward blue-violet and highlights toward
+13 ramps of 8 shades: 8 saturated ramps, 4 muted ones (pass 506) and 1 of cool neutrals (pass 780). Shadows hue-shift toward blue-violet and highlights toward
 warm yellow; no pure black or white. Writes art/palette/master.gpl (GIMP/Aseprite)
 art/palette/master.png (one 8x8 swatch per color, ramps in rows) and
 art/palette/master.json, the colors as hex in PixelLab's target_palette shape
@@ -35,6 +35,9 @@ RAMPS = [
     ("ash", 60, 0.07),      # weathered stone, dust, ash
     ("moss", 80, 0.12),     # lichen, roof moss, dull foliage
     ("ochre", 46, 0.34),    # dry grass, autumn brush, straw
+    # Cool neutrals (Sean, 2026-12-21, pass 780): the 96 had no desaturated blue-grey, so
+    # a fogged backdrop put on them went violet or olive (design bible 12.184, 12.203).
+    ("slate", 188, 0.08),   # fog, mist, far stone, overcast sky
 ]
 
 # The muted ramps are for materials. Sky and haze gradients keep to the eight
