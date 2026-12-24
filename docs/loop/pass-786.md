@@ -24,6 +24,10 @@ the queue was the pass 785 grade's third defect: the falls "look like debug over
 - Mutation checks: a straight edge, one tone, a fall that stops at its cells, the dark box and a bright honey each
   failed their test. The layers' speeds were not mutated.
 
+- The full local suite passed 1,684 of 1,686. `test_waterfalls_stay_cheap` read the two old streak textures; it now holds
+  that both falls share one baked sheet and its threads, and passes at 2.17 ms a frame. `test_spires_rain_stays_cheap`
+  missed its 8 ms budget by 0.09 ms beside two other parts, and passes alone at 5.75 ms.
+
 ## Bible
 
 New 12.208. `levels/README.md` says how far a fall is drawn.

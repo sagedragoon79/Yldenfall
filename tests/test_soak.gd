@@ -735,14 +735,15 @@ func test_roc_fight_soak_stays_lean() -> void:
 	await frames(2)
 
 
-## The Waterfall Stair's two falls, flowing and frozen in turn: their streaks
-## are two scrolled textures each, so a frame stays cheap.
+## The Waterfall Stair's two falls, flowing and frozen in turn: they
+## share one sheet and its layers of threads, baked once (12.208), so a frame stays cheap.
 func test_waterfalls_stay_cheap() -> void:
 	var w := make_world({}, "vorrhallow/waterfall_stair")
 	w.player.abilities["stillstone"] = true
 	await frames(2)
 	var falls: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is Waterfall)
-	check(falls.size() == 2 and falls.all(func(f: Waterfall) -> bool: return f._streaks.size() == 2), "each fall draws from two streak textures")
+	check(falls.size() == 2 and falls.all(func(f: Waterfall) -> bool: return f.cells.size.x == 3), "two falls of one width")
+	var sheet := FallSheet.texture(FallSheet.WATER, 96, -1)
 	var total_usec := 0
 	const FALL_FRAMES := 600
 	for f in FALL_FRAMES:
@@ -753,6 +754,9 @@ func test_waterfalls_stay_cheap() -> void:
 		await frames(1)
 		total_usec += Time.get_ticks_usec() - t0
 	var avg_ms := total_usec / 1000.0 / FALL_FRAMES
+	var baked := FallSheet._baked.keys().filter(func(k: String) -> bool: return k.begins_with("water/96/"))
+	check(baked.size() == 1 + FallSheet.THREADS, "both falls draw from one sheet and its threads (%s)" % [baked])
+	check(FallSheet.texture(FallSheet.WATER, 96, -1) == sheet, "and it is never baked again")
 	print("  Waterfall Stair: %.2f ms a frame on average" % avg_ms)
 	check(avg_ms < 8.0, "a frame by the falls averages well under budget (%.2f ms)" % avg_ms)
 	TimeStop.reset()
