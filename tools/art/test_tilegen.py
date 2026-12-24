@@ -1563,6 +1563,47 @@ def test_one_way_plank_rests_on_a_trestle_below_the_board():
         assert opaque > 0, f"{zone} plank has no trestle below the board (row >= {deep})"
 
 
+def _underside(zone):
+    """The set of drawn pixels under a zone's plank board."""
+    px = _one_way_tile(zone).load()
+    return {(x, y) for y in range(tg.UNDER_TOP, tg.T) for x in range(tg.T) if px[x, y][3] != 0}
+
+
+BUILT_PLANKS = [z for z in tg.PLANK if z not in ("hearthroot", "evercrown")]
+
+
+def test_every_zone_carries_its_plank_its_own_way():
+    # Bible 12.207 (pass 785): the pass 780 grade named "the same trestles in every zone". The
+    # undersides differed by colour alone; now their shapes do. (Giving any two zones one painter
+    # fails this, whatever their colours.)
+    shapes = {z: _underside(z) for z in BUILT_PLANKS}
+    for i, a in enumerate(BUILT_PLANKS):
+        assert shapes[a], f"nothing carries {a}'s plank"
+        for b in BUILT_PLANKS[i + 1:]:
+            same = len(shapes[a] & shapes[b]) / len(shapes[a] | shapes[b])
+            assert same < 0.8, f"{a} and {b} carry their planks in one shape ({same:.2f} shared)"
+
+
+def test_no_stone_iron_or_lime_underside_ends_in_a_point():
+    # A hard point under a deck reads as a spike, and spikes hurt. (Moss, weed and leaves may taper.)
+    # The first Sunken Spring drips and Tower gussets came to points and fail this.
+    for zone in ("sunken", "tower", "vorrhallow", "spires", "trials"):
+        shape = _underside(zone)
+        low = max(y for _, y in shape)
+        run = best = 0
+        for x in range(2 * tg.T):  # across the seam
+            run = run + 1 if (x % tg.T, low) in shape else 0
+            best = max(best, run)
+        assert best >= 3, f"{zone}'s underside ends {best} px wide"
+
+
+def test_the_shipped_planks_are_the_painted_ones():
+    from PIL import Image
+    for zone in BUILT_PLANKS:
+        shipped = _tile(Image.open(tg.TILES / f"{zone}.png").convert("RGBA"), 0, 6)
+        assert shipped.tobytes() == _one_way_tile(zone).tobytes(), f"assets/tiles/{zone}.png is stale"
+
+
 def _lum(col):
     return 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]
 
