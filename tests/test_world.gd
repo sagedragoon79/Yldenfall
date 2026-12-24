@@ -449,6 +449,37 @@ func test_the_fog_pools_along_the_floor() -> void:
 	check(is_equal_approx(fog.thickness_at(low), fog.density), "and along the floor it is the room's full density")
 
 
+## Bible 12.204 (pass 782): the fog hangs in the air, and stone is a still mass
+## without it. A fake wall reads as stone until it is found, or the fog would
+## give every secret away; torn floor lets the fog in.
+func test_the_fog_keeps_out_of_stone() -> void:
+	var rows := grid_rows(40, 23)
+	put_tiles(rows, 3, 19, "P")
+	put_tiles(rows, 20, 4, "#", 5, 5)
+	put_tiles(rows, 30, 8, "#", 5, 8)
+	put_tiles(rows, 32, 11, "%", 1, 2)
+	var w := make_world({"test/a": room_text(["name: Fog", "zone: haar"], rows)}, "test/a")
+	await frames(3)
+	var fog := w.fog
+	var mid := func(x: int, y: int) -> Vector2: return Vector2(x + 0.5, y + 0.5) * Room.TILE
+	check(fog.rock_at(mid.call(10, 10)) == 0.0, "open air holds the fog")
+	check(absf(fog.rock_at(mid.call(20, 6)) - Fog.ROCK_FACE) < 0.01, "a block's face is stone the light still reaches (%.2f)" % fog.rock_at(mid.call(20, 6)))
+	check(fog.rock_at(mid.call(22, 6)) == 1.0, "its middle is deep")
+	check(fog.rock_at(Vector2(-40, 100)) == 1.0, "and so is the mass past the room's edge")
+	var hidden: Vector2 = mid.call(32, 11)
+	check(fog.rock_at(hidden) == 1.0, "a fake wall is stone to the fog (%.2f)" % fog.rock_at(hidden))
+	w.player.global_position = cell_feet(32, 12)
+	await frames(3)
+	check(fog.rock_at(hidden) == 0.0, "until the hero has found it")
+	w.player.global_position = cell_feet(3, 19)
+	w.room.tear_floor(21, 22, 4, 5)
+	await frames(2)
+	check(fog.rock_at(mid.call(21, 4)) == 0.0, "torn stone lets the fog in")
+	w._enter("tower/foot")
+	await frames(1)
+	check(fog.rock_at(mid.call(22, 6)) == 0.0, "a room without fog draws no map")
+
+
 ## Bible 3.2: until the Haar Spring runs the fog is the Haar Wyrm's steam, warm
 ## and rising. Restored, it is a cool mist. The people of the Haar say it is hot
 ## and that nobody knows why.

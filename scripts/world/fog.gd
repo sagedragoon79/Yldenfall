@@ -25,12 +25,18 @@ const DRIFT_SIZE := 64
 ## A lamp's halo in the murk it clears (pass 738, bible 12.182): it reaches
 ## GLOW_CORE of the pocket's radius and lays at most GLOW_ALPHA of its warmth
 ## over the art it lights. Mirrors the shader's GLOW_*.
-const GLOW_CORE := 0.75
-const GLOW_ALPHA := 0.3
+const GLOW_CORE := 0.9
+const GLOW_ALPHA := 0.34
 ## The fog pools: all of its thickness along the room's floor, POOL_LIFT of it
 ## POOL_SPAN px above. Mirrors the shader's POOL_*.
 const POOL_SPAN := 200.0
 const POOL_LIFT := 0.86
+
+## Fog hangs in air, not in stone (pass 782, bible 12.204). The shader's map of
+## the room holds one texel a tile, ROCK_PAD tiles past each edge: 0 in the air,
+## ROCK_FACE in stone that touches air, 1 deeper in.
+const ROCK_PAD := 2
+const ROCK_FACE := 0.6
 
 static var _drift: ImageTexture
 
@@ -43,6 +49,8 @@ var glow_from := 0
 var floor_y := 0.0
 
 var _room: Room
+var _rock: Image
+var _rock_version := -1
 var _rect: ColorRect
 var _mat: ShaderMaterial
 ## The fog renders here at one texel per world pixel (a quarter of the
@@ -102,12 +110,55 @@ func set_room(room: Room) -> void:
 	_mat.set_shader_parameter("density", density)
 	_mat.set_shader_parameter("steam", 1.0 if steaming() else 0.0)
 	_mat.set_shader_parameter("floor_y", floor_y)
+	_rock = null
+	if visible:
+		_map_rock()
 	_update()
 
 
 ## True while the fog is still the Haar Wyrm's steam: warm and rising.
 func steaming() -> bool:
 	return density > 0.0 and not GameState.flag(SPRING_FLAG)
+
+
+## Draws the shader's map of where the room is stone.
+func _map_rock() -> void:
+	_rock_version = _room.look_version
+	var pad := _room.fill_margin + Vector2i(ROCK_PAD, ROCK_PAD)
+	var w := _room.size_tiles.x + pad.x * 2
+	var h := _room.size_tiles.y + pad.y * 2
+	var solid := PackedByteArray()
+	solid.resize(w * h)
+	for y in h:
+		for x in w:
+			solid[y * w + x] = 0 if _room.holds_murk(Vector2i(x, y) - pad) else 1
+	var face := roundi(ROCK_FACE * 255.0)
+	var map := PackedByteArray()
+	map.resize(w * h)
+	for y in h:
+		var up := maxi(y - 1, 0) * w
+		var here := y * w
+		var down := mini(y + 1, h - 1) * w
+		for x in w:
+			if solid[here + x] == 0:
+				continue
+			var l := maxi(x - 1, 0)
+			var r := mini(x + 1, w - 1)
+			var deep := solid[up + l] & solid[up + x] & solid[up + r] & solid[here + l] & solid[here + r] & solid[down + l] & solid[down + x] & solid[down + r]
+			map[here + x] = 255 if deep == 1 else face
+	_rock = Image.create_from_data(w, h, false, Image.FORMAT_L8, map)
+	_mat.set_shader_parameter("rock_tex", ImageTexture.create_from_image(_rock))
+	_mat.set_shader_parameter("rock_origin", Vector2(-pad * Room.TILE))
+
+
+## What the map says of `world_pos`: 0 in the air, ROCK_FACE in stone that
+## touches air, 1 deeper in.
+func rock_at(world_pos: Vector2) -> float:
+	if _rock == null:
+		return 0.0
+	var pad := _room.fill_margin + Vector2i(ROCK_PAD, ROCK_PAD)
+	var c := (_room.cell_at(world_pos) + pad).clamp(Vector2i.ZERO, _rock.get_size() - Vector2i.ONE)
+	return _rock.get_pixelv(c).r
 
 
 func vision() -> float:
@@ -123,6 +174,8 @@ func _update() -> void:
 	lights.clear()
 	if density <= 0.0 or _room == null or not is_instance_valid(_room):
 		return
+	if _rock_version != _room.look_version:
+		_map_rock()
 	var view := _view_rect()
 	# Whole world pixels, so the scaled-up texels land on the world's pixel grid.
 	var origin := view.position.floor()
