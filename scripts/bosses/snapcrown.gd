@@ -2,7 +2,7 @@ class_name Snapcrown
 extends Enemy
 ## Snapcrown, the Devouring Bloom (design bible 8.5): a carnivorous flower the
 ## size of a house, rooted in the middle of the crown-leaf, its head a
-## turtle-shell bulb that snaps shut. Code-drawn at 2x.
+## turtle-shell bulb that snaps shut. Painted in parts, on a stem drawn in code.
 ##
 ## Its only hitbox is the head (a BossSegment). The shell turns most of a blow;
 ## after a bite the jaws hang open on the leaf (the weak point) and every blow
@@ -101,7 +101,6 @@ const WHIP_DAMAGE := 16
 ## The shell turns this much of a blow when the jaws are shut.
 const SHELL := 0.3
 const HEAD_RADIUS := 22.0
-const HEAD_SCALE := 1.4
 const DYING_TIME := 1.4
 ## Leaf columns a chomp may tear (the root and the walls are left whole).
 const TEAR_MIN_FROM_ROOT := 2
@@ -109,18 +108,35 @@ const TEAR_MIN_FROM_WALL := 5
 const TEAR_WIDTH := 4
 const MAX_GAPS := 3
 
-const OUTLINE := Color("13200f")
-const STEM := Color("4c8a34")
-const STEM_LIGHT := Color("7cbf52")
-const STEM_DARK := Color("2f5a22")
-const SHELL_COL := Color("3e6b2c")
-const SHELL_PLATE := Color("6e9a3e")
-const SHELL_RIM := Color("c9b45a")
+## The painted parts (tools/art/snapcrown_parts.py), two art pixels to a world pixel, and
+## the cells and origins they are packed with. The stem, the vine and the roots bend, so
+## they are tubes lit in the same ramps (`_tube`).
+const JAWS := preload("res://assets/bosses/snapcrown/jaws.png")
+const PETALS := preload("res://assets/bosses/snapcrown/petals.png")
+const LEAF := preload("res://assets/bosses/snapcrown/leaf.png")
+const CROWN := preload("res://assets/bosses/snapcrown/crown.png")
+const BUD := preload("res://assets/bosses/snapcrown/bud.png")
+const ART := 0.5
+const HEAD_CELL := 176
+const JAW_STAGES := 9
+const JAW_COLUMNS := 5
+const PETAL_FRAMES := 8
+const PETAL_FPS := 7.0
+const LEAF_CELL := Vector2(112, 64)
+const LEAF_AT := Vector2(6, 62)
+const LEAF_FRAMES := 6
+const LEAF_FPS := 5.0
+const CROWN_CELL := Vector2(72, 56)
+const CROWN_AT := Vector2(36, 52)
+const BUD_CELL := 32
+const STEM_STEPS := 24
+const STEM_STRIPS := 8
+const LIGHT := Vector3(-0.5, -0.66, 0.56)
+const OUTLINE := Color("0d1c12")
+const STEM_RAMP: Array[Color] = [Color("0d1c12"), Color("1e4825"), Color("2b782c"), Color("49aa36"), Color("74cd51"), Color("a1d684")]
+const ROOT_RAMP: Array[Color] = [Color("1a100f"), Color("432d23"), Color("6e5135"), Color("9c7f44"), Color("bea860")]
 const PETAL := Color("d0508a")
-const PETAL_LIGHT := Color("f08ab8")
-const MAW := Color("6a1422")
-const MAW_DEEP := Color("2a060c")
-const TOOTH := Color("f4ecd0")
+const PETAL_LIGHT := Color("f8bcc4")
 
 ## The arena's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 928, 256)
@@ -164,6 +180,8 @@ var leaf_fall: LeafFall
 var brood: Array[Mothling] = []
 ## Moves since the last brood (the first far move of phase 2 broods at once).
 var _since_brood := BROOD_EVERY
+## The rooted roots' triangles, built once: they do not move until it tears free.
+var _grip: Array[Array] = []
 
 
 func _init() -> void:
@@ -181,6 +199,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_to_group("boss")
 	# Only the head can be struck; the stem is scenery.
 	collision_layer = 0
@@ -761,120 +780,211 @@ func _draw() -> void:
 		white = int(state_time * 12.0) % 2 == 0
 	if state == "dormant":
 		_draw_leaves(t)
+		_part(CROWN, Rect2(Vector2.ZERO, CROWN_CELL), Vector2(0, 4), CROWN_AT)
 		return
 	_draw_whip(t)
-	_draw_stem(t)
-	if uprooted:
-		_draw_roots(t)
-	else:
+	if not uprooted:
 		_draw_leaves(t)
+	_draw_roots(t)
+	_draw_stem()
+	_part(CROWN, Rect2(Vector2.ZERO, CROWN_CELL), Vector2(0, 0 if uprooted else 4), CROWN_AT)
 	_draw_head(t, white)
 
 
-## Two great leaves at the root, over the stem's base.
+## One cell of a painted part (tools/art/snapcrown_parts.py), its `origin` (art pixels)
+## laid at `at` on the art's own half-pixel grid, mirrored when `flip`.
+func _part(tex: Texture2D, cell: Rect2, at: Vector2, origin: Vector2, flip := false) -> void:
+	var world := ((global_position + at) / ART).round() * ART - global_position
+	draw_set_transform(world, 0.0, Vector2(-ART if flip else ART, ART))
+	draw_texture_rect_region(tex, Rect2(-origin, cell.size), cell)
+	draw_set_transform(Vector2.ZERO)
+
+
+## A bending limb, lit as a round one: its outline, then flat strips from edge to edge,
+## each in the step of `ramp` its own slant to the light calls for. Drawn in one call.
+func _tube(pts: PackedVector2Array, radii: PackedFloat32Array, ramp: Array[Color], lift := 0.0, strips := 4) -> void:
+	if pts.size() >= 2:
+		_draw_tube(_tube_mesh(pts, radii, ramp, lift, strips))
+
+
+func _draw_tube(mesh: Array) -> void:
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), mesh[0], mesh[1], mesh[2])
+
+
+## A limb's triangles: [indices, points, colors]. Built every frame a limb moves, so it
+## walks each joint once and writes into arrays already their full size.
+static func _tube_mesh(pts: PackedVector2Array, radii: PackedFloat32Array, ramp: Array[Color], lift: float, strips: int) -> Array:
+	var n := pts.size()
+	var quads := (n - 1) * (strips + 1)
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var index := PackedInt32Array()
+	verts.resize(quads * 4)
+	cols.resize(quads * 4)
+	index.resize(quads * 6)
+	# What each strip owes to facing us, less the fibres that run its length.
+	var mids := PackedFloat32Array()
+	var front := PackedFloat32Array()
+	for j in strips:
+		var u := -1.0 + (2.0 * j + 1.0) / strips
+		mids.append(u * 0.48)
+		front.append((0.24 + lift + 0.48 * sqrt(1.0 - u * u) * LIGHT.z - (0.09 if j % 3 == 1 else 0.0)) * ramp.size())
+	var light := Vector2(LIGHT.x, LIGHT.y) * ramp.size()
+	var top := ramp.size() - 1
+	var step := 2.0 / strips
+	var v := 0
+	var w := (n - 1) * 4
+	var a := pts[0]
+	var across := (pts[1] - a).normalized().orthogonal()
+	var ra := radii[0]
+	for i in n - 1:
+		var b := pts[i + 1]
+		var next := (pts[mini(i + 2, n - 1)] - a).normalized().orthogonal()
+		var rb := radii[i + 1]
+		# The outlines come first, under every strip.
+		verts[v] = a - across * (ra + 1.0)
+		verts[v + 1] = a + across * (ra + 1.0)
+		verts[v + 2] = b + next * (rb + 1.0)
+		verts[v + 3] = b - next * (rb + 1.0)
+		cols[v] = OUTLINE
+		cols[v + 1] = OUTLINE
+		cols[v + 2] = OUTLINE
+		cols[v + 3] = OUTLINE
+		v += 4
+		var slant := across.dot(light)
+		# A joint lies in its own shade.
+		var shade := 0.13 * ramp.size() if i > 0 and ra < radii[i - 1] - 0.8 else 0.0
+		var p0 := a - across * ra
+		var p1 := b - next * rb
+		var da := across * ra * step
+		var db := next * rb * step
+		for j in strips:
+			var c := ramp[clampi(int(front[j] + mids[j] * slant - shade), 1, top)]
+			verts[w] = p0
+			verts[w + 3] = p1
+			p0 += da
+			p1 += db
+			verts[w + 1] = p0
+			verts[w + 2] = p1
+			cols[w] = c
+			cols[w + 1] = c
+			cols[w + 2] = c
+			cols[w + 3] = c
+			w += 4
+		a = b
+		across = next
+		ra = rb
+	var q := 0
+	for k in range(0, quads * 6, 6):
+		index[k] = q
+		index[k + 1] = q + 1
+		index[k + 2] = q + 2
+		index[k + 3] = q
+		index[k + 4] = q + 2
+		index[k + 5] = q + 3
+		q += 4
+	return [index, verts, cols]
+
+
+## A thorn on a limb: from `at`, `reach` long, its base along the limb.
+func _thorn(at: Vector2, reach: Vector2, width: float, lit := false) -> void:
+	var w := reach.normalized().orthogonal() * width * 0.5
+	var grown := reach.normalized()
+	draw_colored_polygon(PackedVector2Array([at - w * 1.0 - w.normalized(), at + w + w.normalized(), at + reach + grown * 1.5]), OUTLINE)
+	draw_colored_polygon(PackedVector2Array([at - w, at + w, at + reach]), PETAL_LIGHT if lit else PETAL)
+
+
+## Two great leaves at the root, bowing over the crown-leaf either side of the stem.
 func _draw_leaves(t: float) -> void:
 	for s in [-1, 1]:
-		var sway := sin(t * 1.2 + s) * 1.5
-		var pts := PackedVector2Array()
-		for i in 9:
-			var k := i / 8.0
-			pts.append(Vector2(s * (4 + k * 34.0), -k * 10.0 - sin(k * PI) * 8.0 + sway * k))
-		for i in range(8, -1, -1):
-			var k := i / 8.0
-			pts.append(Vector2(s * (4 + k * 34.0), -k * 10.0 + sin(k * PI) * 3.0 + sway * k))
-		draw_colored_polygon(_grow(pts, 1.0), OUTLINE)
-		draw_colored_polygon(pts, STEM if s < 0 else STEM_DARK)
-		draw_line(Vector2(s * 4, 0), Vector2(s * 38, -10 + sway), STEM_LIGHT, 1.0)
+		var cell := posmod(int(t * LEAF_FPS) + (3 if s < 0 else 0), LEAF_FRAMES)
+		_part(LEAF, Rect2(Vector2(cell * LEAF_CELL.x, 0), LEAF_CELL), Vector2(s * 5.0, 0), LEAF_AT, s < 0)
 
 
-## Uprooted: a tangle of roots it scuttles on, torn leaf still clinging.
+## The roots: gripping the leaf while it is rooted, and once it has torn free a tangle
+## of kneed legs it scuttles on.
 func _draw_roots(t: float) -> void:
+	if not uprooted and not _grip.is_empty():
+		for mesh in _grip:
+			_draw_tube(mesh)
+		return
 	var walking := state == "idle" or state == "bite"
 	for i in 6:
 		var s := -1.0 if i % 2 == 0 else 1.0
-		var row := i >> 1
-		var reach := 10.0 + row * 9.0
-		var step := sin(t * 14.0 + i * 1.7) * (4.0 if walking else 1.0)
-		var knee := Vector2(s * reach * 0.6, -10.0 - row * 2.0)
-		var foot := Vector2(s * reach + step, -absf(step) * 0.5)
-		draw_line(Vector2(0, -6), knee, OUTLINE, 5.0)
-		draw_line(knee, foot, OUTLINE, 4.0)
-		draw_line(Vector2(0, -6), knee, STEM_DARK, 3.0)
-		draw_line(knee, foot, Color("8a6a3a"), 2.0)
-	draw_circle(Vector2(0, -6), 7.0, OUTLINE)
-	draw_circle(Vector2(0, -6), 6.0, STEM_DARK)
+		var row := 2 - (i >> 1)
+		var knee: Vector2
+		var foot: Vector2
+		if uprooted:
+			var reach := 14.0 + row * 11.0
+			var step := sin(t * 14.0 + i * 1.7) * (4.0 if walking else 1.0)
+			knee = Vector2(s * reach * 0.7, -15.0 - row * 3.0)
+			foot = Vector2(s * reach + step, -absf(step) * 0.5 - 1.0)
+		else:
+			knee = Vector2(s * (10.0 + row * 5.0), -7.0 + row * 2.0)
+			foot = Vector2(s * (17.0 + row * 8.0), 1.0)
+		var hip := Vector2(s * 3.0, -7.0)
+		var pts := PackedVector2Array()
+		var radii := PackedFloat32Array()
+		for j in 7:
+			var k := j / 6.0
+			pts.append(hip.lerp(knee, k).lerp(knee.lerp(foot, k), k))
+			radii.append(lerpf(4.0, 1.0, k))
+		var mesh := _tube_mesh(pts, radii, ROOT_RAMP, -0.04 * row, 3)
+		_draw_tube(mesh)
+		if not uprooted:
+			_grip.append(mesh)
 
 
-## A thick stem curving from the root up to the head.
-func _draw_stem(_t: float) -> void:
-	var tip := to_local(head.global_position)
-	var ctrl := Vector2(-facing * 20.0, -50.0)
-	var pts: Array[Vector2] = []
-	for i in 13:
-		var k := i / 12.0
-		pts.append(Vector2.ZERO.lerp(ctrl, k).lerp(ctrl.lerp(tip, k), k))
-	for p in pts:
-		draw_circle(p, 6.0, OUTLINE)
-	for p in pts:
-		draw_circle(p, 5.0, STEM)
-	for p in pts:
-		draw_circle(p + Vector2(-1.5, 0), 1.5, STEM_LIGHT)
+## The stem: thick at the root, curving up to the back of the bulb, with thorns down it.
+func _draw_stem() -> void:
+	var tip := to_local(head.global_position) + Vector2(-facing * 19.0, 2.0)
+	var ctrl := Vector2(-facing * 26.0, -54.0)
+	var pts := PackedVector2Array()
+	var radii := PackedFloat32Array()
+	var from := Vector2(0, -8)
+	for i in STEM_STEPS:
+		var k := i / float(STEM_STEPS - 1)
+		pts.append(from.lerp(ctrl, k).lerp(ctrl.lerp(tip, k), k))
+		# It swells at each joint, where a thorn grows.
+		radii.append(lerpf(7.5, 5.0, k) + (1.2 if i % 5 == 0 else 0.0))
+	for i in range(5, STEM_STEPS - 3, 5):
+		var along := (pts[i + 1] - pts[i - 1]).normalized()
+		var s := 1.0 if (i / 5) % 2 == 0 else -1.0
+		_thorn(pts[i] + along.orthogonal() * s * radii[i] * 0.8, along.orthogonal() * s * 7.0 + along * 3.0, 5.0)
+	_tube(pts, radii, STEM_RAMP, 0.0, STEM_STRIPS)
 
 
-## The bulb: petals behind, a domed turtle shell, the jaws and the maw.
+## The bulb, from its painted parts: the ring of petals, and the jaws at the stage of
+## opening nearest `open`. The petals sway, and flare wide to loose the brood.
 func _draw_head(t: float, white: bool) -> void:
-	# Drawn small and scaled up: the bulb is as wide as a cart.
-	draw_set_transform(to_local(head.global_position), 0.0, Vector2.ONE * HEAD_SCALE)
-	var c := Vector2.ZERO
-	var f := float(facing)
-	var gap := open * 12.0
-	# Petals, fanning out behind the head and pulsing slowly.
-	var flare := clampf(state_time / tell(BROOD_TELL), 0.0, 1.0) if state == "brood_tell" else 0.0
-	for i in 6:
-		var a := TAU * i / 6.0 + t * (0.3 + flare * 3.0)
-		var r := 22.0 + sin(t * 2.0 + i) * 1.5 + flare * 8.0
-		var tip := c + Vector2(cos(a), sin(a)) * r
-		var side := Vector2(-sin(a), cos(a)) * 6.0
-		var petal := PackedVector2Array([c + side, tip, c - side])
-		draw_colored_polygon(_grow(petal, 1.0), OUTLINE)
-		draw_colored_polygon(petal, PETAL if i % 2 else PETAL_LIGHT)
-	# The maw, showing between the jaws.
-	if gap > 1.0:
-		var maw := PackedVector2Array([c + Vector2(-14 * f, -gap * 0.5), c + Vector2(16 * f, -gap * 0.6), c + Vector2(16 * f, gap * 0.6), c + Vector2(-14 * f, gap * 0.5)])
-		draw_colored_polygon(_grow(maw, 1.0), OUTLINE)
-		draw_colored_polygon(maw, MAW)
-		draw_circle(c + Vector2(-2 * f, 0), gap * 0.35, MAW_DEEP)
-	# Upper jaw: the shell dome with plates and a gold rim.
-	var up := c + Vector2(0, -gap * 0.5)
-	var dome := PackedVector2Array()
-	for i in 13:
-		var a := PI + PI * i / 12.0
-		dome.append(up + Vector2(cos(a) * 18.0, sin(a) * 14.0))
-	draw_colored_polygon(_grow(dome, 1.0), OUTLINE)
-	draw_colored_polygon(dome, SHELL_COL)
-	for i in 3:
-		var pc := up + Vector2((-9 + i * 9) * f, -6 - (3 if i == 1 else 0))
-		draw_colored_polygon(_hex(pc, 4.0), SHELL_PLATE)
-	draw_rect(Rect2(up + Vector2(-18, -1.5), Vector2(36, 2)), SHELL_RIM)
-	# Lower jaw.
-	var lo := c + Vector2(0, gap * 0.5)
-	var jaw := PackedVector2Array()
-	for i in 13:
-		var a := PI * i / 12.0
-		jaw.append(lo + Vector2(cos(a) * 17.0, sin(a) * 9.0))
-	draw_colored_polygon(_grow(jaw, 1.0), OUTLINE)
-	draw_colored_polygon(jaw, STEM_DARK)
-	draw_rect(Rect2(lo + Vector2(-17, -0.5), Vector2(34, 2)), SHELL_RIM)
-	# Teeth along both rims.
-	for i in 6:
-		var x := -14.0 + i * 5.5
-		draw_colored_polygon(PackedVector2Array([up + Vector2(x, 0.5), up + Vector2(x + 2.5, 0.5), up + Vector2(x + 1.25, 4.0)]), TOOTH)
-		draw_colored_polygon(PackedVector2Array([lo + Vector2(x + 2, -0.5), lo + Vector2(x + 4.5, -0.5), lo + Vector2(x + 3.25, -4.0)]), TOOTH)
-	# An eye-spot on the shell, toward the front.
-	draw_circle(up + Vector2(10 * f, -5), 2.0, OUTLINE)
-	draw_circle(up + Vector2(10 * f, -5), 1.2, Color("f0d040"))
+	var at := to_local(head.global_position)
+	var flip := facing < 0
+	var col := posmod(int(t * PETAL_FPS), PETAL_FRAMES)
+	var row := 0
+	if state == "brood_tell":
+		col = clampi(int(state_time / tell(BROOD_TELL) * PETAL_FRAMES), 0, PETAL_FRAMES - 1)
+		row = 1
+	# Hanging open on the leaf, the petals under it are pressed out of sight, not through it.
+	var shown := Vector2(HEAD_CELL, petal_height(at))
+	_part(PETALS, Rect2(Vector2(col, row) * HEAD_CELL, shown), at, Vector2.ONE * HEAD_CELL * 0.5, flip)
+	var stage := jaw_stage()
+	_part(JAWS, Rect2(Vector2(stage % JAW_COLUMNS, stage / JAW_COLUMNS) * HEAD_CELL, Vector2.ONE * HEAD_CELL), at, Vector2.ONE * HEAD_CELL * 0.5, flip)
 	wash(white)
-	draw_set_transform(Vector2.ZERO)
+
+
+## How much of the petals' cell shows (art pixels) with the head at `at`: down to the
+## leaf's surface, or all of it over a gap torn in the leaf.
+func petal_height(at: Vector2) -> int:
+	var column := int(floorf((global_position.x + at.x) / Room.TILE))
+	for g in gaps:
+		if column >= g.x - 1 and column <= g.y + 1:
+			return HEAD_CELL
+	return clampi(int(HEAD_CELL * 0.5 - (at.y - 1.0) / ART), 0, HEAD_CELL)
+
+
+## Which painted stage of the jaws shows, 0 (shut) to JAW_STAGES - 1 (wide).
+func jaw_stage() -> int:
+	return clampi(roundi(open * (JAW_STAGES - 1)), 0, JAW_STAGES - 1)
 
 
 ## The vine: coiled at the root during its tell, a lash along the leaf after.
@@ -883,36 +993,50 @@ func _draw_whip(t: float) -> void:
 	if state == "whip_tell":
 		var k := clampf(state_time / tell(WHIP_TELL), 0.0, 1.0)
 		var held := state_time >= tell(WHIP_TELL) - WHIP_LOCK
-		_draw_runner(s, _whip_len * clampf(k * 1.6, 0.0, 1.0), held or int(state_time * 16.0) % 2 == 0, k)
-		for i in 10:
-			var a := i * 0.7 + k * 3.0
-			var p := Vector2(s * (14 + cos(a) * 8.0 * (1.0 - i / 12.0)), -10 + sin(a) * 8.0 - i)
-			draw_circle(p, 3.0, OUTLINE)
-			draw_circle(p, 2.0, STEM_LIGHT if int(state_time * 16.0) % 2 == 0 else STEM)
+		var lit := held or int(state_time * 16.0) % 2 == 0
+		_draw_runner(s, _whip_len * clampf(k * 1.6, 0.0, 1.0), lit, k)
+		# The coil winds tighter as the tell runs on.
+		var pts := PackedVector2Array()
+		var radii := PackedFloat32Array()
+		for i in 30:
+			var u := i / 29.0
+			var a := u * 11.0 + k * 3.0
+			var r := lerpf(13.0, 4.0, u)
+			pts.append(Vector2(s * (26.0 + cos(a) * r), -8.0 - u * 16.0 + sin(a) * r * 0.45))
+			radii.append(lerpf(3.4, 1.4, u))
+		_tube(pts, radii, STEM_RAMP, 0.16 if lit else 0.0)
 	elif state == "whip":
 		var out := whip_reach()
 		if out < _whip_len:
 			_draw_runner(s, _whip_len, false, 1.0)
-		var n := 24
-		var pts: Array[Vector2] = []
+		var n := maxi(6, int(out / 6.0))
+		var pts := PackedVector2Array()
+		var radii := PackedFloat32Array()
 		for i in n:
 			var u := i / float(n - 1)
 			var q := _whip_point(u * out, 6.0)
 			# The lash's own whipping, across the run it is on.
 			var sway := sin(u * 12.0 + t * 30.0) * 3.0 * u
 			pts.append(q + (Vector2(sway, 0.0) if _whip_on_rise(u * out) else Vector2(0.0, sway)))
-		for q in pts:
-			draw_circle(q, 3.0, OUTLINE)
-		for i in pts.size():
-			draw_circle(pts[i], 2.0, STEM)
-			if i % 4 == 2:
-				draw_circle(pts[i] + Vector2(0, -3), 1.2, PETAL)
-		# The lash's head, where it strikes next: a knot the size of a fist.
+			radii.append(lerpf(4.0, 2.2, u))
+		for i in range(2, n - 1, 3):
+			var along := (pts[i + 1] - pts[i - 1]).normalized()
+			var off := along.orthogonal()
+			if off.y > 0.0:
+				off = -off
+			_thorn(pts[i] + off * radii[i] * 0.7, off * 5.0 + along * 2.5, 4.0)
+		_tube(pts, radii, STEM_RAMP)
+		# The lash's head, where it strikes next: the bud burst open on its thorn.
 		var tip := _whip_point(out, 6.0)
 		if cracking():
 			_draw_crack(s, tip, clampf((state_time - whip_out()) / WHIP_CRACK, 0.0, 1.0))
-		draw_circle(tip, 5.0, OUTLINE)
-		draw_circle(tip, 4.0, PETAL_LIGHT)
+		else:
+			_draw_bud(tip, 4, true, s < 0.0)
+
+
+## A stage of the vine's bud: 0 to 3 as it swells, 4 burst open on its thorn.
+func _draw_bud(at: Vector2, stage: int, lit: bool, flip := false) -> void:
+	_part(BUD, Rect2(Vector2(stage, 1 if lit else 0) * BUD_CELL, Vector2.ONE * BUD_CELL), at, Vector2.ONE * BUD_CELL * 0.5, flip)
 
 
 ## A point `d` px out along the lash's path, in local space, lifted `lift` px off the
@@ -940,73 +1064,63 @@ func _draw_crack(s: float, base: Vector2, u: float) -> void:
 	var h := CRACK_HEIGHT * rise
 	if h < 4.0:
 		return
-	var pts: Array[Vector2] = []
-	for i in 12:
-		var v := i / 11.0
+	var pts := PackedVector2Array()
+	var radii := PackedFloat32Array()
+	# It springs from under the lash's end, so the two meet.
+	pts.append(base + Vector2(0, 5))
+	radii.append(5.5)
+	for i in 16:
+		var v := i / 15.0
 		# Up from the bud, leaning rootward, the last third curling over.
 		var x := -s * (CRACK_WIDTH * 0.35 * v * v + (8.0 * sin((v - 0.66) * PI * 1.5) if v > 0.66 else 0.0))
 		pts.append(base + Vector2(x, -h * v))
-	for i in pts.size():
-		draw_circle(pts[i], 6.0 - i * 0.25, OUTLINE)
-	for i in pts.size():
-		draw_circle(pts[i], 4.5 - i * 0.25, STEM if i < 8 else STEM_LIGHT)
-		if i % 3 == 1:
-			draw_circle(pts[i] + Vector2(s * 3.0, 0), 1.2, PETAL_LIGHT)
+		radii.append(lerpf(5.5, 2.2, v))
+	for i in range(3, 14, 3):
+		_thorn(pts[i] + Vector2(s * radii[i] * 0.7, 0), Vector2(s * 6.0, -3.0), 4.0, true)
+	_tube(pts, radii, STEM_RAMP, 0.08)
+	var top := pts[pts.size() - 1]
+	_draw_bud(top, 4, true, s > 0.0)
 	# The crack's snap: a spray of thorn-chips off the hook's top.
 	if u < 0.6:
-		var top := pts[pts.size() - 1]
 		for j in 5:
 			var a := -PI * 0.5 + (j - 2) * 0.45
-			var r := 6.0 + u * 14.0
+			var r := 10.0 + u * 14.0
 			draw_rect(Rect2(top + Vector2(cos(a), sin(a)) * r - Vector2(1, 1), Vector2(2, 2)), PETAL_LIGHT)
 
 
 ## The runner that creeps out along the leaf before the lash: a low ridge with a
-## thorn every few pixels and a curled bud at its tip, out to `reach` px. It marks
-## where the lash will run and how far, and hurts nothing.
+## thorn every few pixels and a bud on a curled shoot at its tip, out to `reach` px. It
+## marks where the lash will run and how far, and hurts nothing.
 ## The bud swells and stands up as the tell runs on (`grow`, 0..1): where the tip cracks.
 func _draw_runner(s: float, reach: float, lit: bool, grow := 1.0) -> void:
 	if reach < 4.0:
 		return
+	var lift := 0.22 if lit else 0.0
+	var x := 10.0
+	while x < reach - 4.0:
+		var q := _whip_point(x, 3.0)
+		var up := Vector2(-s, 0) if _whip_on_rise(x) else Vector2.UP
+		_thorn(q, up * 5.0 + up.orthogonal() * s * 1.5, 3.0, lit)
+		x += 16.0
 	# The ridge, along the path: a corner where it climbs the ledge and another on top.
 	var spine := PackedVector2Array()
+	var radii := PackedFloat32Array()
 	var d := 0.0
 	while d < reach:
 		spine.append(_whip_point(d, 2.0))
+		radii.append(1.6 + 0.5 * sin(d * 0.35))
 		d += 8.0
 	var b := _whip_point(reach, 2.0)
 	spine.append(b)
-	draw_polyline(spine, OUTLINE, 4.0)
-	draw_polyline(spine, STEM_LIGHT if lit else STEM, 2.0)
-	var x := 10.0
-	while x < reach - 4.0:
-		var q := _whip_point(x, 4.0)
-		draw_colored_polygon(PackedVector2Array([q + Vector2(-2, 0), q + Vector2(2, 0), q + Vector2(s * 1.0, -4.0)]), OUTLINE)
-		draw_line(q, q + Vector2(s * 0.5, -2.5), PETAL_LIGHT if lit else PETAL, 1.0)
-		x += 16.0
-	# The bud stands up as a curled shoot, the height of a man's knee at the full tell.
+	radii.append(1.5)
+	_tube(spine, radii, STEM_RAMP, lift)
+	# The bud stands up on a curled shoot, the height of a man's knee at the full tell.
 	var stalk := 4.0 + grow * 14.0
-	draw_line(b, b + Vector2(-s * 2.0, -stalk), OUTLINE, 4.0)
-	draw_line(b, b + Vector2(-s * 2.0, -stalk), STEM_LIGHT if lit else STEM, 2.0)
-	var bud := b + Vector2(-s * 3.0, -stalk - 2.0)
-	draw_circle(bud, 4.0 + grow, OUTLINE)
-	draw_circle(bud, 3.0 + grow, PETAL_LIGHT if lit else PETAL)
-
-
-static func _hex(c: Vector2, r: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
+	var shoot := PackedVector2Array()
+	var thin := PackedFloat32Array()
 	for i in 6:
-		var a := TAU * i / 6.0
-		out.append(c + Vector2(cos(a), sin(a)) * r)
-	return out
-
-
-static func _grow(pts: PackedVector2Array, by: float) -> PackedVector2Array:
-	var center := Vector2.ZERO
-	for p in pts:
-		center += p
-	center /= pts.size()
-	var out := PackedVector2Array()
-	for p in pts:
-		out.append(p + (p - center).normalized() * by)
-	return out
+		var v := i / 5.0
+		shoot.append(b + Vector2(-s * 4.0 * sin(v * PI * 0.8), -stalk * v))
+		thin.append(1.8 - 0.6 * v)
+	_tube(shoot, thin, STEM_RAMP, lift)
+	_draw_bud(shoot[5] + Vector2(0, -2), clampi(int(grow * 4.0), 0, 3), lit)
