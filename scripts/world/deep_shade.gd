@@ -123,7 +123,7 @@ func setup(solids: Dictionary, size: Vector2i, only := {}, skip := {}, zone := "
 func rebuild() -> void:
 	_field = darkness_field(_solids, _size)
 	if _floors:
-		cap_under_floors(_field, _size, FloorShade.floor_tops(_solids, _size, _skip))
+		cap_under_floors(_field, _size, FloorShade.floor_tops(_solids, _size))
 	_rects = build_rects(_field, _size, _only, _skip)
 	_build_motif()
 	queue_redraw()

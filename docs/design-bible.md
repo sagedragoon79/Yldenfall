@@ -3955,7 +3955,7 @@ Judged by eye at 1x and 5x in `vorrhallow-tell`. `test_a_reached_spike_tip_is_so
 The grade of pass 690 named "sky-steps floating platforms in three materials (stone slab, crystal rock, grass)". The sky steps have one kind of play deck: a grey slab with a gold edge on a keel of the islands' rock (12.82, 12.165). The grassy rock islands beside them were the Spires' mid parallax layer (`spires_mid`, 12.33, 12.101), painted in the keels' own ramp (`StoneKeel.ROCK`, crystal-3 down to night-1), closed by the play layer's near-black keyline (night-0) and capped with the meadows' bright grass (leaf-1 to leaf-3). At the mid layer's light atmosphere (12.5) they stood as crisp and as bright as the decks, a stride away, and read as platforms of a third material that the hero could not stand on.
 
 - **A step back** (`tools/art/tilegen.py`: `MID_ISLAND_ROCK`, `MID_ISLAND_LINE`, `MID_ISLAND_GRASS`). A far island keeps its build and its place but drops a step of value: its rim and lit face are the keels' lit and mid tones (crystal-2, crystal-1), its body and shadow night-2 and night-1.
-- **No keyline, no green.** Its outline is the night it hangs in (night-1), not the play layer's night-0, and its lip is storm-dulled moss (moss-2, moss-1), not leaf green. The ruined spires on the islands take the same ramp and line; their one warm window stays lit.
+- **No keyline, no green.** Its outline is the night it hangs in (night-1), not the play layer's night-0, and its lip is storm-dulled moss (moss-2, moss-1), not leaf green. (Since pass 787 it has no lip at all: its top is broken crags, 12.209.) The ruined spires on the islands take the same ramp and line; their one warm window stays lit.
 - **The play layer is untouched.** The decks, their keels and the floating stones of the other Spires rooms keep their ramp, so what the hero can stand on is the brightest, most outlined rock in the frame.
 
 Judged by eye at 1x and 3x in the sky steps and the Fallen Bridge. `test_the_spires_far_islands_sit_back_of_the_play_keels` (`tests/test_backdrop.gd`) holds it against the shipped layer.
@@ -4412,6 +4412,17 @@ The pass 785 grade said the falls "look like debug overlays": Amber Falls' honey
 - **Honey is dimmer.** The stream is at most two thirds as bright as the old flat fill. A pool is lit at its skin and darkens downward, under a stream as well.
 
 What the Stillstone does to a fall is unchanged; held water turns paler. Each sheet is baked once a width and repeats, so a fall is a few draws. The Drowned Aqueduct's spill keeps its own drawing (12.55, 12.116). `tests/test_falls.gd` holds the edges, tones, brightness, speeds and landings.
+
+### 12.209 Scenery stands on something, and is no deck (pass 787)
+
+The pass 785 grade closed with three finish errors. Each was a shape that belonged to nothing:
+
+- **The dark square in the Broken Shrine's sky** was the shade of its secret. A secret's cover is a tile layer drawn at the render density and scaled down to fit, and the shades laid on it took that scale, so they stood at half size, halfway to the room's corner. All twelve rooms with a secret had one somewhere. A shade on a cover now takes the scale back off (`Room._lay_on_cover`).
+- **The cover is the same ground as the rock beside it.** `FloorShade` left out every column that holds a secret (12.157), so the cover stood as a pale slab with a ruled edge and gave the secret away. The cover now has a floor shade of its own, and its deep shade reads the room's own field. Both fade with the cover, so the room behind it is as lit as before.
+- **The Source Hall's brick strips that ended in midair** were the Sunken Spring's far layer: ten wavy ribbons across the sky. The layer is now a flooded cavern of dripstone in two planes. Every stone is rooted in the roof or the floor of the picture, three of them are columns, and none has a level ledge.
+- **The Spires' far islands** had a level, grass-lined top, which is a deck's outline. A far island now wears a crown of two to four broken crags (`island_crags`) and no green. Rule: nothing in a backdrop has a level, lit top the width of a deck, unless a building carries it.
+
+`tests/test_deep_shade.gd` holds the shades and the cover's edge. `tools/art/test_tilegen.py` holds the crags (no level run over 10 px) and the dripstone's roots.
 
 ## 13. Asset Production Plan
 

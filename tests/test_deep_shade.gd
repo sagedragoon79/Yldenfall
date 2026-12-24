@@ -131,10 +131,61 @@ func test_a_room_sinks_its_deep_mass_and_the_secret_layer_fades_its_own() -> voi
 	check(shade.level_at_pixel(Vector2(3.5, 4.5) * Room.TILE) == 0, "the floor's lit edge is bare")
 	check(shade.level_at_pixel(Vector2(12.5, 2.5) * Room.TILE) == 0, "the hidden room under its cover is not darkened by the main shade")
 	check(room.secrets != null and room.secrets.get_node_or_null("DeepShade") != null, "the secret layer carries its own shade, so it fades with the cover")
+	_check_cover_shades(room)
 	check(not shade.motif_blocks().is_empty(), "the room's deep mass holds its zone's forms")
 
 
 ## A shade over a 40 x 24 mass under a 4-row open band, for `zone`.
+## A shade on the secret's cover stands over the cover's own cells (bible 12.209, pass 787).
+## The cover's tiles are scaled down to fit, and the shades took that scale: the Broken
+## Shrine's stood at half its size, a dark square in the open sky.
+func _check_cover_shades(room: Room) -> void:
+	var cover := Rect2()
+	for c: Vector2i in room._secret_cells:
+		var cell := Rect2(Vector2(c) * Room.TILE, Vector2.ONE * Room.TILE)
+		cover = cell if cover.size == Vector2.ZERO else cover.merge(cell)
+	for shade_name: String in ["DeepShade", "SoffitShade", "FloorShade"]:
+		var shade := room.secrets.get_node(shade_name) as Node2D
+		var twin := room.get_node(shade_name) as Node2D
+		var on_room := room.get_global_transform().affine_inverse() * shade.get_global_transform()
+		check(on_room.is_equal_approx(twin.transform), "%s: the cover's %s lies where the room's does (%s)" % [room.id, shade_name, on_room])
+	var astray := 0
+	var deep := room.secrets.get_node("DeepShade") as DeepShade
+	for r: Array in deep._rects:
+		var at := (r[0] as Rect2)
+		at.position += room._deep_shade.position
+		if not cover.grow(0.5).encloses(at):
+			astray += 1
+	check(astray == 0, "%s: the cover's deep shade keeps to the cover (%d rects astray)" % [room.id, astray])
+
+
+func test_the_broken_shrines_secret_casts_no_shade_on_the_sky() -> void:
+	var room := Room.from_file("res://levels/spires/broken_shrine.room", "spires/broken_shrine")
+	arena.add_child(room)
+	check(not room._secret_cells.is_empty(), "the shrine hides a room")
+	_check_cover_shades(room)
+	# And the cover is no pale slab: across its east end (between columns 57 and 58)
+	# the ground is as dark on one side as on the other, all the way down.
+	var worst := 0.0
+	for y in range(26 * Room.TILE, 34 * Room.TILE, DeepShade.GRAIN):
+		var dark: Array[float] = []
+		for x: float in [58.0 * Room.TILE - 24.0, 58.0 * Room.TILE + 8.0]:
+			var sum := 0.0
+			for dx in range(0, 16, DeepShade.GRAIN):  # a whole turn of the dither
+				var px := Vector2(x + dx, y + 1.0)
+				var clear := 1.0
+				# (Each deep shade is asked in its own frame: they lie in one place.)
+				var in_field := px - room._deep_shade.position
+				for shade: DeepShade in [room._deep_shade, room._cover_deep]:
+					clear *= 1.0 - DeepShade.alpha_for(shade.level_at_pixel(in_field + shade.position))
+				for shade: FloorShade in [room._floor_shade, room._cover_floor]:
+					clear *= 1.0 - shade.drawn_alpha_at_pixel(px)
+				sum += (1.0 - clear) / 8.0
+			dark.append(sum)
+		worst = maxf(worst, absf(dark[0] - dark[1]))
+	check(worst < 0.2, "the cover's east end is no edge in the ground (%.2f darker on one side)" % worst)
+
+
 func _deep_mass(zone: String, motif_seed := 7, skip := {}) -> DeepShade:
 	var size := Vector2i(40, 24)
 	var shade := DeepShade.new()

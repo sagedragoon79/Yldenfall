@@ -2982,5 +2982,83 @@ def test_only_the_haars_sky_is_slate():
         assert not [n for n in tg.gradient_ramp(top, bottom) if n.startswith("slate-")], f"{top}->{bottom} took slate"
 
 
+def _longest_level_run(tops):
+    """The longest run of neighbouring columns whose tops share one row."""
+    best = run = 1
+    for a, b in zip(tops, tops[1:]):
+        run = run + 1 if a == b else 1
+        best = max(best, run)
+    return best
+
+
+def _painted_tops(img, cx, w):
+    """The first painted row of each world-pixel column of an island at `cx`."""
+    d, px = tg.D, img.load()
+    out = []
+    for x in range((cx - w // 2) // d + 3, (cx + w // 2) // d - 3):
+        col = (x * d) % tg.BG_W
+        out.append(next(y for y in range(tg.BG_H // d) if px[col, y * d][3]))
+    return out
+
+
+def test_a_far_island_has_no_level_top_to_land_on():
+    # Bible 12.209 (pass 787): the pass 785 grade saw the Spires' backdrop islands
+    # "carry the same grass line as real platforms, so they invite false jumps".
+    # (Giving the crown back its grass lip fails this.)
+    import random as _r
+    from PIL import Image
+
+    for habit in tg.ISLAND_HABITS:
+        for seed in range(6):
+            w = 160 * tg.D // 2
+            img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+            tg.island(img, 400 + seed, 400, w, _r.Random(seed), grass=None, habit=habit)
+            tops = _painted_tops(img, 400 + seed, w)
+            assert _longest_level_run(tops) <= 10, f"{habit} {seed}: {_longest_level_run(tops)} px of its top are level"
+            assert max(tops) - min(tops) >= 6, f"{habit} {seed}: its crown rises only {max(tops) - min(tops)} px"
+    # The control: the old lip is level but for its blades.
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+    tg.island(img, 400, 400, 160, _r.Random(1))
+    assert max(_painted_tops(img, 400, 160)) - min(_painted_tops(img, 400, 160)) < 6
+
+
+def test_the_shipped_spires_islands_are_crags():
+    from PIL import Image
+    img = Image.open(tg.BG / "spires_mid.png").convert("RGBA")
+    tg.spires_mid()  # fills SPIRES_ISLANDS
+    for cx, _cy, w, habit in tg.SPIRES_ISLANDS:
+        run = _longest_level_run(_painted_tops(img, int(cx), int(w)))
+        assert run <= 10, f"the {habit} at {cx:.0f} has {run} px of level top"
+    moss = {tg.c(n) for n in ("moss-1", "moss-2", "leaf-1", "leaf-2", "leaf-3")}
+    assert not moss & {p for _, p in img.getcolors(1 << 20)}, "a far island wears a green line"
+
+
+def test_the_sunken_far_stone_grows_from_the_roof_or_the_floor():
+    # Bible 12.209 (pass 787): the Source Hall's "wavy brick strips end in midair".
+    # Every dripstone is rooted on an edge of the picture, and all the stone in it is
+    # one mass with an edge. (A strip painted across the sky fails this.)
+    d, wide, tall = tg.D, tg.BG_W // tg.D, tg.BG_H // tg.D
+    img = tg.sunken_far()
+    assert len(tg.SUNKEN_DRIPSTONES) >= 20
+    for cx, root, way, length, _half in tg.SUNKEN_DRIPSTONES:
+        assert (root, way) in ((0, 1), (tall - 1, -1)), f"the stone at {cx} is rooted at row {root}"
+    # The lit face's grey is no tone of the sky, so it marks the stone. Walk it in from
+    # the edges; a few pixels stand alone (specks).
+    px, grey = img.load(), {tg.c("stone-1"), tg.c("stone-2")}
+    stone = {(x, y) for y in range(tall) for x in range(wide) if px[x * d, y * d] in grey}
+    rooted = {(int(cx + dx) % wide, y) for cx, root, way, length, half in tg.SUNKEN_DRIPSTONES
+              for y in range(max(0, root if way == 1 else root - length), min(tall, root + length if way == 1 else root + 1))
+              for dx in range(-int(half * 1.3) - 12, int(half * 1.3) + 13)}
+    loose = len(stone - rooted)
+    assert len(stone) > 4000, f"the cavern holds only {len(stone)} px of lit stone"
+    assert loose < 0.02 * len(stone), f"{loose} px of stone hang on nothing"
+
+
+def test_the_shipped_sunken_far_layer_is_fresh():
+    from PIL import Image
+    shipped = Image.open(tg.BG / "sunken_far.png").convert("RGBA")
+    assert shipped.tobytes() == tg.far_layer("sunken").convert("RGBA").tobytes(), "assets/bg/sunken_far.png is stale"
+
+
 if __name__ == "__main__":
     main()

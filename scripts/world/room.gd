@@ -49,6 +49,9 @@ var _grates := {}
 var _secret_cells := {}
 var _deep_shade: DeepShade
 var _floor_shade: FloorShade
+## The deep and the floor shades on the secret's cover, or null.
+var _cover_deep: DeepShade
+var _cover_floor: FloorShade
 var _soffit_shade: SoffitShade
 var _top_lip: TopLip
 ## Where Carillon's rain lands (design bible 12.107); null where it does not rain.
@@ -351,7 +354,7 @@ func build(text: String) -> void:
 	if secrets != null and not _secret_cells.is_empty():
 		var under := SoffitShade.new()
 		under.name = "SoffitShade"
-		secrets.add_child(under)
+		_lay_on_cover(under)
 		under.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), _secret_cells)
 
 	# The interior of solid mass falls off into darkness (design bible 12.38). A
@@ -359,18 +362,21 @@ func build(text: String) -> void:
 	_deep_shade = DeepShade.new()
 	_deep_shade.name = "DeepShade"
 	add_child(_deep_shade)
-	_setup_deep_shade()
 	if secrets != null and not _secret_cells.is_empty():
-		var hidden := DeepShade.new()
-		hidden.name = "DeepShade"
-		secrets.add_child(hidden)
-		hidden.setup(_deep_solids(), size_tiles, _secret_cells, {}, zone, hash(id))
+		_cover_deep = DeepShade.new()
+		_cover_deep.name = "DeepShade"
+		_lay_on_cover(_cover_deep)
+	_setup_deep_shade()
 
 	# A floor sinks into the ground under it (design bible 12.157).
 	_floor_shade = FloorShade.new()
 	_floor_shade.name = "FloorShade"
 	add_child(_floor_shade)
-	_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
+	if _cover_deep != null:
+		_cover_floor = FloorShade.new()
+		_cover_floor.name = "FloorShade"
+		_lay_on_cover(_cover_floor)
+	_shade_floors()
 
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
@@ -628,7 +634,7 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 	if _deep_shade != null:
 		_setup_deep_shade()
 	if _floor_shade != null:
-		_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
+		_shade_floors()
 	if _soffit_shade != null:
 		_shade_soffits()
 	if _top_lip != null:
@@ -844,6 +850,19 @@ func _setup_deep_shade() -> void:
 		skip[c + m] = true
 	_deep_shade.position = -Vector2(m * TILE)
 	_deep_shade.setup(solids, size_tiles + m * 2, {}, skip, zone, hash(id), true)
+	if _cover_deep != null:
+		# The same ground, so the cover and the rock beside it are one mass (12.209).
+		_cover_deep.position = _deep_shade.position / secrets.scale
+		_cover_deep.setup(solids, size_tiles + m * 2, skip, {}, zone, hash(id), true)
+
+
+## Shades the ground under the floors, and the ground a secret's cover hides.
+func _shade_floors() -> void:
+	var solids := _deep_solids()
+	var deep := _room_deep_field()
+	_floor_shade.setup(solids, size_tiles, _secret_cells, deep)
+	if _cover_floor != null:
+		_cover_floor.setup(solids, size_tiles, _secret_cells, deep, true)
 
 
 ## The deep shade's field over the room alone, cut from the padded grid it is
@@ -1265,6 +1284,15 @@ func _place_phantom(cell: Vector2i) -> void:
 		add_child(phantoms)
 	phantoms.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
 	_one_way[cell] = true
+
+
+## Lays a shade on the secret's cover, so the two fade as one. The cover's tiles are
+## drawn at the render density and the layer is scaled down to fit; a shade is drawn in
+## world pixels, so it takes that scale back off (design bible 12.209, pass 787). Until
+## then it stood at half its size, halfway to the room's corner: a dark square in the sky.
+func _lay_on_cover(shade: Node2D) -> void:
+	shade.scale = Vector2.ONE / secrets.scale
+	secrets.add_child(shade)
 
 
 func _place_secret(cell: Vector2i) -> void:
