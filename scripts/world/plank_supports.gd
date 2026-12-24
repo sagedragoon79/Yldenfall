@@ -77,8 +77,10 @@ const RING := 5.0
 ## spreader beam whose chains drop straight to the deck's ends ("spreader", a T, not
 ## a triangle); the timber and water zones run their ropes up to a wooden pulley block
 ## on a hook ("block"); the Evercrown's sinews droop and grow together in a swollen
-## knot ("knot").
-const RIGS := ["ring", "spreader", "block", "knot"]
+## knot ("knot"). Since pass 783 (design bible 12.205) three zones hang a deck by its two
+## ends with no bridle, in a hold of their own (`HungStrand`): the Heartwood's roots
+## ("root"), the Boughs' vines ("vine") and the Haar's drop posts ("timber").
+const RIGS := ["ring", "spreader", "block", "knot", "root", "vine", "timber"]
 ## A spreader beam stands at most this far over the deck, world px, and is this deep.
 const SPREADER_RISE := 20.0
 const SPREADER_H := 4.0
@@ -135,10 +137,10 @@ const FRAME_MIN_H := 40.0
 const LOOKS := {
 	"gym": {"deck": "girder", "frame": "x", "post": "squared", "hang": "rope", "rig": "block", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "aca1ba", "foot": ["797767", "58544c", "363330"]},
 	# The Heartwood's timber is old and grey, grown over with moss, and lashed with flax (pass 637).
-	"heartwood": {"deck": "raft", "frame": "lashed", "post": "raked", "hang": "rope", "rig": "block", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "moss": ["49aa36", "2b782c", "1e4825"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
-	"boughs": {"deck": "raft", "frame": "forked", "post": "trunk", "hang": "rope", "rig": "block", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
+	"heartwood": {"deck": "raft", "frame": "lashed", "post": "raked", "hang": "rope", "rig": "root", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "moss": ["49aa36", "2b782c", "1e4825"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
+	"boughs": {"deck": "raft", "frame": "forked", "post": "trunk", "hang": "rope", "rig": "vine", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
 	"hearthroot": {"deck": "girder", "frame": "x", "post": "squared", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "f0c02e", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"haar": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "rope", "rig": "block", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
+	"haar": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "rope", "rig": "timber", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
 	"sunken": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "chain", "rig": "block", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
 	# The Spires are a ruined stone city: their footings and piers are its own lilac stone (pass 625).
 	"spires": {"deck": "slab", "frame": "pier", "post": "stone", "hang": "rope", "rig": "ring", "float": true, "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
@@ -194,6 +196,8 @@ var decks: Array[Dictionary] = []
 var bridles: Array[Dictionary] = []
 ## The keels of the decks that float instead of hanging (pass 688), as `StoneKeel.keel_for` plans them.
 var keels: Array[Dictionary] = []
+## The hangers of a zone that hangs its decks in roots, vines or posts (pass 783), as `hold_strands` bakes them.
+var strands: Array[Dictionary] = []
 ## The Evercrown's grown arms (pass 689), one per shelf that grows instead of hanging.
 var arms: Array[Dictionary] = []
 var _keel_textures: Array[Texture2D] = []
@@ -226,8 +230,32 @@ func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, 
 		for d: Dictionary in decks:
 			if s.x >= d.left and s.x <= d.right and is_equal_approx(s.bottom, d.y + BOARD):
 				s["stirrup"] = d.y + PlankSupports.deck_depth_at(s.x, d, _look)
-	bridles = PlankSupports.bridle(planks, solid, size, supports)
+	strands.clear()
+	if _look.rig in HungStrand.STYLES:
+		bridles.clear()
+		strands = PlankSupports.hold_strands(supports, decks, _look, seed_value)
+	else:
+		bridles = PlankSupports.bridle(planks, solid, size, supports)
 	queue_redraw()
+
+
+## The hangers of a zone whose decks hang in strands of its own (pass 783), one {texture, origin,
+## side, seed} each: both ends of a deck share its seed, so that one end can be the stouter.
+static func hold_strands(held: Array[Dictionary], hung: Array[Dictionary], look: Dictionary, seed_value: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s: Dictionary in held:
+		if s.kind != "hang":
+			continue
+		for d: Dictionary in hung:
+			if s.x < d.left or s.x > d.right or not is_equal_approx(s.bottom, d.y + BOARD):
+				continue
+			var mid: float = (d.left + d.right) * 0.5
+			var side := 0 if d.right - d.left <= TILE else (-1 if s.x < mid else 1)
+			var own := hash(Vector3i(seed_value, int(d.left), int(d.y)))
+			var strand := HungStrand.bake(HungStrand.pixels(look.rig, s.x, s.top, s.get("stirrup", s.bottom), side, own), s.anchored)
+			strand.merge({"side": side, "seed": own})
+			out.append(strand)
+	return out
 
 
 ## The bridles (design bible 12.147, pass 670). The pass 665 grade read hung
@@ -867,7 +895,7 @@ func _draw() -> void:
 				_draw_parts(PlankSupports.post_parts(s.x, s.top, s.bottom, _look, s.get("knees", [-1, 1])))
 			"frame":
 				_draw_parts(PlankSupports.frame_parts(s.left, s.right, s.top, s.bottom, _look))
-			"hang":
+			"hang" when strands.is_empty():
 				var bottom: float = s.get("stirrup", s.bottom)
 				# A bridled hanger keeps only its foot, from the board to the stirrup; its leg is the bridle's.
 				var top: float = s.bottom if s.get("bridled", false) else s.top
@@ -885,6 +913,8 @@ func _draw() -> void:
 		for end: float in [br.left, br.right]:
 			_draw_leg(PlankSupports.leg_path(br, end, _look))
 		_draw_parts(PlankSupports.rig_parts(br, _look))
+	for st: Dictionary in strands:
+		draw_texture(st.texture, st.origin)
 	# A floating deck's keel behind its slab, and the pebbles drifting under it (pass 688).
 	for i in keels.size():
 		draw_texture(_keel_textures[i], keels[i].origin)
@@ -900,7 +930,7 @@ func _draw() -> void:
 	for d: Dictionary in decks:
 		_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
 	for s: Dictionary in supports:
-		if s.kind == "hang" and s.has("stirrup"):
+		if s.kind == "hang" and s.has("stirrup") and strands.is_empty():
 			_draw_stirrup(s.x, s.stirrup)
 
 

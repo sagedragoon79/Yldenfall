@@ -1648,3 +1648,5 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-23,mcp animate_image_pixminimax,bosses/drowned_warden/clips/turn,$0.00,done 287277d3-8f6a-4494-acaa-95c54d3d9045,"Drowned Warden clip: turn. Kept. 1 generation (subscription)"
 2026-12-23,mcp animate_image_pixminimax,bosses/drowned_warden/clips/front,$0.00,done dd097ce8-1538-478b-af38-7019fa29af0c,"Drowned Warden clip: front. Kept. 1 generation (subscription)"
 2026-12-23,mcp animate_image_pixminimax,bosses/drowned_warden/clips/thrust2,$0.00,done b144d68e-4056-4142-bbc5-37f3d0673cba,"Drowned Warden clip: thrust2. Kept for the strike. 1 generation (subscription)"
+2026-12-24,mcp create_image_pro_flash (208),bosses/hag_matriarch/base/raw/e1.png,$0.00,done 82175dbe-4a71-4af4-b367-1a994156a379,"Marsh Hag Matriarch base: side on, in her daughter's style. Kept, first take. For Sean's approval. 6 generations (subscription)"
+2026-12-24,mcp create_image_pro_flash (208),bosses/hag_matriarch/base/raw/se1.png,$0.00,done 346e5f39-2f5a-49f9-a3aa-e1a0a6d6d7b7,"Marsh Hag Matriarch base: three-quarter, anchored on the side view. Kept, first take. For Sean's approval. 6 generations (subscription)"

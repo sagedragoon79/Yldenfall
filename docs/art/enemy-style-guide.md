@@ -80,7 +80,8 @@ gets them the same way:
   until they are redrawn. 96 at most (a test). No pure black or white.
   **Exception, the Drowned Warden (art pass 12):** the master palette has no blue-green ramp, and his
   verdigris turned grey-olive and his cyan pale on it. His two views share one 48-color palette of
-  their own (`tools/art/warden_polish.py`).
+  their own (`tools/art/warden_polish.py`). **So does the Marsh Hag Matriarch (pass 783):** the palette
+  has no olive, and her moss broke into green and orange speckle on it (`tools/art/hag_base.py`).
 - **Light:** top-left key light. A dark foe (night armour, black chitin) gets a `"gain"` and
   a `"rim"` in its zone's light colour, as the Iron Dwarf has, so it stands off dark walls.
 - **One key for the cast (bible 12.149):** paint the body so its median value sits near 0.43
