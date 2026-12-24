@@ -1066,5 +1066,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.0
   }
+ },
+ {
+  "t": "Dec 23, 2026 (pass 779)",
+  "overall": 6.1,
+  "note": "Pass 779 spread (the Fungus Shaft, the boughs hit, the Smelter, the Drowned Stair, the Drowned Warden's wave tell, the Drowned Nave, Kettleforge's smith, the Heart Gate, the tower hit, the Thicket Road, Hearthroot's East Gate). A different grader from pass 775's (5.3), so read the list, not the number. What works: the molten ladle as a focal point, the hero's silhouette everywhere, the green canopy's and the city's depth, the shop panel. Its defects in order: boxy, ruler-straight rooms; dead wall and black fills up to half the frame; foes sink into the scenery (green on green, teal on teal); the Warden looks pasted in (smooth, pale shading and a full yellow tell outline beside the crisp dark hero, one leg hanging beside the pillar); two character styles (townsfolk and the smith's portrait simpler than the hero); flat, vector-like mid backgrounds (the wavy bands in the Wellspring don't read as anything); the Drowned Stair's fog a uniform grey veil; hits lack force; visible seams and rectangles (hard vertical lighting cuts in the Fungus Shaft, a lighter slab under the pits in the boughs, a boxy purple column in the Heart Gate); weak hazard colours (pale spikes, leafy lumps).",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.0,
+   "Characters and foes": 5.9,
+   "Combat readability": 5.8,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.4
+  }
  }
 ]
