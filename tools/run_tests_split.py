@@ -28,8 +28,9 @@ TIMED_JOBS = 3
 PART_TIMEOUT = 2400
 # These suites hold single tests that take minutes: each test is a part of its own.
 LONG = re.compile(r"test_(soak|room_|pogo_routes|stillstone_climbs)")
-# Tests in test_soak.gd that hold a time budget.
+# Tests in test_soak.gd that hold a time budget, by name or by reading the clock themselves.
 TIMED = re.compile(r"(_lean$|cheap|budget)")
+CLOCK = "Time.get_ticks_usec()"
 
 
 def option(name, default):
@@ -45,11 +46,16 @@ def suites():
         yield path, re.findall(r"^func (test_\w+)", (ROOT / path).read_text(encoding="utf8"), re.M)
 
 
+def body(path, test):
+    text = (ROOT / path).read_text(encoding="utf8")
+    return re.split(r"^func ", text.split(f"func {test}(", 1)[1], maxsplit=1, flags=re.M)[0]
+
+
 def parts():
     alone, timed, rest = [], [], []
     for path, tests in suites():
         for t in tests:
-            if path.endswith("test_soak.gd") and TIMED.search(t):
+            if path.endswith("test_soak.gd") and (TIMED.search(t) or CLOCK in body(path, t)):
                 timed.append([t])
             elif LONG.search(path):
                 alone.append([t])

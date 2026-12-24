@@ -5067,6 +5067,9 @@ const DRIVEN_TELLS := {
 	# the Warden no longer thrusts at air (pass 716): its thrust is driven from beside him.
 	"drowned_warden": [["_choose", {"phase": 3, "_count": 3}, [300.0]],
 		["_choose", {"phase": 1, "_count": 0, "global_position": Vector2(120, 346)}, [100.0]]],
+	# The hero stands at the door, out of the jaws' reach, so the fight bites only if it strays
+	# to him (pass 781): the bite is driven from beside him.
+	"snapcrown": [["_choose", {"phase": 1, "_last": "", "global_position": Vector2(130, 320)}, []]],
 	"thane_vorrund": [["_open", {}, ["burst_tell", "burst"]]],
 	"likeness": [["_tell", {}, ["cast_tell"]], ["_tell", {}, ["dash_tell"]]],
 }

@@ -29,6 +29,9 @@ Each death was filmed in its own arena, a frame every 0.2 s (`shots/pass-781-fal
 - The runner's `--filter` takes `=name` for one test alone.
 - `test_a_long_journey_through_the_whole_game_stays_lean` retraces its second lap for the leak check, as
   the journey after the end does. It passed only after other soaks had filled the caches.
+- The first split run (22 minutes) passed 1,673 of 1,676. The Warden's fall test had the physics step off, which
+  now draws the fall. The spoils test times frames and ran in the crowd; it goes with the timing tests now. The
+  Snapcrown's bite was never heard, because the hero stands out of its reach; the tell test drives it.
 
 ## Test
 
