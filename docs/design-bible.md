@@ -4374,6 +4374,27 @@ Pass 783 saw a pale strip about 3 px deep under the middle of every hung raft. T
 
 Judged at 1x and 5x in `boughs/sunlit_bough`. `test_air_a_raft_casts_from_its_logs` (`tests/test_air_shade.gd`) holds it.
 
+### 12.207 A plank is carried the way its zone builds (pass 785)
+
+The grade of pass 780 named "the same trestles in every zone". The posts, frames, decks and hangers already differ by zone (12.30 to 12.205), but the plank tile itself did not: under every board ran one row of splayed legs (12.20), recoloured. Each zone's tile now has an underside of its own (`tilegen.UNDER`, chosen by `under` in `PLANK`):
+
+| Zone | Under the board |
+| --- | --- |
+| Heartwood | a round pole lashed with flax, hung with moss |
+| High Boughs | a bent limb in leaf |
+| Haar | two cross-timbers end on, one split, trailing weed |
+| Sunken Spring | a beam crusted over with lime in rounded lobes |
+| Spires | a cornice's teeth, one broken short and one gone |
+| Vorrhallow | a stone corbel in three courses, a stud of stillglass in the lowest |
+| Trials | a cut slab with one sunk panel |
+| Tower | a riveted iron angle with a flat-footed gusset |
+
+The gym keeps the trestle, Hearthroot its PixelLab board and the Evercrown its grown shelf (12.34).
+
+**Nothing hard under a deck ends in a point.** The first Sunken Spring drips and Tower gussets did, and read as spikes, which hurt. Stone, iron and lime are cut blunt; moss, weed and leaves may taper. Each underside is uneven within its tile. Collision is untouched.
+
+Judged at 1x and 2x in twelve rooms across the eight zones. Three tests in `tools/art/test_tilegen.py` hold the shapes apart, the blunt ends and the shipped tiles.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

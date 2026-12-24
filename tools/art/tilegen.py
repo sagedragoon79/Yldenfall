@@ -1226,14 +1226,14 @@ def darken(img, ox, oy, steps):
 PLANK = {
     "gym": {"wood": "bark", "nail": "stone-5", "strut": "bark"},
     # The Heartwood's boards are old grey timber, not the town's fresh bark (pass 637).
-    "heartwood": {"wood": "moss", "nail": "gold-4", "strut": "moss"},
-    "boughs": {"wood": "bark", "nail": "leaf-5", "strut": "bark"},
-    "haar": {"wood": "umber", "nail": "ash-4", "strut": "umber"},
-    "sunken": {"wood": "umber", "nail": "sky-5", "strut": "umber"},
-    "vorrhallow": {"wood": "ash", "nail": "crystal-5", "strut": "ash"},
-    "trials": {"wood": "ash", "nail": "ash-5", "strut": "ash"},
-    "spires": {"wood": "ochre", "nail": "gold-5", "strut": "umber"},
-    "tower": {"wood": "ash", "nail": "sky-5", "strut": "ash", "metal": True},
+    "heartwood": {"wood": "moss", "nail": "gold-4", "strut": "moss", "under": "pole"},
+    "boughs": {"wood": "bark", "nail": "leaf-5", "strut": "bark", "under": "limb"},
+    "haar": {"wood": "umber", "nail": "ash-4", "strut": "umber", "under": "batten"},
+    "sunken": {"wood": "umber", "nail": "sky-5", "strut": "umber", "under": "crust"},
+    "vorrhallow": {"wood": "ash", "nail": "crystal-5", "strut": "ash", "under": "corbel"},
+    "trials": {"wood": "ash", "nail": "ash-5", "strut": "ash", "under": "coffer"},
+    "spires": {"wood": "ochre", "nail": "gold-5", "strut": "umber", "under": "dentil"},
+    "tower": {"wood": "ash", "nail": "sky-5", "strut": "ash", "under": "flange", "metal": True},
     "evercrown": {"wood": "night", "nail": "sky-6", "strut": "night", "grown": True},
     "hearthroot": {"wood": "bark", "nail": "gold-4", "strut": "bark"},
 }
@@ -1241,8 +1241,8 @@ PLANK = {
 
 def paint_one_way(img, ox, oy, zone):
     """A plank on a trestle (design bible 12.20): 6 world pixels of board whose
-    material and fastener accent are set per zone (PLANK), carried by a drawn
-    trestle below so the ledge reads as built, not floated. hearthroot's plank is
+    material and fastener accent are set per zone (PLANK), carried by what the zone
+    builds with (UNDER) so the ledge reads as built, not floated. hearthroot's plank is
     PixelLab art and does not use this."""
     spec = PLANK.get(zone, PLANK["gym"])
     if spec.get("grown"):
@@ -1271,24 +1271,147 @@ def paint_one_way(img, ox, oy, zone):
             if x % period in (3, 12) and y == 4:
                 col = nail
             img.putpixel((ox + x, oy + y), c(col))
-    # A trestle under each board groove: a short post with two splayed legs, so
-    # the ledge reads as carried rather than floating. Kept within the lower half
-    # of the tile so it never implies a floor below.
+    UNDER[spec.get("under", "trestle")](lambda x, y, col: img.putpixel((ox + x % T, oy + y), c(col)), strut, nail)
+
+
+# What carries a plank, under its board (design bible 12.207, pass 785). The pass 780 grade named
+# "the same trestles in every zone": one row of splayed legs hung under every board, recoloured. Each
+# zone now builds its own, as it builds its decks and posts (PlankSupports). Every painter draws from
+# UNDER_TOP down, in the zone's `strut` ramp with its `nail` accent, wraps at the tile's edge so a run
+# is unbroken, and is uneven within the tile so a run is no row of matched teeth.
+UNDER_TOP = 6 * D
+
+
+def _under_trestle(put, strut, nail):
+    """The carpenter's trestle: a post under each groove with two splayed legs (the gym)."""
     leg = 4 * D
-    for gx in range(0, T, period):
-        # The post, two pixels wide, straight down from the groove.
+    for gx in range(0, T, 8 * D):
         for x in (gx, gx + 1):
-            xx = x % T
-            for y in range(6 * D, 6 * D + leg):
-                img.putpixel((ox + xx, oy + y), c(f"{strut}-2"))
-        # Two legs splaying out from the post foot, a shade darker for depth.
-        foot = 6 * D + leg
+            for y in range(UNDER_TOP, UNDER_TOP + leg):
+                put(x, y, f"{strut}-2")
+        foot = UNDER_TOP + leg
         for k in range(leg):
-            y = foot + k - 1
             for sgn in (-1, 1):
-                xx = (gx + (1 if sgn > 0 else 0) + sgn * k) % T
-                shade = "night-0" if k >= leg - 1 else f"{strut}-1"
-                img.putpixel((ox + xx, oy + y), c(shade))
+                put(gx + (1 if sgn > 0 else 0) + sgn * k, foot + k - 1, "night-0" if k >= leg - 1 else f"{strut}-1")
+
+
+def _under_pole(put, strut, nail):
+    """A round pole lashed along the board, hung with moss (the Heartwood)."""
+    for x in range(T):
+        for y, col in enumerate((f"{strut}-3", f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-1", "night-0")):
+            put(x, UNDER_TOP + y, col)
+    for x0 in (5, 20):  # two lashings of flax
+        for x in range(x0, x0 + 4):
+            for y in range(5):
+                put(x, UNDER_TOP + y, "umber-4" if (x + y) % 3 == 0 else "umber-3" if y < 3 else "umber-2")
+    for x, n in ((1, 4), (2, 7), (3, 5), (11, 3), (12, 9), (13, 11), (14, 6), (15, 3), (26, 5), (27, 8), (28, 4)):
+        for k in range(n):
+            put(x, UNDER_TOP + 5 + k, "leaf-2" if k < n // 2 else "leaf-1")
+
+
+def _under_limb(put, strut, nail):
+    """A bent limb grown along the board, in leaf (the High Boughs)."""
+    for x in range(T):
+        y0 = UNDER_TOP + 2 + round(2 * math.sin(math.tau * x / T))
+        for y in range(UNDER_TOP, y0):
+            put(x, y, "night-0")
+        for k, col in enumerate((f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-1", "night-0")):
+            put(x, y0 + k, col)
+    for lx, ly, d, big in ((4, 11, 1, 1), (13, 6, -1, 0), (22, 4, 1, 0), (27, 6, -1, 1)):
+        # A leaf: broad and round, its spine lit, never a spike (thorns hurt).
+        r = 3 if big else 2
+        for dy in range(-r, r + 1):
+            for dx in range(-r - 1, r + 2):
+                if (dx / (r + 1)) ** 2 + (dy / r) ** 2 <= 1.0:
+                    edge = ((dx + d) / (r + 1)) ** 2 + ((dy + 1) / r) ** 2 > 1.0
+                    put(lx + dx, UNDER_TOP + ly + dy, "leaf-1" if edge else "leaf-3" if dy == -r + 1 else "leaf-2")
+
+
+def _under_batten(put, strut, nail):
+    """Two cross-timbers seen end on, one split, trailing weed (the Haar)."""
+    for x0, w, h in ((3, 9, 8), (19, 8, 7)):
+        for x in range(x0, x0 + w):
+            for y in range(h):
+                rim = x in (x0, x0 + w - 1) or y == h - 1
+                put(x, UNDER_TOP + y, "night-0" if rim else f"{strut}-3" if y < 2 else f"{strut}-2")
+        for x in range(x0 + 2, x0 + w - 2):  # the end grain's ring
+            put(x, UNDER_TOP + h // 2, f"{strut}-1")
+    for y in range(1, 6):  # the split
+        put(24 + (y > 3), UNDER_TOP + y, "night-0")
+    for x, n in ((4, 5), (5, 9), (6, 6), (10, 3), (21, 4), (25, 8), (26, 5)):
+        for k in range(n):
+            put(x + (k % 5 == 4), UNDER_TOP + 7 + k, "moss-3" if k < 2 else "moss-2" if k < n - 1 else "moss-1")
+
+
+def _under_crust(put, strut, nail):
+    """A beam crusted over by the spring's lime in rounded lobes (the Sunken Spring): blunt, a
+    shade under the board and never a point, which would read as a spike."""
+    drip = (4, 6, 8, 9, 10, 10, 10, 9, 7, 5, 4, 4, 5, 6, 6, 6, 5, 4, 5, 6, 7, 7, 8, 8, 8, 7, 6, 4, 3, 3, 3, 3)
+    for x in range(T):
+        n = drip[x]
+        left = n > drip[x - 1]
+        for y in range(n):
+            col = f"{strut}-4" if left and y > 1 else f"{strut}-3" if y < n // 2 else f"{strut}-2"
+            put(x, UNDER_TOP + y, f"{strut}-1" if y == 0 else col)
+        put(x, UNDER_TOP + n, "night-0")
+    for x in (5, 23):  # a bead of water under each long lobe
+        put(x, UNDER_TOP + drip[x] - 1, nail)
+
+
+def _under_corbel(put, strut, nail):
+    """One stone corbel stepped back in three courses (Vorrhallow)."""
+    for k, (x0, x1) in enumerate(((3, 29), (7, 25), (11, 21))):
+        for x in range(x0, x1):
+            for y in range(4):
+                rim = x in (x0, x1 - 1) or y == 3
+                put(x, UNDER_TOP + k * 4 + y, "night-0" if rim else f"{strut}-3" if y == 0 else f"{strut}-2")
+    for x, y in ((15, 9), (16, 9), (15, 10), (16, 10)):  # a stud of stillglass in the lowest
+        put(x, UNDER_TOP + y, nail if y == 9 else "crystal-3")
+
+
+def _under_coffer(put, strut, nail):
+    """A cut slab, its soffit sunk in one long panel (the Trials)."""
+    for x in range(T):
+        rim = x < 2 or x >= T - 2
+        for y in range(9 if rim else 6):
+            put(x, UNDER_TOP + y, f"{strut}-3" if y == 0 else f"{strut}-2")
+        put(x, UNDER_TOP + (9 if rim else 6), "night-0")
+    for x in range(6, T - 6):
+        put(x, UNDER_TOP + 2, "night-0")
+        put(x, UNDER_TOP + 3, f"{strut}-1")
+
+
+def _under_dentil(put, strut, nail):
+    """A cornice's teeth, one broken short and one gone (the Spires)."""
+    for x in range(T):
+        put(x, UNDER_TOP, "stone-3")
+        put(x, UNDER_TOP + 1, "stone-1")
+    for x0, h in ((1, 8), (9, 8), (17, 4)):
+        for x in range(x0, x0 + 6):
+            n = h - (x - x0) // 2 if h < 8 else h
+            for y in range(n):
+                rim = x == x0 + 5 or y == n - 1
+                put(x, UNDER_TOP + 2 + y, "night-0" if rim else "stone-4" if x == x0 else "stone-3" if y < 3 else "stone-2")
+
+
+def _under_flange(put, strut, nail):
+    """An iron angle riveted along the board, with one gusset (the Tower)."""
+    for x in range(T):
+        for y, col in enumerate((f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-2", f"{strut}-4", "night-0")):
+            put(x, UNDER_TOP + y, col)
+        if x % 8 == 4:
+            put(x, UNDER_TOP + 2, nail)
+    # Its foot is cut flat and broad: a point under a deck reads as a spike.
+    for k in range(7):
+        inset = max(0, k - 2)
+        for x in range(8 + inset, 24 - inset):
+            rim = x in (8 + inset, 23 - inset) or k == 6
+            put(x, UNDER_TOP + 5 + k, "night-0" if rim else f"{strut}-2" if k < 5 else f"{strut}-1")
+
+
+UNDER = {"trestle": _under_trestle, "pole": _under_pole, "limb": _under_limb, "batten": _under_batten,
+         "crust": _under_crust, "corbel": _under_corbel, "coffer": _under_coffer, "dentil": _under_dentil,
+         "flange": _under_flange}
 
 
 # The Evercrown's shelf (design bible 12.34, pass 542). Its plank was a stillglass
