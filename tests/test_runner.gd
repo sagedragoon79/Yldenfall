@@ -100,6 +100,7 @@ const SUITES := [
 	preload("res://tests/test_decor_copies.gd"),
 	preload("res://tests/test_backdrop_room_shift.gd"),
 	preload("res://tests/test_view.gd"),
+	preload("res://tests/test_falls.gd"),
 	preload("res://tests/test_feel_lab.gd"),
 	preload("res://tests/test_stillstone_climbs.gd"),
 	preload("res://tests/test_pogo_routes.gd"),

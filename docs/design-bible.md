@@ -4395,6 +4395,24 @@ The gym keeps the trestle, Hearthroot its PixelLab board and the Evercrown its g
 
 Judged at 1x and 2x in twelve rooms across the eight zones. Three tests in `tools/art/test_tilegen.py` hold the shapes apart, the blunt ends and the shipped tiles.
 
+### 12.208 A fall is a sheet of strands, and it lands (pass 786)
+
+The pass 785 grade said the falls "look like debug overlays": Amber Falls' honey was one flat yellow fill with dashes, with a darker box where it met its pool, and the Drowned Market's waterfall was a striped rectangle that stopped in the air above its spikes. Both now draw through one painter, `FallSheet`:
+
+| | Water | Honey |
+| --- | --- | --- |
+| Tones | four, dark teal to `4590a0` | four, `gold-1` to `gold-3` |
+| Edge | tears in steps, up to 3.5 px in | bends slowly, up to 5.5 px in |
+| Strands | thin and short | wide and long |
+| Speed | 120 px/s, its threads 165 and 215 | 22 px/s, its threads 30 and 41 |
+
+- **The lip.** Under a roof the water comes out of a dark slot. In the open it goes over a crest of foam.
+- **The foot.** Water ends in a boil, spray and a low mist. Honey folds into a rounded heap, and slow rings run out over its pool.
+- **A fall lands.** Over a spike pit the water is drawn on down to the pit's floor, behind the spikes and with a dimmer boil, so the spikes stay the brightest thing there. The water still pushes only in its own cells (4.5).
+- **Honey is dimmer.** The stream is at most two thirds as bright as the old flat fill. A pool is lit at its skin and darkens downward, under a stream as well.
+
+What the Stillstone does to a fall is unchanged; held water turns paler. Each sheet is baked once a width and repeats, so a fall is a few draws. The Drowned Aqueduct's spill keeps its own drawing (12.55, 12.116). `tests/test_falls.gd` holds the edges, tones, brightness, speeds and landings.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

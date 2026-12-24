@@ -1160,11 +1160,25 @@ func _place(ch: String, cell: Vector2i, grid: Array[String]) -> void:
 			spawn_position = bottom_center
 
 
+## True where row `y` is in the room and open all the way across under `box`.
+func _open_row(box: Rect2i, y: int) -> bool:
+	if y >= size_tiles.y:
+		return false
+	for x in range(box.position.x, box.end.x):
+		if _solid_look.has(Vector2i(x, y)) or _one_way.has(Vector2i(x, y)):
+			return false
+	return true
+
+
 ## Each connected block of `f` cells becomes one Waterfall over its bounding box.
 func _place_falls() -> void:
 	for box in _blocks(_falls):
 		var fall := Waterfall.new()
 		fall.cells = box
+		fall.roofed = _solid_look.has(box.position + Vector2i.UP)
+		# On down through a pit's spikes to its floor.
+		while fall.below < 3 and _open_row(box, box.end.y + fall.below):
+			fall.below += 1
 		add_child(fall)
 	if not _ladders.is_empty():
 		var ladders := Ladders.new()
