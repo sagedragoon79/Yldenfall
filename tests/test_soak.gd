@@ -1343,30 +1343,34 @@ const POSTGAME_DOORS := 100
 ## A long run through the whole game the way a player strings it together: a
 ## walk from door to door (leaning toward rooms not seen yet) with real play
 ## between (mashing, foes left in), a rest and a Continue into a fresh world every
-## few rooms, and the pause and skills screens opened and shut on the way. It runs
-## twice: the first lap may fill caches, the second must leave nothing behind
+## few rooms, and the pause and skills screens opened and shut on the way. It walks
+## two laps, and the second again: a lap may fill caches, the retraced one must leave nothing behind
 ## (live objects, orphan nodes), and no frame of play may spike far past budget.
 func test_a_long_journey_through_the_whole_game_stays_lean() -> void:
 	var slot_was := GameState.slot
 	GameState.slot = JOURNEY_SLOT
 	var first: Dictionary = await _journey(1987)
+	var second: Dictionary = await _journey(2026)
+	# The second lap walks new ground, whose first sight is cached for good, so the leak
+	# check retraces it, as the journey after the end does (pass 781). Without that this
+	# test passed only after the other soaks had filled the caches.
 	var obj0 := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var orphans0 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var nodes0 := runner.get_tree().get_node_count()
-	var second: Dictionary = await _journey(2026)
+	await _journey(2026)
 	var obj1 := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var orphans1 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var nodes1 := runner.get_tree().get_node_count()
 	GameState.delete_save(JOURNEY_SLOT)
 	for r: Dictionary in [first, second]:
 		print("  Journey: %d rooms, %d reloads, worst frame %.1f ms (%s), %d over 33 ms, host paused %d" % [r.rooms, r.reloads, r.worst / 1000.0, r.where, r.spikes, r.paused])
-	print("  Second lap: objects %d -> %d, orphans %d -> %d, nodes %d -> %d" % [obj0, obj1, orphans0, orphans1, nodes0, nodes1])
+	print("  Retraced lap: objects %d -> %d, orphans %d -> %d, nodes %d -> %d" % [obj0, obj1, orphans0, orphans1, nodes0, nodes1])
 	for r: Dictionary in [first, second]:
 		check(r.problems.is_empty(), "every rest continues where it was taken: %s" % [r.problems])
 		check(r.rooms >= 30, "the walk saw much of the world (%d rooms)" % r.rooms)
 		check(r.reloads >= JOURNEY_DOORS / JOURNEY_SAVE_EVERY - 1, "and rested and continued along the way (%d)" % r.reloads)
 	check(orphans1 <= orphans0, "no orphan nodes left behind (%d -> %d)" % [orphans0, orphans1])
-	check(obj1 - obj0 < 50, "a second lap leaves no live objects behind (%d -> %d)" % [obj0, obj1])
+	check(obj1 - obj0 < 50, "a retraced lap leaves no live objects behind (%d -> %d)" % [obj0, obj1])
 	check(nodes1 <= nodes0, "and the tree is no bigger (%d -> %d)" % [nodes0, nodes1])
 	for r: Dictionary in [first, second]:
 		_check_frames(r)

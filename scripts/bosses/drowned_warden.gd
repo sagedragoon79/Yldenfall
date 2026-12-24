@@ -574,8 +574,6 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
-	# The dead no longer tick: without this the killing blow's flash stayed on him to the end.
-	_flash = maxf(0.0, _flash - delta)
 	# It crumbles and sinks back into the spring it kept.
 	global_position.y += 30.0 * delta
 	if int(state_time * 10.0) % 3 == 0:
@@ -583,7 +581,6 @@ func _process(delta: float) -> void:
 		d.setup("debris")
 		get_parent().add_child(d)
 		d.global_position = global_position + Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-80, -10))
-	queue_redraw()
 	if state_time >= DYING_TIME:
 		state = "dead"
 		defeated.emit()

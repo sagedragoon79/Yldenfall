@@ -1,6 +1,7 @@
 extends Node
 ## Headless test runner. Run with:
 ##   godot --headless --path . --fixed-fps 60 res://tests/test_runner.tscn
+## `-- --filter=a,b` runs the tests whose names hold a or b; `=name` is that test alone.
 ## Exits with code 1 if any check fails.
 
 const SUITES := [
@@ -145,7 +146,7 @@ func _ready() -> void:
 		suite.runner = self
 		for m in suite.get_method_list():
 			var name: String = m["name"]
-			if not name.begins_with("test_") or (_filter != "" and not Array(_filter.split(",")).any(func(part: String) -> bool: return name.contains(part))):
+			if not name.begins_with("test_") or (_filter != "" and not Array(_filter.split(",")).any(func(part: String) -> bool: return name == part.substr(1) if part.begins_with("=") else name.contains(part))):
 				continue
 			var arena := Node2D.new()
 			add_child(arena)

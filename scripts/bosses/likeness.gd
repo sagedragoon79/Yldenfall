@@ -1036,6 +1036,6 @@ func _draw() -> void:
 		draw_rect(Rect2(hand + Vector2(-1, -7), Vector2(3, 14)), Color(CRYSTAL_LIGHT, 0.9 * k * a))
 		draw_rect(Rect2(hand + Vector2(-6, -1), Vector2(13, 3)), Color(CRYSTAL_LIGHT, 0.9 * k * a))
 		PlayerVisual.draw_frame(self, anim, frame, Color(CRYSTAL, 0.35 * k * a), true)
-	if flashing() or (state == "dying" and int(state_time * 12.0) % 2 == 0):
+	if flashing():
 		PlayerVisual.draw_frame(self, anim, frame, Color(1, 1, 1, 0.8 * a), true)
 	draw_set_transform(Vector2.ZERO)
