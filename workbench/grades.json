@@ -1079,5 +1079,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.4
   }
+ },
+ {
+  "t": "Dec 23, 2026 (pass 780)",
+  "overall": 6.1,
+  "note": "Pass 780 spread (the Fountain Plaza, the boughs hit, the Smelter, the Marsh Road, the Drowned Warden's wave tell, the Rootway, a shop, the Storm Ledge, the tower hit, the Flooded Hall, Vorrund's leap tell, the Veins). A different grader from pass 779's (6.1 too), so read the list, not the number. What works: each zone's hue and motif (the spiral trunk, the crucible), the hero findable in every room, the shop panel. Its defects in order: Thane Vorrund in chunky pixels beside the fine hero (his redraw is PR 870, waiting on Sean); rooms are boxes (the Rootway, the Smelter, the boughs, the tower hit); the backdrops of the plaza, the Wellspring and the Storm Ledge look like vector art, flat silhouettes and bands that describe no place; the Warden is not grounded, one leg beside the pillar, with a full yellow tell outline; the Haar's fog smears walls, floor and platforms alike and its light holes look like punched masks; foes sink into the background (the Flooded Hall, the Smelter's ceiling foe); hits lack force; the same rope-hung trays and trestles in every zone; the town hub feels empty; the shop's item art and portrait are simple and the minimap is heavy.",
+  "areas": {
+   "Art and cohesion": 5.8,
+   "Environments": 6.3,
+   "Characters and foes": 5.7,
+   "Combat readability": 5.9,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.6
+  }
  }
 ]
