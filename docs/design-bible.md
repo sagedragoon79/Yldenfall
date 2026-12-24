@@ -3724,7 +3724,7 @@ The grade of pass 670 called the bridle (12.147) "one hung-deck rig pasted acros
 
 - **A ring** (`ring`; Hearthroot, the Spires, Vorrhallow; since pass 688 a Spires deck held only by its hangers floats instead, 12.165): the pass 670 bridle, two straight legs at 45 degrees to a ring, now lit along its top and left in the zone's accent metal.
 - **A spreader beam** (`spreader`; the Tower, the Trials): a riveted iron beam (`SPREADER_H`, 4 px, lit along its top, rivets in the accent over each drop and its middle) stands no higher than `SPREADER_RISE` (20 px) over the deck and runs `SPREADER_OVER` (3 px) past each end. The chains drop straight down from it to the deck's ends, and one chain rises from a shackle on its middle. The rig is a T, not a triangle.
-- **A pulley block** (`block`; the gym, the Heartwood, the Boughs, the Haar, the Sunken Spring): the two ropes meet on an iron hook under a wooden block in the zone's timber, its sheave pinned in the accent, hung on a strap from the one rope above. The block stands within `BRIDLE_CLEAR` of its apex, so it never meets the anchor.
+- **A pulley block** (`block`; the gym and the Sunken Spring; until pass 783 the Heartwood, the Boughs and the Haar too, 12.205): the two ropes meet on an iron hook under a wooden block in the zone's timber, its sheave pinned in the accent, hung on a strap from the one rope above. The block stands within `BRIDLE_CLEAR` of its apex, so it never meets the anchor.
 - **A knot** (`knot`; the Evercrown; since pass 689 a shelf within reach of the Everbloom's stalk or a wall grows from it instead, 12.166): each sinew leg droops below its straight line by `KNOT_SAG` (0.3) of its rise, a grown curve rather than a strung one, and the two grow together in a swollen knot of the shelf's tissue, lit on its upper left, with a pore glowing in the zone's cyan.
 
 The plan and the bridle's apex (12.147) are unchanged: which runs bridle, and where. Collision is untouched.
@@ -4350,6 +4350,20 @@ The rules of play are untouched: the zone's density, the pockets' radii and `cle
 Judged at 1x and 2x in `haar/drowned_stair`, `haar/marsh_road`, `haar/lampwick` and `haar/sunken_chapel` against frames from before. `test_the_fog_keeps_out_of_stone` holds the map, the secret and the torn floor; `test_fog_pockets_waver_and_dither` holds the size of a step and the halo's numbers to the CPU mirror.
 
 - **Not done here.** One-way planks are in the air, so the fog still lies over them. The mass round a small room is still a plain dark field.
+
+### 12.205 A deck hangs in what its zone grows or builds (pass 783)
+
+The grade of pass 780 named "the same rope-hung trays and trestles in every zone" and asked for supports of each zone's own, "two or three broken or uneven ones". The rigs over a hung deck already differed by family (12.148), but the Heartwood, the Boughs and the Haar were one family, so three zones still hung a tray from a triangle of two ropes. Each now holds a deck by its two ends (`HungStrand`, `scripts/world/hung_strand.gd`), with no bridle:
+
+- **Roots** (`root`; the Heartwood): a living root comes down from the roof or the deck above, flared where it leaves it, wandering up to `WANDER` (3 px) and shedding rootlets, and curls in under the deck.
+- **Vines** (`vine`; the High Boughs): lianas in leaf, one of two strands twisted together and one a single runner, their tails trailing under the deck. The leaves are broad and round: the first try had short straight ones, which read as thorns, and thorns hurt.
+- **Drop posts** (`timber`; the Haar): squared timbers from a bolted head, strapped with iron, kneed to the deck and pegged under it. About one deck in two has a post that has snapped and is spliced with rope. The other post is always sound, and a post under `SNAP_MIN` (56 px) never snaps.
+
+**No deck hangs from a matched pair.** One end of every deck is stouter than the other, chosen from where the deck stands, so a room looks the same on every visit.
+
+The strands are whole world pixels (12.186) in master palette tones, a step darker than the decks they hold, and each is baked to one texture when the room loads. A strand with nothing over it fades out toward its top, as a hanger always has. The plan (12.30) and collision are untouched. The block of 12.148 is left to the gym and the Sunken Spring.
+
+Judged at 1x and 2x in `heartwood/amber_falls`, `heartwood/dwarf_hall`, `boughs/sunlit_bough`, `boughs/thicket_road`, `haar/hag_mire` and `haar/marsh_road`. `test_plank_the_woods_and_the_haar_hang_their_decks_their_own_way` (`tests/test_plank_supports.gd`) holds the zones, the uneven ends, the unbroken strand, the splice and the fade.
 
 ## 13. Asset Production Plan
 
