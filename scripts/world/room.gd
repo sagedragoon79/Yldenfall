@@ -389,6 +389,7 @@ func build(text: String) -> void:
 	# it (design bible 12.129).
 	var deck_cells := {}
 	var shade_haunches := _haunch_cells()
+	var raft_cells := {}
 	var held := get_node_or_null("PlankSupports") as PlankSupports
 	if held != null:
 		for d: Dictionary in held.decks:
@@ -404,10 +405,14 @@ func build(text: String) -> void:
 				deck_cells.erase(Vector2i(last, row))
 				shade_haunches[Vector2i(first, row)] = false
 				shade_haunches[Vector2i(last, row)] = true
+		# A raft's logs stop short of their cell's foot, and its shade starts there (12.206).
+		if String((PlankSupports.LOOKS.get(zone, {}) as Dictionary).get("deck", "")) == "raft":
+			raft_cells = deck_cells
+			deck_cells = {}
 	var air_shade := AirShade.new()
 	air_shade.name = "AirShade"
 	add_child(air_shade)
-	air_shade.setup(_deep_solids(), _planks, deck_cells, size_tiles, shade_haunches)
+	air_shade.setup(_deep_solids(), _planks, deck_cells, size_tiles, shade_haunches, raft_cells)
 
 	# A chest is set down on its floor with a few things beside it (design bible 12.114).
 	_seat_chests()

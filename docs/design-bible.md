@@ -4365,6 +4365,15 @@ The strands are whole world pixels (12.186) in master palette tones, a step dark
 
 Judged at 1x and 2x in `heartwood/amber_falls`, `heartwood/dwarf_hall`, `boughs/sunlit_bough`, `boughs/thicket_road`, `haar/hag_mire` and `haar/marsh_road`. `test_plank_the_woods_and_the_haar_hang_their_decks_their_own_way` (`tests/test_plank_supports.gd`) holds the zones, the uneven ends, the unbroken strand, the splice and the fade.
 
+### 12.206 A raft's shade starts at its logs (pass 784)
+
+Pass 783 saw a pale strip about 3 px deep under the middle of every hung raft. The air's shade (12.129) counted a hung deck as a whole solid cell and began under the cell's foot, but a raft's logs (`PlankSupports`) stop 13 px down their 16, so a line of bare backdrop lay between the logs and their own shadow, brighter than either.
+
+- `AirShade` has a kind for it, `RAFT`: it casts from `RAFT_DEPTH` (13 px, the web and a log), and the shade runs up behind the logs to the board, so it also shows in the notches between their round ends.
+- The Heartwood, the High Boughs, the Haar and the Sunken Spring hang rafts. The other decks fill their cell and are shaded as before. A raft's end cells still cast from a diagonal (12.180).
+
+Judged at 1x and 5x in `boughs/sunlit_bough`. `test_air_a_raft_casts_from_its_logs` (`tests/test_air_shade.gd`) holds it.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

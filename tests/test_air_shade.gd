@@ -71,6 +71,54 @@ func test_air_a_board_casts_from_its_top_only() -> void:
 	check(decked.alpha_at(Vector2(x, 5.0 * T + 1)) > 0.0, "the air under a hung deck darkens from its foot")
 
 
+## A raft's logs stop short of their cell's foot (design bible 12.206): its shade
+## starts at the logs, with no strip of bare backdrop between the two.
+func test_air_a_raft_casts_from_its_logs() -> void:
+	check(is_equal_approx(AirShade.RAFT_DEPTH, PlankSupports.DECK_WEB + PlankSupports.LOG), "the shade knows how deep a raft's logs reach")
+	for zone: String in ["boughs", "heartwood", "haar", "sunken", "tower"]:
+		var raft: bool = PlankSupports.LOOKS[zone].deck == "raft"
+		var room := make_room(["zone: %s" % zone, "---",
+			"##########",
+			"#........#",
+			"#........#",
+			"#.------.#",
+			"#........#",
+			"#........#",
+			"#........#",
+			"#........#",
+			"#........#",
+			"##########"])
+		var shade := room.get_node_or_null("AirShade") as AirShade
+		var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+		if not check(shade != null and holds != null and holds.decks.size() == 1, "%s: the run hangs as a deck" % zone):
+			continue
+		var bare := 0
+		var dimmer := 0
+		for x in range(3 * T, 7 * T, AirShade.GRAIN):
+			var last := AirShade.MAX_ALPHA
+			for y in range(int(3 * T + AirShade.RAFT_DEPTH), 4 * T + 8, AirShade.GRAIN):
+				var a := shade.alpha_at(Vector2(x + 0.5, y + 0.5))
+				if a <= 0.0:
+					bare += 1
+				if a > last + 0.001:
+					dimmer += 1
+				last = a
+		if raft:
+			check(bare == 0, "%s: no bare air under the logs (%d blocks)" % [zone, bare])
+			check(dimmer == 0, "%s: and the shade only fades on its way down (%d steps back)" % [zone, dimmer])
+			check(shade.alpha_at(Vector2(4.5 * T, 3.0 * T + 9)) > 0.0, "%s: it shows between the round logs" % zone)
+			# Darkest right at the logs' foot, all along, and measured from there.
+			var foot := 3.0 * T + AirShade.RAFT_DEPTH
+			for x in range(3 * T, 7 * T, AirShade.GRAIN):
+				if not check(is_equal_approx(shade.alpha_at(Vector2(x + 0.5, foot - 0.5)), AirShade.MAX_ALPHA), "%s: darkest at the logs' foot (x %d)" % [zone, x]):
+					break
+			var want := AirShade.alpha_for(AirShade.level_at(AirShade.darkness_for(10.0 / AirShade.DOWN_REACH)))
+			check(absf(shade.alpha_at(Vector2(4.5 * T, foot + 10.0)) - want) < 0.005, "%s: 10 px under the logs it is 10 px down its reach: %f, not %f" % [zone, shade.alpha_at(Vector2(4.5 * T, foot + 10.0)), want])
+		else:
+			check(bare > 0, "%s: a girder fills its cell, which stays bare" % zone)
+		check(shade.alpha_at(Vector2(4.5 * T, 3.0 * T + 2)) == 0.0, "%s: nothing is painted behind the board" % zone)
+
+
 func test_air_open_rooms_and_the_outside_cast_nothing() -> void:
 	var empty := _shade({}, Vector2i(6, 6))
 	check(empty.painted() == 0, "a room of open air paints nothing")
