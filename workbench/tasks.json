@@ -1,6 +1,11 @@
 {
   "owner": null,
-  "doing": [],
+  "doing": [
+    {
+      "t": "Pass 782: the Haar's fog hangs in the air, not in stone, and the catalogue shows the thing itself",
+      "why": "the full local suite passed (1,678 tests); waiting for CI on PR #876 and refreshing the pictures"
+    }
+  ],
   "queue": [
     "Catalogue pictures taken wrong (seen 2026-12-22 while publishing the remote workbench): all twenty pickups in catalog/pickups, and the guardians hag_matriarch, likeness, skyrend, snapcrown and thane_vorrund in catalog/foes, show a tiny figure inside a wide frame of the room's hanging lamps and floor instead of the thing itself. Find why workbench/capture/things.tscn now frames the room decor (its crop probably measures it), fix the crop, recapture with capture_all.py --redo --only=things, and look at a contact sheet.",
     "The Drowned Warden's colors in the room (pass 779 grade, fourth defect; do it once PR 870 is merged, which lets a guardian have a row in FoeLight.ACCENTS): the room's light washes his verdigris and bronze pale beside the hero, and the tell draws a full gold rim round all of him. Give him an accent row (cyan, hue about 184) and, if needed, a key, compare the portrait in catalog/foes with him in the Wellspring at 1x, and keep the tell's gold on the trident and the lamp, not the whole outline.",
