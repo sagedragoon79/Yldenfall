@@ -82,6 +82,7 @@ gets them the same way:
   verdigris turned grey-olive and his cyan pale on it. His two views share one 48-color palette of
   their own (`tools/art/warden_polish.py`). **So does the Marsh Hag Matriarch (pass 783):** the palette
   has no olive, and her moss broke into green and orange speckle on it (`tools/art/hag_base.py`).
+  **And the Bark Knight Captain (pass 784):** 40 colors of his own (`tools/art/bark_base.py`).
 - **Light:** top-left key light. A dark foe (night armour, black chitin) gets a `"gain"` and
   a `"rim"` in its zone's light colour, as the Iron Dwarf has, so it stands off dark walls.
 - **One key for the cast (bible 12.149):** paint the body so its median value sits near 0.43
