@@ -2949,6 +2949,32 @@ def _stones(cells, seed, size=8):
     return out
 
 
+def island_crags(cx, cy, w, seed):
+    """The broken crown of a far island: {(x, y)} world pixels above its lip. Two to
+    four crags of unlike heights lean on each other and fall away to both ends, so
+    the top is a skyline of rock and never a level line to land on (12.209)."""
+    rng = random.Random(seed + 2)
+    x0, y0 = int(cx) // D, int(cy) // D
+    half = max(5, w // (2 * D))
+    crags = [(rng.uniform(-0.45, 0.45), rng.uniform(0.4, 0.6), 1.0)]
+    for _ in range(rng.randint(1, 3)):
+        crags.append((rng.uniform(-0.75, 0.75), rng.uniform(0.2, 0.36), rng.uniform(0.4, 0.8)))
+    tall = max(9, int(half * rng.uniform(0.34, 0.48)))
+    cells = set()
+    for x in range(x0 - half, x0 + half + 1):
+        u = (x - x0) / half
+        rise = 0.16 * (1 - u * u)
+        for at, wd, ht in crags:
+            # A crag's west side is a slope, its east side breaks off steeper.
+            side = wd * (1.25 if u < at else 0.7)
+            rise = max(rise, ht * max(0.0, 1 - abs(u - at) / side))
+        # Broken in steps two pixels wide, so no slope is a ruled line.
+        rise = rise * tall + 2.4 * (hash2(x // 2, 5, seed) - 0.35)
+        for j in range(1, int(rise) + 1):
+            cells.add((x, y0 - j))
+    return cells
+
+
 def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND_GRASS, habit="wedge"):
     """A floating sky island (design bible 12.33), painted on the world-pixel grid
     as a lit pixel prop, not one flat fill: its rock is a cluster of chunky stones
@@ -2956,11 +2982,14 @@ def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND
     upper-left face, seams one step darker, the right flank and the hanging spurs
     in shadow), closed by a dark selective outline on its shadow side and
     underside only. A three-tone grass lip caps it, blades poke above, tufts and
-    moss hang over its edges and roots dangle from its belly."""
+    moss hang over its edges and roots dangle from its belly. With no `grass` it
+    wears a broken crown of crags instead (`island_crags`): scenery, not a deck."""
     depth = int(w * rng.uniform(0.6, 0.9) * ISLAND_DEPTH[habit])
     seed = int(cx) * 7919 + int(cy)
     loc = random.Random(seed + 1)
     cells = island_cells(cx, cy, w, depth, seed, habit)
+    if grass is None:
+        cells.update({p: 0.0 for p in island_crags(cx, cy, w, seed)})
     stones = _stones(cells, seed)
     y0 = int(cy) // D
     xs = [x for x, _ in cells]
@@ -2984,26 +3013,28 @@ def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND
         if out_l:
             level = 0 if k < 0.25 else min(level, 1)  # a rim of light down the lit flank
         block(img, x, y, c(tones[max(0, level)]))
-    # The grass lip: a three-tone cap a pixel wider than the rock, its top ragged.
-    tip, blade, root = grass
-    for x in range(lo - 1, hi + 2):
-        h = hash2(x, 0, seed)
-        block(img, x, y0 - 2, c(tip if h > 0.35 else blade))
-        block(img, x, y0 - 1, c(blade if h > 0.15 else tip))
-        block(img, x, y0, c(root))
-        if hash2(x, 1, seed) > 0.7:
-            block(img, x, y0 - 3, c(tip))  # a blade standing up
-            if hash2(x, 2, seed) > 0.75:
-                block(img, x, y0 - 4, c(blade))
-    # Tufts hanging over both ends of the lip, and moss down the rock's top.
-    for edge in (lo - 1, hi + 1):
-        for d in range(loc.randint(2, 4)):
-            block(img, edge, y0 + 1 + d, c(blade if d < 1 else root))
-    for x in range(lo + 1, hi):
-        if hash2(x, 3, seed) > 0.78:
-            for d in range(1, 1 + loc.randint(1, 3)):
-                if (x, y0 + d) in cells and (x + 1, y0 + d) in cells:
-                    block(img, x, y0 + d, c(blade if d == 1 else root))
+    if grass is not None:
+        # The grass lip: a three-tone cap a pixel wider than the rock, its top ragged.
+        tip, blade, root = grass
+        for x in range(lo - 1, hi + 2):
+            h = hash2(x, 0, seed)
+            block(img, x, y0 - 2, c(tip if h > 0.35 else blade))
+            block(img, x, y0 - 1, c(blade if h > 0.15 else tip))
+            block(img, x, y0, c(root))
+            if hash2(x, 1, seed) > 0.7:
+                block(img, x, y0 - 3, c(tip))  # a blade standing up
+                if hash2(x, 2, seed) > 0.75:
+                    block(img, x, y0 - 4, c(blade))
+        # Tufts hanging over both ends of the lip, and moss down the rock's top.
+        for edge in (lo - 1, hi + 1):
+            for d in range(loc.randint(2, 4)):
+                block(img, edge, y0 + 1 + d, c(blade if d < 1 else root))
+        for x in range(lo + 1, hi):
+            if hash2(x, 3, seed) > 0.78:
+                for d in range(1, 1 + loc.randint(1, 3)):
+                    if (x, y0 + d) in cells and (x + 1, y0 + d) in cells:
+                        block(img, x, y0 + d, c(blade if d == 1 else root))
+    root = rock[3] if grass is None else grass[2]
     # Roots dangling from the belly between the spurs, darkening as they fall.
     bottoms = {}
     for (x, y) in cells:
@@ -3086,11 +3117,11 @@ SPIRES_ISLANDS = []
 # near-black keyline and capped with the meadows' bright grass, so at middle distance
 # they read as platforms of a third material beside the real decks. A far island
 # keeps its build and its place but drops a step of value, its keyline and its green:
-# its rim and lit face are the keels' mid and shadow tones, its outline is the night
-# it hangs in, and its lip is storm-dulled moss.
+# its rim and lit face are the keels' mid and shadow tones, and its outline is the
+# night it hangs in. Its lip was storm-dulled moss until the pass 785 grade read that
+# level line as "the same grass line as real platforms": it is broken crags now (12.209).
 MID_ISLAND_ROCK = ("crystal-2", "crystal-1", "night-2", "night-1")  # rim, lit, mid, shadow
 MID_ISLAND_LINE = "night-1"
-MID_ISLAND_GRASS = ("moss-2", "moss-1", "night-1")  # tip, blade, root
 
 
 def spires_mid():
@@ -3109,7 +3140,7 @@ def spires_mid():
         elif habits[i] == "shelf":
             w = int(w * 1.2)
         SPIRES_ISLANDS.append((cx, cy, w, habits[i]))
-        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=MID_ISLAND_GRASS, habit=habits[i])
+        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=None, habit=habits[i])
         if rng.random() > 0.5:
             sx, sh = cx + rng.uniform(-0.2, 0.2) * w, rng.randrange(40, 90) * D
             ruined_spire(img, sx, cy, sh, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE)
@@ -3556,35 +3587,78 @@ def evercrown_mid():
     return img
 
 
+# The Sunken Spring's far cavern (design bible 12.209, pass 787): every dripstone
+# sunken_far grew, each (centre, root row, +1 down from the roof or -1 up from the
+# floor, length, half width), in world pixels, for the guard in test_tilegen.py.
+SUNKEN_DRIPSTONES = []
+# (lit west edge, lit face, body, shadow), far to near.
+DRIPSTONE_BACK = ("stone-1", "night-1", "night-1", "night-0")
+DRIPSTONE_NEAR = ("stone-2", "stone-1", "night-1", "night-0")
+
+
+def dripstone_half(t, half, tier, seed):
+    """Half the width of a dripstone `t` of the way from its root (0) to its tip (1):
+    a flared root and a long taper, swelling in rounded tiers where the stone
+    dripped, set down and dripped again. `tier` is how many."""
+    k = t * tier
+    swell = math.sin(math.pi * (k % 1.0)) ** 0.6 * (0.10 + 0.12 * hash2(int(k), 3, seed))
+    return half * ((1 - t) ** 1.7 * 0.75 + (1 - t) ** 0.5 * 0.25 + swell * (1 - t) ** 0.5)
+
+
+def dripstone(img, cx, root, way, length, half, tones, seed, upright=False):
+    """One stalactite (`way` 1, down from `root`) or stalagmite (-1, up), fluted and
+    lit from the upper left, its tiers' undersides in shadow. No part of it is level."""
+    SUNKEN_DRIPSTONES.append((cx, root, way, length, half))
+    rim, lit, body, dark = tones
+    tier = max(2, length // 34)
+    lean = 0.0 if upright else (hash2(cx, 7, seed) - 0.5) * 0.12
+    for j in range(length):
+        t = j / length
+        y = root + way * j
+        if not 0 <= y < BG_H // D:
+            continue
+        w = max(0.6, dripstone_half(t, half, tier, seed))
+        mid = cx + lean * j
+        for x in range(int(round(mid - w)), int(round(mid + w)) + 1):
+            u = (x - mid + w) / (2 * w)
+            # How far through its tier, root to tip: the seam bows round the stone, and
+            # some seams are worn away on one side.
+            fold = (t + 5.0 * (u - u * u) / length) * tier
+            worn = hash2(int(fold), int(u * 3), seed + 5) < 0.4
+            fold %= 1.0
+            under = not worn and (fold > 0.92 if way == 1 else fold < 0.08)
+            flute = hash2(int((u + 0.02 * math.sin(j / 9.0)) * max(3, half * 0.7)), int(t * tier), seed)
+            v = u + 0.3 * (flute - 0.5) + (0.35 if under else 0.0)
+            col = rim if u < 0.5 / w and not under else lit if v < 0.36 else body if v < 0.84 else dark
+            block(img, x, y, c(col))
+
+
 def sunken_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
     gradient(img, "night-0", "sky-2")
     rng = random.Random(86)
-    # Deep under the water: a vast flooded cavern of terraced limestone pools
-    # stepping down into the dark, shafts of pale light falling from far above.
-    for i in range(10):
-        y0 = int((i + rng.uniform(0.0, 0.5)) * BG_H / 10)
-        x0 = rng.randrange(-BG_W // 4, BG_W // 2)
-        wdt = rng.randrange(BG_W // 3, BG_W)
-        for dx in range(wdt):
-            x = x0 + dx
-            bump = int(math.sin(dx / (14.0 * D) + i) * 3 * D)
-            for dy in range(3 * D):
-                put(img, x, y0 + bump + dy, c("sky-2" if dy < D else "night-1"))
-            for dy in range(3 * D, 14 * D):
-                if hash2(x // (3 * D), (y0 + dy) // (3 * D), 86 + i) > 0.25:
-                    put(img, x, y0 + bump + dy, c("stone-1" if dy < 6 * D else "night-1"))
-    # Light falling from far above, in slanted shafts.
-    for _ in range(6):
-        x = rng.randrange(BG_W)
-        w = rng.randrange(12, 30) * D
-        for y in range(BG_H):
-            for dx in range(w):
-                if (dx + y // 3) % (6 * D) < D and hash2(x + dx, y // (2 * D), 87) > 0.5:
-                    put(img, x + dx + y // 4, y, c("sky-3"))
+    wide, tall = BG_W // D, BG_H // D
+    # Deep under the water: a vast flooded cavern. Dripstone hangs from its roof and
+    # stands up from its floor in two planes, and where two met they are a column.
+    # Until pass 787 its stone was ten wavy strips laid across the sky, on nothing.
+    SUNKEN_DRIPSTONES.clear()
+    for tones, n, thick, reach, columns in ((DRIPSTONE_BACK, 11, (7, 15), (0.16, 0.42), (2, 7)),
+                                            (DRIPSTONE_NEAR, 6, (15, 30), (0.2, 0.46), (1, 4))):
+        pitch = wide / n
+        for i in range(n):
+            cx, seed = int((i + rng.uniform(0.15, 0.85)) * pitch), rng.randrange(10000)
+            half = rng.randrange(*thick)
+            if i in columns:
+                # A column: the two overlap past their waists, so it never narrows to a point.
+                dripstone(img, cx, tall - 1, -1, int(tall * 0.86), int(half * 1.5), tones, seed, True)
+                dripstone(img, cx, 0, 1, int(tall * 0.86), int(half * 1.3), tones, seed + 1, True)
+                continue
+            dripstone(img, cx, 0, 1, int(tall * rng.uniform(*reach)), half, tones, seed)
+            at = cx + rng.randrange(-int(pitch * 0.3), int(pitch * 0.3))
+            dripstone(img, at, tall - 1, -1, int(tall * rng.uniform(*reach)), int(half * 1.3), tones, seed + 1)
     # Specks drifting in the water.
-    for _ in range(260):
-        put(img, rng.randrange(BG_W), rng.randrange(BG_H), c(rng.choice(["sky-4", "sky-3", "stone-3"])))
+    for _ in range(140):
+        block(img, rng.randrange(wide), rng.randrange(tall), c(rng.choice(["sky-2", "sky-3", "stone-2"])))
     far_motes(img, rng, ["sky-2", "sky-3", "sky-1"], glows=5)
     return img
 
