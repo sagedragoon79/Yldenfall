@@ -109,3 +109,23 @@ func test_every_guardian_picture_has_the_hero_playing() -> void:
 	var points := gd.find("Settings.path = CAPTURE_SETTINGS")
 	check(points >= 0 and points < gd.find("main.tscn\").instantiate()"), "the capture points Settings away from the PC's file before the game loads them")
 	check(not FileAccess.file_exists(Shot.CAPTURE_SETTINGS), "and the file it points at does not exist, so every option is its default")
+
+
+## Pass 782: the catalogue drew the Haar Wyrm's cistern behind everything it captured
+## after him. Each thing stands on a stage of its own, which goes with all it built.
+func test_a_guardian_leaves_nothing_on_the_captures_stage() -> void:
+	var things: GDScript = load("res://workbench/capture/things.gd")
+	var view := Node2D.new()
+	arena.add_child(view)
+	var stage: Node2D = things.stage(view, HaarWyrm.new(), true)
+	await frames(2)
+	check(stage.find_children("*", "HydraCistern", true, false).size() == 1, "the Haar Wyrm builds his cistern on his stage")
+	check(view.get_child_count() == 1, "and nothing beside it (%d)" % view.get_child_count())
+	stage.queue_free()
+	var pickup := ItemPickup.new()
+	pickup.kind = "boots"
+	things.stage(view, pickup, false)
+	await frames(2)
+	check(view.get_child_count() == 1 and view.get_child(0).is_ancestor_of(pickup), "the next thing has the stage to itself")
+	view.queue_free()
+	await frames(2)

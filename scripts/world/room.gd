@@ -72,6 +72,8 @@ var _sap_cells := {}
 var _sap_node: SapPool
 ## Cells drawn as ground (real walls and fake ones), for picking autotiles.
 var _solid_look := {}
+## Counts up whenever holds_murk's answer changes, so the fog reads it again.
+var look_version := 0
 ## Each ground cell's settled tier (`_depth`); empty until first asked for.
 var _tiers := {}
 ## Slope cells (`/`, `\`): ground to their neighbours, but half open air, so
@@ -101,6 +103,7 @@ func _physics_process(delta: float) -> void:
 	secrets.modulate.a = move_toward(secrets.modulate.a, target, delta * 4.0)
 	if inside and not _secret_revealed:
 		_secret_revealed = true
+		look_version += 1
 		# The find chimes once in a journey (pass 465): coming back to a hidden
 		# room you already know fades its cover as before, in silence.
 		if not GameState.flag("secret:" + id):
@@ -616,6 +619,7 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 		var below := Vector2i(x, row_to + 1)
 		if tiles.get_cell_source_id(below) != -1:
 			_spawn(Spikes.new(), Vector2((x + 0.5) * TILE, below.y * TILE))
+	look_version += 1
 	if _deep_shade != null:
 		_setup_deep_shade()
 	if _floor_shade != null:
@@ -755,6 +759,15 @@ func looks_solid(cell: Vector2i) -> bool:
 		return _solid_look.has(cell)
 	var edge := Vector2i(clampi(cell.x, 0, size_tiles.x - 1), clampi(cell.y, 0, size_tiles.y - 1))
 	return _solid_look.has(edge)
+
+
+## True if the Haar's fog can hang in a cell: open air, a slope (half open), or a
+## hidden room once it is found. Until then its cover keeps the fog out as the
+## rock beside it does, so the fog gives no secret away.
+func holds_murk(cell: Vector2i) -> bool:
+	if _secret_cells.has(cell):
+		return _secret_revealed
+	return not looks_solid(cell) or _slope_cells.has(cell)
 
 
 ## Solid tree past the room's edges (design bible 12.1; Sean, 2026-11-29). The view
