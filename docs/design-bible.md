@@ -1171,7 +1171,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     - Get past it by running under its head or striding through it, and strike the jaws where they land.
     - When it dies the wind dies away.
   - **Deviation:** the chase stays inside the Crown-Leaf arena rather than scrolling along a separate falling leaf. The whole leaf is falling, which keeps the fight in one room and its doors sealed.
-- **Look:** code-drawn at 2x (a green stem, two great leaves at the root, a shelled bulb with gold-rimmed jaws, white teeth and a red maw, and a ring of pink petals). Its own theme, `snapcrown`.
+- **Look:** painted in parts (12.210, pass 788): a tortoiseshell bulb in profile with a horn beak, gold-rimmed jaws, a browed eye, white teeth and a red maw, sepals that clasp its hinge, two rows of pink petals, and two great leaves over a knot of roots, on a thorned stem drawn in code. Its own theme, `snapcrown`.
 - **Reward:** skill point, large gold drop, and the way east from the crown-leaf toward Carillon (the Crown-Leaf's east door, sealed with the rest of the arena until the Bloom falls; built in pass 54). (Changed in pass 50 from "the Sylvarre gate opens": the town is the zone's save and shop stop, so it opens to you on arrival. Pass 52 put the arena past the Windloft, so the Bloom guards the way onward instead.)
 
 ### 8.6 Skyrend, the Storm Roc (High Boughs, Carillon)
@@ -4423,6 +4423,18 @@ The pass 785 grade closed with three finish errors. Each was a shape that belong
 - **The Spires' far islands** had a level, grass-lined top, which is a deck's outline. A far island now wears a crown of two to four broken crags (`island_crags`) and no green. Rule: nothing in a backdrop has a level, lit top the width of a deck, unless a building carries it.
 
 `tests/test_deep_shade.gd` holds the shades and the cover's edge. `tools/art/test_tilegen.py` holds the crags (no level run over 10 px) and the dripstone's roots.
+
+### 12.210 Snapcrown is painted in parts (pass 788)
+
+The pass 785 grade put Snapcrown first among its defects: "flat fills and repeated circles" beside a painterly Durgan. Its stem was a string of balls and its head a flat dome.
+
+- **What doesn't bend is painted.** `tools/art/snapcrown_parts.py` paints the jaws in nine stages from shut to wide, the petals (a swaying loop, and the flare that looses the brood), the great leaves, the root's crown and the vine's bud, at two art pixels to a world pixel. Each stage is painted for itself and never turned in the engine, so its pixels stay on the grid.
+- **What bends is a tube.** The stem, the vine, its runner and the roots are drawn by `Snapcrown._tube`: strips along the limb, each in the ramp's step for its slant to the light. A limb that bends over keeps its light on top.
+- **The head is a profile.** The jaws turn on a hinge at the back (32 degrees up, 15 down), where the old ones slid apart. The head's hitbox, the bite, the vine and every timing are unchanged.
+- **On the leaf, not through it.** While the jaws hang open, the petals under the head stop at the leaf's surface, and show whole over a torn gap.
+- **Palette.** The master palette, but for the petals: it has no rose, and its magenta is the hero's hair, so the petals have six colors of their own.
+
+Rule: a guardian drawn in code has no part made of one flat fill. `tests/test_snapcrown_art.gd` holds the palette, the cells, the tones in each part, the jaws' stages and the petals at the leaf.
 
 ## 13. Asset Production Plan
 

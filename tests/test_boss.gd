@@ -5060,7 +5060,9 @@ func test_every_guardian_opens_without_a_shield() -> void:
 ## guardian is fought here for a while, and every tell it enters must sound in the
 ## frame it starts (or the two after).
 ## The tells a 25 s fight may not reach, by guardian: [method, fields to set
-## first, arguments]. Each is how the fight itself enters that tell.
+## first, arguments, where the hero stands and the
+## tell it must enter (both left out where the fight leaves no doubt)].
+## Each is how the fight itself enters that tell.
 const DRIVEN_TELLS := {
 	"foreman": [["_choose", {"_last": "", "_since_charge": 0}, [100.0]]],
 	# The hero stands at the door, at the back of the ledge, where the trident cannot reach, and
@@ -5068,8 +5070,9 @@ const DRIVEN_TELLS := {
 	"drowned_warden": [["_choose", {"phase": 3, "_count": 3}, [300.0]],
 		["_choose", {"phase": 1, "_count": 0, "global_position": Vector2(120, 346)}, [100.0]]],
 	# The hero stands at the door, out of the jaws' reach, so the fight bites only if it strays
-	# to him (pass 781): the bite is driven from beside him.
-	"snapcrown": [["_choose", {"phase": 1, "_last": "", "global_position": Vector2(130, 320)}, []]],
+	# to him (pass 781): the bite is driven from beside him, and he is stood there too (pass 788),
+	# since a blow of the fight may have thrown him out of its reach or onto a perch.
+	"snapcrown": [["_choose", {"phase": 1, "_last": "", "global_position": Vector2(480, 320)}, [], Vector2(440, 320), "bite_tell"]],
 	"thane_vorrund": [["_open", {}, ["burst_tell", "burst"]]],
 	"likeness": [["_tell", {}, ["cast_tell"]], ["_tell", {}, ["dash_tell"]]],
 }
@@ -5138,9 +5141,13 @@ func test_every_guardian_tell_is_heard_as_it_starts() -> void:
 				break
 			for k: String in entry[1]:
 				boss.set(k, entry[1][k])
+			if entry.size() > 3:
+				w.player.teleport(entry[3])
 			Sfx.recent.clear()
 			boss.callv(entry[0], entry[2])
 			var t := String(boss.state)
+			if entry.size() > 4:
+				check(t == entry[4], "%s, driven, enters %s (%s)" % [id, entry[4], t])
 			tells["%s:%s" % [id, t]] = true
 			if tell_re.search(t) == null or Sfx.recent.is_empty():
 				silent.append("%s:%s (driven, %s)" % [id, t, Sfx.recent])
