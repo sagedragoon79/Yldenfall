@@ -14,11 +14,15 @@ the queue were the pass 785 grade's finish errors.
 - **The Source Hall's strips in midair** were the Sunken Spring's far layer. It is repainted as a cavern of dripstone,
   rooted in the roof and the floor. A first try with terraced basins was dropped: its ledges read as platforms.
 - **The Spires' far islands** wear broken crags in place of a level grass line.
+- **The deep shade's distance field** is swept in two passes instead of searched cell by cell: the same distances, 1.9 ms
+  in the Proving Scar. That room missed the 500 ms load budget on this PC, on main's scripts too (545 ms), beside other
+  programs. The whole room builds in 371 ms at best (fastest of five).
 - Before and after: `shots/pass-787-finish.png`. Judged in nine rooms, and inside the shrine's secret with its cover faded.
 
 ## Tests
 
 - `tests/test_deep_shade.gd`: a cover's shades lie where the room's do, keep to the cover, and leave no edge in the ground.
+- `test_the_swept_distance_is_the_searched_one`: the sweep equals the old search on forty random grids.
 - `tools/art/test_tilegen.py`: four checks, on the crags, the dripstone's roots and the shipped pictures.
 - Mutation checks: the inherited scale, no floor shade on the cover (0.81 darker on one side), an island without its
   crown and a strip of loose stone each failed their test.

@@ -138,33 +138,46 @@ func field() -> PackedFloat32Array:
 ## The distance in tiles from each cell to the nearest open cell, 8-way, row
 ## major. Open cells are 0; the room's outside counts as solid and is never a
 ## source, so a room with no open cell is all `INF`.
+## Two sweeps, down and back up, each cell a step past the nearest of the four
+## neighbours already swept: the same distances a search outward from the open
+## cells finds, in a fraction of the time (pass 787).
 static func distance_field(solids: Dictionary, size: Vector2i) -> PackedInt32Array:
-	var n := size.x * size.y
+	const FAR := 1 << 30
+	var w := size.x
+	var n := w * size.y
 	var dist := PackedInt32Array()
 	dist.resize(n)
-	var queue: Array[Vector2i] = []
-	for y in size.y:
-		for x in size.x:
-			var c := Vector2i(x, y)
-			if solids.has(c):
-				dist[y * size.x + x] = 1 << 30
-			else:
-				dist[y * size.x + x] = 0
-				queue.append(c)
-	var head := 0
-	while head < queue.size():
-		var c := queue[head]
-		head += 1
-		var d := dist[c.y * size.x + c.x] + 1
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				var m := c + Vector2i(dx, dy)
-				if m.x < 0 or m.y < 0 or m.x >= size.x or m.y >= size.y:
-					continue
-				var i := m.y * size.x + m.x
-				if dist[i] > d:
-					dist[i] = d
-					queue.append(m)
+	for c: Vector2i in solids:
+		if c.x >= 0 and c.y >= 0 and c.x < w and c.y < size.y:
+			dist[c.y * w + c.x] = FAR
+	for i in n:
+		if dist[i] == 0:
+			continue
+		var x := i % w
+		var d := FAR
+		if x > 0:
+			d = dist[i - 1]
+		if i >= w:
+			d = mini(d, dist[i - w])
+			if x > 0:
+				d = mini(d, dist[i - w - 1])
+			if x < w - 1:
+				d = mini(d, dist[i - w + 1])
+		dist[i] = mini(FAR, d + 1)
+	for i in range(n - 1, -1, -1):
+		if dist[i] == 0:
+			continue
+		var x := i % w
+		var d := dist[i] - 1
+		if x < w - 1:
+			d = mini(d, dist[i + 1])
+		if i < n - w:
+			d = mini(d, dist[i + w])
+			if x > 0:
+				d = mini(d, dist[i + w - 1])
+			if x < w - 1:
+				d = mini(d, dist[i + w + 1])
+		dist[i] = d + 1
 	return dist
 
 

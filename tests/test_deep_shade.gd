@@ -23,6 +23,51 @@ func test_distance_counts_tiles_to_open_air_8_way() -> void:
 	check(d[0 * size.x + 6] == 5, "a diagonal neighbour counts as one step, so the top row is no deeper")
 
 
+## The search outward from the open cells that `distance_field` replaced (pass 787).
+func _searched_distance(solids: Dictionary, size: Vector2i) -> PackedInt32Array:
+	var n := size.x * size.y
+	var dist := PackedInt32Array()
+	dist.resize(n)
+	var queue: Array[Vector2i] = []
+	for y in size.y:
+		for x in size.x:
+			var c := Vector2i(x, y)
+			if solids.has(c):
+				dist[y * size.x + x] = 1 << 30
+			else:
+				dist[y * size.x + x] = 0
+				queue.append(c)
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		var d := dist[c.y * size.x + c.x] + 1
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var m := c + Vector2i(dx, dy)
+				if m.x < 0 or m.y < 0 or m.x >= size.x or m.y >= size.y:
+					continue
+				var i := m.y * size.x + m.x
+				if dist[i] > d:
+					dist[i] = d
+					queue.append(m)
+	return dist
+
+
+func test_the_swept_distance_is_the_searched_one() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 787
+	for n in 40:
+		var size := Vector2i(rng.randi_range(1, 24), rng.randi_range(1, 18))
+		var open_share: float = [0.0, 0.02, 0.1, 0.5][n % 4]
+		var solids := {Vector2i(-1, 0): true, size: true}  # cells past the grid are passed over
+		for y in size.y:
+			for x in size.x:
+				if rng.randf() >= open_share:
+					solids[Vector2i(x, y)] = true
+		check(DeepShade.distance_field(solids, size) == _searched_distance(solids, size), "grid %d (%s, %.0f%% open)" % [n, size, open_share * 100.0])
+
+
 func test_room_outside_counts_as_solid() -> void:
 	var size := Vector2i(10, 3)
 	var solids := _mass(size, Rect2i(0, 0, 1, 3))
