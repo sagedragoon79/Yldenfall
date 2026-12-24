@@ -1,6 +1,11 @@
 {
   "owner": null,
-  "doing": [],
+  "doing": [
+    {
+      "t": "Pass 788: Snapcrown painted, not plotted",
+      "why": "The pass 785 grade's top open defect: Snapcrown is flat fills and repeated circles beside a painterly Durgan. Step: local suite passed (1,691 of 1,691); waiting for CI on PR 882, refreshing pictures."
+    }
+  ],
   "queue": [
     "The Drowned Warden's colors in the room (pass 779 grade, fourth defect; do it once PR 870 is merged, which lets a guardian have a row in FoeLight.ACCENTS): the room's light washes his verdigris and bronze pale beside the hero, and the tell draws a full gold rim round all of him. Give him an accent row (cyan, hue about 184) and, if needed, a key, compare the portrait in catalog/foes with him in the Wellspring at 1x, and keep the tell's gold on the trident and the lamp, not the whole outline.",
     "A flaky test: CI on main failed once on Dec 24, 2026 (run 51656875786) on a commit that only changed workbench data. test_every_guardian_tell_is_heard_as_it_starts said Snapcrown's bite_tell was never heard: in that run he never picked his bite. Drive that tell in the test instead of waiting for him to choose it.",
