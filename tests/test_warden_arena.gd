@@ -521,6 +521,88 @@ func test_the_wardens_polished_base_stands_on_one_ground_line() -> void:
 	check(bible.contains("`test_the_wardens_polished_base_stands_on_one_ground_line`"), "bible 8.10 names the test")
 
 
+func test_the_warden_is_drawn_from_his_sheet() -> void:
+	# Pass 779: every state he can be in has a clip, and the trident is a part that turns
+	# at his fist, so what is drawn is what the thrust measures.
+	var b := DrownedWarden.new()
+	for way: int in [1, -1]:
+		b.facing = way
+		for s: String in ["dormant", "intro", "wade", "thrust_tell", "thrust", "wave_tell", "wave", "dive", "geyser", "exposed",
+				"undertow_tell", "undertow", "slam_tell", "slam", "recover", "staggered", "roar", "dying"]:
+			for after: String in ["thrust", "slam"]:
+				b.state = s
+				b._after = after
+				for t: float in [0.0, 0.1, 0.4, 5.0]:
+					b.state_time = t
+					var now := b.pose()
+					check(Sheet.has_anim(DrownedWarden.SHEET, now[0]), "%s has a clip (%s)" % [s, now[0]])
+					var held: bool = now[0] in ["front", "turn", "wade"]
+					check(b.trident().is_empty() == held, "%s at %.1f: the trident is in his fist, once" % [s, t])
+	for s: String in ["thrust_tell", "wave_tell", "undertow_tell", "slam_tell"]:
+		b.state = s
+		check(b.pose()[0] == s, "each tell of his has a pose of its own (%s)" % s)
+	# The drive's tines end where the thrust does, aimed level, up and down, either way.
+	for way: int in [1, -1]:
+		b.facing = way
+		for aim: Vector2 in [Vector2(1, 0), Vector2(1, -0.4), Vector2(1, 0.5), Vector2(0.4, -1), Vector2(0.6, 1)]:
+			b.aim = Vector2(aim.x * way, aim.y).normalized()
+			b.global_position = Vector2(480, b.surface_y + DrownedWarden.WADE_DEPTH)
+			var end: Vector2 = b.thrust_line()[1] - b.global_position
+			b.state = "thrust"
+			b.state_time = DrownedWarden.THRUST_TIME * 0.5
+			check(b.tines().distance_to(end) <= 12.0, "aimed %s the tines end at the thrust's end (%.1f px off)" % [b.aim, b.tines().distance_to(end)])
+			b.state = "thrust_tell"
+			b.state_time = DrownedWarden.THRUST_TELL
+			var fist: Vector2 = b.trident()[0]
+			fist.x *= way
+			check((end - fist).normalized().dot((b.tines() - fist).normalized()) > 0.99, "drawn back it points down the line it will take (%s)" % b.aim)
+			check(b.tines().distance_to(end) >= 20.0, "and is not there yet (%s)" % b.aim)
+	# The fight's own numbers did not move with the drawing.
+	b.facing = 1
+	check(b.hand() == b.global_position + Vector2(27.5, -77.5), "the thrust is measured from where it was")
+	# The slam drives them under the water, inside the box it strikes.
+	b.state = "slam"
+	b.state_time = 0.1
+	var at := b.global_position + b.tines()
+	check(at.y > b.surface_y and b.slam_rect().grow(4.0).has_point(at), "the slam's tines go down inside its box (%s)" % at)
+	b.free()
+	# As tall as his box, on one ground line, and no wider a sheet than a guardian's needs.
+	var sheet := Sheet.get_sheet(DrownedWarden.SHEET)
+	var img: Image = (sheet.mask as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	for anim: String in ["thrust_tell", "wave_tell", "slam_tell", "roar"]:
+		var box := img.get_region(Rect2i(Sheet.region(DrownedWarden.SHEET, anim, 0))).get_used_rect()
+		var tall := box.size.y / 2.0
+		check(tall >= 104.0 and tall <= 122.0, "%s: he stands as tall as his box (%.1f)" % [anim, tall])
+		check(absf(box.end.y - (sheet.origin as Vector2).y) <= 3.0, "%s: on the ground line (%d)" % [anim, box.end.y])
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("`test_the_warden_is_drawn_from_his_sheet`"), "bible 8.10 names the test")
+
+
+func test_the_beaten_warden_is_seen_to_fall() -> void:
+	# Each frame of his death reaches the screen, and the killing blow's flash goes out.
+	var b := DrownedWarden.new()
+	arena.add_child(b)
+	b.set_physics_process(false)
+	b.set_state("staggered")
+	b.hp = 1
+	b.take_hit(500, Vector2.RIGHT)
+	check(b.state == "dying", "beaten, he dies (%s)" % b.state)
+	var drawn := {}
+	b.draw.connect(func() -> void:
+		var now := b.pose()
+		drawn[Sheet.frame_at(DrownedWarden.SHEET, now[0], now[1])] = now[0])
+	# The kill's slow motion stretches it, so it is given time.
+	for i in 600:
+		if not is_instance_valid(b) or b.state != "dying":
+			break
+		if b.state_time > 1.0:
+			check(not b.flashing(), "the flash has gone out")
+		await frames(1)
+	check(drawn.size() == 8 and drawn.values().all(func(a: String) -> bool: return a == "death"), "every frame of his fall is drawn (%s)" % [drawn])
+
+
 ## The lowest painted row in a span of columns.
 func _lowest(img: Image, columns: Vector2i) -> int:
 	for y in range(img.get_height() - 1, -1, -1):

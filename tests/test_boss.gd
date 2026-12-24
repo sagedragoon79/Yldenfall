@@ -3557,39 +3557,6 @@ func test_everbloom_avatar_is_painted_in_mid_tones_with_a_rim() -> void:
 	b.free()
 
 
-func test_drowned_warden_is_carved_in_planes_with_a_rim() -> void:
-	# Pale limestone, but under a light: the plane that faces us is not the brightest thing on it.
-	var stone := FoeLight.luma(DrownedWarden.STONE)
-	check(stone >= 0.4 and stone <= 0.65, "its stone is pale, and under its own light (luma %.2f)" % stone)
-	check(FoeLight.luma(DrownedWarden.OUTLINE) < 0.1, "its line stays dark (%.2f)" % FoeLight.luma(DrownedWarden.OUTLINE))
-	var dark := FoeLight.luma(DrownedWarden.STONE_DARK)
-	var far := FoeLight.luma(DrownedWarden.STONE_FAR)
-	check(dark >= FoeLight.FILL_FULL and dark <= 0.4, "its shade is a mid tone the room's light lifts (%.2f)" % dark)
-	check(stone - dark >= 0.15, "the shade is a step under the stone (%.2f)" % (stone - dark))
-	check(far >= FoeLight.FILL_FULL and dark - far >= 0.06, "the far arm sits under the shade, and over the line (%.2f)" % far)
-	check(FoeLight.luma(DrownedWarden.STONE_LIGHT) - stone >= 0.15, "the light is a step over the stone (%.2f)" % (FoeLight.luma(DrownedWarden.STONE_LIGHT) - stone))
-	check(FoeLight.luma(DrownedWarden.RIM) > FoeLight.luma(DrownedWarden.STONE_LIGHT) + 0.1, "the rim is brighter than the light")
-	check(DrownedWarden.RIM.b > DrownedWarden.RIM.r, "the rim is the spring's light, not the stone's")
-	check(DrownedWarden.RIM.s < DrownedWarden.LAMP.s, "and paler than the lamp, so the lamp stays its accent")
-	# It leans into the water it wades, back as it draws the trident, and out behind the drive.
-	var b := DrownedWarden.new()
-	b.state = "wade"
-	check(b.lean() > 0.0, "it leans into its wade (%.1f)" % b.lean())
-	b.state = "thrust_tell"
-	check(b.lean() < 0.0, "it draws back with the trident (%.1f)" % b.lean())
-	var back := b.lean()
-	b.state = "thrust"
-	check(b.lean() - back >= 5.0, "and goes out behind the drive (%.1f)" % (b.lean() - back))
-	for s: String in ["idle", "wave_tell", "exposed", "staggered"]:
-		b.state = s
-		check(b.lean() == 0.0, "it stands upright in %s" % s)
-	# The lean moves its head, never its fist: the trident starts where the fight says.
-	b.facing = 1
-	b.state = "thrust"
-	check(b.hand() == b.global_position + Vector2(22.0, -62.0) * DrownedWarden.SCALE, "its fist stays where the thrust is measured from")
-	b.free()
-
-
 func test_everbloom_avatar_cleaves_and_a_parry_opens_its_plate() -> void:
 	var setup := await _avatar_world()
 	var w: World = setup[0]

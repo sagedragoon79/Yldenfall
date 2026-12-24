@@ -220,6 +220,14 @@ What worked for the hero and the Shade Knight, cheapest first:
    outline and shaft at one pixel". Redraw each view in words. The three-quarter view made by reference
    to the finished side view kept the source's coarse outline. Then check the far foot: the generator
    lifts it, so stand it on the near foot's line (`ground_line` in `tools/art/warden_polish.py`).
+1f. **Cut a long weapon off the base, and turn it in code (art pass 13).** A polearm swung in a clip
+   leaves the 256 px canvas and wobbles from frame to frame, and a blow aimed at any angle can't be a
+   frame at all. If the weapon is in the far hand, erase it from the base outside the fist and keep it
+   as a sprite of its own (`tools/art/warden_cut.py`). Ask for every attack clip with "his fist stays
+   closed and empty". Then mark the fist and the weapon's angle on each frame (`hands` in the manifest)
+   and draw the weapon there, behind the body, so his fingers close over it. Look at it in place with
+   `python3 tools/art/warden_clips.py --sheet OUT.png`. For a punch or a lunge, add "his chest stays
+   in view, his back never shows": without it the figure turned its back to put the arm out.
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it
