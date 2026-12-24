@@ -330,6 +330,7 @@ func _process(delta: float) -> void:
 	state_time += delta
 	if int(state_time * 10.0) % 3 == 0:
 		_dust(Vector2(_rng.randf_range(-16, 16), _rng.randf_range(-50, -4)), "debris")
+	break_up(DYING_TIME - state_time)
 	if state_time >= DYING_TIME:
 		state = "dead"
 		defeated.emit()

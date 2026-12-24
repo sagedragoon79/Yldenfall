@@ -5067,6 +5067,9 @@ const DRIVEN_TELLS := {
 	# the Warden no longer thrusts at air (pass 716): its thrust is driven from beside him.
 	"drowned_warden": [["_choose", {"phase": 3, "_count": 3}, [300.0]],
 		["_choose", {"phase": 1, "_count": 0, "global_position": Vector2(120, 346)}, [100.0]]],
+	# The hero stands at the door, out of the jaws' reach, so the fight bites only if it strays
+	# to him (pass 781): the bite is driven from beside him.
+	"snapcrown": [["_choose", {"phase": 1, "_last": "", "global_position": Vector2(130, 320)}, []]],
 	"thane_vorrund": [["_open", {}, ["burst_tell", "burst"]]],
 	"likeness": [["_tell", {}, ["cast_tell"]], ["_tell", {}, ["dash_tell"]]],
 }
@@ -5569,6 +5572,75 @@ func test_every_guardian_falls_within_the_bibles_dying_window() -> void:
 		longest = maxf(longest, times[id])
 	check(shortest >= 1.0 and longest <= 2.7, "every guardian falls in 1 to 2.7 s (%.2f to %.2f)" % [shortest, longest])
 	check(said.contains("a dying window of %s to %s s" % [String.num(snappedf(shortest, 0.1)), String.num(snappedf(longest, 0.1))]), "8 gives the range as played, %.1f to %.1f s (%s)" % [shortest, longest, said.left(90)])
+
+
+## Pass 781: Enemy stopped drawing a foe the moment it died, and a guardian is dead from
+## the killing blow, so seven of them froze on it and then vanished: Durgan's harness never
+## broke open and the Hag never sank. Every guardian's fall is drawn to its end, the
+## killing blow's flash runs out, and nothing on the way warns of a blow that isn't coming.
+func test_every_guardians_fall_is_seen() -> void:
+	var rooms := {}
+	var w0 := make_world({}, "hearthroot/west_gate")
+	for id: String in w0.catalog:
+		var b := String(w0.catalog[id].get("boss", ""))
+		if b != "":
+			rooms[b] = id
+	w0.queue_free()
+	await frames(2)
+	var seen := 0
+	for id: String in BossArena.BOSSES:
+		if id == "gnarlmaw":
+			continue  # a chain of segments, not an Enemy: it draws itself (test_every_guardian_falls_...)
+		GameState.new_game()
+		var w := make_world({}, rooms[id])
+		w.player.max_hp = 99999
+		w.player.hp = 99999
+		await frames(5)
+		var ar := runner.get_tree().get_first_node_in_group("boss_arena") as BossArena
+		ar._start()
+		await frames(2)
+		var boss := ar.boss as Enemy
+		if not check(boss != null, "%s is an Enemy" % id):
+			w.queue_free()
+			await frames(2)
+			continue
+		await _until(func() -> bool: return not (boss.state in ["intro", "dormant", "reveal", "lurk", ""]), 600)
+		await frames(10)
+		var done := [false]
+		boss.connect("defeated", func() -> void: done[0] = true)
+		boss._flash = 0.1
+		boss.die()
+		check(boss.state == "dying", "%s plays its fall (%s)" % [id, boss.state])
+		# The longest stretch of the fall, in its own seconds, with no new drawing.
+		var last := [0.0]
+		var gap := [0.0]
+		var warned := [false]
+		boss.draw.connect(func() -> void:
+			gap[0] = maxf(gap[0], boss.state_time - last[0])
+			last[0] = boss.state_time
+			warned[0] = warned[0] or boss.tell_drawn())
+		var end := 0.0
+		var flash_left := 0.0
+		var breaking := false
+		for f in 900:
+			if done[0] or not is_instance_valid(boss):
+				break
+			end = boss.state_time
+			if end > 0.5:
+				flash_left = maxf(flash_left, boss._flash)
+			breaking = boss.material is ShaderMaterial and (boss.material as ShaderMaterial).shader == Enemy.DISSOLVE_SHADER
+			await frames(1)
+		check(done[0], "%s falls" % id)
+		check(maxf(gap[0], end - last[0]) <= 0.1, "%s is drawn all through its fall (%.2f s with no new drawing, of %.2f)" % [id, maxf(gap[0], end - last[0]), end])
+		check(flash_left == 0.0, "the killing blow's flash is off %s half a second in (%.2f)" % [id, flash_left])
+		check(not warned[0], "%s wears no tell as it falls" % id)
+		if id in ["foreman", "bark_captain", "clockwork_alpha"]:
+			check(breaking, "%s, whose fall has no last pose, breaks up into motes" % id)
+		seen += 1
+		Feel.reset()
+		w.queue_free()
+		await frames(2)
+	check(seen == BossArena.BOSSES.size() - 1, "every guardian was watched (%d)" % seen)
 
 
 ## Bible 8 (pass 372): every fight opens with its reveal. The guardian shows

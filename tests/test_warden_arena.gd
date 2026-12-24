@@ -589,6 +589,8 @@ func test_the_beaten_warden_is_seen_to_fall() -> void:
 	b.hp = 1
 	b.take_hit(500, Vector2.RIGHT)
 	check(b.state == "dying", "beaten, he dies (%s)" % b.state)
+	# Enemy draws a fall and runs out its flash on the physics step (pass 781).
+	b.set_physics_process(true)
 	var drawn := {}
 	b.draw.connect(func() -> void:
 		var now := b.pose()

@@ -545,7 +545,6 @@ func _draw() -> void:
 		"dying":
 			anim = "freed"
 			jitter = Vector2(randf_range(-2, 2), 0).round() if state_time < DYING_TIME * 0.6 else Vector2.ZERO
-			white = state_time < DYING_TIME * 0.6 and int(state_time * 12.0) % 2 == 0
 		_:
 			anim = "idle"
 	if phase >= 3 and anim != "freed":
