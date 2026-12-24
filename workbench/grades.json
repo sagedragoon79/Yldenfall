@@ -1092,5 +1092,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 6.6
   }
+ },
+ {
+  "t": "Dec 24, 2026 (pass 785)",
+  "overall": 6.1,
+  "note": "Pass 785 spread (Amber Falls, the heartwood hit, the Marsh Road, the Drowned Market, Durgan's stomp tell, the Broken Shrine, the smith's shop, the Bat Belfry, the spires hit, the Source Hall, Snapcrown's vine tell, Market Row). The same overall as pass 780 from a different grader, so read the list, not the number. What works: the hero reads in every zone, each zone's palette and materials, the lit terrain edges, the shop panel, Durgan's machine. Its defects in order: mixed rendering styles (Snapcrown is flat fills beside a painterly Durgan; the townspeople are flat pegs); backdrops of flat geometric shapes; the honey fall and the waterfall are flat rectangles; hits and wind-ups lack force; terrain repeats on a grid; too much black frame; the Marsh Road is murky; platforms feel placed, not built, and the Spires' backdrop islands have grass tops like real ones; small foes lack threat; lamps are ringed halos that light nothing; the hub feels empty; a square dark smudge in the Broken Shrine's sky and brick strips that end in midair in the Source Hall.",
+  "areas": {
+   "Art and cohesion": 5.7,
+   "Environments": 6.0,
+   "Characters and foes": 6.2,
+   "Combat readability": 5.9,
+   "UI and menus": 7.2,
+   "Atmosphere and lighting": 6.5
+  }
  }
 ]
