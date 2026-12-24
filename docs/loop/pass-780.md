@@ -18,6 +18,8 @@ slate sky, its mist bank and the Evercrown's wine haze in screenshots. No new no
 - **`posterize`** puts each far and ridge layer, and the Haar's mid layer, on the ramps it is
   painted in. Flat fields are solid; the seam between two steps is a checker; thin lines stay whole.
 - **The Haar's sky** is painted in slate instead of a violet night under a green blend.
+- **Hearthroot's houses and the Spires' towers and hill** each take a stone of their own from the neutral
+  ramps. The full suite caught both skylines coming out one color (12.94, 12.98); no test was loosened.
 
 Five versions were looked at in the game. A full ordered dither, and one in quarters, both read as a
 screen door at full size, and were dropped.

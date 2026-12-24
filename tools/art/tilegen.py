@@ -5068,6 +5068,37 @@ def _town_window(img, x, y, w, h, name, alpha, arched=False):
             _over(img, x + xx, y + yy, name, alpha)
 
 
+# What a wall is built of (design bible 12.203, pass 780): the ramp it takes in place of
+# the ridge's own, and how many steps up. On the master palette a wall tone of 28 parts in
+# 255 rounds away, and the whole row would be one color again (12.94, 12.98).
+TOWN_STONE = (("stone", 0), ("slate", 0), ("umber", 0), ("ash", 0), ("stone", 1))
+SPIRE_STONE = (("stone", 0), ("slate", 0), ("ash", 0), ("stone", 1))
+SPIRE_HILL = (("slate", 0), ("ash", 0), ("stone", 0), ("night", 0), ("night", 0))  # its terraces, from the crest down
+
+
+def _made_of(img, columns, top, foot, stone):
+    """Notes that `columns` of `img`, from top(x) down to foot(x), are built of `stone`;
+    ridge_layer lays it once the layer is on the palette."""
+    img.info.setdefault("stone", []).extend((x, max(0, top(x)), min(BG_H, foot(x)), stone) for x in columns)
+
+
+def _lay_stone(out, notes):
+    """Moves each noted stretch of a posterized ridge from its stone ramp to its own."""
+    names = {v[:3]: n for n, v in PAL.items()}
+    px = out.load()
+    swap = {}
+    for x, y0, y1, (ramp, up) in notes:
+        for y in range(y0, y1):
+            p = px[x, y]
+            key = (p[:3], ramp, up)
+            if key not in swap:
+                was, i = names[p[:3]].rsplit("-", 1)
+                # Its darkest step is a shadow or a slit: that stays the ridge's.
+                swap[key] = PAL[f"{ramp}-{int(i) + up}"][:3] if was == "stone" and int(i) >= 1 else p[:3]
+            px[x, y] = swap[key] + (p[3],)
+    return out
+
+
 def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
     """The town's far plane (design bible 12.94): each house has a wall tone of its
     own, a roof lit on its west slope and dark on its east, a lit west wall and a
@@ -5087,6 +5118,8 @@ def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
         peak_dx = max(cols, key=lambda dx: hs["roof"][dx])
         tone, tone_a = TOWN_WALL[int(hash2(hs["cx"] // D, k, 71) * len(TOWN_WALL)) % len(TOWN_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
+        _made_of(img, ((hs["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: near_tops[x] - 10 * D,
+                 TOWN_STONE[int(hash2(hs["cx"] // D, k, 173) * len(TOWN_STONE)) % len(TOWN_STONE)])
         lean_west = hs["roof"][cols[0]] < hs["roof"][cols[-1]]
         for n, dx in enumerate(cols):
             x = (hs["cx"] + dx) % BG_W
@@ -5175,6 +5208,10 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
             band = sum(1 for ly in lines if y >= ly)
             if band:
                 _over(img, x, y, seam, SPIRE_TERRACE_A * band)
+        for k, stone in enumerate(SPIRE_HILL):
+            y0 = max([hill[x]] + lines[:k])
+            y1 = min(lines[k:] + [foot])
+            _made_of(img, (x,), lambda _: y0, lambda _: min(y1, foot), stone)
         for k, ly in enumerate(lines):
             # Stretches of walling still stand along a terrace: a lit lip over a dark line.
             if ly + D < foot and hash2(x // (22 * D), k, 137) > 0.38:
@@ -5197,6 +5234,8 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
         tone, tone_a = SPIRE_WALL[int(hash2(sp["cx"] // D, k, 139) * len(SPIRE_WALL)) % len(SPIRE_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
         eave_y = RIDGE_BASE - int(round(sp["ground"] + sp["wall"]))
+        _made_of(img, ((sp["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: min(near_tops[x] - 10 * D, hill[x]),
+                 SPIRE_STONE[int(hash2(sp["cx"] // D, k, 173) * len(SPIRE_STONE)) % len(SPIRE_STONE)])
         base_y = RIDGE_BASE - int(round(sp["ground"] + sp["base"][1])) if sp["base"] else None
         for dx in cols:
             x = (sp["cx"] + dx) % BG_W
@@ -5659,7 +5698,9 @@ def ridge_layer(zone):
     """The ridge as it ships, on its own ramp and its lights'."""
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
-    return posterize(ridge(zone), ramps, (light.rsplit("-", 1)[0],) if light else ())
+    img = ridge(zone)
+    out = posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
+    return _lay_stone(out.copy(), img.info.get("stone", ()))
 
 
 BACKGROUNDS = {
