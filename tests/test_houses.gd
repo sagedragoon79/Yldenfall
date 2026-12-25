@@ -177,3 +177,17 @@ func test_house_a_window_burns_through_the_fog() -> void:
 			var at: Vector2 = _window(c).global_position
 			check(w.fog.lights.has(Vector3(at.x, at.y, HouseFront.CLEARS)), "%s's window is a light in the fog" % (c as HouseFront).look)
 	check(n == 2, "Polesend has its two houses (%d)" % n)
+
+
+## It lights whoever stands beside it, and never burns them out: at a lamp's full
+## strength the physician's white coat lost its folds.
+func test_house_a_window_lights_people_gently() -> void:
+	var w := make_world({}, "tower/kettleforge", cell_feet(60, 19))
+	await frames(3)
+	var found := false
+	for c in w.room.get_children():
+		if c is Npc and (c as Npc).npc_id == "kettleforge_physician":
+			found = true
+			var lift: float = (c as Npc).self_modulate.r
+			check(lift > 1.05 and lift < 1.3, "the physician stands in the window's light, not burnt by it (%.2f)" % lift)
+	check(found, "the physician stands by the infirmary")

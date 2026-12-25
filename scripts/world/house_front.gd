@@ -19,6 +19,8 @@ const GLOW := 0.2
 ## and the pool it lays on the ground and on the people by it. Less than a lamp post's.
 const CLEARS := 58.0
 const POOL := 76.0
+## Its share of a lamp's light: at the full strength a white coat by a window burnt out.
+const SHARE := 0.45
 
 ## Which house: assets/sprites/house_<look>.
 var look := ""
@@ -92,6 +94,7 @@ class LitWindow extends Node2D:
 	var light_radius := CLEARS
 	var glow_color := LIT
 	var glow_radius := POOL
+	var glow_share := SHARE
 
 	func _ready() -> void:
 		add_to_group("light")
