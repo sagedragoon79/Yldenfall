@@ -2717,7 +2717,7 @@ func test_every_zone_has_its_three_landmarks() -> void:
 					"prop":
 						var kind := v.split(",")[-1].strip_edges()
 						has["prop:" + kind] = true
-						if kind == "house":
+						if kind.begins_with("house_"):
 							has["town"] = true
 			check(has.has(entry[1]), "%s is marked by its %s" % [id, entry[1]])
 			check(name != "" and para.contains(name.trim_prefix("The ")), "the bible names %s (%s)" % [id, name])
@@ -3307,7 +3307,7 @@ func test_a_rooms_floor_is_not_one_flat_line() -> void:
 			var town := false
 			for p: String in parsed.lists.get("prop", []):
 				var name := p.get_slice(",", 2).strip_edges()
-				town = town or name == "house" or name.begins_with("shop_")
+				town = town or name.begins_with("house_") or name.begins_with("shop_")
 			if head.has("boss") or head.has("tide") or town:
 				continue
 			var grid: Array[String] = parsed.grid
