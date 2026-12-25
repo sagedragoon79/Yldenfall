@@ -36,9 +36,9 @@ SLACK_V = 0.05
 SLACK_S = 0.08
 # Foes kept off the key: the Lantern Ghost is meant to be faint (bible 7), the
 # Crystal Dwarf is a light (a FoeGlow, 12.52), the Spring Eel is seen
-# through water, and the Leaf Mantis stands off the Boughs' green woods by its
-# saturation (12.112).
-EXEMPT = ("lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis")
+# through water, and the Boughs' three foes stand off its green woods by the
+# strength of their autumn colors (12.215).
+EXEMPT = ("lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis", "seed_bomber", "bark_knight")
 # What counts as body: opaque, not the outline (value under OUTLINE_V).
 OUTLINE_V = 0.12
 STEP = 2

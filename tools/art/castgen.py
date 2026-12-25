@@ -6,7 +6,7 @@ Enemies: blinkhop, hornet, rot_dwarf, sap_spitter, grub_lump, iron_dwarf, gear_b
 the game draws on top (the Blinkhop's eye, which tracks the player).
 The people of data/npcs.json are drawn by townsfolk.py, which this runs last.
 
-Usage: python3 tools/art/castgen.py
+Usage: python3 tools/art/castgen.py [--only=leaf_mantis,seed_bomber]
 """
 import math
 import sys
@@ -16,7 +16,16 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import townsfolk  # noqa: E402
-from pixelrig import PAL, Canvas, ik, mat, mat_from, reach, write_sheet  # noqa: E402
+import pixelrig  # noqa: E402
+from pixelrig import PAL, Canvas, ik, mat, mat_from, reach  # noqa: E402
+
+# --only=NAME,...: the sheets to write, and no townspeople. Empty: everything.
+ONLY = [n for a in sys.argv[1:] if a.startswith("--only=") for n in a[7:].split(",")]
+
+
+def write_sheet(name, *args, **kwargs):
+    if not ONLY or name in ONLY:
+        pixelrig.write_sheet(name, *args, **kwargs)
 
 EYE_WHITE = PAL["stone-7"]
 DARK = PAL["night-1"]
@@ -1540,7 +1549,8 @@ def main():
     write_sheet("meteor_slug", (64, 44), (32, 41), METEOR_SLUG, autosprite_only, density=2)
     write_sheet("spring_eel", (56, 40), (28, 20), SPRING_EEL, autosprite_only, density=2)
     write_sheet("lantern_ghost", (80, 64), (40, 32), LANTERN_GHOST, autosprite_only, density=2)
-    townsfolk.main()
+    if not ONLY:
+        townsfolk.main()
 
 
 if __name__ == "__main__":

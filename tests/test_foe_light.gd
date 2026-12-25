@@ -281,7 +281,7 @@ const KEY_V := 0.43
 const KEY_S := 0.43
 const KEY_SLACK_V := 0.05
 const KEY_SLACK_S := 0.08
-const KEY_EXEMPT := ["lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis"]
+const KEY_EXEMPT := ["lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis", "seed_bomber", "bark_knight"]
 
 
 ## The median value and mean saturation of a sheet's body (opaque, not the
@@ -337,3 +337,76 @@ func test_the_cast_is_painted_in_one_key() -> void:
 		"the beetle's purple is lighter and less saturated than painted")
 	check(FoeLight.lit(Color("8090a0"), "heartwood", "hornet").v < FoeLight.lit(Color("8090a0"), "heartwood").v, "the bee's wings and body are darker")
 	check(FoeLight.material_for("gym", "thunder_beetle") == null, "outside a zone a foe still draws as painted")
+
+
+## Pass 793 (bible 12.215). The pass 792 grade: the Boughs' "green foes hide in the
+## green". Its three foes wear autumn: lit by the room, the body of each is a warm color,
+## far round the wheel from the leaves behind it.
+const AUTUMN := ["leaf_mantis", "bark_knight", "seed_bomber"]
+
+
+func test_the_boughs_foes_are_not_the_green_of_its_leaves() -> void:
+	for id: String in AUTUMN:
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/%s.json" % id))
+		var cell := Vector2i(int(meta["cell"][0]), int(meta["cell"][1]))
+		var img: Image = (load("res://assets/sprites/%s.png" % id) as Texture2D).get_image()
+		for anim: String in meta["animations"]:
+			var row := int(meta["animations"][anim]["row"])
+			var colored := 0
+			var warm := 0
+			var green := 0
+			for y in range(row * cell.y, (row + 1) * cell.y):
+				for x in cell.x:
+					var p := img.get_pixel(x, y)
+					if p.a < 0.8 or p.v < 0.12:
+						continue
+					var c := FoeLight.lit(p, "boughs", id)
+					if c.s < 0.2:
+						continue
+					colored += 1
+					var hue := c.h * 360.0
+					if hue < 58.0 or hue > 330.0:
+						warm += 1
+					elif hue < 170.0:
+						green += 1
+			check(colored > 60, "%s.%s: has a colored body (%d px)" % [id, anim, colored])
+			check(warm > green * 2, "%s.%s: is warm against the green (%d warm, %d green)" % [id, anim, warm, green])
+
+
+## The mantis stands on all its legs: the importer took a thin dark limb for the
+## source's soft rim and dropped it, so a far leg was a few loose specks.
+func test_the_mantis_keeps_its_thin_legs() -> void:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/leaf_mantis.json"))
+	var cell := Vector2i(int(meta["cell"][0]), int(meta["cell"][1]))
+	var img: Image = (load("res://assets/sprites/leaf_mantis.png") as Texture2D).get_image()
+	for anim: String in ["idle", "stalk", "unfold"]:
+		var a: Dictionary = meta["animations"][anim]
+		for f in (a["frames"] as Array).size():
+			var at := Vector2i(f * cell.x, int(a["row"]) * cell.y)
+			var least := cell.y
+			# Below the body: the lowest third of the figure is legs, and every bit of them
+			# hangs from it.
+			var frame := img.get_region(Rect2i(at, cell))
+			var box := frame.get_used_rect()
+			var seen := {}
+			var todo: Array[Vector2i] = []
+			for y in range(box.position.y, box.end.y):
+				for x in range(box.position.x, box.end.x):
+					if todo.is_empty() and frame.get_pixel(x, y).a > 0.5 and y > box.position.y + box.size.y / 2:
+						todo.append(Vector2i(x, y))
+						seen[Vector2i(x, y)] = true
+			while not todo.is_empty():
+				var p: Vector2i = todo.pop_back()
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var q := p + Vector2i(dx, dy)
+						if not seen.has(q) and box.has_point(q) and frame.get_pixelv(q).a > 0.5:
+							seen[q] = true
+							todo.append(q)
+			var loose := 0
+			for y in range(box.position.y + box.size.y / 2, box.end.y):
+				for x in range(box.position.x, box.end.x):
+					if frame.get_pixel(x, y).a > 0.5 and not seen.has(Vector2i(x, y)):
+						loose += 1
+			check(loose == 0, "%s %d: no leg is cut off from the body (%d loose px)" % [anim, f, loose])
+			check(box.size.y < least and seen.size() > 600, "%s %d: and the figure is whole (%d px)" % [anim, f, seen.size()])

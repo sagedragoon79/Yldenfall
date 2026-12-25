@@ -22,9 +22,12 @@ starting another foe.
   clear of the body, never painted over the torso.
 - **Zone colours.** Each foe wears its zone's mood (bible 12.2: Heartwood brown, amber and
   fungus cyan; Hollin Tower iron, rust and lamp orange; Haar grey-green, bone and lantern
-  yellow; High Boughs leaf green and sky blue; Carillon storm violet and gold; Vorrhallow
+  yellow; High Boughs autumn red, russet and gold, never the leaves' green (bible 12.215); Carillon storm violet and gold; Vorrhallow
   flooded teal and stillglass magenta; the Evercrown black-violet, cyan and blood red), with
   one hostile accent (eyes, a glow, a blade's edge) brighter than anything else on it.
+- **Never the backdrop's main color.** A foe in its zone's main hue hides in it, whatever its value
+  (bible 12.215). To turn a finished sheet, use the manifest's `"recolor"` with `"from"`, `"to"`
+  and `"spread"`; a foe with limbs one or two pixels wide also needs `"keep_thin"`.
 - **The accent is kept in play.** The room's light mutes a foe (bible 12.43) but leaves its
   accent out and lifts it (`FoeLight.ACCENTS`, bible 12.69): a band of hue on the sheet. So
   paint the accent saturated (above 0.6) and in a hue the body does not use, and give a new

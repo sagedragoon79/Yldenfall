@@ -1221,6 +1221,26 @@ func test_juice_on_the_ground_dust_and_squash() -> void:
 	check(ghosts >= 2, "and leaves a trail of afterimages (%d)" % ghosts)
 
 
+## Pass 793 (bible 12.215). The pass 792 grade read the hero's afterimage, one flat green
+## shape, as a rendering error. A ghost is his own frame, in the dyes he wears, faded.
+func test_a_dashs_ghost_is_the_heros_own_drawing() -> void:
+	var p := await _start_on_right_wall()
+	var ghost := Afterimage.new()
+	p.get_parent().add_child(ghost)
+	ghost.setup(p)
+	check(ghost.material == p.visual.material, "it is drawn in his dyes")
+	check(ghost._sheet == p.visual.sheet and ghost._anim == p.visual.anim and ghost._frame == p.visual.frame, "in the frame he was in")
+	check(ghost.modulate.s < 0.3 and ghost.modulate.v > 0.8, "in his own colors, not one tint (%s)" % ghost.modulate)
+	check(ghost.modulate.a > 0.3 and ghost.modulate.a <= 0.6, "see-through from the start (%.2f)" % ghost.modulate.a)
+	var code := FileAccess.get_file_as_string("res://scripts/fx/afterimage.gd")
+	check(not "true)" in code.get_slice("func _draw", 1), "never as a flat silhouette")
+	var first := ghost.modulate.a
+	await frames(5)
+	check(is_instance_valid(ghost) and ghost.modulate.a < first * 0.75, "it fades as it stands")
+	await frames(12)
+	check(not is_instance_valid(ghost), "and is gone within its life")
+
+
 func test_juice_on_walls_and_in_the_air() -> void:
 	var p := await _start_on_right_wall()
 	var room := p.get_parent()

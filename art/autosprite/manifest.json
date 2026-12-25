@@ -1210,7 +1210,7 @@
   }
  },
  "leaf_mantis": {
-  "dir": "../pixellab/sheets/leaf_mantis",
+  "recolor": {"hue": [48, 175], "from": 80, "to": 10, "spread": -0.3, "sat": 1.25}, "keep_thin": true, "min_island": 14, "dir": "../pixellab/sheets/leaf_mantis",
   "colors": 44,
   "density": 2,
   "ramps": ["night", "leaf", "gold"],
@@ -1230,7 +1230,7 @@
   }
  },
  "bark_knight": {
-  "dir": "../pixellab/sheets/bark_knight",
+  "recolor": {"hue": [10, 62], "from": 35, "to": 12, "spread": 0.15, "sat": 1.3, "val": 1.5}, "dir": "../pixellab/sheets/bark_knight",
   "colors": 52,
   "density": 2,
   "ramps": ["night", "bark", "leaf", "gold"],
@@ -1247,18 +1247,18 @@
    "stagger": {"file": "hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3], "fps": 3, "loop": true, "pixellab": "PixelLab character 35317da8 (create-character-v3, side view), pixminimax east, from his guard pose (base/guard.png), reeling back"},
    "hurt": {"file": "hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2], "fps": 10, "loop": false, "pixellab": "PixelLab character 35317da8 (create-character-v3, side view), pixminimax east, from his guard pose (base/guard.png), the flinch"},
    "death": {"file": "death.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3, 4, 5, 6, 7, 8], "fps": 14, "loop": false, "anchor": "fixed", "pixellab": "PixelLab character 35317da8 (create-character-v3, side view), pixminimax east, from his guard pose (base/guard.png), toppling"},
-   "bare_idle": {"file": "bare_idle.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 6, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png)"},
-   "bare_walk": {"file": "bare_walk.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 10, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png)"},
-   "bare_brace": {"file": "bare_thrust_lance.png", "frame_size": 640, "columns": 13, "count": 13, "pick": [3, 4, 5, 4], "fps": 8, "loop": true, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the lance drawn back level (the retake) (lance lengthened by tools/art/bark_lance.py)"},
-   "bare_thrust": {"file": "bare_thrust_lance.png", "frame_size": 640, "columns": 13, "count": 13, "pick": [10, 12], "fps": 14, "loop": false, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the drive (the retake) (lance lengthened by tools/art/bark_lance.py)"},
-   "bare_rooted": {"file": "bare_rooted_lance.png", "frame_size": 640, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 8, "loop": false, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38, pixminimax east, from the bare thrust's last frame (lance lengthened by tools/art/bark_lance.py)"},
-   "bare_stagger": {"file": "bare_hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4], "fps": 3, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), reeling back"},
-   "bare_hurt": {"file": "bare_hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4], "fps": 10, "loop": false, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the flinch"},
-   "bare_death": {"file": "bare_death.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3, 4, 5, 6, 7, 8], "fps": 14, "loop": false, "anchor": "fixed", "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), toppling"}
+   "bare_idle": {"recolor": null, "file": "bare_idle.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 6, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png)"},
+   "bare_walk": {"recolor": null, "file": "bare_walk.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 10, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png)"},
+   "bare_brace": {"recolor": null, "file": "bare_thrust_lance.png", "frame_size": 640, "columns": 13, "count": 13, "pick": [3, 4, 5, 4], "fps": 8, "loop": true, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the lance drawn back level (the retake) (lance lengthened by tools/art/bark_lance.py)"},
+   "bare_thrust": {"recolor": null, "file": "bare_thrust_lance.png", "frame_size": 640, "columns": 13, "count": 13, "pick": [10, 12], "fps": 14, "loop": false, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the drive (the retake) (lance lengthened by tools/art/bark_lance.py)"},
+   "bare_rooted": {"recolor": null, "file": "bare_rooted_lance.png", "frame_size": 640, "columns": 9, "count": 9, "pick": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 8, "loop": false, "feet_x": 88, "pixellab": "PixelLab character state 1ca41b38, pixminimax east, from the bare thrust's last frame (lance lengthened by tools/art/bark_lance.py)"},
+   "bare_stagger": {"recolor": null, "file": "bare_hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4], "fps": 3, "loop": true, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), reeling back"},
+   "bare_hurt": {"recolor": null, "file": "bare_hurt.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [3, 4], "fps": 10, "loop": false, "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), the flinch"},
+   "bare_death": {"recolor": null, "file": "bare_death.png", "frame_size": 256, "columns": 9, "count": 9, "pick": [2, 3, 4, 5, 6, 7, 8], "fps": 14, "loop": false, "anchor": "fixed", "pixellab": "PixelLab character state 1ca41b38 (bare heartwood), pixminimax east, from its guard pose (bare_base/guard.png), toppling"}
   }
  },
  "seed_bomber": {
-  "dir": "../pixellab/sheets/seed_bomber",
+  "recolor": {"hue": [62, 175], "from": 90, "to": 40, "spread": -0.15, "sat": 1.15, "val": 1.3}, "dir": "../pixellab/sheets/seed_bomber",
   "colors": 48,
   "density": 2,
   "ramps": ["night", "bark", "leaf", "sky", "gold"],
