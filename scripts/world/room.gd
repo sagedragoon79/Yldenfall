@@ -571,13 +571,6 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			spring.text = "The storm breaks. Hearthroot's fountain runs full."
 			spring.needs_flag = "boss:skyrend"
 			_spawn(spring, pos)
-		"house":
-			var house := HouseFront.new()
-			if zone == "haar":
-				# Lampwick's boardwalk houses: its people never left, so they are lit.
-				house.style = "haar"
-				house.lit_flag = ""
-			_spawn(house, pos)
 		"lamp":
 			# The lantern hangs off the post's arm, over the tile's center.
 			_spawn(TownLamp.new(), pos + Vector2(8, -TownLamp.HEIGHT))
@@ -628,7 +621,11 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			cage.room_id = id
 			_spawn(cage, pos)
 		_:
-			if kind in SetPiece.NAMES:
+			if kind.begins_with("house_") and Sheet.exists(kind):
+				var house := HouseFront.new()
+				house.look = kind.trim_prefix("house_")
+				_spawn(house, pos)
+			elif kind in SetPiece.NAMES:
 				var piece := SetPiece.new()
 				piece.sheet = kind
 				_spawn(piece, pos)

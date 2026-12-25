@@ -37,6 +37,7 @@ const SUITES := [
 	preload("res://tests/test_room_light.gd"),
 	preload("res://tests/test_lamp_light.gd"),
 	preload("res://tests/test_townsfolk.gd"),
+	preload("res://tests/test_houses.gd"),
 	preload("res://tests/test_light_shaft.gd"),
 	preload("res://tests/test_lore_tablet.gd"),
 	preload("res://tests/test_chest.gd"),

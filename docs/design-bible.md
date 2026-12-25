@@ -177,7 +177,7 @@ The checker falls to the bell with the Glove. In the real game, a bot that only 
 - Fogwalker Bram on a plank loft, selling the Haar chart (500 g);
 - Marta, a miner's widow, and Lamplighter Nell, who both have new lines once the Tree blooms (4.4).
 
-The fog lies over the town at 0.6 (0.88 out in the marsh). It is lit by four lamp posts (prop `lamp`, `TownLamp`: a lantern on an iron arm whose flame clears an 84 px pocket of fog), so the street is a string of warm pockets with dark between. Its houses are boardwalk houses (`HouseFront` in the `haar` style: reed-grey planks, a damp dark frame) whose windows burn from the first visit, unlike Amberlee's, which wait for their people. Music `lampwick` is the Haar's B minor waltz come in out of the cold: D major in 3/4 at 84, the same music-box pluck on two and three but dry and near, warm pads, a walking bass and a lamp-bell on every other downbeat. The bed stays the Haar's. **Polesend**, the second Haar town, came in pass 148 (below).
+The fog lies over the town at 0.6 (0.88 out in the marsh). It is lit by four lamp posts (prop `lamp`, `TownLamp`: a lantern on an iron arm whose flame clears an 84 px pocket of fog), so the street is a string of warm pockets with dark between. Its houses are a keysmith's, a widow's cottage and a lamplighter's (`HouseFront`, painted since pass 791, 12.213) whose windows burn from the first visit, unlike Amberlee's, which wait for their people. Music `lampwick` is the Haar's B minor waltz come in out of the cold: D major in 3/4 at 84, the same music-box pluck on two and three but dry and near, warm pads, a walking bass and a lamp-bell on every other downbeat. The bed stays the Haar's. **Polesend**, the second Haar town, came in pass 148 (below).
 
 **Polesend (pass 148):** the Haar's second town and the last of the source game's eight to be built. `levels/haar/polesend.room` (33,-6, 80x23) lies under the Scorched Hall and the Dry Cistern. A shaft in the Scorched Hall's floor, beside the sign that always said "The Polesend road runs on east under black water", drops down a ladder onto the old barge road. East of the landing the road is drowned: a 20-tile dip of black water over spikes, with a row of drowned boardwalks (legend `b`) that rise when the Haar Spring flows (4.4), as on the Fog Cut and the Lampwick Causeway. Before the spring, a skilled player can pogo along the spikes with the Delver's Pick and climb the far side with the Glove; after it the town is a walk. The ladder climbs back out. Past the water is the stilt town where the marsh-folk stayed and fished:
 - a Ringreader (save, skills, a Grain Road stop);
@@ -4466,6 +4466,22 @@ The pass 785 grade: "the townspeople are flat pegs". They were. All 58 were one 
 - **Not done here.** They stand still: no walk and no talking gesture. The portraits are still plain heads, without the garb.
 
 Judged by eye at 1x and 2x in seven rooms across five towns. `tests/test_townsfolk.gd` holds the density, the ground line, that nothing is cut off by the cell, the outlines, the breath and the blink.
+
+### 12.213 Every house is somebody's (pass 791)
+
+The pass 790 grade: "the towns' houses are one round-topped shed, with doors shorter than the villagers". All fourteen houses in six towns were that shed, drawn in code in two colors, and its door was 30 px high beside people of 44 to 46.
+
+- **Fourteen paintings** (`tools/art/house_fronts.py`, `assets/sprites/house_<town>_<whose>`), made in PixelLab at the hero's 2x density, to the standard of Market Row's shops (13.6). A town builds in what it stands on: Amberlee in stump, root and burl; Kettleforge in riveted stone and copper; Lampwick and Polesend in wet slate, reed and driftwood; Sylvarre in living branch and leaf; Carillon in pale stone under bells.
+- **Each belongs to someone who stands by it.** Kettleforge's larder hangs hams in its window and its infirmary herbs by its door; Lampwick's keysmith has a key for a sign and its lamplighter three lanterns; Polesend's tavern has its tankard and its ferryman a boat for a roof; Carillon's armorer hangs out a shield.
+- **A door is for walking through.** No door is under 46 px, the hero's height, or shorter than anyone who lives in its town.
+- **The windows are lights.** Each pane glows by its own fire, and the largest is a light in the room: it lies on the ground and the people before it (12.211), and in the Haar it clears 58 px of fog, less than a lamp post's 84.
+- **Amberlee waits.** Its three houses stand boarded and dark until the Heartwood Spring runs, as before. Its third house moved from over the sap pool to beside the Ringreader, and Lampwick's third came out from under its deck.
+
+**The rule:** no two houses in the game are the same picture, and a new one says whose it is before you read a sign.
+
+- **Not done here.** The doors stay shut; nobody goes in. The streets are still level and the rooms still long and low.
+
+Judged by eye at 1x and 2x in all six towns, before and after. `tests/test_houses.gd` holds that each house stands once, its door against the people of its town, its footing and headroom, Amberlee's dark windows, and the light in the fog.
 
 ## 13. Asset Production Plan
 
