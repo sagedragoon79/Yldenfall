@@ -101,7 +101,6 @@ const KEYS := {
 	"mothling": [1.25, 1.00],  # value 0.51, saturation 0.48 as painted
 	"rot_dwarf": [0.75, 1.15],  # value 0.30, saturation 0.22 as painted
 	"sap_spitter": [1.00, 0.80],  # value 0.38, saturation 0.62 as painted
-	"seed_bomber": [1.00, 0.80],  # value 0.40, saturation 0.61 as painted
 	"spire_sentinel": [1.30, 1.15],  # value 0.58, saturation 0.20 as painted
 	"thunder_beetle": [0.75, 0.80],  # value 0.31, saturation 0.66 as painted
 }

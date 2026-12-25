@@ -41,7 +41,7 @@ animations of which sheet they replace:
                "drop": ["blade"],        code-rig metadata keys to leave out (the clip draws the sword)
                "meta": {"art_prop": true},  keys added to every frame's metadata
                "extra_ramps": ["stone"], more palette ramps for this animation (a steel blade)
-               "recolor": {"hue": [150, 215], "shift": -10, "sat": 1.4},  (entry level) hues in
+               "recolor": {"hue": [150, 215], "shift": -10, "sat": 1.4},  (entry level, or a clip's own; null: none) hues in
                                          the range turned and saturated before anything else
                "erase": [170, 250],      hue range (degrees) to cut out first, e.g. a spell glow
                                          the game draws itself
@@ -69,6 +69,7 @@ animations of which sheet they replace:
     },
     "gain": 1.3,                      brightens a figure drawn too dark for the game's dark rooms
                                       (the Iron Dwarf's black iron), before the palette is cut
+    "keep_thin": true,                a thin dark limb is not taken for rim and dropped (12.215)
     "min_island": 6,                  sheet pixels: a speck of the figure smaller than this, cut off
                                       from the rest once the dark rim is dropped (a thin antenna
                                       area-averaged into dots), is left out (12.175: the bee)
@@ -244,7 +245,10 @@ def _erase_hue(src, lo, hi, white=False):
 def _recolor(src, spec):
     """`src` (premultiplied RGBA) with the hues in spec["hue"] (degrees) turned by
     spec["shift"] degrees and their saturation scaled by spec["sat"]: a set's colors moved to
-    match a layer drawn over it (the Elven Plate's teal onto the Elven Helm's)."""
+    match a layer drawn over it (the Elven Plate's teal onto the Elven Helm's).
+    With "to" and "from" in place of "shift", the hues are gathered round one color: "from"
+    lands on "to" and the rest keep "spread" of their distance from it (negative: mirrored),
+    so a green ramp turns to autumn with its lights still warmer than its darks (12.215)."""
     lo, hi = spec["hue"]
     a = src[..., 3:4]
     rgb = np.where(a > 1e-6, src[..., :3] / np.maximum(a, 1e-6), 0)
@@ -255,9 +259,13 @@ def _recolor(src, spec):
     h = np.where(mx == r, ((g - b) / safe) % 6, np.where(mx == g, (b - r) / safe + 2, (r - g) / safe + 4)) * 60
     sat = c / np.maximum(mx, 1e-6)
     hit = (h >= lo) & (h <= hi) & (sat > 0.06)
-    h2 = (h + float(spec.get("shift", 0))) % 360
+    if "to" in spec:
+        h2 = (float(spec["to"]) + (h - float(spec["from"])) * float(spec.get("spread", 0.0))) % 360
+    else:
+        h2 = (h + float(spec.get("shift", 0))) % 360
     s2 = np.clip(sat * float(spec.get("sat", 1.0)), 0, 1)
-    # Back to RGB at the same value (max channel).
+    # Back to RGB at the same value (max channel), times "val".
+    mx = np.where(hit, np.clip(mx * float(spec.get("val", 1.0)), 0, 1), mx)
     k = lambda n: (n + h2 / 60) % 6
     f = lambda n: mx - mx * s2 * np.clip(np.minimum(k(n), 4 - k(n)), 0, 1)
     new = np.stack([f(5), f(3), f(1)], -1)
@@ -397,12 +405,12 @@ class Importer:
         self.dir = SOURCES / cfg["dir"]
         self.own = {}
         ref = cfg["animations"][cfg.get("reference", "idle")]
-        frames = self.recolor(source_frames(ref, self.dir))
+        frames = self.recolor(source_frames(ref, self.dir), ref)
         self.set_reference(frames[0], cfg["height"])
         if cfg.get("colors"):
             # Cut from the reference clip plus the first frame of every other animation
             # whose source is here, so a differently colored part keeps its colors.
-            others = [self.recolor(source_frames(dict(spec, pick=spec.get("pick", [0])[:1]), self.dir))[0]
+            others = [self.recolor(source_frames(dict(spec, pick=spec.get("pick", [0])[:1]), self.dir), spec)[0]
                       for spec in cfg["animations"].values()
                       if spec is not ref and (self.dir / spec["file"]).exists()]
             self.own = self.own_palette(frames + others, int(cfg["colors"]))
@@ -419,9 +427,10 @@ class Importer:
                 self.rim.append(f"rim-{len(self.rim)}")
         self.use_ramps(cfg["ramps"])
 
-    def recolor(self, srcs):
-        """The manifest's "recolor" (see _recolor) applied to source frames."""
-        spec = self.cfg.get("recolor")
+    def recolor(self, srcs, anim):
+        """The manifest's "recolor" (see _recolor) applied to source frames of the clip `anim`,
+        whose own "recolor" wins over the sheet's (null: the clip keeps its colors)."""
+        spec = anim.get("recolor", self.cfg.get("recolor"))
         return [_recolor(src, spec) for src in srcs] if spec else srcs
 
     def set_reference(self, frame, height):
@@ -511,6 +520,11 @@ class Importer:
         solid &= ~lone
         dark = np.isin(keys, self.dark)
         rim = solid & _n4(~solid) & dark
+        if self.cfg.get("keep_thin"):
+            # A dark limb one or two pixels wide is rim from side to side: keep the runs of it
+            # no 3 px square fits in, or a mantis loses its far legs.
+            thin = solid & ~_morph(_morph(solid, 1, False), 1, True)
+            rim &= ~(thin & ~_specks(thin, 5))
         solid &= ~rim
         if self.cfg.get("min_island"):
             solid &= ~_specks(solid, int(self.cfg["min_island"]))
@@ -647,7 +661,7 @@ def imported(name, cell, origin, code_meta):
             print(f"  {name}.{anim}: source {spec['file']} missing, keeping the code-drawn frames")
             continue
         frames = []
-        srcs = imp.recolor(source_frames(spec, imp.dir))
+        srcs = imp.recolor(source_frames(spec, imp.dir), spec)
         # A sheet with "own_meta" (the 128 px hero) takes nothing from the code rig: its points
         # come from its own frames and the manifest's "hands".
         base = [{}] if cfg.get("own_meta") else (code_meta.get(anim) or [{}])
