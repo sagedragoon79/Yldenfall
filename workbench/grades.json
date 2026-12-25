@@ -1131,5 +1131,18 @@
    "UI and menus": 6.8,
    "Atmosphere and lighting": 6.0
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 793)",
+  "overall": 5.6,
+  "note": "Pass 793 spread (the Fountain Plaza, the Thicket Road, Polesend, the Storm Ledge, the Throne Hall, the Deep Roots, the smith's shop, the boughs hit, the haar tell, Vorrund's leap tell, Snapcrown's vine tell, Skyrend's dive tell). 5.7 at pass 792, from a different grader, so read the list, not only the number. The hero's green afterimage is off the list. The boughs' foes are still on it, for a new reason: they no longer hide in the green, but the Bark Knight matches the bark and the folded mantises read as dead leaves (their disguise, by design). What works: the hero is a strong anchor; zones have distinct palettes; Polesend and Snapcrown come closest to finished; the shop panel is clear. Its defects in order: Skyrend is smooth circles and sticks, like placeholder vector art; Thane Vorrund's coarse blocks and stiff wind-up; rooms are ruler-straight boxes with bands of repeated texture; the haar tell is lost in grey-green while the lava column is the brightest thing on screen; the boughs' small foes against bark and leaves; flat backdrops (the plaza's towers, the Storm Ledge's contour bands); weak focal points and evenly spaced props; the hit's arc is thin and its spark covers the foe; the smith's flat portrait; danger markers that look like pickups.",
+  "areas": {
+   "Art and cohesion": 5.2,
+   "Environments": 6.2,
+   "Characters and foes": 4.8,
+   "Combat readability": 5.8,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.3
+  }
  }
 ]
