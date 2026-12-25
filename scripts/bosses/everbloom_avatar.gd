@@ -396,8 +396,8 @@ func lunge_mark() -> Rect2:
 	return _lunge_bar if state in ["lunge_tell", "lunge"] else Rect2()
 
 
-## That mark: a bar of its own crystal light on a dark bed, a post standing where the
-## point stops, and while it crouches a line of beads running from the drawn-back blade
+## That mark: a bar of its own crystal light on a dark bed, shards standing where the
+## point stops, and while it crouches splinters flying from the drawn-back blade
 ## out to that post, so the floor says how far the drive carries before it comes.
 func _draw_marks() -> void:
 	var m := lunge_mark()
@@ -409,15 +409,15 @@ func _draw_marks() -> void:
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
 	var post := o.x + m.size.x - 2.0 if facing > 0 else o.x + 1.0
-	TellMark.flare(cv, post, o.y, TellMark.POST, c, k)
+	TellStuff.strew(cv, TellStuff.CRYSTAL, o.x, o.y, m.size.x, c, k, state_time)
+	TellStuff.end(cv, TellStuff.CRYSTAL, o.x + (m.size.x if facing > 0 else 0.0), o.y, TellStuff.END_TALL, -float(facing), c, k)
 	if state != "lunge_tell":
 		return
-	# Sparks skimming the floor from its feet out to where the point stops: the drive's
+	# Splinters skimming the floor from its feet out to where the point stops: the drive's
 	# own path, not a line through the air.
 	var from := Vector2(facing * 10.0, o.y - 7.0)
 	var to := Vector2(post, o.y - 7.0)
-	var n := maxi(1, int(from.distance_to(to) / 14.0))
-	TellMark.motes(cv, from, to, n, fposmod(state_time * 5.0, 1.0), c, k, 4.0)
+	TellStuff.flight(cv, TellStuff.CRYSTAL, from, to, fposmod(state_time * 3.0, 1.0), c, k, 4.0)
 
 
 func cleave_rect() -> Rect2:

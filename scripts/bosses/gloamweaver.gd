@@ -770,7 +770,7 @@ func _draw_web() -> void:
 ## Where she will land, drawn over the fog (pass 729). Until then it was her shadow, a
 ## dark bar on a dark floor that pulsed between 36 and 68 px under a 60 px landing. Each
 ## mark is a dark bed under a bar of lantern light, as wide as what lands from the first
-## frame, with a post at each end; beads of dew run down the silk at each edge from her
+## frame, with silk tied at each end; dew runs down a thread at each edge from her
 ## to the floor, and stop on a ledge she falls through.
 func _draw_marks() -> void:
 	var marks := landing_marks()
@@ -785,19 +785,14 @@ func _draw_marks() -> void:
 	for m in marks:
 		var o := m.position - global_position
 		TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-		for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
-			TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
-	# The beads: down each edge of a drop; down the strand's line for a ride. They run
+		TellStuff.dress(cv, TellStuff.SILK, o.x, o.y, m.size.x, WEB, k, state_time)
+	# The silk: down each edge of a drop; down the strand's line for a ride. They run
 	# from her to the ground she stops on, which is the first mark's (pass 745).
 	var land := Vector2(marks[0].position.x + LAND_HALF, marks[0].position.y) - global_position
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * LAND_HALF, BODY_H) if state == "drop_tell" else Vector2(side * 6.0, BODY_H)
 		var bottom := land + Vector2(side * LAND_HALF, -10.0)
-		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
-		var run := fposmod(state_time * 5.0, 1.0)
-		for i in n:
-			var at := top.lerp(bottom, (i + run) / n).round()
-			cv.draw_rect(Rect2(at.x - 1.0, at.y, 2.0, 3.0), Color(hot, 0.3 + 0.5 * k))
+		TellStuff.flight(cv, TellStuff.SILK, top, bottom, fposmod(state_time * 4.0, 1.0), WEB, k)
 
 
 ## A line between two points in world pixels.

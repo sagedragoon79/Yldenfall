@@ -783,13 +783,15 @@ func _draw_marks() -> void:
 		TellMark.ground(cv, minf(a.x, b.x), b.y - 2.0, absf(b.x - a.x), c, k)
 		if a.y != b.y:
 			TellMark.flare(cv, b.x - 1.0, maxf(a.y, b.y) - 2.0, absf(b.y - a.y) + 4.0, c, k)
-	# The flare on the stone it breaks on.
+	# The water thrown up on the stone it breaks on.
 	var post: Vector2 = _wave_pts[_wave_pts.size() - 1] - global_position
-	TellMark.flare(cv, post.x, post.y - 2.0, TellMark.POST, lit, k)
+	var runs := signf(_wave_pts[_wave_pts.size() - 1].x - _wave_pts[0].x)
+	TellStuff.end(cv, TellStuff.WATER, post.x, post.y - 2.0, TellStuff.END_TALL, -runs, lit, k)
 	# Crests running out along the line from the arms it has raised, every other tile.
 	var flow := fposmod(state_time * 2.0, 1.0)
 	var i := 0
 	while i < _wave_pts.size() - 1:
 		var at: Vector2 = _wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position
-		TellMark.paint(cv, TellMark.mote_parts(at + Vector2(0, -9.0), 0.5 + 0.5 * flow, lit, k))
+		var foot := TellStuff.on_grid(cv, at + Vector2(0, -3.0))
+		TellMark.paint(cv, TellStuff.stood_parts(TellStuff.WAVE_BIG, foot.x, foot.y, lit, TellStuff.grown(k), runs < 0.0))
 		i += 2

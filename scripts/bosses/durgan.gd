@@ -599,11 +599,10 @@ func _draw_ledge_marks() -> void:
 		var ring := clampf(1.0 - state_time / LEDGE_RING, 0.0, 1.0) if landed else 0.0
 		var lift := -roundf(4.0 * ring * absf(cos(state_time * 40.0))) - (1.0 if landed else 0.0) if landed else -roundf(absf(sin(state_time * 44.0)) * (0.5 + 1.5 * k))
 		var c := Color(1, 1, 1, 0.55 + 0.4 * ring) if landed else Color(Rubble.MARK.lerp(Color.WHITE, 0.6 if telegraph_pulse() else 0.0), 0.7 + 0.3 * k)
-		# Light lying on the planks, with a flare at each end (`TellMark`, pass 760; a bar
+		# Light lying on the planks, with stones jumping on them (`TellStuff`, pass 796; a bar
 		# in a black box with square posts before).
 		TellMark.ground(self, o.x, o.y + lift, l.size.x, c, k)
-		for ex: float in [o.x + 1.0, o.x + l.size.x - 2.0]:
-			TellMark.flare(self, ex, o.y + lift, TellMark.POST, c, k)
+		TellStuff.dress(self, TellStuff.STONE, o.x, o.y + lift, l.size.x, Rubble.ROCK_LIGHT, k, state_time)
 		# What joins the stomp to the planks it shakes (pass 728's open note, closed in 744):
 		# the slam runs up the wall the ledge hangs on. A crack of light climbs it from the
 		# floor to the planks, a step of it lit for each of the four beats of the wind-up,

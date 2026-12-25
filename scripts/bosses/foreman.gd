@@ -353,7 +353,7 @@ func _process(delta: float) -> void:
 		super.die()
 
 
-## The pound's mark: a line of light on the ground, with a flare at each end standing
+## The pound's mark: a line of light on the ground, with stones thrown up at each end
 ## as high as the fists reach, so the hero can see that the blow is a low one and a
 ## jump leaves it. Drawn at full width from the tell's first frame, through `TellMark`
 ## (pass 760; a shadow box, a bar and two posts before).
@@ -363,8 +363,7 @@ func _draw_fx() -> void:
 	var k: float = clampf(state_time / tell(POUND_TELL), 0.0, 1.0)
 	var m := pound_mark()
 	TellMark.ground(_fx, m.position.x, m.end.y, m.size.x, MARK, k)
-	for ex: float in [m.position.x + 1.0, m.end.x - 2.0]:
-		TellMark.flare(_fx, ex, m.end.y, POUND_REACH.y, MARK, k)
+	TellStuff.dress(_fx, TellStuff.STONE, m.position.x, m.end.y, m.size.x, Rubble.ROCK_LIGHT, k, state_time, POUND_REACH.y)
 
 
 func _draw() -> void:

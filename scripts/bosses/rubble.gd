@@ -141,16 +141,12 @@ func _draw() -> void:
 		var drop := floor_y - global_position.y
 		for side: float in [-1.0, 1.0]:
 			var ex := roundf(side * RADIUS) - (1.0 if side > 0.0 else 0.0)
-			var y := RADIUS + fposmod(_t * 120.0, 10.0)
-			while y < drop - 8.0:
-				draw_rect(Rect2(ex, roundf(y), 1.0, 3.0), Color(MARK, 0.25 + 0.4 * k))
-				y += 10.0
+			TellStuff.flight(self, TellStuff.STONE, Vector2(ex, RADIUS), Vector2(ex, drop - 8.0), fposmod(_t * 5.0 + 0.25 * side, 1.0), ROCK_LIGHT, k)
 		for m in marks():
 			var r := Rect2(m.position - global_position, m.size)
 			TellMark.ground(self, r.position.x, r.end.y, r.size.x, MARK, k)
 			if is_equal_approx(m.size.x, RADIUS * 2.0):
-				for ex: float in [r.position.x + 1.0, r.end.x - 2.0]:
-					TellMark.flare(self, ex, r.end.y, MARK_POST, MARK, k)
+				TellStuff.dress(self, TellStuff.STONE, r.position.x, r.end.y, r.size.x, ROCK_LIGHT, k, _t, MARK_POST)
 		# The rock, shaking harder as it comes free.
 		var shake := Vector2(roundf(sin(_t * 70.0) * (0.5 + 1.5 * k)), roundf(2.0 * k))
 		draw_set_transform(shake, sin(_t * 31.0) * 0.25 * k)

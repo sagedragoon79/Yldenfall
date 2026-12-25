@@ -6269,7 +6269,7 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 	for who: String in ["thane_vorrund", "drowned_warden", "everbloom_avatar", "likeness", "skyrend", "gloamweaver"]:
 		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
 		var marks := src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0)
-		check(marks.contains("TellMark.ground(") and marks.contains("TellMark.flare("), "%s lays its mark and its ends with TellMark" % who)
+		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
 	# Pass 760: the six marks pass 759 left boxed (the core's lance, the heart's burst,
 	# Durgan's stomp, the Foreman's pound, a falling rock, Gnarlmaw's plunge), each in
@@ -6286,19 +6286,19 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
 		check(src.contains(rest[who]), "%s still has the function its mark is drawn in" % who)
 		var marks := src.get_slice(rest[who], 1).get_slice("\n\n\n", 0)
-		check(marks.contains("TellMark.ground(") and marks.contains("TellMark.flare("), "%s lays its mark and its ends with TellMark" % who)
+		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
 	# The core's lance has a source: sparks run down it from the eye to its mark, and
 	# stop short of the ground.
 	check(CoreBeam.MARK_SPARKS >= 4 and CoreBeam.MARK_SPARK_LIFT > 0.0, "sparks run down the lance's tell to its mark")
 	# A rock's flare is shorter than a guardian's own; the pound's stands as high as the
 	# fists reach, which is what says a jump clears it.
-	check(Rubble.MARK_POST < TellMark.POST and Rubble.MARK_POST >= 6.0, "a rock's flare is the smaller one (%.0f)" % Rubble.MARK_POST)
-	var reach := TellMark.flare_parts(0.0, 100.0, Foreman.POUND_REACH.y, Foreman.MARK, 1.0)
+	check(Rubble.MARK_POST < TellStuff.END_TALL and Rubble.MARK_POST >= 6.0, "a rock's mark is the smaller one (%.0f)" % Rubble.MARK_POST)
+	var reach := TellStuff.end_parts(TellStuff.STONE, 0.0, 100.0, Foreman.POUND_REACH.y, 1.0, Foreman.MARK, 1.0)
 	var reach_top := 100.0
 	for part: Array in reach:
 		reach_top = minf(reach_top, (part[0] as Rect2).position.y)
-	check(absf((100.0 - reach_top) - Foreman.POUND_REACH.y) <= 2.0, "the pound's flare stands as high as the fists reach (%.0f of %.0f)" % [100.0 - reach_top, Foreman.POUND_REACH.y])
+	check(absf((100.0 - reach_top) - Foreman.POUND_REACH.y) <= 2.0, "the pound's stones stand as high as the fists reach (%.0f of %.0f)" % [100.0 - reach_top, Foreman.POUND_REACH.y])
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("test_a_guardians_mark_is_light_with_a_falloff_not_a_box"), "the bible names this test")
 	check(bible.contains("Pass 760 moved") and bible.contains("the Foreman's pound, a falling rock"), "the bible says the last six marks moved over in pass 760")
