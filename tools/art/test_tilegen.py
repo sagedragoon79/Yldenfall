@@ -1563,6 +1563,47 @@ def test_one_way_plank_rests_on_a_trestle_below_the_board():
         assert opaque > 0, f"{zone} plank has no trestle below the board (row >= {deep})"
 
 
+def _underside(zone):
+    """The set of drawn pixels under a zone's plank board."""
+    px = _one_way_tile(zone).load()
+    return {(x, y) for y in range(tg.UNDER_TOP, tg.T) for x in range(tg.T) if px[x, y][3] != 0}
+
+
+BUILT_PLANKS = [z for z in tg.PLANK if z not in ("hearthroot", "evercrown")]
+
+
+def test_every_zone_carries_its_plank_its_own_way():
+    # Bible 12.207 (pass 785): the pass 780 grade named "the same trestles in every zone". The
+    # undersides differed by colour alone; now their shapes do. (Giving any two zones one painter
+    # fails this, whatever their colours.)
+    shapes = {z: _underside(z) for z in BUILT_PLANKS}
+    for i, a in enumerate(BUILT_PLANKS):
+        assert shapes[a], f"nothing carries {a}'s plank"
+        for b in BUILT_PLANKS[i + 1:]:
+            same = len(shapes[a] & shapes[b]) / len(shapes[a] | shapes[b])
+            assert same < 0.8, f"{a} and {b} carry their planks in one shape ({same:.2f} shared)"
+
+
+def test_no_stone_iron_or_lime_underside_ends_in_a_point():
+    # A hard point under a deck reads as a spike, and spikes hurt. (Moss, weed and leaves may taper.)
+    # The first Sunken Spring drips and Tower gussets came to points and fail this.
+    for zone in ("sunken", "tower", "vorrhallow", "spires", "trials"):
+        shape = _underside(zone)
+        low = max(y for _, y in shape)
+        run = best = 0
+        for x in range(2 * tg.T):  # across the seam
+            run = run + 1 if (x % tg.T, low) in shape else 0
+            best = max(best, run)
+        assert best >= 3, f"{zone}'s underside ends {best} px wide"
+
+
+def test_the_shipped_planks_are_the_painted_ones():
+    from PIL import Image
+    for zone in BUILT_PLANKS:
+        shipped = _tile(Image.open(tg.TILES / f"{zone}.png").convert("RGBA"), 0, 6)
+        assert shipped.tobytes() == _one_way_tile(zone).tobytes(), f"assets/tiles/{zone}.png is stale"
+
+
 def _lum(col):
     return 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]
 
@@ -2585,9 +2626,9 @@ def test_no_two_growths_in_a_row_share_a_habit():
 
 def test_the_shipped_vorrhallow_backdrops_are_fresh():
     from PIL import Image
-    for painter, name in ((tg.vorrhallow_far, "vorrhallow_far"), (tg.vorrhallow_mid, "vorrhallow_mid")):
+    for painter, name in ((tg.far_layer, "vorrhallow_far"), (tg.mid_layer, "vorrhallow_mid")):
         shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
-        assert shipped.tobytes() == painter().convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
+        assert shipped.tobytes() == painter("vorrhallow").convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
 
 
 def _island_runs(cells, share):
@@ -2881,6 +2922,161 @@ def test_the_shipped_bough_layers_carry_the_gridded_leaves():
         shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
         assert shipped.tobytes() == fn().convert("RGBA").tobytes(), f"{name}.png is stale: rerun tilegen.py"
     _blocks_are_whole(tg.boughs_mid(), "the boughs' mid layer")
+
+
+# --- Posterized backdrops (design bible 12.203, pass 780) ----------------------
+
+
+def _mixed(a, b, t):
+    pa, pb = tg.c(a), tg.c(b)
+    return tuple(round(pa[i] + (pb[i] - pa[i]) * t) for i in range(3)) + (236,)
+
+
+def _names(img, box):
+    names = {v[:3]: k for k, v in tg.PAL.items()}
+    return [names[img.getpixel((x, y))[:3]] for y in range(box[1], box[3]) for x in range(box[0], box[2])]
+
+
+def test_a_posterized_flat_field_is_solid_and_keeps_its_ramp():
+    # Halfway between two steps, where a dither would lay a screen door over the hill.
+    img = tg.Image.new("RGBA", (128, 128), _mixed("stone-0", "stone-1", 0.5))
+    out = tg.posterize(img, ("stone",), ("gold",))
+    assert len(set(_names(out, (0, 0, 128, 128)))) == 1, "a flat field is one solid step"
+    assert _names(out, (0, 0, 1, 1))[0].startswith("stone-"), "on the layer's own ramp"
+    assert {p[3] for p in out.get_flattened_data()} == {236}, "with its alpha as it was"
+
+
+def test_a_posterized_slope_checkers_on_the_seam_only():
+    img = tg.Image.new("RGBA", (128, 128))
+    for y in range(128):
+        for x in range(128):
+            img.putpixel((x, y), _mixed("stone-1", "stone-2", y / 127))
+    out = tg.posterize(img, ("stone",))
+    top, bottom = _names(out, (0, 0, 128, 24)), _names(out, (0, 104, 128, 128))
+    assert set(top) == {"stone-1"} and set(bottom) == {"stone-2"}, "the ends of a slope are solid"
+    d = tg.D
+    seam = [[_names(out, (x, y, x + 1, y + 1))[0] for x in range(0, 32, d)] for y in range(60 // d * d, 60 // d * d + 4 * d, d)]
+    assert all(row[i] != row[i + 1] for row in seam for i in range(len(row) - 1)), "the seam is a checker of world pixels"
+
+
+def test_a_thin_blended_line_is_not_dashed():
+    img = tg.Image.new("RGBA", (128, 128), tg.c("stone-1"))
+    for x in range(128):
+        for y in range(60, 62):
+            img.putpixel((x, y), _mixed("stone-1", "stone-2", 0.5)[:3] + (255,))
+    line = set(_names(tg.posterize(img, ("stone",)), (0, 60, 128, 62)))
+    assert len(line) == 1, f"a thin line takes one solid step, got {line}"
+
+
+def test_posterizing_keeps_a_fog_out_of_the_lights_near_blacks():
+    # A light's ramp is only taken from its second step up; palette colours stay put.
+    img = tg.Image.new("RGBA", (64, 64), (24, 30, 26, 255))
+    assert set(_names(tg.posterize(img, ("slate",), ("leaf",)), (0, 0, 64, 64))) <= {"slate-0", "slate-1"}
+    kept = tg.Image.new("RGBA", (64, 64), tg.c("ember-4"))
+    assert set(_names(tg.posterize(kept, ("slate",)), (0, 0, 64, 64))) == {"ember-4"}, "a palette colour stays"
+
+
+def test_only_the_haars_sky_is_slate():
+    # (A night over leaf is where its dark steps would creep in.)
+    for top, bottom in [("night-0", "stone-1"), ("night-0", "sky-2"), ("night-0", "leaf-1"), ("night-1", "leaf-2")]:
+        assert not [n for n in tg.gradient_ramp(top, bottom) if n.startswith("slate-")], f"{top}->{bottom} took slate"
+
+
+def _longest_level_run(tops):
+    """The longest run of neighbouring columns whose tops share one row."""
+    best = run = 1
+    for a, b in zip(tops, tops[1:]):
+        run = run + 1 if a == b else 1
+        best = max(best, run)
+    return best
+
+
+def _painted_tops(img, cx, w):
+    """The first painted row of each world-pixel column of an island at `cx`."""
+    d, px = tg.D, img.load()
+    out = []
+    for x in range((cx - w // 2) // d + 3, (cx + w // 2) // d - 3):
+        col = (x * d) % tg.BG_W
+        out.append(next(y for y in range(tg.BG_H // d) if px[col, y * d][3]))
+    return out
+
+
+def test_a_far_island_has_no_level_top_to_land_on():
+    # Bible 12.209 (pass 787): the pass 785 grade saw the Spires' backdrop islands
+    # "carry the same grass line as real platforms, so they invite false jumps".
+    # (Giving the crown back its grass lip fails this.)
+    import random as _r
+    from PIL import Image
+
+    for habit in tg.ISLAND_HABITS:
+        for seed in range(6):
+            w = 160 * tg.D // 2
+            img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+            tg.island(img, 400 + seed, 400, w, _r.Random(seed), grass=None, habit=habit)
+            tops = _painted_tops(img, 400 + seed, w)
+            assert _longest_level_run(tops) <= 10, f"{habit} {seed}: {_longest_level_run(tops)} px of its top are level"
+            assert max(tops) - min(tops) >= 6, f"{habit} {seed}: its crown rises only {max(tops) - min(tops)} px"
+    # The control: the old lip is level but for its blades.
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
+    tg.island(img, 400, 400, 160, _r.Random(1))
+    assert max(_painted_tops(img, 400, 160)) - min(_painted_tops(img, 400, 160)) < 6
+
+
+def test_the_shipped_spires_islands_are_crags():
+    from PIL import Image
+    img = Image.open(tg.BG / "spires_mid.png").convert("RGBA")
+    tg.spires_mid()  # fills SPIRES_ISLANDS
+    for cx, _cy, w, habit in tg.SPIRES_ISLANDS:
+        run = _longest_level_run(_painted_tops(img, int(cx), int(w)))
+        assert run <= 10, f"the {habit} at {cx:.0f} has {run} px of level top"
+    moss = {tg.c(n) for n in ("moss-1", "moss-2", "leaf-1", "leaf-2", "leaf-3")}
+    assert not moss & {p for _, p in img.getcolors(1 << 20)}, "a far island wears a green line"
+
+
+def test_the_sunken_far_stone_grows_from_the_roof_or_the_floor():
+    # Bible 12.209 (pass 787): the Source Hall's "wavy brick strips end in midair".
+    # Every dripstone is rooted on an edge of the picture, and all the stone in it is
+    # one mass with an edge. (A strip painted across the sky fails this.)
+    d, wide, tall = tg.D, tg.BG_W // tg.D, tg.BG_H // tg.D
+    img = tg.sunken_far()
+    assert len(tg.SUNKEN_DRIPSTONES) >= 20
+    for cx, root, way, length, _half in tg.SUNKEN_DRIPSTONES:
+        assert (root, way) in ((0, 1), (tall - 1, -1)), f"the stone at {cx} is rooted at row {root}"
+    # The lit face's grey is no tone of the sky, so it marks the stone. Walk it in from
+    # the edges; a few pixels stand alone (specks).
+    px, grey = img.load(), {tg.c("stone-1"), tg.c("stone-2")}
+    stone = {(x, y) for y in range(tall) for x in range(wide) if px[x * d, y * d] in grey}
+    rooted = {(int(cx + dx) % wide, y) for cx, root, way, length, half in tg.SUNKEN_DRIPSTONES
+              for y in range(max(0, root if way == 1 else root - length), min(tall, root + length if way == 1 else root + 1))
+              for dx in range(-int(half * 1.3) - 12, int(half * 1.3) + 13)}
+    loose = len(stone - rooted)
+    assert len(stone) > 4000, f"the cavern holds only {len(stone)} px of lit stone"
+    assert loose < 0.02 * len(stone), f"{loose} px of stone hang on nothing"
+
+
+def test_the_shipped_sunken_far_layer_is_fresh():
+    from PIL import Image
+    shipped = Image.open(tg.BG / "sunken_far.png").convert("RGBA")
+    assert shipped.tobytes() == tg.far_layer("sunken").convert("RGBA").tobytes(), "assets/bg/sunken_far.png is stale"
+
+
+def test_a_hanging_lantern_lights_the_air_with_no_ring():
+    # Bible 12.211 (pass 789): two dotted circles round each lantern read as rings.
+    # Out from the lantern the light only ever falls, a little at a time, to nothing.
+    from PIL import Image
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    tg.lamplight(img, 200, 200, 34)
+    for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        row = [img.getpixel((200 + dx * i, 200 + dy * i))[3] for i in range(36)]
+        assert row[0] > 80 and row[-1] == 0, f"it is lit at the lantern and dark past its reach ({row[0]}, {row[-1]})"
+        assert all(0 <= a - b <= 6 for a, b in zip(row, row[1:])), f"a step in the light: {row}"
+
+
+def test_the_shipped_lantern_layers_are_fresh():
+    from PIL import Image
+    for zone in ("hearthroot", "haar"):
+        shipped = Image.open(tg.BG / f"{zone}_mid.png").convert("RGBA")
+        assert shipped.tobytes() == tg.mid_layer(zone).convert("RGBA").tobytes(), f"assets/bg/{zone}_mid.png is stale"
 
 
 if __name__ == "__main__":

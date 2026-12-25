@@ -28,6 +28,7 @@ import random
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1225,14 +1226,14 @@ def darken(img, ox, oy, steps):
 PLANK = {
     "gym": {"wood": "bark", "nail": "stone-5", "strut": "bark"},
     # The Heartwood's boards are old grey timber, not the town's fresh bark (pass 637).
-    "heartwood": {"wood": "moss", "nail": "gold-4", "strut": "moss"},
-    "boughs": {"wood": "bark", "nail": "leaf-5", "strut": "bark"},
-    "haar": {"wood": "umber", "nail": "ash-4", "strut": "umber"},
-    "sunken": {"wood": "umber", "nail": "sky-5", "strut": "umber"},
-    "vorrhallow": {"wood": "ash", "nail": "crystal-5", "strut": "ash"},
-    "trials": {"wood": "ash", "nail": "ash-5", "strut": "ash"},
-    "spires": {"wood": "ochre", "nail": "gold-5", "strut": "umber"},
-    "tower": {"wood": "ash", "nail": "sky-5", "strut": "ash", "metal": True},
+    "heartwood": {"wood": "moss", "nail": "gold-4", "strut": "moss", "under": "pole"},
+    "boughs": {"wood": "bark", "nail": "leaf-5", "strut": "bark", "under": "limb"},
+    "haar": {"wood": "umber", "nail": "ash-4", "strut": "umber", "under": "batten"},
+    "sunken": {"wood": "umber", "nail": "sky-5", "strut": "umber", "under": "crust"},
+    "vorrhallow": {"wood": "ash", "nail": "crystal-5", "strut": "ash", "under": "corbel"},
+    "trials": {"wood": "ash", "nail": "ash-5", "strut": "ash", "under": "coffer"},
+    "spires": {"wood": "ochre", "nail": "gold-5", "strut": "umber", "under": "dentil"},
+    "tower": {"wood": "ash", "nail": "sky-5", "strut": "ash", "under": "flange", "metal": True},
     "evercrown": {"wood": "night", "nail": "sky-6", "strut": "night", "grown": True},
     "hearthroot": {"wood": "bark", "nail": "gold-4", "strut": "bark"},
 }
@@ -1240,8 +1241,8 @@ PLANK = {
 
 def paint_one_way(img, ox, oy, zone):
     """A plank on a trestle (design bible 12.20): 6 world pixels of board whose
-    material and fastener accent are set per zone (PLANK), carried by a drawn
-    trestle below so the ledge reads as built, not floated. hearthroot's plank is
+    material and fastener accent are set per zone (PLANK), carried by what the zone
+    builds with (UNDER) so the ledge reads as built, not floated. hearthroot's plank is
     PixelLab art and does not use this."""
     spec = PLANK.get(zone, PLANK["gym"])
     if spec.get("grown"):
@@ -1270,24 +1271,147 @@ def paint_one_way(img, ox, oy, zone):
             if x % period in (3, 12) and y == 4:
                 col = nail
             img.putpixel((ox + x, oy + y), c(col))
-    # A trestle under each board groove: a short post with two splayed legs, so
-    # the ledge reads as carried rather than floating. Kept within the lower half
-    # of the tile so it never implies a floor below.
+    UNDER[spec.get("under", "trestle")](lambda x, y, col: img.putpixel((ox + x % T, oy + y), c(col)), strut, nail)
+
+
+# What carries a plank, under its board (design bible 12.207, pass 785). The pass 780 grade named
+# "the same trestles in every zone": one row of splayed legs hung under every board, recoloured. Each
+# zone now builds its own, as it builds its decks and posts (PlankSupports). Every painter draws from
+# UNDER_TOP down, in the zone's `strut` ramp with its `nail` accent, wraps at the tile's edge so a run
+# is unbroken, and is uneven within the tile so a run is no row of matched teeth.
+UNDER_TOP = 6 * D
+
+
+def _under_trestle(put, strut, nail):
+    """The carpenter's trestle: a post under each groove with two splayed legs (the gym)."""
     leg = 4 * D
-    for gx in range(0, T, period):
-        # The post, two pixels wide, straight down from the groove.
+    for gx in range(0, T, 8 * D):
         for x in (gx, gx + 1):
-            xx = x % T
-            for y in range(6 * D, 6 * D + leg):
-                img.putpixel((ox + xx, oy + y), c(f"{strut}-2"))
-        # Two legs splaying out from the post foot, a shade darker for depth.
-        foot = 6 * D + leg
+            for y in range(UNDER_TOP, UNDER_TOP + leg):
+                put(x, y, f"{strut}-2")
+        foot = UNDER_TOP + leg
         for k in range(leg):
-            y = foot + k - 1
             for sgn in (-1, 1):
-                xx = (gx + (1 if sgn > 0 else 0) + sgn * k) % T
-                shade = "night-0" if k >= leg - 1 else f"{strut}-1"
-                img.putpixel((ox + xx, oy + y), c(shade))
+                put(gx + (1 if sgn > 0 else 0) + sgn * k, foot + k - 1, "night-0" if k >= leg - 1 else f"{strut}-1")
+
+
+def _under_pole(put, strut, nail):
+    """A round pole lashed along the board, hung with moss (the Heartwood)."""
+    for x in range(T):
+        for y, col in enumerate((f"{strut}-3", f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-1", "night-0")):
+            put(x, UNDER_TOP + y, col)
+    for x0 in (5, 20):  # two lashings of flax
+        for x in range(x0, x0 + 4):
+            for y in range(5):
+                put(x, UNDER_TOP + y, "umber-4" if (x + y) % 3 == 0 else "umber-3" if y < 3 else "umber-2")
+    for x, n in ((1, 4), (2, 7), (3, 5), (11, 3), (12, 9), (13, 11), (14, 6), (15, 3), (26, 5), (27, 8), (28, 4)):
+        for k in range(n):
+            put(x, UNDER_TOP + 5 + k, "leaf-2" if k < n // 2 else "leaf-1")
+
+
+def _under_limb(put, strut, nail):
+    """A bent limb grown along the board, in leaf (the High Boughs)."""
+    for x in range(T):
+        y0 = UNDER_TOP + 2 + round(2 * math.sin(math.tau * x / T))
+        for y in range(UNDER_TOP, y0):
+            put(x, y, "night-0")
+        for k, col in enumerate((f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-1", "night-0")):
+            put(x, y0 + k, col)
+    for lx, ly, d, big in ((4, 11, 1, 1), (13, 6, -1, 0), (22, 4, 1, 0), (27, 6, -1, 1)):
+        # A leaf: broad and round, its spine lit, never a spike (thorns hurt).
+        r = 3 if big else 2
+        for dy in range(-r, r + 1):
+            for dx in range(-r - 1, r + 2):
+                if (dx / (r + 1)) ** 2 + (dy / r) ** 2 <= 1.0:
+                    edge = ((dx + d) / (r + 1)) ** 2 + ((dy + 1) / r) ** 2 > 1.0
+                    put(lx + dx, UNDER_TOP + ly + dy, "leaf-1" if edge else "leaf-3" if dy == -r + 1 else "leaf-2")
+
+
+def _under_batten(put, strut, nail):
+    """Two cross-timbers seen end on, one split, trailing weed (the Haar)."""
+    for x0, w, h in ((3, 9, 8), (19, 8, 7)):
+        for x in range(x0, x0 + w):
+            for y in range(h):
+                rim = x in (x0, x0 + w - 1) or y == h - 1
+                put(x, UNDER_TOP + y, "night-0" if rim else f"{strut}-3" if y < 2 else f"{strut}-2")
+        for x in range(x0 + 2, x0 + w - 2):  # the end grain's ring
+            put(x, UNDER_TOP + h // 2, f"{strut}-1")
+    for y in range(1, 6):  # the split
+        put(24 + (y > 3), UNDER_TOP + y, "night-0")
+    for x, n in ((4, 5), (5, 9), (6, 6), (10, 3), (21, 4), (25, 8), (26, 5)):
+        for k in range(n):
+            put(x + (k % 5 == 4), UNDER_TOP + 7 + k, "moss-3" if k < 2 else "moss-2" if k < n - 1 else "moss-1")
+
+
+def _under_crust(put, strut, nail):
+    """A beam crusted over by the spring's lime in rounded lobes (the Sunken Spring): blunt, a
+    shade under the board and never a point, which would read as a spike."""
+    drip = (4, 6, 8, 9, 10, 10, 10, 9, 7, 5, 4, 4, 5, 6, 6, 6, 5, 4, 5, 6, 7, 7, 8, 8, 8, 7, 6, 4, 3, 3, 3, 3)
+    for x in range(T):
+        n = drip[x]
+        left = n > drip[x - 1]
+        for y in range(n):
+            col = f"{strut}-4" if left and y > 1 else f"{strut}-3" if y < n // 2 else f"{strut}-2"
+            put(x, UNDER_TOP + y, f"{strut}-1" if y == 0 else col)
+        put(x, UNDER_TOP + n, "night-0")
+    for x in (5, 23):  # a bead of water under each long lobe
+        put(x, UNDER_TOP + drip[x] - 1, nail)
+
+
+def _under_corbel(put, strut, nail):
+    """One stone corbel stepped back in three courses (Vorrhallow)."""
+    for k, (x0, x1) in enumerate(((3, 29), (7, 25), (11, 21))):
+        for x in range(x0, x1):
+            for y in range(4):
+                rim = x in (x0, x1 - 1) or y == 3
+                put(x, UNDER_TOP + k * 4 + y, "night-0" if rim else f"{strut}-3" if y == 0 else f"{strut}-2")
+    for x, y in ((15, 9), (16, 9), (15, 10), (16, 10)):  # a stud of stillglass in the lowest
+        put(x, UNDER_TOP + y, nail if y == 9 else "crystal-3")
+
+
+def _under_coffer(put, strut, nail):
+    """A cut slab, its soffit sunk in one long panel (the Trials)."""
+    for x in range(T):
+        rim = x < 2 or x >= T - 2
+        for y in range(9 if rim else 6):
+            put(x, UNDER_TOP + y, f"{strut}-3" if y == 0 else f"{strut}-2")
+        put(x, UNDER_TOP + (9 if rim else 6), "night-0")
+    for x in range(6, T - 6):
+        put(x, UNDER_TOP + 2, "night-0")
+        put(x, UNDER_TOP + 3, f"{strut}-1")
+
+
+def _under_dentil(put, strut, nail):
+    """A cornice's teeth, one broken short and one gone (the Spires)."""
+    for x in range(T):
+        put(x, UNDER_TOP, "stone-3")
+        put(x, UNDER_TOP + 1, "stone-1")
+    for x0, h in ((1, 8), (9, 8), (17, 4)):
+        for x in range(x0, x0 + 6):
+            n = h - (x - x0) // 2 if h < 8 else h
+            for y in range(n):
+                rim = x == x0 + 5 or y == n - 1
+                put(x, UNDER_TOP + 2 + y, "night-0" if rim else "stone-4" if x == x0 else "stone-3" if y < 3 else "stone-2")
+
+
+def _under_flange(put, strut, nail):
+    """An iron angle riveted along the board, with one gusset (the Tower)."""
+    for x in range(T):
+        for y, col in enumerate((f"{strut}-3", f"{strut}-2", f"{strut}-2", f"{strut}-2", f"{strut}-4", "night-0")):
+            put(x, UNDER_TOP + y, col)
+        if x % 8 == 4:
+            put(x, UNDER_TOP + 2, nail)
+    # Its foot is cut flat and broad: a point under a deck reads as a spike.
+    for k in range(7):
+        inset = max(0, k - 2)
+        for x in range(8 + inset, 24 - inset):
+            rim = x in (8 + inset, 23 - inset) or k == 6
+            put(x, UNDER_TOP + 5 + k, "night-0" if rim else f"{strut}-2" if k < 5 else f"{strut}-1")
+
+
+UNDER = {"trestle": _under_trestle, "pole": _under_pole, "limb": _under_limb, "batten": _under_batten,
+         "crust": _under_crust, "corbel": _under_corbel, "coffer": _under_coffer, "dentil": _under_dentil,
+         "flange": _under_flange}
 
 
 # The Evercrown's shelf (design bible 12.34, pass 542). Its plank was a stillglass
@@ -1875,7 +1999,8 @@ def gradient_ramp(top, bottom, stops=8):
     — the moire dot-grid the independent grade flagged (pass 500/501, bible 12.6)."""
     tr, br = c(top)[:3], c(bottom)[:3]
     # Atmosphere, not material: only the saturated ramps (palette.MUTED, pass 506).
-    sky = [n for n in PAL if n.split("-")[0] not in palette.MUTED]
+    # (Slate, pass 780, is the Haar's own: no other sky takes it.)
+    sky = [n for n in PAL if n.split("-")[0] not in palette.MUTED + ("slate",)]
     ramp = []
     for s in range(stops):
         t = s / (stops - 1)
@@ -1955,6 +2080,20 @@ def soft_glow(img, cx, cy, name, r):
             if 0 <= y < BG_H:
                 x = (cx + dx) % BG_W
                 img.putpixel((x, y), blend(img.getpixel((x, y)), over, a))
+
+
+def lamplight(img, x, y, reach, col="gold-3", peak=96):
+    """The air lit round a hanging lantern: one falloff in even tones, on clear
+    pixels only, so it lies behind the lantern and its cord (design bible 12.211).
+    It was two dotted circles, which the pass 785 grade read as rings."""
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            t = 1 - math.hypot(dx, dy) / reach
+            if t <= 0 or not 0 <= y + dy < BG_H or img.getpixel(((x + dx) % BG_W, y + dy))[3]:
+                continue
+            alpha = int(peak * t ** 1.5)
+            if alpha:
+                put(img, x + dx, y + dy, c(col, alpha))
 
 
 def far_motes(img, rng, cols, glows=5):
@@ -2232,14 +2371,7 @@ def hearthroot_mid():
             put(img, x + dx, length + 14, c("stone-2"))
         put(img, x, length + 15, c("stone-2"))
         put(img, x + 1, length + 15, c("stone-2"))
-        # A faint ring of lamplight around the lantern.
-        for r, alpha in ((18, 120), (24, 70)):
-            for k in range(96):
-                ang = k / 96 * math.tau
-                px = x + int(math.cos(ang) * r)
-                py = length + 8 + int(math.sin(ang) * r)
-                if k % 2 == 0 and 0 <= py < BG_H and img.getpixel((px % BG_W, py))[3] == 0:
-                    put(img, px, py, c("gold-3", alpha))
+        lamplight(img, x, length + 8, 34)
     return img
 
 
@@ -2498,14 +2630,18 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
             dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1)
 
 
+HAAR_SEAM = (0.12, 0.34)  # where the sky turns from its dark step to its pale one, down the layer
+
+
 def haar_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("night-1"))
-    gradient(img, "night-1", "stone-1")
-    # Steep the whole sky in a green murk.
-    murk = c("leaf-0")
+    # The murk is slate (12.203): a dark step above, the next below, and grain only on
+    # the seam. It was a violet night steeped in green by a blend, a colour of its own on
+    # every row.
     for y in range(BG_H):
+        lit = (y / BG_H - HAAR_SEAM[0]) / (HAAR_SEAM[1] - HAAR_SEAM[0])
         for x in range(BG_W):
-            img.putpixel((x, y), blend(img.getpixel((x, y)), murk, 90 + 50 * y // BG_H))
+            put(img, x, y, c("slate-1" if lit > hash2(x // D, y // D, 9) else "slate-0"))
     rng = random.Random(31)
     # Far limbs of the Tree, drowned in fog: the lower, the paler.
     for i in range(9):
@@ -2556,12 +2692,7 @@ def haar_mid():
             for dx in range(-half, half + 1):
                 col = "night-0" if dy in (0, 13) or abs(dx) == half else ("gold-6" if abs(dx) < 2 and 4 < dy < 10 else "gold-4")
                 put(img, x + dx, length + dy, c(col))
-        for r, alpha in ((22, 90), (32, 45)):
-            for k in range(120):
-                ang = k / 120 * math.tau
-                px, py = x + int(math.cos(ang) * r), length + 7 + int(math.sin(ang) * r)
-                if k % 2 == 0 and 0 <= py < BG_H and img.getpixel((px % BG_W, py))[3] == 0:
-                    put(img, px, py, c("gold-3", alpha))
+        lamplight(img, x, length + 7, 42)
     # Wisps of near fog.
     for k, y in enumerate(range(30 * D, BG_H, 110 * D)):
         fog_band(img, y + rng.randrange(0, 30) * D, 34 * D, 80, 60 + k)
@@ -2820,6 +2951,32 @@ def _stones(cells, seed, size=8):
     return out
 
 
+def island_crags(cx, cy, w, seed):
+    """The broken crown of a far island: {(x, y)} world pixels above its lip. Two to
+    four crags of unlike heights lean on each other and fall away to both ends, so
+    the top is a skyline of rock and never a level line to land on (12.209)."""
+    rng = random.Random(seed + 2)
+    x0, y0 = int(cx) // D, int(cy) // D
+    half = max(5, w // (2 * D))
+    crags = [(rng.uniform(-0.45, 0.45), rng.uniform(0.4, 0.6), 1.0)]
+    for _ in range(rng.randint(1, 3)):
+        crags.append((rng.uniform(-0.75, 0.75), rng.uniform(0.2, 0.36), rng.uniform(0.4, 0.8)))
+    tall = max(9, int(half * rng.uniform(0.34, 0.48)))
+    cells = set()
+    for x in range(x0 - half, x0 + half + 1):
+        u = (x - x0) / half
+        rise = 0.16 * (1 - u * u)
+        for at, wd, ht in crags:
+            # A crag's west side is a slope, its east side breaks off steeper.
+            side = wd * (1.25 if u < at else 0.7)
+            rise = max(rise, ht * max(0.0, 1 - abs(u - at) / side))
+        # Broken in steps two pixels wide, so no slope is a ruled line.
+        rise = rise * tall + 2.4 * (hash2(x // 2, 5, seed) - 0.35)
+        for j in range(1, int(rise) + 1):
+            cells.add((x, y0 - j))
+    return cells
+
+
 def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND_GRASS, habit="wedge"):
     """A floating sky island (design bible 12.33), painted on the world-pixel grid
     as a lit pixel prop, not one flat fill: its rock is a cluster of chunky stones
@@ -2827,11 +2984,14 @@ def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND
     upper-left face, seams one step darker, the right flank and the hanging spurs
     in shadow), closed by a dark selective outline on its shadow side and
     underside only. A three-tone grass lip caps it, blades poke above, tufts and
-    moss hang over its edges and roots dangle from its belly."""
+    moss hang over its edges and roots dangle from its belly. With no `grass` it
+    wears a broken crown of crags instead (`island_crags`): scenery, not a deck."""
     depth = int(w * rng.uniform(0.6, 0.9) * ISLAND_DEPTH[habit])
     seed = int(cx) * 7919 + int(cy)
     loc = random.Random(seed + 1)
     cells = island_cells(cx, cy, w, depth, seed, habit)
+    if grass is None:
+        cells.update({p: 0.0 for p in island_crags(cx, cy, w, seed)})
     stones = _stones(cells, seed)
     y0 = int(cy) // D
     xs = [x for x, _ in cells]
@@ -2855,26 +3015,28 @@ def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND
         if out_l:
             level = 0 if k < 0.25 else min(level, 1)  # a rim of light down the lit flank
         block(img, x, y, c(tones[max(0, level)]))
-    # The grass lip: a three-tone cap a pixel wider than the rock, its top ragged.
-    tip, blade, root = grass
-    for x in range(lo - 1, hi + 2):
-        h = hash2(x, 0, seed)
-        block(img, x, y0 - 2, c(tip if h > 0.35 else blade))
-        block(img, x, y0 - 1, c(blade if h > 0.15 else tip))
-        block(img, x, y0, c(root))
-        if hash2(x, 1, seed) > 0.7:
-            block(img, x, y0 - 3, c(tip))  # a blade standing up
-            if hash2(x, 2, seed) > 0.75:
-                block(img, x, y0 - 4, c(blade))
-    # Tufts hanging over both ends of the lip, and moss down the rock's top.
-    for edge in (lo - 1, hi + 1):
-        for d in range(loc.randint(2, 4)):
-            block(img, edge, y0 + 1 + d, c(blade if d < 1 else root))
-    for x in range(lo + 1, hi):
-        if hash2(x, 3, seed) > 0.78:
-            for d in range(1, 1 + loc.randint(1, 3)):
-                if (x, y0 + d) in cells and (x + 1, y0 + d) in cells:
-                    block(img, x, y0 + d, c(blade if d == 1 else root))
+    if grass is not None:
+        # The grass lip: a three-tone cap a pixel wider than the rock, its top ragged.
+        tip, blade, root = grass
+        for x in range(lo - 1, hi + 2):
+            h = hash2(x, 0, seed)
+            block(img, x, y0 - 2, c(tip if h > 0.35 else blade))
+            block(img, x, y0 - 1, c(blade if h > 0.15 else tip))
+            block(img, x, y0, c(root))
+            if hash2(x, 1, seed) > 0.7:
+                block(img, x, y0 - 3, c(tip))  # a blade standing up
+                if hash2(x, 2, seed) > 0.75:
+                    block(img, x, y0 - 4, c(blade))
+        # Tufts hanging over both ends of the lip, and moss down the rock's top.
+        for edge in (lo - 1, hi + 1):
+            for d in range(loc.randint(2, 4)):
+                block(img, edge, y0 + 1 + d, c(blade if d < 1 else root))
+        for x in range(lo + 1, hi):
+            if hash2(x, 3, seed) > 0.78:
+                for d in range(1, 1 + loc.randint(1, 3)):
+                    if (x, y0 + d) in cells and (x + 1, y0 + d) in cells:
+                        block(img, x, y0 + d, c(blade if d == 1 else root))
+    root = rock[3] if grass is None else grass[2]
     # Roots dangling from the belly between the spurs, darkening as they fall.
     bottoms = {}
     for (x, y) in cells:
@@ -2957,11 +3119,11 @@ SPIRES_ISLANDS = []
 # near-black keyline and capped with the meadows' bright grass, so at middle distance
 # they read as platforms of a third material beside the real decks. A far island
 # keeps its build and its place but drops a step of value, its keyline and its green:
-# its rim and lit face are the keels' mid and shadow tones, its outline is the night
-# it hangs in, and its lip is storm-dulled moss.
+# its rim and lit face are the keels' mid and shadow tones, and its outline is the
+# night it hangs in. Its lip was storm-dulled moss until the pass 785 grade read that
+# level line as "the same grass line as real platforms": it is broken crags now (12.209).
 MID_ISLAND_ROCK = ("crystal-2", "crystal-1", "night-2", "night-1")  # rim, lit, mid, shadow
 MID_ISLAND_LINE = "night-1"
-MID_ISLAND_GRASS = ("moss-2", "moss-1", "night-1")  # tip, blade, root
 
 
 def spires_mid():
@@ -2980,7 +3142,7 @@ def spires_mid():
         elif habits[i] == "shelf":
             w = int(w * 1.2)
         SPIRES_ISLANDS.append((cx, cy, w, habits[i]))
-        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=MID_ISLAND_GRASS, habit=habits[i])
+        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=None, habit=habits[i])
         if rng.random() > 0.5:
             sx, sh = cx + rng.uniform(-0.2, 0.2) * w, rng.randrange(40, 90) * D
             ruined_spire(img, sx, cy, sh, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE)
@@ -3427,35 +3589,78 @@ def evercrown_mid():
     return img
 
 
+# The Sunken Spring's far cavern (design bible 12.209, pass 787): every dripstone
+# sunken_far grew, each (centre, root row, +1 down from the roof or -1 up from the
+# floor, length, half width), in world pixels, for the guard in test_tilegen.py.
+SUNKEN_DRIPSTONES = []
+# (lit west edge, lit face, body, shadow), far to near.
+DRIPSTONE_BACK = ("stone-1", "night-1", "night-1", "night-0")
+DRIPSTONE_NEAR = ("stone-2", "stone-1", "night-1", "night-0")
+
+
+def dripstone_half(t, half, tier, seed):
+    """Half the width of a dripstone `t` of the way from its root (0) to its tip (1):
+    a flared root and a long taper, swelling in rounded tiers where the stone
+    dripped, set down and dripped again. `tier` is how many."""
+    k = t * tier
+    swell = math.sin(math.pi * (k % 1.0)) ** 0.6 * (0.10 + 0.12 * hash2(int(k), 3, seed))
+    return half * ((1 - t) ** 1.7 * 0.75 + (1 - t) ** 0.5 * 0.25 + swell * (1 - t) ** 0.5)
+
+
+def dripstone(img, cx, root, way, length, half, tones, seed, upright=False):
+    """One stalactite (`way` 1, down from `root`) or stalagmite (-1, up), fluted and
+    lit from the upper left, its tiers' undersides in shadow. No part of it is level."""
+    SUNKEN_DRIPSTONES.append((cx, root, way, length, half))
+    rim, lit, body, dark = tones
+    tier = max(2, length // 34)
+    lean = 0.0 if upright else (hash2(cx, 7, seed) - 0.5) * 0.12
+    for j in range(length):
+        t = j / length
+        y = root + way * j
+        if not 0 <= y < BG_H // D:
+            continue
+        w = max(0.6, dripstone_half(t, half, tier, seed))
+        mid = cx + lean * j
+        for x in range(int(round(mid - w)), int(round(mid + w)) + 1):
+            u = (x - mid + w) / (2 * w)
+            # How far through its tier, root to tip: the seam bows round the stone, and
+            # some seams are worn away on one side.
+            fold = (t + 5.0 * (u - u * u) / length) * tier
+            worn = hash2(int(fold), int(u * 3), seed + 5) < 0.4
+            fold %= 1.0
+            under = not worn and (fold > 0.92 if way == 1 else fold < 0.08)
+            flute = hash2(int((u + 0.02 * math.sin(j / 9.0)) * max(3, half * 0.7)), int(t * tier), seed)
+            v = u + 0.3 * (flute - 0.5) + (0.35 if under else 0.0)
+            col = rim if u < 0.5 / w and not under else lit if v < 0.36 else body if v < 0.84 else dark
+            block(img, x, y, c(col))
+
+
 def sunken_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
     gradient(img, "night-0", "sky-2")
     rng = random.Random(86)
-    # Deep under the water: a vast flooded cavern of terraced limestone pools
-    # stepping down into the dark, shafts of pale light falling from far above.
-    for i in range(10):
-        y0 = int((i + rng.uniform(0.0, 0.5)) * BG_H / 10)
-        x0 = rng.randrange(-BG_W // 4, BG_W // 2)
-        wdt = rng.randrange(BG_W // 3, BG_W)
-        for dx in range(wdt):
-            x = x0 + dx
-            bump = int(math.sin(dx / (14.0 * D) + i) * 3 * D)
-            for dy in range(3 * D):
-                put(img, x, y0 + bump + dy, c("sky-2" if dy < D else "night-1"))
-            for dy in range(3 * D, 14 * D):
-                if hash2(x // (3 * D), (y0 + dy) // (3 * D), 86 + i) > 0.25:
-                    put(img, x, y0 + bump + dy, c("stone-1" if dy < 6 * D else "night-1"))
-    # Light falling from far above, in slanted shafts.
-    for _ in range(6):
-        x = rng.randrange(BG_W)
-        w = rng.randrange(12, 30) * D
-        for y in range(BG_H):
-            for dx in range(w):
-                if (dx + y // 3) % (6 * D) < D and hash2(x + dx, y // (2 * D), 87) > 0.5:
-                    put(img, x + dx + y // 4, y, c("sky-3"))
+    wide, tall = BG_W // D, BG_H // D
+    # Deep under the water: a vast flooded cavern. Dripstone hangs from its roof and
+    # stands up from its floor in two planes, and where two met they are a column.
+    # Until pass 787 its stone was ten wavy strips laid across the sky, on nothing.
+    SUNKEN_DRIPSTONES.clear()
+    for tones, n, thick, reach, columns in ((DRIPSTONE_BACK, 11, (7, 15), (0.16, 0.42), (2, 7)),
+                                            (DRIPSTONE_NEAR, 6, (15, 30), (0.2, 0.46), (1, 4))):
+        pitch = wide / n
+        for i in range(n):
+            cx, seed = int((i + rng.uniform(0.15, 0.85)) * pitch), rng.randrange(10000)
+            half = rng.randrange(*thick)
+            if i in columns:
+                # A column: the two overlap past their waists, so it never narrows to a point.
+                dripstone(img, cx, tall - 1, -1, int(tall * 0.86), int(half * 1.5), tones, seed, True)
+                dripstone(img, cx, 0, 1, int(tall * 0.86), int(half * 1.3), tones, seed + 1, True)
+                continue
+            dripstone(img, cx, 0, 1, int(tall * rng.uniform(*reach)), half, tones, seed)
+            at = cx + rng.randrange(-int(pitch * 0.3), int(pitch * 0.3))
+            dripstone(img, at, tall - 1, -1, int(tall * rng.uniform(*reach)), int(half * 1.3), tones, seed + 1)
     # Specks drifting in the water.
-    for _ in range(260):
-        put(img, rng.randrange(BG_W), rng.randrange(BG_H), c(rng.choice(["sky-4", "sky-3", "stone-3"])))
+    for _ in range(140):
+        block(img, rng.randrange(wide), rng.randrange(tall), c(rng.choice(["sky-2", "sky-3", "stone-2"])))
     far_motes(img, rng, ["sky-2", "sky-3", "sky-1"], glows=5)
     return img
 
@@ -5062,6 +5267,37 @@ def _town_window(img, x, y, w, h, name, alpha, arched=False):
             _over(img, x + xx, y + yy, name, alpha)
 
 
+# What a wall is built of (design bible 12.203, pass 780): the ramp it takes in place of
+# the ridge's own, and how many steps up. On the master palette a wall tone of 28 parts in
+# 255 rounds away, and the whole row would be one color again (12.94, 12.98).
+TOWN_STONE = (("stone", 0), ("slate", 0), ("umber", 0), ("ash", 0), ("stone", 1))
+SPIRE_STONE = (("stone", 0), ("slate", 0), ("ash", 0), ("stone", 1))
+SPIRE_HILL = (("slate", 0), ("ash", 0), ("stone", 0), ("night", 0), ("night", 0))  # its terraces, from the crest down
+
+
+def _made_of(img, columns, top, foot, stone):
+    """Notes that `columns` of `img`, from top(x) down to foot(x), are built of `stone`;
+    ridge_layer lays it once the layer is on the palette."""
+    img.info.setdefault("stone", []).extend((x, max(0, top(x)), min(BG_H, foot(x)), stone) for x in columns)
+
+
+def _lay_stone(out, notes):
+    """Moves each noted stretch of a posterized ridge from its stone ramp to its own."""
+    names = {v[:3]: n for n, v in PAL.items()}
+    px = out.load()
+    swap = {}
+    for x, y0, y1, (ramp, up) in notes:
+        for y in range(y0, y1):
+            p = px[x, y]
+            key = (p[:3], ramp, up)
+            if key not in swap:
+                was, i = names[p[:3]].rsplit("-", 1)
+                # Its darkest step is a shadow or a slit: that stays the ridge's.
+                swap[key] = PAL[f"{ramp}-{int(i) + up}"][:3] if was == "stone" and int(i) >= 1 else p[:3]
+            px[x, y] = swap[key] + (p[3],)
+    return out
+
+
 def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
     """The town's far plane (design bible 12.94): each house has a wall tone of its
     own, a roof lit on its west slope and dark on its east, a lit west wall and a
@@ -5081,6 +5317,8 @@ def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
         peak_dx = max(cols, key=lambda dx: hs["roof"][dx])
         tone, tone_a = TOWN_WALL[int(hash2(hs["cx"] // D, k, 71) * len(TOWN_WALL)) % len(TOWN_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
+        _made_of(img, ((hs["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: near_tops[x] - 10 * D,
+                 TOWN_STONE[int(hash2(hs["cx"] // D, k, 173) * len(TOWN_STONE)) % len(TOWN_STONE)])
         lean_west = hs["roof"][cols[0]] < hs["roof"][cols[-1]]
         for n, dx in enumerate(cols):
             x = (hs["cx"] + dx) % BG_W
@@ -5169,6 +5407,10 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
             band = sum(1 for ly in lines if y >= ly)
             if band:
                 _over(img, x, y, seam, SPIRE_TERRACE_A * band)
+        for k, stone in enumerate(SPIRE_HILL):
+            y0 = max([hill[x]] + lines[:k])
+            y1 = min(lines[k:] + [foot])
+            _made_of(img, (x,), lambda _: y0, lambda _: min(y1, foot), stone)
         for k, ly in enumerate(lines):
             # Stretches of walling still stand along a terrace: a lit lip over a dark line.
             if ly + D < foot and hash2(x // (22 * D), k, 137) > 0.38:
@@ -5191,6 +5433,8 @@ def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, ligh
         tone, tone_a = SPIRE_WALL[int(hash2(sp["cx"] // D, k, 139) * len(SPIRE_WALL)) % len(SPIRE_WALL)]
         tone = {"seam": seam, "rim": rim, None: None}[tone]
         eave_y = RIDGE_BASE - int(round(sp["ground"] + sp["wall"]))
+        _made_of(img, ((sp["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: min(near_tops[x] - 10 * D, hill[x]),
+                 SPIRE_STONE[int(hash2(sp["cx"] // D, k, 173) * len(SPIRE_STONE)) % len(SPIRE_STONE)])
         base_y = RIDGE_BASE - int(round(sp["ground"] + sp["base"][1])) if sp["base"] else None
         for dx in cols:
             x = (sp["cx"] + dx) % BG_W
@@ -5536,6 +5780,128 @@ def ridge(zone):
     return img
 
 
+# Posterized backdrops (design bible 12.203, pass 780). The painters above blend: a
+# mote's glow, a ridge's light, a bank of fog. A blend of two master colours is not a
+# master colour, so a far or ridge layer shipped 60 to 430 colours off the palette and
+# read as an airbrush. `posterize` puts every blend back on the master palette:
+#  - Only on the ramps the layer is painted in (POST_RAMPS; a ridge's own colour).
+#    The nearest of all 104 swings a zone's hue: fog to olive, a stone ridge to violet.
+#  - `accents` are the ramps of its lights, from their second step up, so a dark
+#    blend can never turn into the near-black of one.
+#  - A flat field takes its nearest solid step, however far that is. Dithered, it is a
+#    screen door over the whole of a hill or a wall.
+#  - Where the light turns, a checker of whole world pixels on the seam between two steps
+#    of one ramp, and the solid steps either side of it. (A quarter and three quarters
+#    were tried: a lattice of lone dots on every slope.)
+#    A patch of dither thinner than POST_PATCH takes its nearest solid step instead,
+#    or a wall's lit edge turns into a dashed line.
+# A colour already on the palette, and every pixel's alpha, stays as it is.
+POST_PATCH = 4       # world px: the least a dithered patch spans, each way
+POST_FLAT = 4        # world px: a field of one colour this wide and tall is flat
+POST_SEAM = 0.05     # a blend this much past a quarter of the way to the next step checkers
+POST_RAMPS = {       # zone: (the far layer's ramps, its lights')
+    "hearthroot": (("night", "stone", "bark"), ("gold", "ember")),
+    "heartwood": (("night", "stone", "bark"), ("gold", "sky", "leaf")),
+    "tower": (("night", "stone", "bark", "ember", "crystal"), ("gold",)),
+    "haar": (("slate",), ("leaf", "gold", "sky")),
+    "spires": (("night", "crystal"), ("gold", "sky")),
+    "vorrhallow": (("night", "sky", "stone"), ("crystal",)),
+    "evercrown": (("night", "crystal"), ("sky",)),
+    "sunken": (("night", "sky", "stone"), ("gold", "leaf")),
+    "trials": (("night", "stone", "crystal"), ("gold", "sky")),
+}
+
+
+def _oklab(rgb):
+    """sRGB 0-255 to Oklab, where an even step looks even."""
+    r, g, b = ((v / 255 / 12.92 if v <= 10.31475 else ((v / 255 + 0.055) / 1.055) ** 2.4) for v in rgb)
+    lo = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    me = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    sh = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * lo + 0.7936177850 * me - 0.0040720468 * sh,
+            1.9779984951 * lo - 2.4285922050 * me + 0.4505937099 * sh,
+            0.0259040371 * lo + 0.7827717662 * me - 0.8086757660 * sh)
+
+
+def _gap(a, b):
+    return sum((a[i] - b[i]) ** 2 for i in range(3))
+
+
+def _wide(mask, n):
+    """`mask` (numpy bools) less every part narrower or lower than `n` cells: a
+    morphological opening with an n by n square, wrapping sideways as the layers do."""
+    def slide(m, op, sign):
+        out = m.copy()
+        for dy in range(n):
+            for dx in range(n):
+                out = op(out, np.roll(m, (sign * dy, sign * dx), (0, 1)))
+        return out
+    return slide(slide(mask, np.logical_and, -1), np.logical_or, 1)
+
+
+def posterize(img, ramps, accents=()):
+    """`img` with every blended colour put back on the master palette (see above)."""
+    lab = {n: _oklab(PAL[n][:3]) for n in PAL}
+    solid = {PAL[n][:3]: n for n in PAL}
+    picks = []                       # (one step, the next, their Oklab, what a checker costs)
+    for n in PAL:
+        ramp, i = n.rsplit("-", 1)
+        if ramp not in ramps and not (ramp in accents and int(i) >= 1):
+            continue
+        picks.append((n, n, lab[n], 0.0))
+        up = f"{ramp}-{int(i) + 1}"
+        if up in PAL:
+            half = tuple((lab[n][k] + lab[up][k]) / 2 for k in range(3))
+            picks.append((n, up, half, POST_SEAM * _gap(lab[n], lab[up])))
+    a = np.array(img)
+    key = (a[..., 0].astype(int) << 16) | (a[..., 1].astype(int) << 8) | a[..., 2]
+    found, inv = np.unique(key, return_inverse=True)
+    inv = inv.reshape(key.shape)
+    lo, hi, near = [], [], []
+    for k in found:
+        rgb = (int(k) >> 16, (int(k) >> 8) & 255, int(k) & 255)
+        if rgb in solid:
+            low = high = close = solid[rgb]
+        else:
+            at = _oklab(rgb)
+            low, high = min(picks, key=lambda p: _gap(p[2], at) + p[3])[:2]
+            close = min((low, high), key=lambda n: _gap(lab[n], at))
+        lo.append(PAL[low][:3])
+        hi.append(PAL[high][:3])
+        near.append(PAL[close][:3])
+    lo, hi, near = np.array(lo)[inv], np.array(hi)[inv], np.array(near)[inv]
+    y, x = np.indices(key.shape)
+    same = (key == np.roll(key, -1, 0)) & (key == np.roll(key, -1, 1))
+    flat = _wide(same, POST_FLAT * D)
+    dithered = _wide((lo != hi).any(-1) & ~flat & (a[..., 3] > 0), POST_PATCH * D)
+    up = (x // D + y // D) % 2 == 1
+    rgb = np.where(dithered[..., None], np.where(up[..., None], hi, lo), near)
+    out = a.copy()
+    out[..., :3] = np.where(a[..., 3:] > 0, rgb, a[..., :3])
+    return Image.fromarray(out, "RGBA")
+
+
+def far_layer(zone):
+    """The far layer as it ships: painted, then on the master palette."""
+    img = BACKGROUNDS[zone][0]()
+    return posterize(img, *POST_RAMPS[zone]) if zone in POST_RAMPS else img
+
+
+def mid_layer(zone):
+    """The mid layer as it ships. The Haar's near fog lies over its limbs: the one mid that blends."""
+    img = BACKGROUNDS[zone][1]()
+    return posterize(img, ("slate",)) if zone == "haar" else img
+
+
+def ridge_layer(zone):
+    """The ridge as it ships, on its own ramp and its lights'."""
+    light = RIDGE_LIGHT.get(zone)
+    ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
+    img = ridge(zone)
+    out = posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
+    return _lay_stone(out.copy(), img.info.get("stone", ()))
+
+
 BACKGROUNDS = {
     "heartwood": (heartwood_far, heartwood_mid),
     "hearthroot": (hearthroot_far, hearthroot_mid),
@@ -5555,12 +5921,12 @@ def main():
     for zone in ZONES:
         build_tileset(zone)
     BG.mkdir(parents=True, exist_ok=True)
-    for zone, (far, mid) in BACKGROUNDS.items():
-        save_png(far(), BG / f"{zone}_far.png")
+    for zone, (_, mid) in BACKGROUNDS.items():
+        save_png(far_layer(zone), BG / f"{zone}_far.png")
         if mid:
-            save_png(mid(), BG / f"{zone}_mid.png")
+            save_png(mid_layer(zone), BG / f"{zone}_mid.png")
     for zone in RIDGE_KIND:
-        save_png(ridge(zone), BG / f"{zone}_ridge.png")
+        save_png(ridge_layer(zone), BG / f"{zone}_ridge.png")
     for zone in FORE_KIND:
         save_png(foreground(zone), BG / f"{zone}_fore.png")
     for zone in HANG_KIND:

@@ -1048,9 +1048,72 @@ func test_plank_each_zone_family_hangs_its_own_rig() -> void:
 	check(look.bolt in tones, "the ring is lit in the zone's accent")
 	# Every tone is in the palette.
 	var palette := _palette()
-	for rig: String in PlankSupports.RIGS:
+	for rig: String in PlankSupports.RIGS.filter(func(q: String) -> bool: return not q in HungStrand.STYLES):
 		for p: Array in PlankSupports.rig_parts(br, look_of.call(rig)):
 			check(palette.has(p[1]), "%s: %s is a palette value" % [rig, p[1]])
+
+
+## Pass 783 (bible 12.205): the pass 780 grade read "the same rope-hung trays in every zone". The
+## Heartwood, the Boughs and the Haar hang a deck by its two ends, each in a hold of its own.
+func test_plank_the_woods_and_the_haar_hang_their_decks_their_own_way() -> void:
+	var holds_of := {"heartwood": "root", "boughs": "vine", "haar": "timber"}
+	for zone: String in holds_of:
+		check(PlankSupports.LOOKS[zone].rig == holds_of[zone], "%s hangs its decks in its own hold (%s)" % [zone, PlankSupports.LOOKS[zone].rig])
+	# In a room: no bridle, one strand an end, one end the stouter, and the picture drawn where the hanger is.
+	var map := "##############\n#............#\n#............#\n#............#\n#............#\n#...-----....#\n#............#\n#............#\n#............#\n#............#\n#............#\n#............#\n##############"
+	for zone: String in holds_of:
+		var room := Room.from_text("zone: %s\n---\n%s" % [zone, map])
+		arena.add_child(room)
+		var holds := room.get_node_or_null("PlankSupports") as PlankSupports
+		check(holds != null and holds.bridles.is_empty(), "%s: no rope triangle" % zone)
+		var sides: Array = holds.strands.map(func(st: Dictionary) -> int: return st.side) if holds else []
+		check(sides == [-1, 1], "%s: a strand at each end (%s)" % [zone, sides])
+		if sides == [-1, 1]:
+			check(HungStrand.stout(-1, holds.strands[0].seed) != HungStrand.stout(1, holds.strands[1].seed), "%s: one end is the stouter" % zone)
+			for i in 2:
+				var st: Dictionary = holds.strands[i]
+				var box := Rect2(st.origin, st.texture.get_size())
+				var x := 4.0 * T + PlankSupports.INSET if i == 0 else 9.0 * T - PlankSupports.INSET
+				check(box.position.x < x and box.end.x > x and box.position.y <= 1.0 * T and box.end.y > 5.0 * T + PlankSupports.DECK_FOOT, "%s: it runs from the roof to under the deck at %s: %s" % [zone, x, box])
+				check(box.position.x > 3.0 * T and box.end.x < 10.0 * T, "%s: and strays less than a tile past the deck: %s" % [zone, box])
+		room.queue_free()
+	# Every strand is unbroken from roof to deck, in palette tones, and its two ends differ.
+	var palette := _palette()
+	for style: String in HungStrand.STYLES:
+		for seed_value in 12:
+			var left := HungStrand.pixels(style, 100.0, 16.0, 176.0, -1, seed_value)
+			var right := HungStrand.pixels(style, 100.0, 16.0, 176.0, 1, seed_value)
+			check(left.size() != right.size(), "%s %d: the two ends are not a pair" % [style, seed_value])
+			for px: Dictionary in [left, right]:
+				var rows := {}
+				var strange := {}
+				for c: Vector2i in px:
+					rows[c.y] = true
+					if not palette.has(px[c]):
+						strange[px[c]] = true
+				var gaps := range(16, 177).filter(func(y: int) -> bool: return not rows.has(y))
+				check(gaps.is_empty(), "%s %d: it holds the deck all the way up (gaps at %s)" % [style, seed_value, gaps])
+				check(strange.is_empty(), "%s: every tone is a palette value (%s)" % [style, strange.keys()])
+	# Some of the Haar's posts have snapped and are spliced: some decks, never both ends, never a short post.
+	var broken := 0
+	for seed_value in 60:
+		var ends := [-1, 1].filter(func(side: int) -> bool: return HungStrand.has_snapped(side, 160.0, seed_value))
+		check(ends.size() <= 1, "deck %d has a sound post" % seed_value)
+		broken += ends.size()
+		if ends.size() == 1:
+			var tones := HungStrand.pixels("timber", 100.0, 16.0, 176.0, ends[0], seed_value).values()
+			check(HungStrand.FLAX[0] in tones and HungStrand.FLAX[1] in tones, "deck %d: rope splices the break" % seed_value)
+			check(not HungStrand.has_snapped(ends[0], HungStrand.SNAP_MIN - 1.0, seed_value), "a short post never snaps")
+	check(broken >= 15 and broken <= 45, "about half the decks have a snapped post (%d of 60)" % broken)
+	# With nothing over it, a strand fades out toward its top.
+	var faded: Dictionary = HungStrand.bake(HungStrand.pixels("root", 100.0, 16.0, 176.0, 1, 3), false)
+	var img: Image = faded.texture.get_image()
+	var alpha_in := func(row: int) -> float:
+		var most := 0.0
+		for i in img.get_width():
+			most = maxf(most, img.get_pixel(i, row).a)
+		return most
+	check(alpha_in.call(2) < 0.1 and alpha_in.call(img.get_height() - 6) > 0.9, "a strand from out of view fades in: %s to %s" % [alpha_in.call(2), alpha_in.call(img.get_height() - 6)])
 
 
 ## Pass 761 (bible 12.186): a grown arm is whole world pixels, the stalk's grain, not

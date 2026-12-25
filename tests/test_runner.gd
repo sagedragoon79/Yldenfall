@@ -1,6 +1,7 @@
 extends Node
 ## Headless test runner. Run with:
 ##   godot --headless --path . --fixed-fps 60 res://tests/test_runner.tscn
+## `-- --filter=a,b` runs the tests whose names hold a or b; `=name` is that test alone.
 ## Exits with code 1 if any check fails.
 
 const SUITES := [
@@ -34,6 +35,8 @@ const SUITES := [
 	preload("res://tests/test_backdrop.gd"),
 	preload("res://tests/test_time_tint.gd"),
 	preload("res://tests/test_room_light.gd"),
+	preload("res://tests/test_lamp_light.gd"),
+	preload("res://tests/test_townsfolk.gd"),
 	preload("res://tests/test_light_shaft.gd"),
 	preload("res://tests/test_lore_tablet.gd"),
 	preload("res://tests/test_chest.gd"),
@@ -47,6 +50,7 @@ const SUITES := [
 	preload("res://tests/test_durgan_arena.gd"),
 	preload("res://tests/test_gloamweaver_arena.gd"),
 	preload("res://tests/test_snapcrown_arena.gd"),
+	preload("res://tests/test_snapcrown_art.gd"),
 	preload("res://tests/test_skyrend_arena.gd"),
 	preload("res://tests/test_vorrund_arena.gd"),
 	preload("res://tests/test_likeness_arena.gd"),
@@ -99,6 +103,7 @@ const SUITES := [
 	preload("res://tests/test_decor_copies.gd"),
 	preload("res://tests/test_backdrop_room_shift.gd"),
 	preload("res://tests/test_view.gd"),
+	preload("res://tests/test_falls.gd"),
 	preload("res://tests/test_feel_lab.gd"),
 	preload("res://tests/test_stillstone_climbs.gd"),
 	preload("res://tests/test_pogo_routes.gd"),
@@ -145,7 +150,7 @@ func _ready() -> void:
 		suite.runner = self
 		for m in suite.get_method_list():
 			var name: String = m["name"]
-			if not name.begins_with("test_") or (_filter != "" and not Array(_filter.split(",")).any(func(part: String) -> bool: return name.contains(part))):
+			if not name.begins_with("test_") or (_filter != "" and not Array(_filter.split(",")).any(func(part: String) -> bool: return name == part.substr(1) if part.begins_with("=") else name.contains(part))):
 				continue
 			var arena := Node2D.new()
 			add_child(arena)

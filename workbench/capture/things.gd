@@ -17,7 +17,7 @@ const SETTLE := 4
 
 var _queue: Array = []   # [make: Callable, out_path, foe: bool]
 var _view: SubViewport
-var _current: Node2D
+var _stage: Node2D  # holds one thing and whatever it builds round itself
 var _out := ""
 var _wait := 0
 var _t := 0.3
@@ -64,32 +64,38 @@ func _ready() -> void:
 
 
 func _next() -> void:
-	if _current != null:
-		_current.queue_free()
-		_current = null
+	if _stage != null:
+		_stage.queue_free()
+		_stage = null
 	if _queue.is_empty():
 		get_tree().quit()
 		return
 	var job: Array = _queue.pop_front()
-	_current = job[0].call()
 	_out = job[1]
-	if job[2]:
-		# Feet on a floor line two thirds down, so tall guardians fit above it.
-		_current.position = Vector2(STAGE.x * 0.5, STAGE.y * 0.7)
-	else:
-		_current.position = STAGE * 0.5
-	_view.add_child(_current)
-	_current.process_mode = Node.PROCESS_MODE_DISABLED
-	if job[2]:
-		_current.set("state", _state)
-		_current.set("state_time", _t)
-		_current.set("facing", 1)
-	_current.queue_redraw()
+	_stage = stage(_view, job[0].call(), job[2], _state, _t)
 	_wait = SETTLE
 
 
+## Stands `thing` in `view` on a stage of its own. A guardian adds to its parent (the
+## Haar Wyrm his heads and the cistern), so the stage goes when the thing does: with one
+## shared, the cistern stood behind everything drawn after him (pass 782).
+static func stage(view: Node, thing: Node2D, foe: bool, state := "idle", t := 0.3) -> Node2D:
+	var out := Node2D.new()
+	# Foes: feet on a floor line two thirds down, so tall guardians fit above it.
+	thing.position = Vector2(STAGE.x * 0.5, STAGE.y * 0.7) if foe else STAGE * 0.5
+	out.process_mode = Node.PROCESS_MODE_DISABLED
+	view.add_child(out)
+	out.add_child(thing)
+	if foe:
+		thing.set("state", state)
+		thing.set("state_time", t)
+		thing.set("facing", 1)
+	thing.queue_redraw()
+	return out
+
+
 func _process(_delta: float) -> void:
-	if _current == null:
+	if _stage == null:
 		return
 	_wait -= 1
 	if _wait > 0:

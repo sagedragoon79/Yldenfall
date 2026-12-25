@@ -15,7 +15,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 ## Engine and commands
 
 - Godot **4.7.2** (pinned in `tools/godot-version.txt`). GDScript with static typing.
-- Run tests: `GODOT=<godot binary> tools/run_tests.sh` (must pass before merging).
+- Run tests: `GODOT=<godot binary> tools/run_tests.sh` (must pass before merging). The same suite in parts, 12 at a time:
+  `GODOT=<godot binary> python3 tools/run_tests_split.py` (all but the check that every sound is heard, which CI makes).
 - Screenshot a room: `GODOT=<godot binary> tools/screenshot.sh out.png [tileX,tileY] [room]`.
   Uses `xvfb-run` where present (Linux, CI); elsewhere (Windows) it opens the window off-screen.
   Look at screenshots of anything visual you change.
@@ -25,8 +26,9 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `python3 tools/audio/levels.py --check`. Palette: `python3 tools/art/palette.py`.
 - Regenerate zone tilesets and parallax backgrounds: `python3 tools/art/tilegen.py` (every new
   zone folder in `levels/` needs a material spec there; a test checks it).
-- Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy and NPC sheets (NPCs from their
-  `look` in `data/npcs.json`; rerun after adding a person): `python3 tools/art/castgen.py`. Room decor atlases:
+- Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
+  Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
+  `python3 tools/art/townsfolk.py`. Room decor atlases:
   `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.
 - Boss practice (a development tool, design bible 11): launch with `-- --practice` for the title's Boss practice row, or
   `--practice=N` to start guardian N (the rush's order) at its door with its par kit. Reports go to `user://practice_log.csv`.
@@ -34,6 +36,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Haar Wyrm's rig (design bible 8.4 and 13.7): `python3 tools/art/wyrm_rig_pack.py` packs Sean's head, body and
   neck art into `assets/bosses/haar_wyrm/` (`--sheet OUT.png` to check the clips line up). Film it with the game's
   `--wyrm-seed=N --wyrm-reel`; `--wyrm-drawn` shows the old code-drawn one beside it.
+- Snapcrown's painted parts (design bible 12.210): `python3 tools/art/snapcrown_parts.py` (`--sheet OUT.png` to look at them).
 - UI pixel font (every glyph is drawn in the script; `PixelFont` loads it): `python3 tools/art/fontgen.py`.
   Draw UI text with `PixelFont.draw`, never `draw_string` with another font.
 - Item icons and people's portraits (`UiArt` loads them; rerun after adding an item or a person): `python3 tools/art/icongen.py`

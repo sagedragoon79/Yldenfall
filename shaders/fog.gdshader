@@ -9,6 +9,12 @@ shader_type canvas_item;
 // mirror keeps), and the clearing steps between four levels through a 4 x 4
 // ordered dither in 2-pixel blocks rather than snapping to rings.
 //
+// Pass 782 (bible 12.204): two grades running saw a flat veil that smeared walls
+// and floor alike, with lights as punched masks. The fog now hangs in the air
+// only: stone is a still, dark mass (rock_tex), where no wisp climbs and a light
+// reaches a tile or so in. The light and the halo fall off in LIGHT_STEPS levels
+// a pixel fine, under what the eye picks out (the rule in 12.108).
+//
 // Pass 738 (bible 12.182): the fifth grade running called the Haar overlay out:
 // "lanterns cast circular blobs over the art instead of lighting it, and the
 // marsh road is a uniform grey-green fog". Two answers here. A lamp now hangs a
@@ -42,6 +48,11 @@ uniform float floor_y = 0.0;
 // is value noise for a texture fetch, far cheaper than hashing per fragment.
 uniform sampler2D drift_tex : repeat_enable, filter_linear;
 
+// Where the room is stone, one texel a tile (Fog._map_rock): 0 in the air,
+// ROCK_FACE in stone that touches air, 1 deeper in. rock_origin is its corner.
+uniform sampler2D rock_tex : repeat_disable, filter_linear;
+uniform vec2 rock_origin = vec2(0.0);
+
 // World position of the fog texture's top-left pixel: the fog is drawn one
 // texel per world pixel in its own small viewport (see Fog) and scaled up.
 uniform vec2 origin = vec2(0.0);
@@ -52,8 +63,17 @@ varying vec2 world_pos;
 const float POCKET_WAVER = 0.18;
 // The share of a pocket's radius a lamp's halo reaches, and the most of the lit
 // art it lays its warmth over. Mirrored by Fog.lamp_glow_at.
-const float GLOW_CORE = 0.75;
-const float GLOW_ALPHA = 0.3;
+const float GLOW_CORE = 0.9;
+const float GLOW_ALPHA = 0.34;
+// The levels a light falls off in, mixed by the dither.
+const float LIGHT_STEPS = 14.0;
+const float TILE = 16.0;
+// In deep stone: the share of its thickness the fog keeps, and the share of a
+// light that reaches in.
+const float ROCK_VEIL = 0.8;
+const float ROCK_LIGHT = 0.15;
+// How far its shade is from the murk's deep color toward its pale one.
+const float ROCK_LIFT = 0.18;
 // The fog pools: it keeps all its thickness along the floor and POOL_LIFT of it
 // POOL_SPAN px above. Mirrored by Fog.pool_at.
 const float POOL_SPAN = 200.0;
@@ -93,12 +113,20 @@ void fragment() {
 			}
 		}
 	}
-	// Four steps, dithered between in 2-pixel blocks, never a smooth gradient
-	// and never hard rings.
-	ivec2 cell = ivec2(mod(floor(p / 2.0), 4.0));
+	// Stone: its own tiles exactly (the texel under p), deepening inward.
+	vec2 at = (p + 0.5 - rock_origin) / TILE;
+	ivec2 map = textureSize(rock_tex, 0);
+	float rock = 0.0;
+	if (texelFetch(rock_tex, clamp(ivec2(floor(at)), ivec2(0), map - 1), 0).r > 0.0) {
+		rock = texture(rock_tex, at / vec2(map)).r;
+	}
+	clear *= mix(1.0, ROCK_LIGHT, smoothstep(0.3, 1.0, rock));
+	// Many small steps, dithered between a pixel at a time: no ring and no
+	// pattern shows.
+	ivec2 cell = ivec2(mod(p, 4.0));
 	float thresh = (BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0;
-	clear = floor(clear * 3.0 + thresh) / 3.0;
-	lamp = floor(lamp * 3.0 + thresh) / 3.0;
+	clear = floor(clear * LIGHT_STEPS + thresh) / LIGHT_STEPS;
+	lamp = floor(lamp * LIGHT_STEPS + thresh) / LIGHT_STEPS;
 	// Steam climbs (the pattern scrolls up); a cooled mist slides sideways.
 	vec2 slow = mix(vec2(TIME * 0.15, TIME * 0.05), vec2(TIME * 0.03, TIME * 0.24), steam);
 	vec2 fast = mix(vec2(-TIME * 0.3, 0.0), vec2(TIME * 0.05, TIME * 0.5), steam);
@@ -106,17 +134,22 @@ void fragment() {
 		+ texture(drift_tex, (p / 13.0 + fast) / 64.0).r * 0.4;
 	// Banks a room wide, travelling with the murk: where the fog is heaped and
 	// where it has thinned, so no two stretches of road are the same wash.
-	float bank = texture(drift_tex, (p / 150.0 + slow * 0.5) / 64.0).r;
-	// Rising wisps: tall thin threads of paler steam, stepped through the same
-	// dither so they stay pixel art.
-	float wisp = texture(drift_tex, (vec2(p.x / 7.0, p.y / 44.0 + TIME * 0.55)) / 64.0).r;
-	wisp = floor(smoothstep(0.58, 0.9, wisp) * 2.0 + thresh) / 2.0 * steam;
+	// Wider than they are tall, as fog lies.
+	float bank = smoothstep(0.15, 0.85, texture(drift_tex, (p / vec2(210.0, 80.0) + slow * 0.5) / 64.0).r);
+	// Rising wisps: threads of paler steam that curl as they climb, soft at
+	// their sides, stepped as finely as the light.
+	float curl = texture(drift_tex, vec2(p.x / 90.0, p.y / 64.0 + TIME * 0.3) / 64.0).r - 0.5;
+	float wisp = texture(drift_tex, vec2((p.x + curl * 30.0) / 19.0, p.y / 70.0 + TIME * 0.35) / 64.0).r;
+	wisp = floor(smoothstep(0.5, 1.0, wisp) * LIGHT_STEPS + thresh) / LIGHT_STEPS * steam * (1.0 - rock);
 	// It lies heaviest on the ground and thins into the open air above.
 	float pool = mix(1.0, POOL_LIFT, smoothstep(0.0, POOL_SPAN, floor_y - p.y));
-	float body = min(1.0, 0.76 + 0.14 * drift + 0.20 * bank);
+	float body = min(1.0, 0.72 + 0.12 * drift + 0.30 * bank);
+	body = mix(body, ROCK_VEIL, rock);
 	float thick = density * (1.0 - clear) * body * pool;
-	vec3 col = mix(fog_color.rgb, deep_color.rgb, 0.46 + 0.18 * drift + 0.22 * bank);
+	vec3 col = mix(fog_color.rgb, deep_color.rgb, 0.74 - 0.12 * drift - 0.26 * bank);
 	col = mix(col, warm_color.rgb, 0.16 * steam + 0.3 * wisp);
+	// Stone sinks into a shade of the murk's own color, never to black.
+	col = mix(col, mix(deep_color.rgb, fog_color.rgb, ROCK_LIFT), smoothstep(0.0, 0.8, rock));
 	// The halo: the lamp's warmth through the murk around it, and a wash of its
 	// light over the art it has cleared, so the lantern lights what it stands by.
 	col = mix(col, lamp_color.rgb, lamp * 0.8);

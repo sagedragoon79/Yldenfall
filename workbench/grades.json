@@ -1066,5 +1066,57 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.0
   }
+ },
+ {
+  "t": "Dec 23, 2026 (pass 779)",
+  "overall": 6.1,
+  "note": "Pass 779 spread (the Fungus Shaft, the boughs hit, the Smelter, the Drowned Stair, the Drowned Warden's wave tell, the Drowned Nave, Kettleforge's smith, the Heart Gate, the tower hit, the Thicket Road, Hearthroot's East Gate). A different grader from pass 775's (5.3), so read the list, not the number. What works: the molten ladle as a focal point, the hero's silhouette everywhere, the green canopy's and the city's depth, the shop panel. Its defects in order: boxy, ruler-straight rooms; dead wall and black fills up to half the frame; foes sink into the scenery (green on green, teal on teal); the Warden looks pasted in (smooth, pale shading and a full yellow tell outline beside the crisp dark hero, one leg hanging beside the pillar); two character styles (townsfolk and the smith's portrait simpler than the hero); flat, vector-like mid backgrounds (the wavy bands in the Wellspring don't read as anything); the Drowned Stair's fog a uniform grey veil; hits lack force; visible seams and rectangles (hard vertical lighting cuts in the Fungus Shaft, a lighter slab under the pits in the boughs, a boxy purple column in the Heart Gate); weak hazard colours (pale spikes, leafy lumps).",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.0,
+   "Characters and foes": 5.9,
+   "Combat readability": 5.8,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.4
+  }
+ },
+ {
+  "t": "Dec 23, 2026 (pass 780)",
+  "overall": 6.1,
+  "note": "Pass 780 spread (the Fountain Plaza, the boughs hit, the Smelter, the Marsh Road, the Drowned Warden's wave tell, the Rootway, a shop, the Storm Ledge, the tower hit, the Flooded Hall, Vorrund's leap tell, the Veins). A different grader from pass 779's (6.1 too), so read the list, not the number. What works: each zone's hue and motif (the spiral trunk, the crucible), the hero findable in every room, the shop panel. Its defects in order: Thane Vorrund in chunky pixels beside the fine hero (his redraw is PR 870, waiting on Sean); rooms are boxes (the Rootway, the Smelter, the boughs, the tower hit); the backdrops of the plaza, the Wellspring and the Storm Ledge look like vector art, flat silhouettes and bands that describe no place; the Warden is not grounded, one leg beside the pillar, with a full yellow tell outline; the Haar's fog smears walls, floor and platforms alike and its light holes look like punched masks; foes sink into the background (the Flooded Hall, the Smelter's ceiling foe); hits lack force; the same rope-hung trays and trestles in every zone; the town hub feels empty; the shop's item art and portrait are simple and the minimap is heavy.",
+  "areas": {
+   "Art and cohesion": 5.8,
+   "Environments": 6.3,
+   "Characters and foes": 5.7,
+   "Combat readability": 5.9,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.6
+  }
+ },
+ {
+  "t": "Dec 24, 2026 (pass 785)",
+  "overall": 6.1,
+  "note": "Pass 785 spread (Amber Falls, the heartwood hit, the Marsh Road, the Drowned Market, Durgan's stomp tell, the Broken Shrine, the smith's shop, the Bat Belfry, the spires hit, the Source Hall, Snapcrown's vine tell, Market Row). The same overall as pass 780 from a different grader, so read the list, not the number. What works: the hero reads in every zone, each zone's palette and materials, the lit terrain edges, the shop panel, Durgan's machine. Its defects in order: mixed rendering styles (Snapcrown is flat fills beside a painterly Durgan; the townspeople are flat pegs); backdrops of flat geometric shapes; the honey fall and the waterfall are flat rectangles; hits and wind-ups lack force; terrain repeats on a grid; too much black frame; the Marsh Road is murky; platforms feel placed, not built, and the Spires' backdrop islands have grass tops like real ones; small foes lack threat; lamps are ringed halos that light nothing; the hub feels empty; a square dark smudge in the Broken Shrine's sky and brick strips that end in midair in the Source Hall.",
+  "areas": {
+   "Art and cohesion": 5.7,
+   "Environments": 6.0,
+   "Characters and foes": 6.2,
+   "Combat readability": 5.9,
+   "UI and menus": 7.2,
+   "Atmosphere and lighting": 6.5
+  }
+ },
+ {
+  "t": "Dec 24, 2026 (pass 790)",
+  "overall": 6.1,
+  "note": "Pass 790 spread (Market Row, Polesend, Kettleforge, the Sunlit Bough, the Deep Roots, the Storm Ledge, the Wellspring, the Throne Hall, the smith's shop, the tower hit, the Warden's wave tell, the haar tell). The same overall as pass 785 from a different grader, so read the list, not the number. What works: the hero reads in every room; the shop menu, the pouring crucible and Market Row approach commercial quality. Its defects in order: Thane Vorrund's chunky pixels beside the hero; Polesend, Kettleforge and the Throne Hall are flat corridors with thick dead bands; the towns' houses are one round-topped shed, with doors shorter than the villagers; backdrops mix styles (the Sunlit Bough's square stump and big flat leaves, the Storm Ledge's clipped cloud discs, the Wellspring's wavy bands); the Warden stands on nothing in mid-water; the haar tell is lost in murk; the hit's spark covers the blow; terrain repeats; the Throne Hall's flat blue panel and the Deep Roots' plank door read as debug shapes; the townspeople are small, stiff and evenly spaced. The people were in pass 785's first defect and are its last now.",
+  "areas": {
+   "Art and cohesion": 5.8,
+   "Environments": 5.7,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.3,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.5
+  }
  }
 ]

@@ -49,6 +49,9 @@ var _grates := {}
 var _secret_cells := {}
 var _deep_shade: DeepShade
 var _floor_shade: FloorShade
+## The deep and the floor shades on the secret's cover, or null.
+var _cover_deep: DeepShade
+var _cover_floor: FloorShade
 var _soffit_shade: SoffitShade
 var _top_lip: TopLip
 ## Where Carillon's rain lands (design bible 12.107); null where it does not rain.
@@ -72,6 +75,8 @@ var _sap_cells := {}
 var _sap_node: SapPool
 ## Cells drawn as ground (real walls and fake ones), for picking autotiles.
 var _solid_look := {}
+## Counts up whenever holds_murk's answer changes, so the fog reads it again.
+var look_version := 0
 ## Each ground cell's settled tier (`_depth`); empty until first asked for.
 var _tiers := {}
 ## Slope cells (`/`, `\`): ground to their neighbours, but half open air, so
@@ -101,6 +106,7 @@ func _physics_process(delta: float) -> void:
 	secrets.modulate.a = move_toward(secrets.modulate.a, target, delta * 4.0)
 	if inside and not _secret_revealed:
 		_secret_revealed = true
+		look_version += 1
 		# The find chimes once in a journey (pass 465): coming back to a hidden
 		# room you already know fades its cover as before, in silence.
 		if not GameState.flag("secret:" + id):
@@ -348,7 +354,7 @@ func build(text: String) -> void:
 	if secrets != null and not _secret_cells.is_empty():
 		var under := SoffitShade.new()
 		under.name = "SoffitShade"
-		secrets.add_child(under)
+		_lay_on_cover(under)
 		under.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), _secret_cells)
 
 	# The interior of solid mass falls off into darkness (design bible 12.38). A
@@ -356,18 +362,40 @@ func build(text: String) -> void:
 	_deep_shade = DeepShade.new()
 	_deep_shade.name = "DeepShade"
 	add_child(_deep_shade)
-	_setup_deep_shade()
 	if secrets != null and not _secret_cells.is_empty():
-		var hidden := DeepShade.new()
-		hidden.name = "DeepShade"
-		secrets.add_child(hidden)
-		hidden.setup(_deep_solids(), size_tiles, _secret_cells, {}, zone, hash(id))
+		_cover_deep = DeepShade.new()
+		_cover_deep.name = "DeepShade"
+		_lay_on_cover(_cover_deep)
+	_setup_deep_shade()
 
 	# A floor sinks into the ground under it (design bible 12.157).
 	_floor_shade = FloorShade.new()
 	_floor_shade.name = "FloorShade"
 	add_child(_floor_shade)
-	_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
+	if _cover_deep != null:
+		_cover_floor = FloorShade.new()
+		_cover_floor.name = "FloorShade"
+		_lay_on_cover(_cover_floor)
+	_shade_floors()
+
+	# The faces of the ground a lamp or a candle looks at are lit (design bible
+	# 12.211): over the shades, under the actors, and on a secret's cover as on the
+	# rock beside it. RoomLight lights them once it has gathered the room's lights.
+	var lips := WallLight.new()
+	lips.name = "WallLight"
+	add_child(lips)
+	var ramps := {}
+	for c: Vector2i in _slope_cells:
+		var kind := _char_at(grid, c)
+		ramps[c] = kind == "/" if kind in ["/", "\\"] else null
+	lips.setup(_solid_look, ramps, {}, _secret_cells)
+	room_light.walls.append(lips)
+	if secrets != null and not _secret_cells.is_empty():
+		var cover_lips := WallLight.new()
+		cover_lips.name = "WallLight"
+		_lay_on_cover(cover_lips)
+		cover_lips.setup(_solid_look, ramps, _secret_cells)
+		room_light.walls.append(cover_lips)
 
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
@@ -386,6 +414,7 @@ func build(text: String) -> void:
 	# it (design bible 12.129).
 	var deck_cells := {}
 	var shade_haunches := _haunch_cells()
+	var raft_cells := {}
 	var held := get_node_or_null("PlankSupports") as PlankSupports
 	if held != null:
 		for d: Dictionary in held.decks:
@@ -401,10 +430,14 @@ func build(text: String) -> void:
 				deck_cells.erase(Vector2i(last, row))
 				shade_haunches[Vector2i(first, row)] = false
 				shade_haunches[Vector2i(last, row)] = true
+		# A raft's logs stop short of their cell's foot, and its shade starts there (12.206).
+		if String((PlankSupports.LOOKS.get(zone, {}) as Dictionary).get("deck", "")) == "raft":
+			raft_cells = deck_cells
+			deck_cells = {}
 	var air_shade := AirShade.new()
 	air_shade.name = "AirShade"
 	add_child(air_shade)
-	air_shade.setup(_deep_solids(), _planks, deck_cells, size_tiles, shade_haunches)
+	air_shade.setup(_deep_solids(), _planks, deck_cells, size_tiles, shade_haunches, raft_cells)
 
 	# A chest is set down on its floor with a few things beside it (design bible 12.114).
 	_seat_chests()
@@ -616,10 +649,11 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 		var below := Vector2i(x, row_to + 1)
 		if tiles.get_cell_source_id(below) != -1:
 			_spawn(Spikes.new(), Vector2((x + 0.5) * TILE, below.y * TILE))
+	look_version += 1
 	if _deep_shade != null:
 		_setup_deep_shade()
 	if _floor_shade != null:
-		_floor_shade.setup(_deep_solids(), size_tiles, _secret_cells, _room_deep_field())
+		_shade_floors()
 	if _soffit_shade != null:
 		_shade_soffits()
 	if _top_lip != null:
@@ -757,6 +791,15 @@ func looks_solid(cell: Vector2i) -> bool:
 	return _solid_look.has(edge)
 
 
+## True if the Haar's fog can hang in a cell: open air, a slope (half open), or a
+## hidden room once it is found. Until then its cover keeps the fog out as the
+## rock beside it does, so the fog gives no secret away.
+func holds_murk(cell: Vector2i) -> bool:
+	if _secret_cells.has(cell):
+		return _secret_revealed
+	return not looks_solid(cell) or _slope_cells.has(cell)
+
+
 ## Solid tree past the room's edges (design bible 12.1; Sean, 2026-11-29). The view
 ## grew to 960x540, 60 by 34 tiles, and most rooms were built one 640x360 screen
 ## (40 by 23) in size, so the camera centres them and shows past their edges. Out
@@ -826,6 +869,19 @@ func _setup_deep_shade() -> void:
 		skip[c + m] = true
 	_deep_shade.position = -Vector2(m * TILE)
 	_deep_shade.setup(solids, size_tiles + m * 2, {}, skip, zone, hash(id), true)
+	if _cover_deep != null:
+		# The same ground, so the cover and the rock beside it are one mass (12.209).
+		_cover_deep.position = _deep_shade.position / secrets.scale
+		_cover_deep.setup(solids, size_tiles + m * 2, skip, {}, zone, hash(id), true)
+
+
+## Shades the ground under the floors, and the ground a secret's cover hides.
+func _shade_floors() -> void:
+	var solids := _deep_solids()
+	var deep := _room_deep_field()
+	_floor_shade.setup(solids, size_tiles, _secret_cells, deep)
+	if _cover_floor != null:
+		_cover_floor.setup(solids, size_tiles, _secret_cells, deep, true)
 
 
 ## The deep shade's field over the room alone, cut from the padded grid it is
@@ -1142,11 +1198,25 @@ func _place(ch: String, cell: Vector2i, grid: Array[String]) -> void:
 			spawn_position = bottom_center
 
 
+## True where row `y` is in the room and open all the way across under `box`.
+func _open_row(box: Rect2i, y: int) -> bool:
+	if y >= size_tiles.y:
+		return false
+	for x in range(box.position.x, box.end.x):
+		if _solid_look.has(Vector2i(x, y)) or _one_way.has(Vector2i(x, y)):
+			return false
+	return true
+
+
 ## Each connected block of `f` cells becomes one Waterfall over its bounding box.
 func _place_falls() -> void:
 	for box in _blocks(_falls):
 		var fall := Waterfall.new()
 		fall.cells = box
+		fall.roofed = _solid_look.has(box.position + Vector2i.UP)
+		# On down through a pit's spikes to its floor.
+		while fall.below < 3 and _open_row(box, box.end.y + fall.below):
+			fall.below += 1
 		add_child(fall)
 	if not _ladders.is_empty():
 		var ladders := Ladders.new()
@@ -1233,6 +1303,15 @@ func _place_phantom(cell: Vector2i) -> void:
 		add_child(phantoms)
 	phantoms.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
 	_one_way[cell] = true
+
+
+## Lays a shade on the secret's cover, so the two fade as one. The cover's tiles are
+## drawn at the render density and the layer is scaled down to fit; a shade is drawn in
+## world pixels, so it takes that scale back off (design bible 12.209, pass 787). Until
+## then it stood at half its size, halfway to the room's corner: a dark square in the sky.
+func _lay_on_cover(shade: Node2D) -> void:
+	shade.scale = Vector2.ONE / secrets.scale
+	secrets.add_child(shade)
 
 
 func _place_secret(cell: Vector2i) -> void:

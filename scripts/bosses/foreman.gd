@@ -346,6 +346,7 @@ func _process(delta: float) -> void:
 	state_time += delta
 	if int(state_time * 10.0) % 3 == 0:
 		_dust(Vector2(_rng.randf_range(-16, 16), _rng.randf_range(-44, -6)), "debris")
+	break_up(DYING_TIME - state_time)
 	if state_time >= DYING_TIME:
 		state = "dead"
 		defeated.emit()
@@ -381,7 +382,6 @@ func _draw() -> void:
 		"dying":
 			anim = "stunned"
 			jitter = Vector2(randf_range(-2, 2), 0).round()
-			white = int(state_time * 12.0) % 2 == 0
 		_:
 			anim = "idle"
 	if state == "charge_tell":

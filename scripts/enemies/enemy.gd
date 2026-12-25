@@ -284,6 +284,8 @@ static var _tell_wash_material: ShaderMaterial
 ## (`_flash_is_soft`).
 var _flash_drawn := 0.0
 var _flash_pop_frame := -1
+## The dissolve a falling guardian ends in (`break_up`), once it has begun.
+var _break_material: ShaderMaterial
 ## Whether this foe last drew itself white without the wash: `draw_sheet` in
 ## white, or a foe's own white overlay (`drawn_white`).
 var _sheet_white := false
@@ -397,6 +399,12 @@ func box_top() -> float:
 func _physics_process(delta: float) -> void:
 	_raise_while_struck(delta)
 	if dead:
+		if state == "dying":
+			# A guardian is dead from the killing blow, and plays its fall after it (pass
+			# 781). It froze on that blow until it vanished: the fall is drawn like
+			# everything else, and the blow's flash runs out.
+			_flash = maxf(0.0, _flash - delta)
+			queue_redraw()
 		if respawn_time > 0.0:
 			_respawn_timer -= delta
 			if _respawn_timer <= 0.0:
@@ -719,6 +727,20 @@ func _dissolve() -> void:
 	_dissolver.tween_callback(_dissolved)
 
 
+## The end of a guardian's fall (pass 781): over the last DISSOLVE seconds of it the
+## body breaks up into motes as a foe's does, and is gone as the window shuts. Call it
+## from the fall with the seconds it has `left`. The guardian frees itself, so this only
+## draws (`_dissolve` would free it before its arena heard).
+func break_up(left: float) -> void:
+	if left >= DISSOLVE:
+		return
+	if _break_material == null:
+		_break_material = ShaderMaterial.new()
+		_break_material.shader = DISSOLVE_SHADER
+		material = _break_material
+	_break_material.set_shader_parameter("progress", clampf(1.0 - left / DISSOLVE, 0.0, 1.0))
+
+
 func _dissolved() -> void:
 	_dissolver = null
 	if not dead:
@@ -888,7 +910,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	var f := Sheet.frame_at(sheet, anim, t)
 	var over := flash_overlay(white)
 	var glint := not dead and _flash <= 0.0 and has_tell_point(sheet, anim)
-	_hit_rim_drawn = white and not _tell_drawn
+	_hit_rim_drawn = _sheet_white and not _tell_drawn
 	_glint_drawn = 0.0
 	_sheen_drawn = -1.0
 	_light_drawn = 0.0
@@ -1187,6 +1209,9 @@ func _sheet_transform(offset: Vector2) -> Transform2D:
 ## half seen). Call it once per drawing, whether `white` or not.
 func flash_overlay(white: bool, k := 1.0) -> Color:
 	var soft := _flash_is_soft()
+	if dead and _flash <= 0.0:
+		# The dead warn of nothing: no tell's tint on a guardian's fall (pass 781).
+		white = false
 	_sheet_white = white
 	_tell_drawn = white and _flash <= 0.0
 	if _tell_drawn:

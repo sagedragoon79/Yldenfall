@@ -13,7 +13,9 @@ extends Node2D
 ## - only the foot of a column: the run of solid cells from the room's bottom
 ##   row up to the first open cell, at least `MIN_RUN` tiles deep, with open air
 ##   above it (a wall that runs from the room's top to its bottom is not a
-##   floor) and no secret in it;
+##   floor) and no secret in it. A secret's columns take a shade of their own that
+##   fades with the cover (pass 787, bible 12.209): left bare, they stood as a pale
+##   slab with a hard edge in the shaded ground, and gave the secret away;
 ## - the walking tile stays lit (`FROM`), then the shade deepens on a
 ##   smoothstep to `MAX_ALPHA` over `SPAN` tiles, quantised to `LEVELS` steps
 ##   with `DeepShade`'s 4 x 4 ordered dither in `DeepShade.GRAIN`-pixel blocks
@@ -49,6 +51,8 @@ const LEVELS := DeepShade.LEVELS
 
 ## Per column, the row of the floor's top, or -1 where the column has no floor.
 var tops := PackedInt32Array()
+## Every column's floor top, a secret's too: what a shaded column meets at its edges.
+var _beside := PackedInt32Array()
 var _size := Vector2i.ZERO
 ## The deep shade's field over the same grid (`DeepShade.field()`), or empty.
 var _deep := PackedFloat32Array()
@@ -58,10 +62,15 @@ var _rects: Array = []
 
 ## Reads the room's solid cells over the `size` tile grid; columns holding a
 ## cell in `skip` (a secret) are not shaded. `deep` is the deep shade's field
-## (`DeepShade.field()`), which this shade eases off; empty for none.
-func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32Array()) -> void:
+## (`DeepShade.field()`), which this shade eases off; empty for none. With `cover`,
+## only the columns `skip` leaves out are shaded: the ground a secret's cover hides.
+func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32Array(), cover := false) -> void:
 	_size = size
 	tops = floor_tops(solids, size, skip)
+	_beside = tops if skip.is_empty() else floor_tops(solids, size)
+	if cover:
+		for x in size.x:
+			tops[x] = _beside[x] if tops[x] < 0 else -1
 	_deep = deep if deep.size() == size.x * size.y else PackedFloat32Array()
 	_rects = build_rects()
 	queue_redraw()
@@ -128,9 +137,9 @@ func deep_alpha_at_pixel(px: Vector2) -> float:
 func _edge_top(x: int, edge: int) -> float:
 	var own := tops[x]
 	var n := x + edge
-	if n < 0 or n >= _size.x or tops[n] < 0:
+	if n < 0 or n >= _size.x or _beside[n] < 0:
 		return float(own)
-	return float(maxi(own, tops[n]))
+	return float(maxi(own, _beside[n]))
 
 
 ## The darkness this floor wants at world pixel `px`, before easing: 0 off a floor.

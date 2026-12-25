@@ -169,6 +169,7 @@ A pickup meant to open only after the Heartwood Spring (sap hardens into amber) 
 `AMBER_SECRETS` in `tests/test_reachability.gd`; the test then proves it is gated.
 
 Sap with open air beside it and more sap below draws as a pouring falls (Amber Falls).
+A block of `f` draws on down through open rows under it (a spike pit), up to three, but pushes only in its own cells.
 
 Every character a room's grid uses has a row in the legend above, and every legend row is one
 the room loader knows (`tests/test_rooms.gd`, `test_the_readme_legend_matches_the_rooms`, pass 363).

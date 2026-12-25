@@ -50,6 +50,7 @@ From source:
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh            # all tests
 GODOT=/path/to/godot tools/run_tests.sh --filter=jump
+GODOT=/path/to/godot python3 tools/run_tests_split.py  # all tests, in parts at once
 ```
 
 The tests drive a scripted player and assert the numbers from the design bible (jump

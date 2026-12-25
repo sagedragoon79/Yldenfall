@@ -769,25 +769,19 @@ func test_the_mist_band_is_dithered_steps_not_a_smooth_ramp() -> void:
 		"the band's steps and cell are a room's shades', at the backdrop art's density")
 
 
-func test_the_backdrop_art_is_off_the_master_palette() -> void:
-	# Design bible 12.184 (pass 740), and the pass 738 grade's second defect, named
-	# by three gradings running: "the backdrops are smooth gradients and blurs, not
-	# pixel art". This measures it. The painters blend — a mote's glow, a ridge's
-	# soft edge, an alpha composite — so a far or ridge layer ships hundreds of
-	# colours that are not master colours. Putting them back on the 96 is NOT the
-	# answer the grade assumes: the palette has no desaturated cool neutrals, so
-	# every snap tried in pass 740 swung the Haar's slate sky to violet and its mist
-	# bank to olive (shots/haar-far-posterized.png). The palette has to grow first,
-	# which is Sean's call. This test holds the measurement so the next pass starts
-	# from a number, and fails if a layer quietly gets dirtier.
+func test_every_backdrop_layer_is_on_the_master_palette() -> void:
+	# Design bible 12.203 (pass 780). Three gradings running read the backdrops as
+	# "smooth gradients and blurs, not pixel art": the far and ridge layers shipped 60
+	# to 430 colours that were blends of master colours. Sean's 13th ramp (the cool
+	# neutrals the Haar's fog had no home in) let tilegen put every one back.
 	var master := {}
+	var slate := {}
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
 	for hex: String in data["colors"]:
 		master[Color(hex).to_rgba32()] = true
-	check(master.size() == 96, "the master palette is 96 colours (%d)" % master.size())
-	var worst := 0
-	var worst_name := ""
-	var clean := 0
+	for hex: String in (data["colors"] as Array).slice(-8):
+		slate[Color(hex).to_rgba32()] = true
+	check(master.size() == 104, "the master palette is 104 colours (%d)" % master.size())
 	var layers := 0
 	for zone: String in Backdrop.ZONE_HAZE.keys() + ["gym"]:
 		for suffix: String in ["far", "ridge", "mid", "fore", "hang"]:
@@ -797,19 +791,23 @@ func test_the_backdrop_art_is_off_the_master_palette() -> void:
 			layers += 1
 			var img := (load(path) as Texture2D).get_image()
 			var off := {}
-			for y in range(0, img.get_height(), 2):
-				for x in range(0, img.get_width(), 2):
+			var cool := 0
+			var seen := 0
+			# Two texels a world pixel: odd steps, so a checker shows both its colours.
+			for y in range(0, img.get_height(), 3):
+				for x in range(0, img.get_width(), 3):
 					var c := img.get_pixel(x, y)
 					if c.a <= 0.0:
 						continue
+					seen += 1
 					var key := Color(c.r, c.g, c.b, 1.0).to_rgba32()
+					if slate.has(key):
+						cool += 1
 					if not master.has(key):
 						off[key] = true
-			if off.is_empty():
-				clean += 1
-			elif off.size() > worst:
-				worst = off.size()
-				worst_name = "%s_%s" % [zone, suffix]
+			# The two masonry foregrounds keep a crack's and a face's tone of their own (12.162).
+			var own := 2 if suffix == "fore" and zone in ["hearthroot", "spires"] else 0
+			check(off.size() <= own, "%s_%s is on the master palette (%d colours off it)" % [zone, suffix, off.size()])
+			if suffix == "far":
+				check((cool > seen * 0.7) == (zone == "haar"), "%s: slate is the Haar's sky and no other's (%d of %d)" % [zone, cool, seen])
 	check(layers >= 45, "every shipped parallax layer is read (%d)" % layers)
-	check(clean >= 25, "the mid and near layers are already on the palette (%d of %d clean)" % [clean, layers])
-	check(worst <= 700, "and no layer is dirtier than the worst measured at pass 740: %s, %d off-palette colours" % [worst_name, worst])

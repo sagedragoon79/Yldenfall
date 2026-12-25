@@ -21,7 +21,10 @@ extends Node2D
 ## - a haunch (12.78) casts from its diagonal, so the falloff runs along the
 ##   slope the tile draws (12.136, pass 660). Left out, the square cells behind a
 ##   vault's slope cast square steps across its open half, and against the
-##   Boughs' soft day air every vault wore a staircase of grey boxes.
+##   Boughs' soft day air every vault wore a staircase of grey boxes;
+## - a raft (12.206, pass 784) casts from its logs' foot, short of the cell's, and
+##   the shade runs up behind the logs. Counted as a whole solid cell, it left a
+##   strip of bare backdrop between the logs and their own shadow.
 ##
 ## It draws on the backdrop's side: behind the tiles, the set pieces, the light
 ## shafts and every actor (`z_index` -3), once per room load, as one texture, so
@@ -44,17 +47,22 @@ const COLOR := Color(0.0, 0.0, 0.02)
 ## How deep a plank's board reads from the top of its cell, world px: the board
 ## and the dark trestle under it (PlankSupports.BOARD_UNDER).
 const BOARD_DEPTH := 5.0
+## How deep a raft's logs reach from the top of their cell, world px
+## (PlankSupports.DECK_WEB and LOG).
+const RAFT_DEPTH := 13.0
 
 ## What a cell is to the shade.
 const AIR := 0
 const SOLID := 1
 const BOARD := 2
+## A hung raft: logs that stop `RAFT_DEPTH` down their cell (12.206).
+const RAFT := 3
 ## A haunch solid in its top-left half (`` ` ``) and one solid in its top-right
-## half (`'`), bible 12.78.
-const HAUNCH_WEST := 3
-const HAUNCH_EAST := 4
+## half (`'`), bible 12.78. Every kind from HAUNCH_WEST up is a haunch.
+const HAUNCH_WEST := 4
+const HAUNCH_EAST := 5
 ## How many kinds a cell can be, the base of a neighbourhood's key.
-const KINDS := 5
+const KINDS := 6
 
 var _size := Vector2i.ZERO
 var _image: Image
@@ -71,10 +79,11 @@ func _ready() -> void:
 ## Builds the shade for a room of `size` tiles: `solids` cast it (slopes left
 ## out by the caller), `boards` are plank cells whose board casts it, and `decks`
 ## are plank cells that hang as a full-depth deck and cast it like a solid.
-## `haunches` (cell -> true for a west one) cast from their diagonal.
-func setup(solids: Dictionary, boards: Dictionary, decks: Dictionary, size: Vector2i, haunches := {}) -> void:
+## `haunches` (cell -> true for a west one) cast from their diagonal, and `rafts`
+## are deck cells whose logs stop short of the cell's foot.
+func setup(solids: Dictionary, boards: Dictionary, decks: Dictionary, size: Vector2i, haunches := {}, rafts := {}) -> void:
 	_size = size
-	var out := paint(solids, boards, decks, size, haunches)
+	var out := paint(solids, boards, decks, size, haunches, rafts)
 	_image = out.image
 	_painted = out.cells
 	_texture = ImageTexture.create_from_image(_image) if _image != null else null
@@ -89,6 +98,8 @@ static func source_rect(kind: int, off: Vector2i) -> Rect2:
 		return Rect2(o, Vector2(TILE, TILE))
 	if kind == BOARD:
 		return Rect2(o, Vector2(TILE, BOARD_DEPTH))
+	if kind == RAFT:
+		return Rect2(o, Vector2(TILE, RAFT_DEPTH))
 	return Rect2()
 
 
@@ -168,7 +179,8 @@ static func alpha_for(level: int) -> float:
 static func pattern(self_kind: int, around: PackedInt32Array) -> Image:
 	var per := TILE / GRAIN
 	var img := Image.create(per, per, false, Image.FORMAT_RGBA8)
-	var own := source_rect(BOARD, Vector2i.ZERO) if self_kind == BOARD else Rect2()
+	# A raft's own cell is bare only at its board: its logs are round, and the shade shows between them.
+	var own := source_rect(BOARD, Vector2i.ZERO) if self_kind == BOARD or self_kind == RAFT else Rect2()
 	var own_haunch := haunch_corners(self_kind, Vector2i.ZERO) if self_kind >= HAUNCH_WEST else PackedVector2Array()
 	var sources: Array[Rect2] = []
 	var haunches: Array[PackedVector2Array] = []
@@ -185,7 +197,7 @@ static func pattern(self_kind: int, around: PackedInt32Array) -> Image:
 		if r.has_area():
 			sources.append(r)
 	if own.has_area():
-		sources.append(own)
+		sources.append(source_rect(self_kind, Vector2i.ZERO))
 	if not own_haunch.is_empty():
 		haunches.append(own_haunch)
 		haunch_kinds.append(self_kind)
@@ -207,7 +219,7 @@ static func pattern(self_kind: int, around: PackedInt32Array) -> Image:
 
 ## The whole room's shade as one image, `GRAIN` px to a pixel (`image`, null for
 ## an empty room), and how many cells it painted (`cells`).
-static func paint(solids: Dictionary, boards: Dictionary, decks: Dictionary, size: Vector2i, haunches := {}) -> Dictionary:
+static func paint(solids: Dictionary, boards: Dictionary, decks: Dictionary, size: Vector2i, haunches := {}, rafts := {}) -> Dictionary:
 	if size.x <= 0 or size.y <= 0:
 		return {"image": null, "cells": 0}
 	var count := 0
@@ -229,6 +241,9 @@ static func paint(solids: Dictionary, boards: Dictionary, decks: Dictionary, siz
 	for c: Vector2i in haunches:
 		if c.x >= 0 and c.y >= 0 and c.x < size.x and c.y < size.y:
 			grid[(c.y + 1) * w + c.x + 1] = HAUNCH_WEST if haunches[c] else HAUNCH_EAST
+	for c: Vector2i in rafts:
+		if c.x >= 0 and c.y >= 0 and c.x < size.x and c.y < size.y:
+			grid[(c.y + 1) * w + c.x + 1] = RAFT
 	var cache := {}
 	var whole := Rect2i(0, 0, per, per)
 	for y in size.y:

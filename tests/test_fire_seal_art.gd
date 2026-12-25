@@ -426,13 +426,17 @@ func _rows_text(rows: Array) -> Array:
 
 
 ## The Haar's fog pockets are no longer perfect circles in hard rings: the rim
-## wavers and the steps are dithered (the shader is checked by its source; the
+## wavers, and the light falls off in steps too small to see (12.108, 12.204;
+## the shader is checked by its source; the
 ## CPU mirror keeps the undisturbed centre).
 func test_fog_pockets_waver_and_dither() -> void:
 	var src := FileAccess.get_file_as_string("res://shaders/fog.gdshader")
 	check(src.find("floor(clear * 4.0 + 0.5)") < 0, "the hard rounding to rings is gone")
 	check(src.find("POCKET_WAVER") >= 0 and src.find("BAYER") >= 0, "the rim wavers and the steps are dithered")
-	check(src.find("floor(p / 2.0)") >= 0, "the dither is in 2-pixel blocks of world pixels")
+	check(src.find("ivec2(mod(p, 4.0))") >= 0, "the dither is one world pixel fine")
+	var steps := RegEx.create_from_string("LIGHT_STEPS = ([0-9.]+)").search(src)
+	check(steps != null and Fog.ZONES["haar"] / float(steps.get_string(1)) < 0.1, "and one step is under a tenth of the picture")
+	check(src.contains("GLOW_CORE = %s;" % Fog.GLOW_CORE) and src.contains("GLOW_ALPHA = %s;" % Fog.GLOW_ALPHA), "the halo is the CPU mirror's")
 
 
 ## Pass 619 (bible 12.96): a seal lights the faces of the stone that look at it.

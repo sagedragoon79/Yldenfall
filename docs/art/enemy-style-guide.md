@@ -73,7 +73,7 @@ gets them the same way:
 
 - **Outline:** the importer drops the source's own soft rim and draws the master 1 px full
   outline. Ask PixelLab for "single color black outline"; never draw a coloured glow outline.
-- **Palette:** new art for the 2x redo is drawn in the 96-color master palette (bible 12.2, Sean
+- **Palette:** new art for the 2x redo is drawn in the 104-color master palette (bible 12.2, Sean
   2026-11-07): pass `art/palette/master.json` as `target_palette` to every PixelLab call that takes
   it (`master.png` as `color_image` where that is the only option). Sheets made before the redo keep
   their own palette, `"colors": 40` to `56`, cut from the reference clip, plus the ramps they name,
@@ -83,7 +83,10 @@ gets them the same way:
   both views (`tools/art/thane_polish.py`).
   **Exception, the Drowned Warden (art pass 12):** the master palette has no blue-green ramp, and his
   verdigris turned grey-olive and his cyan pale on it. His two views share one 48-color palette of
-  their own (`tools/art/warden_polish.py`).
+  their own (`tools/art/warden_polish.py`). **So does the Marsh Hag Matriarch (pass 783):** the palette
+  has no olive, and her moss broke into green and orange speckle on it (`tools/art/hag_base.py`).
+  **And the Bark Knight Captain (pass 784):** 40 colors of his own (`tools/art/bark_base.py`).
+  **And the Clockwork Alpha (pass 785):** 48 colors of his own (`tools/art/alpha_base.py`). **And Snapcrown's petals (pass 788):** the palette has no rose, so they have six colors of their own; the rest of it is on the palette (`tools/art/snapcrown_parts.py`). Steel is grey, so leave the grey-fleck cleaner off for any metal figure.
 - **Light:** top-left key light. A dark foe (night armour, black chitin) gets a `"gain"` and
   a `"rim"` in its zone's light colour, as the Iron Dwarf has, so it stands off dark walls.
 - **One key for the cast (bible 12.149):** paint the body so its median value sits near 0.43
@@ -223,6 +226,14 @@ What worked for the hero and the Shade Knight, cheapest first:
    outline and shaft at one pixel". Redraw each view in words. The three-quarter view made by reference
    to the finished side view kept the source's coarse outline. Then check the far foot: the generator
    lifts it, so stand it on the near foot's line (`ground_line` in `tools/art/warden_polish.py`).
+1f. **Cut a long weapon off the base, and turn it in code (art pass 13).** A polearm swung in a clip
+   leaves the 256 px canvas and wobbles from frame to frame, and a blow aimed at any angle can't be a
+   frame at all. If the weapon is in the far hand, erase it from the base outside the fist and keep it
+   as a sprite of its own (`tools/art/warden_cut.py`). Ask for every attack clip with "his fist stays
+   closed and empty". Then mark the fist and the weapon's angle on each frame (`hands` in the manifest)
+   and draw the weapon there, behind the body, so his fingers close over it. Look at it in place with
+   `python3 tools/art/warden_clips.py --sheet OUT.png`. For a punch or a lunge, add "his chest stays
+   in view, his back never shows": without it the figure turned its back to put the arm out.
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it

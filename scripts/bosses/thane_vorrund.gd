@@ -706,8 +706,6 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
-	# The dead are not redrawn by Enemy's own frame, and he sinks to his knees.
-	queue_redraw()
 	if int(state_time * 10.0) % 3 == 0:
 		var d := Dust.new()
 		d.setup("debris")
@@ -793,7 +791,7 @@ func _draw() -> void:
 		draw_set_transform(AXE_LIES)
 		Sheet.draw(self, SHEET, "axe", 0)
 		draw_set_transform(Vector2.ZERO)
-	var white := flashing() or (state == "dying" and state_time < DYING_TIME * 0.5 and int(state_time * 12.0) % 2 == 0)
+	var white := flashing()
 	draw_sheet(sheet, anim, t, white or (state.ends_with("_tell") and telegraph_pulse()))
 	facing = way
 
