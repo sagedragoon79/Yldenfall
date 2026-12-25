@@ -32,7 +32,10 @@ The limit stays. What was worked out again and again is now worked out once:
 - A tileset is asked once per zone which rows it carries. It was looked up on disk for every cell.
 - The ground's tiers come from one sweep, the grass lip works out each column's height once, and fire seals alike share a halo.
 
-Old and new code, run in turn three times on the same busy PC, mean load: the Proving Scar 682 to 442 ms, the Veins 493 to 312,
+- The Veins paid 240 ms more on a first visit, to bake the stalk and its glow. Neither bake visits empty pixels now: 246 to 133 ms,
+  and both images are the same to the byte.
+
+Old and new code, run in turn three times on the same busy PC, mean load on a return visit: the Proving Scar 682 to 442 ms, the Veins 493 to 312,
 Vorrhallow's rise 568 to 310. A fingerprint of every room's tiles, fill, lip and shades is the same before and after, in all 127.
 
 The workbench's catalogue turned the Gloamweaver after her lanterns were hung, so her picture still had one across her face.
