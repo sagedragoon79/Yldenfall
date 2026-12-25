@@ -1157,5 +1157,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 795)",
+  "overall": 6.1,
+  "note": "Pass 795 spread (the Fountain Plaza, the Thicket Road, Polesend, the Storm Ledge, the Throne Hall, the Deep Roots, the smith's shop, the boughs hit, the haar tell, Vorrund's leap tell, Snapcrown's vine tell, Skyrend's dive tell). 6.2 at pass 794, from a different grader, so read the list, not only the number. Skyrend and Snapcrown, \"a pasted sticker against the storm\" last time, now lead what works: strong silhouettes, a painted finish, and the roc \"the best asset in the set\". What else works: the hero is findable in every zone; the zones are distinct at a glance, Polesend's mood best; the shop panel is clear. Its defects in order: Thane Vorrund's coarse blocks; rooms are rectangles cut from wallpaper; the haar tell is murky beside a bright lava column; backdrops are flat vector-like shapes with speckle (the plaza, the Storm Ledge, the Roost); small foes are lost or undersized; hits lack weight; tells are the same thin dotted signs for every guardian; the plaza, Throne Hall and Deep Roots are empty; lamps barely touch the stone; the plaza's trestle, the Deep Roots' scaffold and the smith's portrait are cruder than what stands beside them.",
+  "areas": {
+   "Art and cohesion": 5.7,
+   "Environments": 5.9,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.0,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.3
+  }
  }
 ]
