@@ -1,0 +1,89 @@
+extends TestSuite
+## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
+## gale under Skyrend is wind, not a box.
+
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs"}
+const SHEETS := {
+	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
+	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
+}
+## The ink each guardian's painter lines its parts with (INK in tools/art/*_parts.py).
+const INK := {"skyrend": "120f19", "snapcrown": "0d1c12"}
+
+
+func _hue_gap(a: Color, b: Color) -> float:
+	return absf(fposmod(a.h - b.h + 0.5, 1.0) - 0.5) * 360.0
+
+
+## Every tone of a guardian takes the room's light, the pale ones too, and keeps its own hue.
+func test_the_room_lights_the_painted_guardians() -> void:
+	check(FoeLight.GUARDIANS.keys() == ROOMS.keys(), "both painted guardians have a light (%s)" % [FoeLight.GUARDIANS.keys()])
+	for id: String in ROOMS:
+		var zone: String = ROOMS[id]
+		var by := FoeLight.cast_for(zone, id)
+		var tint := FoeLight.fill_tint(zone)
+		check(by.r <= 1.0 and by.g <= 1.0 and by.b <= 1.0 and by.s > 0.05 and _hue_gap(by, tint) < 2.0, "%s: the light cast on it is the room's (%s)" % [id, by])
+		var pale := FoeLight.lit(Color("ece8ed"), zone, id)
+		check(FoeLight.luma(pale) < FoeLight.luma(Color("ece8ed")) - 0.04 and FoeLight.luma(pale) > 0.6, "%s: its palest tone is under its paint, and still a light (%.2f)" % [id, FoeLight.luma(pale)])
+		var mat := FoeLight.material_for(zone, id)
+		check((mat.get_shader_parameter("cast") as Vector3).is_equal_approx(Vector3(by.r, by.g, by.b)), "%s: the shader casts the same light" % id)
+		var key: Vector2 = mat.get_shader_parameter("key")
+		check(key.is_equal_approx(Vector2(FoeLight.GUARDIANS[id][0], FoeLight.GUARDIANS[id][1])), "%s: and is on its key" % id)
+	var blue := Color("51a5cd")
+	var seen := FoeLight.lit(blue, "spires", "skyrend")
+	check(seen.s < blue.s * 0.75 and _hue_gap(seen, blue) < 25.0, "the roc is still blue, and no longer loud (%.2f)" % seen.s)
+	var rose := FoeLight.lit(Color("d0508a"), "boughs", "snapcrown")
+	check(rose.r > rose.g * 1.25, "and the bloom is still rose (%s)" % rose)
+	check(FoeLight.cast_for("spires", "storm_harpy") == Color.WHITE, "no other foe is touched")
+
+
+## A guardian's inner lines are the deep tones of its own paint; ink is kept for the contour.
+func test_no_ink_lines_run_through_a_guardian() -> void:
+	for id: String in SHEETS:
+		for path: String in SHEETS[id]:
+			var img := (load(path) as Texture2D).get_image()
+			var w := img.get_width()
+			var h := img.get_height()
+			var ink := Color(String(INK[id])).to_rgba32()
+			var data := img.get_data()
+			var inside := 0
+			var painted := 0
+			for y in range(1, h - 1):
+				for x in range(1, w - 1):
+					var at := (y * w + x) * 4
+					if data[at + 3] == 0:
+						continue
+					painted += 1
+					if data.decode_u32(at) != _swapped(ink):
+						continue
+					if data[at - 1] > 0 and data[at + 7] > 0 and data[at - w * 4 + 3] > 0 and data[at + w * 4 + 3] > 0:
+						inside += 1
+			check(painted > 0 and inside < painted * 0.004, "%s: %d of %d px are ink inside the figure" % [path.get_file(), inside, painted])
+
+
+func _swapped(c: int) -> int:
+	return (c >> 24 & 0xff) | (c >> 16 & 0xff) << 8 | (c >> 8 & 0xff) << 16 | (c & 0xff) << 24
+
+
+## The gale's gusts keep to the column that lifts you, wind round it, and leave no stretch of
+## it still at any moment: the way up is always marked.
+func test_the_gale_is_wind_the_whole_way_up() -> void:
+	var u := Updraft.new()
+	u.height = 240.0
+	var widest := 0.0
+	var fewest := 99
+	for step in 60:
+		u._t = step * 0.047
+		for band in 8:
+			var at := (band + 0.5) / 8.0
+			var here := 0
+			for i in Updraft.GUSTS:
+				var g := u.gust_at(i, at)
+				widest = maxf(widest, absf(g.x))
+				var back := u.head_of(i) - at
+				here += 1 if back >= 0.0 and back <= Updraft.TRAIL else 0
+			fewest = mini(fewest, here)
+	check(widest <= Updraft.HALF_WIDTH and widest > Updraft.HALF_WIDTH * 0.6, "the gusts fill the column and keep to it (%.1f px)" % widest)
+	check(fewest >= 3, "no stretch of it is ever still (%d gusts at the least)" % fewest)
+	check(Updraft.body_at(0.0) == 0.0 and Updraft.body_at(1.0) == 0.0 and Updraft.body_at(0.5) == 1.0, "and it has no hard end")
+	u.free()

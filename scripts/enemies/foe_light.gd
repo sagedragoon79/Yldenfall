@@ -105,6 +105,16 @@ const KEYS := {
 	"thunder_beetle": [0.75, 0.80],  # value 0.31, saturation 0.66 as painted
 }
 
+## The painted guardians in their rooms' light (design bible 12.217). The pass 794 grade: "a
+## pasted sticker against the storm". Their paint is the master palette at full strength, and
+## its pale tones pass the mute and the fill untouched. Each has a key (as in KEYS: a gamma
+## and a saturation scale), and the zone's light is cast on it: every tone, the pale ones too,
+## is multiplied this far toward the light's own hue.
+const GUARDIANS := {
+	"skyrend": [1.35, 0.85, 0.5],
+	"snapcrown": [1.25, 0.9, 0.35],
+}
+
 static var _materials := {}
 
 
@@ -115,7 +125,7 @@ static var _materials := {}
 static func material_for(zone: String, foe := "") -> ShaderMaterial:
 	if not Backdrop.ZONE_HAZE.has(zone):
 		return null
-	var who := foe if ACCENTS.has(foe) or KEYS.has(foe) else ""
+	var who := foe if ACCENTS.has(foe) or KEYS.has(foe) or GUARDIANS.has(foe) else ""
 	var key := zone + "/" + who
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
@@ -130,9 +140,12 @@ static func material_for(zone: String, foe := "") -> ShaderMaterial:
 		mat.set_shader_parameter("fill", Vector2(FILL_GAIN, FILL_ADD))
 		mat.set_shader_parameter("fill_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("fill_band", Vector4(FILL_LO, FILL_FULL, FILL_HOLD, FILL_END))
-		if KEYS.has(who):
-			var k: Array = KEYS[who]
+		if KEYS.has(who) or GUARDIANS.has(who):
+			var k: Array = KEYS[who] if KEYS.has(who) else GUARDIANS[who]
 			mat.set_shader_parameter("key", Vector2(k[0], k[1]))
+		if GUARDIANS.has(who):
+			var by := cast_for(zone, who)
+			mat.set_shader_parameter("cast", Vector3(by.r, by.g, by.b))
 		if ACCENTS.has(who):
 			var a: Array = ACCENTS[who]
 			mat.set_shader_parameter("accent", Vector4(a[0], a[1], a[2], a[3]))
@@ -194,6 +207,14 @@ static func fill_tint(zone: String) -> Color:
 	return Color(haze.r / top, haze.g / top, haze.b / top).lerp(Color.WHITE, 0.5)
 
 
+## What a guardian's every tone is multiplied by in `zone`: its light's hue, as far as
+## GUARDIANS says. White for every other foe.
+static func cast_for(zone: String, foe: String) -> Color:
+	if not GUARDIANS.has(foe):
+		return Color.WHITE
+	return Color.WHITE.lerp(fill_tint(zone), GUARDIANS[foe][2])
+
+
 ## What the shader makes of `c` in `zone`: the same sum, for the tests.
 static func lit(c: Color, zone: String, foe := "") -> Color:
 	if not Backdrop.ZONE_HAZE.has(zone):
@@ -208,6 +229,8 @@ static func lit(c: Color, zone: String, foe := "") -> Color:
 	out = Color(minf(out.r * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.r, 1.0),
 		minf(out.g * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.g, 1.0),
 		minf(out.b * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.b, 1.0))
+	var by := cast_for(zone, foe)
+	out = Color(out.r * by.r, out.g * by.g, out.b * by.b)
 	var w := accent_at(c, foe)
 	if w > 0.0:
 		out = out.lerp(lifted(c, foe), w)
@@ -218,9 +241,9 @@ static func lit(c: Color, zone: String, foe := "") -> Color:
 ## `c` on the cast's key for `foe` (KEYS): its value to the key's gamma, its
 ## saturation scaled. Unchanged for a foe with no key.
 static func keyed(c: Color, foe: String) -> Color:
-	if not KEYS.has(foe):
+	if not KEYS.has(foe) and not GUARDIANS.has(foe):
 		return c
-	var k: Array = KEYS[foe]
+	var k: Array = KEYS[foe] if KEYS.has(foe) else GUARDIANS[foe]
 	return Color.from_hsv(c.h, minf(c.s * k[1], 1.0), pow(c.v, k[0]), c.a)
 
 

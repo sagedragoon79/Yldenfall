@@ -4526,9 +4526,23 @@ The pass 793 grade put Skyrend first among its defects: "smooth circles and stic
 
 The rule of 12.210 holds: a guardian drawn in code has no part made of one flat fill.
 
-- **Not done here.** The gale's column of wind is still a flat pale box, and the stoop's mark is still in the room's own gold.
+- **Not done here.** The stoop's mark is still in the room's own gold. (The gale's column of wind was a flat pale box until 12.217.)
 
 Judged by eye at 1x and 3x circling, in the three tells' states, stooping, holding the gale and struck down. `tests/test_skyrend_art.gd` holds the palette, the cells, the tones in each, the shape of each move, and the floor it lies on.
+
+### 12.217 The painted guardians stand in their rooms' light (pass 795)
+
+The pass 794 grade found Skyrend and Snapcrown brighter and thicker lined than the hero, the roc "a pasted sticker against the storm". Both were already drawn through `FoeLight` (12.43), but it mutes only a little and leaves pale tones alone, and both are painted in the master palette at full strength with a good deal of white.
+
+- **The room's light is cast on them.** `FoeLight.GUARDIANS` gives each a key, as the cast has (12.149), and a cast: every tone, the pale ones too, is multiplied part of the way toward the zone's own light. The roc goes to slate and dusk violet in the Spires, and stays blue; the bloom takes the Boughs' green and stays rose. The hit flash and the tell still replace the material, so nothing read in a fight is dimmed.
+- **Ink is for the contour.** `relined` in `tools/art/snapcrown_parts.py` redraws every line inside a figure in the deep tone of the paint it borders, two steps under it, and the contour on the side that faces the light the same way. A black line round each feather and plate was what made them look thicker lined than the hero.
+- **The gale is wind.** `Updraft` was a pale rectangle with streaks. It is now gusts that wind up the column, pale in front and faint behind, thin at the tail, carrying grit and down off the roc's wings. It thins to nothing at both ends, and no stretch of it is ever still, so the way up stays marked. Its width, height and lift are unchanged.
+
+The rule: a guardian painted in parts gets a row in `GUARDIANS`, and its painter ends with `relined`.
+
+- **Not done here.** The stem, the vine and the roots Snapcrown draws in code keep their ink contour. The marks on the ground are still in each zone's own glow color.
+
+Judged by eye at 1x and 3x in the dive's tell, the gale and the vine's tell. `tests/test_guardian_light.gd` holds the light, the lines and the gale.
 
 ## 13. Asset Production Plan
 

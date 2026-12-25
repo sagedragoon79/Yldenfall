@@ -20,7 +20,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 
-from snapcrown_parts import Canvas, lit, strip, LIGHT
+from snapcrown_parts import Canvas, lit, relined, strip, LIGHT
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'bosses', 'skyrend')
@@ -347,7 +347,7 @@ def head(c, at, deg, gape, crest, sway, shut):
         iris = (ex / 5.0) ** 2 + (ey / 4.0) ** 2 <= 1
         c.fill(iris, GOLD[4])
         c.fill(iris & (ey < -0.6), GOLD[3])
-        c.fill((np.abs(ex - 0.8) <= 1.1) & (np.abs(ey) <= 1.6), INK)
+        c.fill((np.abs(ex - 0.8) <= 1.1) & (np.abs(ey) <= 1.6), STORM[0])
         c.fill((np.abs(ex + 1.0) <= 0.6) & (np.abs(ey + 0.8) <= 0.6), EYE)
     slope = hy + 7.6 - 0.36 * (hx - 4)
     brow = (np.abs(slope) <= 2.2) & (hx > -8) & (hx < 15)
@@ -404,7 +404,8 @@ def build():
     with ProcessPoolExecutor(8) as pool:
         bodies = pool.map(body, *zip(*FRAMES))
         wings = pool.map(wing, list(range(BEATS + 3)) * 2, [False] * (BEATS + 3) + [True] * (BEATS + 3))
-        bodies, wings = list(bodies), list(wings)
+        ramps = (STORM, QUILL, CLOUD, CREAM, GOLD, MOUTH)
+        bodies, wings = ([relined(px, INK, ramps) for px in cells] for cells in (bodies, wings))
     return {
         'body': strip(bodies, 5),
         'wings': strip(wings, 6),

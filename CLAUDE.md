@@ -40,6 +40,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `--wyrm-seed=N --wyrm-reel`; `--wyrm-drawn` shows the old code-drawn one beside it.
 - Snapcrown's painted parts (design bible 12.210): `python3 tools/art/snapcrown_parts.py` (`--sheet OUT.png` to look at them).
   Skyrend's (bible 12.216), the same way: `python3 tools/art/skyrend_parts.py`.
+  A guardian painted in parts ends its painter with `relined` and gets a row in `FoeLight.GUARDIANS` (bible 12.217).
 - UI pixel font (every glyph is drawn in the script; `PixelFont` loads it): `python3 tools/art/fontgen.py`.
   Draw UI text with `PixelFont.draw`, never `draw_string` with another font.
 - Item icons and people's portraits (`UiArt` loads them; rerun after adding an item or a person): `python3 tools/art/icongen.py`

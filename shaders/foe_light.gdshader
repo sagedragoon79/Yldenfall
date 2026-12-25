@@ -27,6 +27,8 @@ uniform vec3 fill_tint = vec3(1.0);
 uniform vec4 fill_band = vec4(0.06, 0.2, 0.3, 0.7);
 // The key: x the gamma on value, y the scale on saturation. (1, 1): none.
 uniform vec2 key = vec2(1.0);
+// The room's light cast on a painted guardian (12.217): every tone is multiplied by it.
+uniform vec3 cast = vec3(1.0);
 
 vec3 to_hsv(vec3 c) {
 	float mx = max(c.r, max(c.g, c.b));
@@ -63,6 +65,7 @@ void fragment() {
 	c = mix(c, haze, w);
 	float f = smoothstep(fill_band.x, fill_band.y, g) * (1.0 - smoothstep(fill_band.z, fill_band.w, g));
 	c = min(c * (1.0 + fill.x * f) + fill.y * f * fill_tint, vec3(1.0));
+	c *= cast;
 	if (accent.y > 0.0) {
 		vec3 hsv = to_hsv(painted);
 		float d = abs(mod(hsv.x - accent.x + 180.0, 360.0) - 180.0);
