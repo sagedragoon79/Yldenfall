@@ -9,13 +9,13 @@ sign: 37, 16, POLESEND, the stilt town on the black water. Its people stayed, an
 prop: 39, 16, lamp
 npc: 42, 16, ringreader
 sign: 44, 16, THE BLACK WATER, Polesend's tavern. Ale, eel stew, and whatever the barges heard.
-prop: 48, 16, house
+prop: 48, 16, house_polesend_tavern
 npc: 51, 16, polesend_barmaid
 npc: 53, 16, polesend_drinker
 npc: 56, 16, polesend_scribe
 prop: 58, 16, lamp
 npc: 62, 16, polesend_grocer
-prop: 68, 16, house
+prop: 68, 16, house_polesend_ferry
 npc: 71, 16, polesend_reedcutter, !boss:hag_matriarch
 npc: 71, 16, polesend_reedcutter_glad, boss:hag_matriarch
 npc: 74, 16, polesend_ferryman

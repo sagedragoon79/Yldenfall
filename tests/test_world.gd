@@ -982,7 +982,7 @@ func test_victims_lamps_burn_pockets_in_the_fog() -> void:
 			lamps.append(c)
 		elif c is HouseFront:
 			houses += 1
-			check((c as HouseFront).style == "haar" and (c as HouseFront).lit(), "a boardwalk house is lit before any spring flows")
+			check((c as HouseFront).look.begins_with("lampwick_") and (c as HouseFront).lit(), "a Lampwick house is lit before any spring flows")
 	check(lamps.size() >= 4 and houses >= 3, "Lampwick has its lamps (%d) and houses (%d)" % [lamps.size(), houses])
 	check(w.fog.visible and w.fog.density > 0.0 and w.fog.density < Fog.ZONES["haar"], "the fog lies over the town, thinner than out in the marsh (%.2f)" % w.fog.density)
 	var lamp := lamps[0] as TownLamp

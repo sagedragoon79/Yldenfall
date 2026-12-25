@@ -13,9 +13,9 @@ npc: 40, 19, amberlee_armorer, spring:heartwood
 npc: 46, 19, amberlee_grocer, spring:heartwood
 sign: 43, 19, A note pinned by the shop door:|'Gone to Hearthroot till the sap stops crawling. T.'
 door: 1, heartwood/shrine_hollow, 4
-prop: 34, 19, house
-prop: 43, 19, house
-prop: 66, 19, house
+prop: 34, 19, house_amberlee_root
+prop: 43, 19, house_amberlee_shop
+prop: 15, 19, house_amberlee_stump
 door: 2, heartwood/mossy_overhang, 1
 ---
 ################################################################################

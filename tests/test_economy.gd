@@ -3915,7 +3915,7 @@ func test_polesend_keeps_the_originals_tavern() -> void:
 		at[spec.get_slice(",", 2).strip_edges()] = int(spec.get_slice(",", 0))
 	var houses := []
 	for spec: String in polesend.lists.get("prop", []):
-		if spec.get_slice(",", 2).strip_edges() == "house":
+		if spec.get_slice(",", 2).strip_edges().begins_with("house_"):
 			houses.append(int(spec.get_slice(",", 0)))
 	var sign_x := -100
 	for spec: String in polesend.lists.get("sign", []):
@@ -3924,6 +3924,7 @@ func test_polesend_keeps_the_originals_tavern() -> void:
 	check(at.has("polesend_barmaid") and at.has("polesend_drinker"), "the bar maid and the man at the back stand in Polesend")
 	var tavern := houses.filter(func(x: int) -> bool: return absi(x - sign_x) <= 5 and absi(x - int(at.get("polesend_barmaid", -100))) <= 4)
 	check(tavern.size() == 1, "by a house under the tavern's sign (sign %d, houses %s)" % [sign_x, houses])
+	check(polesend.lists.prop.any(func(spec: String) -> bool: return spec.contains("house_polesend_tavern") and int(spec.get_slice(",", 0)) in tavern), "and that house is the tavern")
 	for id: String in ["polesend_barmaid", "polesend_drinker"]:
 		var npc := GameData.npc(id)
 		check(npc.get("role", "") == "talk" and npc.lines.size() >= 2 and npc.has("lines_cleared"), "%s has word to give, and another once the Tree blooms" % id)

@@ -5,10 +5,10 @@ music: sylvarre
 sign: 4, 19, SYLVARRE, town of the elves, where the boughs of the Ylden meet.|Its lanterns are leaf-silk. Its doors open only from inside.
 npc: 9, 19, sylvarre_warden
 npc: 15, 19, ringreader
-prop: 22, 19, house
+prop: 22, 19, house_sylvarre_bower
 npc: 28, 19, sylvarre_grocer
 npc: 36, 19, sylvarre_elder
-prop: 44, 19, house
+prop: 44, 19, house_sylvarre_weaver
 npc: 50, 19, sylvarre_weaver
 npc: 60, 15, sylvarre_cartographer
 npc: 68, 19, sylvarre_squire, !boss:bark_captain

@@ -5,11 +5,11 @@ music: spires_town
 surface: stone
 sign: 4, 19, CARILLON, the bell town, last of the sky isles. Its bells rang with the storm.|Now they only ring when the wind remembers.
 npc: 9, 19, ringreader
-prop: 16, 19, house
+prop: 16, 19, house_carillon_armorer
 npc: 22, 19, spires_armorer
 npc: 29, 19, spires_scribe
 npc: 37, 19, spires_mayor
-prop: 44, 19, house
+prop: 44, 19, house_carillon_grocer
 npc: 50, 19, spires_grocer
 npc: 53, 19, spires_bellkeeper
 npc: 66, 13, spires_cartographer
