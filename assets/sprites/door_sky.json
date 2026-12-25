@@ -1,0 +1,32 @@
+{
+ "cell": [
+  56,
+  130
+ ],
+ "origin": [
+  28,
+  130
+ ],
+ "columns": 1,
+ "density": 2,
+ "own_palette": true,
+ "flags": {
+  "mark": [
+   -0.25,
+   -32.0
+  ]
+ },
+ "animations": {
+  "shut": {
+   "row": 0,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  }
+ }
+}
