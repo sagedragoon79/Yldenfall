@@ -23,7 +23,26 @@ chosen this pass and been cut off before it changed anything.
 Tried and dropped: eyes drawn over the fog. Any lantern she still carries clears the fog about all of her, so they would
 hardly ever have shown.
 
+## Loading, found on the way
+
+The local suite failed one test, on main as well: three rooms took 502 to 571 ms to load on this PC, over the 500 ms limit.
+The limit stays. What was worked out again and again is now worked out once:
+
+- The deep shade and the soffit shade keep each cell's dither pattern by the nine values that make it.
+- A tileset is asked once per zone which rows it carries. It was looked up on disk for every cell.
+- The ground's tiers come from one sweep, the grass lip works out each column's height once, and fire seals alike share a halo.
+
+Old and new code, run in turn three times on the same busy PC, mean load: the Proving Scar 682 to 442 ms, the Veins 493 to 312,
+Vorrhallow's rise 568 to 310. A fingerprint of every room's tiles, fill, lip and shades is the same before and after, in all 127.
+
+The workbench's catalogue turned the Gloamweaver after her lanterns were hung, so her picture still had one across her face.
+The stage hangs them again once she has turned.
+
 ## Tests
+
+- `test_a_repeated_pattern_is_the_one_worked_out`, `test_the_swept_tiers_are_the_searched_ones` and
+  `test_fire_seal_halo_runs_are_its_cells`: each shortcut against the long way round.
+- `test_the_captures_stage_hangs_her_lanterns_the_way_she_faces`.
 
 - `test_the_widow_is_dark_with_bone_legs_and_lit_eyes`: every pose, in her room's light.
 - `test_her_tells_gather_on_her_claws_or_her_eyes`: played in the sealed chapel, all four tells.

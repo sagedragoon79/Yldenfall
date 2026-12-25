@@ -90,6 +90,9 @@ static func stage(view: Node, thing: Node2D, foe: bool, state := "idle", t := 0.
 		thing.set("state", state)
 		thing.set("state_time", t)
 		thing.set("facing", 1)
+		# What a guardian carries was hung before she turned.
+		if thing.has_method("_place_lanterns"):
+			thing.call("_place_lanterns")
 	thing.queue_redraw()
 	return out
 

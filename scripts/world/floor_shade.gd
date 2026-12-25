@@ -252,6 +252,13 @@ func build_rects() -> Array:
 	# `deep_alpha_at_pixel` is `DeepShade.MAX_ALPHA` times the field, and
 	# `DeepShade.level_at` divides that back out again: the field's own steps.
 	var has_deep := not _deep.is_empty()
+	# Only the columns with a shade are scanned; `tail` ends the last one's run.
+	var scan := PackedInt32Array()
+	for bx in blocks:
+		if col_from[bx] < bottom:
+			scan.append(bx)
+			if bx + 1 == blocks or col_from[bx + 1] >= bottom:
+				scan.append(bx + 1)
 	var y := first
 	while y < last:
 		var cy := y + g * 0.5
@@ -267,11 +274,13 @@ func build_rects() -> Array:
 		var run_start := 0
 		var run_key := 0
 		var run_alpha := 0.0
-		for bx in blocks + 1:
+		for bx in scan:
 			var key := 0
 			var alpha := 0.0
 			if bx < blocks and y >= col_from[bx] and y < col_to[bx]:
-				var want := alpha_at_depth(depth - col_top[bx])
+				# `alpha_at_depth`, inlined: this runs for every block.
+				var s := clampf((depth - col_top[bx] - FROM) / SPAN, 0.0, 1.0)
+				var want := MAX_ALPHA * s * s * (3.0 - 2.0 * s)
 				if want > 0.0:
 					var d := bay[bx & 3]
 					var level := clampi(roundi(want / MAX_ALPHA * LEVELS + d), 0, LEVELS)

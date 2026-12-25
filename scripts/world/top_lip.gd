@@ -159,7 +159,11 @@ static func tones(zone: String) -> Array[Color]:
 ## a tip that faces it is lit, the flank that falls away east is in shade, and
 ## a tall mound is dark at its root.
 static func hummock_tone(tx: int, row: int, up: int, h: int) -> int:
-	var lee := hummock_height(tx + 1, row) < h
+	return _tone(tx, row, up, h, hummock_height(tx + 1, row) < h)
+
+
+## `hummock_tone` with the flank known: `lee` where the next column east is lower.
+static func _tone(tx: int, row: int, up: int, h: int, lee: bool) -> int:
 	if up == h:
 		return LIGHT if h >= 2 and not lee and _hash(tx, row, 17) > 0.3 else MID
 	if up == 1 and h >= 4:
@@ -191,15 +195,19 @@ func _build() -> void:
 	var px := 1.0 / DENSITY
 	for cell: Vector2i in _surface:
 		var top := cell.y * CELL
+		# Each column's height is worked out once, and is the last one's flank.
+		var next := hummock_height(cell.x * CELL, cell.y)
 		for i in CELL:
 			var tx := cell.x * CELL + i
-			var h := hummock_height(tx, cell.y)
+			var h := next
+			next = hummock_height(tx + 1, cell.y)
+			var lee := next < h
 			# One quad per run of a tone, from the top of the column down.
 			var up := h
 			while up >= 1:
-				var tone := hummock_tone(tx, cell.y, up, h)
+				var tone := _tone(tx, cell.y, up, h, lee)
 				var low := up
-				while low > 1 and hummock_tone(tx, cell.y, low - 1, h) == tone:
+				while low > 1 and _tone(tx, cell.y, low - 1, h, lee) == tone:
 					low -= 1
 				_quad(verts, cols, Rect2(tx, top - up, 1, up - low + 1), _colors[tone], px)
 				up = low - 1

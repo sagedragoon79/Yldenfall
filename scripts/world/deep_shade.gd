@@ -281,14 +281,37 @@ static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, s
 		t.append(q.x - floori(q.x))
 	var near := PackedFloat32Array()
 	near.resize(9)
+	# A cell's runs, [from, size, opacity], by the nine values that make them.
+	# The dither repeats with every cell and the field takes few values, so most
+	# cells repeat a pattern already worked out (pass 798).
+	assert(per % 4 == 0)
+	var patterns := {}
+	# A cell's blend along x, for each block column of the three rows round it: a
+	# block then blends once, down, not three times.
+	var across := PackedFloat64Array()
+	across.resize(3 * per)
 	for y in size.y:
+		var up := maxi(y - 1, 0) * size.x
+		var mid := y * size.x
+		var down := mini(y + 1, size.y - 1) * size.x
 		for x in size.x:
+			var west := maxi(x - 1, 0)
+			var east := mini(x + 1, size.x - 1)
+			near[0] = field[up + west]
+			near[1] = field[up + x]
+			near[2] = field[up + east]
+			near[3] = field[mid + west]
+			near[4] = field[mid + x]
+			near[5] = field[mid + east]
+			near[6] = field[down + west]
+			near[7] = field[down + x]
+			near[8] = field[down + east]
+			# Open air, and ground too near it to darken: most of a room.
+			if near[4] <= 0.0 and near.count(0.0) == 9:
+				continue
 			var cell := Vector2i(x, y)
 			if skip.has(cell) or (not only.is_empty() and not only.has(cell)):
 				continue
-			for j in 3:
-				for i in 3:
-					near[j * 3 + i] = _cell(field, size, x - 1 + i, y - 1 + j)
 			# The cell's corners sit midway between the centres round them.
 			var lo := INF
 			var hi := -INF
@@ -307,23 +330,35 @@ static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, s
 			if lo == hi and lo >= FloorShade.MAX_ALPHA / MAX_ALPHA - 0.0001:
 				out.append([Rect2(origin, Vector2(TILE, TILE)), MAX_ALPHA * lo])
 				continue
+			if patterns.has(near):
+				for run: Array in patterns[near]:
+					out.append([Rect2(origin + run[0], run[1]), run[2]])
+				continue
+			var runs: Array = []
+			patterns[near.duplicate()] = runs
+			for bx in per:
+				var k := at[bx]
+				var tx := t[bx]
+				across[bx] = lerpf(near[k], near[k + 1], tx)
+				across[per + bx] = lerpf(near[k + 3], near[k + 4], tx)
+				across[per * 2 + bx] = lerpf(near[k + 6], near[k + 7], tx)
 			for by in per:
-				var row := at[by] * 3
+				var row := at[by] * per
 				var ty := t[by]
-				var bayer := ((y * per + by) & 3) * 4
+				var bayer := (by & 3) * 4
 				var run_start := 0
 				var run_level := -1
 				for bx in per + 1:
 					var lvl := -1
 					if bx < per:
-						var k := row + at[bx]
-						var tx := t[bx]
-						var v := lerpf(lerpf(near[k], near[k + 1], tx), lerpf(near[k + 3], near[k + 4], tx), ty)
-						lvl = 0 if v <= 0.0 else clampi(roundi(v * LEVELS + thresholds[bayer + ((x * per + bx) & 3)]), 0, LEVELS)
+						var v := lerpf(across[row + bx], across[row + per + bx], ty)
+						lvl = 0 if v <= 0.0 else clampi(roundi(v * LEVELS + thresholds[bayer + (bx & 3)]), 0, LEVELS)
 					if lvl != run_level:
 						if run_level > 0:
-							out.append([Rect2(origin + Vector2(run_start * GRAIN, by * GRAIN),
-									Vector2((bx - run_start) * GRAIN, GRAIN)), alpha_for(run_level)])
+							var from := Vector2(run_start * GRAIN, by * GRAIN)
+							var span := Vector2((bx - run_start) * GRAIN, GRAIN)
+							runs.append([from, span, alpha_for(run_level)])
+							out.append([Rect2(origin + from, span), alpha_for(run_level)])
 						run_start = bx
 						run_level = lvl
 	return out

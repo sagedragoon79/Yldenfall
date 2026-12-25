@@ -300,3 +300,48 @@ func test_the_deep_forms_are_the_rooms_own_and_only_where_meant() -> void:
 		if skip.has(Vector2i((blk[0] as Rect2).position / DeepShade.TILE)):
 			leaked += 1
 	check(leaked == 0, "a secret's cells carry no forms of the main shade (%d leaked)" % leaked)
+
+
+## Pass 798: a cell's dither is worked out once for each set of values round it and
+## used again wherever they repeat. Every block must still hold the step its own
+## place in the field asks for, in a real room, and so must the soffit's.
+func test_a_repeated_pattern_is_the_one_worked_out() -> void:
+	var w := make_world({}, "vorrhallow/flooded_hall")
+	await frames(1)
+	var deep := w.room.get_node("DeepShade") as DeepShade
+	var size := deep._size
+	var per := DeepShade.TILE / DeepShade.GRAIN
+	var drawn := {}
+	for r: Array in DeepShade.build_rects(deep._field, size):
+		var box: Rect2 = r[0]
+		for y in range(int(box.position.y), int(box.end.y), DeepShade.GRAIN):
+			for x in range(int(box.position.x), int(box.end.x), DeepShade.GRAIN):
+				drawn[Vector2i(x, y) / DeepShade.GRAIN] = r[1]
+	var wrong := 0
+	for y in size.y * per:
+		for x in size.x * per:
+			var b := Vector2i(x, y)
+			var v := DeepShade.field_at(deep._field, size, (Vector2(b) + Vector2(0.5, 0.5)) / per)
+			var want := DeepShade.alpha_for(DeepShade.level_at(v, b))
+			# Ground held flat under a floor is one undithered rect (pass 681).
+			var held := absf(v - FloorShade.MAX_ALPHA / DeepShade.MAX_ALPHA) < 0.001
+			if not held and absf(float(drawn.get(b, 0.0)) - want) > 0.001:
+				wrong += 1
+	check(wrong == 0, "every block of the deep shade is its own step (%d are not)" % wrong)
+	var room := w.room
+	var field := SoffitShade.shade_field(room._solid_look, room.size_tiles)
+	var img := SoffitShade.build_image(field, room.size_tiles, room._solid_look)
+	var off := 0
+	var blocks := 0
+	for cell: Vector2i in room._solid_look:
+		for by in per:
+			for bx in per:
+				var b := cell * per + Vector2i(bx, by)
+				var v := DeepShade.field_at(field, room.size_tiles, (Vector2(b) + Vector2(0.5, 0.5)) / per)
+				var a := img.get_pixelv(b).a
+				blocks += 1 if a > 0.0 else 0
+				if absf(a - SoffitShade.alpha_for(SoffitShade.level_at(v, b))) > 0.01:
+					off += 1
+	check(off == 0, "every block of the soffit shade is its own step (%d are not)" % off)
+	check(blocks == int(img.get_meta("blocks")), "and it counts what it drew (%d)" % blocks)
+	w.queue_free()

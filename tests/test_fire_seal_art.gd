@@ -578,3 +578,20 @@ func test_fire_seal_has_a_gold_spine_and_red_flanks() -> void:
 	flank /= n
 	check(spine > flank + 0.5, "the spine burns hotter than the flanks (%.2f vs %.2f)" % [spine, flank])
 	check(spine >= 3.0 and flank < 3.0, "the spine is orange to gold and the flanks are red (%.2f, %.2f)" % [spine, flank])
+
+
+## Pass 798: tiles alike share one halo, kept as runs. The runs are `halo_cells`,
+## wherever the tile stands.
+func test_fire_seal_halo_runs_are_its_cells() -> void:
+	for at: Vector2 in [O, O + Vector2(16, 48), O + Vector2(3, 5)]:
+		for joined: int in [0, FireSeal.UP, FireSeal.DOWN | FireSeal.LEFT]:
+			var cells := {}
+			for run: Array in FireSeal.halo_runs(at, joined):
+				var r: Rect2 = run[0]
+				for x in range(int(r.position.x), int(r.end.x)):
+					cells[Vector2i(x, int(r.position.y))] = (run[1] as Color).a
+			var want := FireSeal.halo_cells(at, joined)
+			var same := cells.size() == want.size()
+			for c: Vector2i in want:
+				same = same and absf(float(cells.get(c, -1.0)) - float(want[c])) < 0.001
+			check(same, "the halo at %s joined %d is drawn whole (%d of %d)" % [at, joined, cells.size(), want.size()])

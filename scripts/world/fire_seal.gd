@@ -251,6 +251,34 @@ static func halo_cells(origin: Vector2, joined: int) -> Dictionary:
 	return px
 
 
+static var _halo_runs := {}
+
+
+## `halo_cells` as runs of one alpha along each row, [Rect2, Color] pairs. The halo
+## turns only on the tile's joined sides and where it stands on the dither's 8 px
+## beat, so tiles alike in both share one: worked out for each of the Proving Scar's
+## fourteen, it was a quarter of that room's first frame (pass 798).
+static func halo_runs(origin: Vector2, joined: int) -> Array:
+	var key := Vector3i(posmod(roundi(origin.x), 8), posmod(roundi(origin.y), 8), joined)
+	if _halo_runs.has(key):
+		return _halo_runs[key]
+	var cells := halo_cells(origin, joined)
+	var out: Array = []
+	for y in range(-8 - HALO, 8 + HALO_FLOOR):
+		var start := 0
+		var a := 0.0
+		for x in range(-8 - HALO, 9 + HALO):
+			var b: float = cells.get(Vector2i(x, y), 0.0)
+			if b == a:
+				continue
+			if a > 0.0:
+				out.append([Rect2(start, y, x - start, 1), Color(HEAT[3], a)])
+			start = x
+			a = b
+	_halo_runs[key] = out
+	return out
+
+
 ## The halo's breath at frame `step`: it swells and dips with the fire, each
 ## seal tile a little out of step.
 static func halo_flicker(origin: Vector2, step: int) -> float:
@@ -406,10 +434,8 @@ class Halo extends Node2D:
 		show_behind_parent = true
 
 	func _draw() -> void:
-		var cells := FireSeal.halo_cells(seal.global_position, seal.joined())
-		var col: Color = FireSeal.HEAT[3]
-		for c: Vector2i in cells:
-			draw_rect(Rect2(c.x, c.y, 1, 1), Color(col.r, col.g, col.b, cells[c]))
+		for run: Array in FireSeal.halo_runs(seal.global_position, seal.joined()):
+			draw_rect(run[0], run[1])
 		var lit := seal.lit()
 		for c: Vector2i in lit:
 			draw_rect(Rect2(c.x, c.y, 1, 1), lit[c])
