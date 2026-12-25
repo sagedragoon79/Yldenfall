@@ -612,3 +612,35 @@ func _lowest(img: Image, columns: Vector2i) -> int:
 			if img.get_pixel(x, y).a > 0.0:
 				return y
 	return -1
+
+
+## Pass 797 (bible 12.219). All of him wore the tell's gold rim and tint, which washed him to
+## mint and his trident to silver. A tell gathers on the trident's points now, or on the lamp
+## as his chest opens, and no tint lies on his body.
+func test_the_wardens_tell_gathers_on_his_trident_or_his_lamp() -> void:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	check(b.glint_drawn() == 0.0, "wading he wears no glint")
+	for tell: String in ["thrust_tell", "wave_tell", "slam_tell", "undertow_tell"]:
+		_still(p)
+		p.hp = HP
+		b.phase = 1
+		b.set_state(tell)
+		var lit := 0
+		for i in 24:
+			await frames(1)
+			if b.state != tell:
+				break
+			check(b.white_strength() == 0.0 and not b.hit_rim_drawn(), "%s: no tint on his body" % tell)
+			check(b.glint_drawn() >= Enemy.GLINT_MIN, "%s: the glint is there on every frame" % tell)
+			check(b.rear_drawn() == 0.0, "%s: he does not lean off the line he marks" % tell)
+			lit += 1 if b.tell_drawn() else 0
+			if tell == "undertow_tell":
+				check(b.glint_at().distance_to(Vector2(DrownedWarden.LAMP_AT.x * b.facing, DrownedWarden.LAMP_AT.y)) < 16.0, "%s: it is on his lamp (%s)" % [tell, b.glint_at()])
+			else:
+				check(b.glint_at().distance_to(b.tines()) < 14.0, "%s: it is on the trident's points (%s, %s)" % [tell, b.glint_at(), b.tines()])
+		check(lit >= 6, "%s: and it pulses (%d lit frames)" % [tell, lit])
+	b.set_state("geyser")
+	await frames(2)
+	check(b.glint_drawn() == 0.0, "the geyser borrows the slam's pose, and warns of nothing")

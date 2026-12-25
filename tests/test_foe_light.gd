@@ -143,7 +143,9 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 		# What is not the accent is as it was (on the foe's key, 12.149): the
 		# outline, the white, a grey.
 		for c: Color in [Color.BLACK, Color.WHITE, Color(0.4, 0.4, 0.4), Color("3a4450")]:
-			check(FoeLight.lit(c, "tower", id).is_equal_approx(FoeLight.lit(FoeLight.keyed(c, id), "tower")), "%s: %s is lit as before" % [id, c.to_html(false)])
+			# (A painted guardian has the room's light cast on it as well, 12.217.)
+			var by := FoeLight.cast_for("tower", id)
+			check(FoeLight.lit(c, "tower", id).is_equal_approx(FoeLight.lit(FoeLight.keyed(c, id), "tower") * by), "%s: %s is lit as before" % [id, c.to_html(false)])
 		var mat := FoeLight.material_for("tower", id)
 		check(mat != FoeLight.material_for("tower"), "%s has a material of its own" % id)
 		check(mat == FoeLight.material_for("tower", id), "%s: one per foe and zone" % id)

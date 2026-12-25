@@ -909,12 +909,12 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	_sheet_drawn = sheet
 	var f := Sheet.frame_at(sheet, anim, t)
 	var over := flash_overlay(white)
-	var glint := not dead and _flash <= 0.0 and has_tell_point(sheet, anim)
+	var glint := not dead and _flash <= 0.0 and glints_in(sheet, anim)
 	_hit_rim_drawn = _sheet_white and not _tell_drawn
 	_glint_drawn = 0.0
 	_sheen_drawn = -1.0
 	_light_drawn = 0.0
-	_rear_drawn = rear_at(state_time) if glint else 0.0
+	_rear_drawn = rear_at(state_time) if glint and rears() else 0.0
 	_key_drawn = false
 	_glint_keyed = false
 	_light_key_drawn = false
@@ -933,7 +933,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	if _tell_drawn and glint:
 		# The tell lights the weapon, not the foe: the rim only near the point.
 		_sheet_white_alpha = 0.0
-		var at := tell_point(sheet, anim, f)
+		var at := glint_point(sheet, anim, f)
 		# The keyline first, one pixel outside where the warm rim will lie (12.151).
 		for reach: float in TELL_REACH:
 			var half := Vector2(reach, reach) * tell_reach_scale(sheet) * float(Sheet.get_sheet(sheet).density)
@@ -979,7 +979,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	if glint:
 		_draw_body_light(sheet, anim, f)
 		_draw_sheen(sheet, anim, f)
-		_draw_glint(sheet, tell_point(sheet, anim, f), _tell_drawn)
+		_draw_glint(sheet, glint_point(sheet, anim, f), _tell_drawn)
 	draw_set_transform(Vector2.ZERO)
 	return f
 
@@ -1001,7 +1001,7 @@ func sheen_drawn() -> float:
 func sheen_path(sheet: String, anim: String, f: int) -> PackedVector2Array:
 	var s := Sheet.get_sheet(sheet)
 	var chest: Vector2 = (s.origin as Vector2) - Vector2(0.0, body_size.y * SHEEN_CHEST * float(s.density))
-	return PackedVector2Array([chest, tell_point(sheet, anim, f)])
+	return PackedVector2Array([chest, glint_point(sheet, anim, f)])
 
 
 ## The tell's sheen (12.178): light running along the foe's own silhouette from its
@@ -1024,6 +1024,24 @@ func _draw_sheen(sheet: String, anim: String, f: int) -> void:
 ## True when `anim` of `sheet` is a wind-up with a point for the glint.
 static func has_tell_point(sheet: String, anim: String) -> bool:
 	return TELL_POINTS.has(sheet) and (TELL_POINTS[sheet] as Dictionary).has(anim)
+
+
+## Whether this foe's drawing of `anim` gathers its tell on a point: the table's answer,
+## for a foe whose weapon is painted in its frames. A guardian whose weapon is a part of
+## its own (the Drowned Warden's trident) says for itself, here and in `glint_point`.
+func glints_in(sheet: String, anim: String) -> bool:
+	return has_tell_point(sheet, anim)
+
+
+## Where the glint sits on frame `frame` of this foe's wind-up, in the cell's own pixels.
+func glint_point(sheet: String, anim: String, frame: int) -> Vector2:
+	return tell_point(sheet, anim, frame)
+
+
+## Whether this foe leans back as it winds up (12.109). Not one whose blow is measured
+## from its hand: the lean would carry the drawn weapon off the line it marks.
+func rears() -> bool:
+	return true
 
 
 ## The glint's point on frame `frame` of a wind-up, in the cell's own pixels.
@@ -1076,7 +1094,7 @@ func _draw_body_light(sheet: String, anim: String, f: int) -> void:
 	var step := LIGHT_STEP * clampf(state_time / GLINT_GATHER, 0.0, 1.0)
 	if step <= 0.0:
 		return
-	var at := tell_point(sheet, anim, f)
+	var at := glint_point(sheet, anim, f)
 	var k := tell_reach_scale(sheet) * float(Sheet.get_sheet(sheet).density)
 	for reach: float in LIGHT_REACH:
 		var half := Vector2(reach, reach) * k

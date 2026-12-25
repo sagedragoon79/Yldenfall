@@ -2,7 +2,7 @@ extends TestSuite
 ## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
 ## gale under Skyrend is wind, not a box.
 
-const ROOMS := {"skyrend": "spires", "snapcrown": "boughs"}
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken"}
 const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
@@ -17,7 +17,7 @@ func _hue_gap(a: Color, b: Color) -> float:
 
 ## Every tone of a guardian takes the room's light, the pale ones too, and keeps its own hue.
 func test_the_room_lights_the_painted_guardians() -> void:
-	check(FoeLight.GUARDIANS.keys() == ROOMS.keys(), "both painted guardians have a light (%s)" % [FoeLight.GUARDIANS.keys()])
+	check(FoeLight.GUARDIANS.keys() == ROOMS.keys(), "each painted guardian has a light (%s)" % [FoeLight.GUARDIANS.keys()])
 	for id: String in ROOMS:
 		var zone: String = ROOMS[id]
 		var by := FoeLight.cast_for(zone, id)
@@ -87,3 +87,18 @@ func test_the_gale_is_wind_the_whole_way_up() -> void:
 	check(fewest >= 3, "no stretch of it is ever still (%d gusts at the least)" % fewest)
 	check(Updraft.body_at(0.0) == 0.0 and Updraft.body_at(1.0) == 0.0 and Updraft.body_at(0.5) == 1.0, "and it has no hard end")
 	u.free()
+
+
+## The Drowned Warden keeps his verdigris and his bronze in the Wellspring (pass 797, 12.219):
+## the fill had raised them to mint and straw. His lamp and his eyes are the one bright thing.
+func test_the_warden_keeps_his_colors_in_his_room() -> void:
+	for paint: Color in [Color("466f5a"), Color("4b7f65"), Color("549976"), Color("7a5a35"), Color("987741")]:
+		var plain := FoeLight.lit(paint, "sunken")
+		var seen := FoeLight.lit(paint, "sunken", "drowned_warden")
+		check(plain.v > paint.v * 1.02 and plain.s < paint.s * 0.8, "%s: the room's light alone washes it" % paint.to_html(false))
+		check(seen.v <= paint.v * 1.02, "%s: on him it is no paler than it was painted (%.2f, %.2f)" % [paint.to_html(false), seen.v, paint.v])
+		check(seen.v >= paint.v * 0.6, "%s: nor lost in the dark (%.2f)" % [paint.to_html(false), seen.v])
+		check(seen.s >= plain.s * 1.1 and seen.s >= paint.s * 0.55 and _hue_gap(seen, paint) < 20.0, "%s: and it is still that color (%.2f, %.2f in the room's light alone, %.2f painted)" % [paint.to_html(false), seen.s, plain.s, paint.s])
+	var lamp := FoeLight.lit(Color("1fd6da"), "sunken", "drowned_warden")
+	check(lamp.s > 0.85 and lamp.v > 0.85, "his lamp shines (%s)" % lamp)
+	check(FoeLight.accent_at(Color("70d2a4"), "drowned_warden") == 0.0, "his brightest verdigris is not taken for it")
