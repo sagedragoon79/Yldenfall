@@ -1,7 +1,7 @@
 class_name Skyrend
 extends Enemy
 ## Skyrend, the Storm Roc (design bible 8.6): a titanic thunderbird nesting
-## on the highest spire, its wings made of rain clouds. Code-drawn at 2x.
+## on the highest spire, its wings made of rain clouds. Painted in parts (tools/art/skyrend_parts.py, bible 12.216).
 ##
 ## In the air it is mostly cloud: blows land at a third. Three dead conduits
 ## stand on the roost's islands; wake all three with Tempest Lance and the lightning
@@ -103,18 +103,30 @@ const CLOUD := 0.3
 const DIVE_KNEE := 64.0
 ## The stoop's mark is drawn over the room's fog (z 4), as Gloamweaver's landing is.
 const MARK_LAYER := 5
-## It's drawn larger than its body box: the cloud wings don't take blows.
-const SCALE := 1.5
-const OUTLINE := Color("13101f")
-const CLOUD_DARK := Color("3a3658")
-const CLOUD_MID := Color("5e5a86")
-const CLOUD_LIGHT := Color("9a96c4")
-const BODY := Color("2a2448")
-const BODY_LIGHT := Color("4a4278")
-const CHEST := Color("e8e0c8")
-const BEAK := Color("e8c04a")
-const BEAK_DARK := Color("a8781a")
-const EYE := Color("f8f8ff")
+## The painted parts: the body in each pose, and each wing through its beat. Two art pixels to
+## a world pixel. The wings are far larger than its body box: the cloud doesn't take blows.
+const ART := 0.5
+const BODY := preload("res://assets/bosses/skyrend/body.png")
+const WINGS := preload("res://assets/bosses/skyrend/wings.png")
+const BODY_CELL := Vector2(288, 256)
+const BODY_AT := Vector2(146, 126)
+const WING_CELL := Vector2(368, 392)
+const WING_AT := Vector2(212, 212)
+## The wings' cells: a beat from high to low, then flung wide, swept back and fallen. The far
+## wing's follow the near one's.
+const BEATS := 9
+const WING_WIDE := 9
+const WING_SWEPT := 10
+const WING_FALLEN := 11
+const WING_POSES := 12
+## Pose -> its first cell of the body, how many it has, and where the near and the far wing
+## join it (art pixels from its middle).
+const POSES := {
+	"fly": [0, 4, Vector2(-4, -12), Vector2(22, -18)],
+	"cry": [4, 2, Vector2(-2, -14), Vector2(26, -20)],
+	"dive": [6, 2, Vector2(8, -8), Vector2(26, 2)],
+	"down": [8, 2, Vector2(-2, 12), Vector2(22, 8)],
+}
 const BOLT := Color("f8f0b0")
 const ARC := Color("b8a8ff")
 
@@ -154,6 +166,7 @@ func _init() -> void:
 	knockback = 0.0
 	state = "dormant"
 	_rng.seed = 1987
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _ready() -> void:
@@ -735,91 +748,73 @@ func _draw() -> void:
 	var white := flashing() or (state.ends_with("_tell") and telegraph_pulse())
 	if state == "dying":
 		white = int(state_time * 12.0) % 2 == 0
-	var flap := sin(t * 5.0) * 0.35
-	match state:
-		"volley_seek":
-			flap = 0.8 + sin(t * 22.0) * 0.15
-		"volley_tell":
-			flap = -0.7
-		"dive_tell":
-			flap = -0.5 + sin(t * 30.0) * 0.05
-		"dive":
-			flap = 0.9
-		"gale_tell":
-			flap = -0.6 + sin(t * 18.0) * 0.25
-		"gale":
-			flap = sin(t * 14.0) * 0.6
-		"fall", "grounded", "dying":
-			flap = 0.75
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1) * SCALE)
-	_draw_wing(-1, flap - 0.12, t)
-	_draw_body(t)
-	_draw_wing(1, flap, t)
+	var look := pose()
+	var p: Array = POSES[look]
+	var sway := int(t * (2.0 if look == "down" else 7.0)) % int(p[1])
+	if airborne():
+		_draw_rain(t)
+	_part(WINGS, WING_CELL, WING_POSES + wing_cell(t, true), p[3], WING_AT)
+	_part(BODY, BODY_CELL, int(p[0]) + sway, Vector2.ZERO, BODY_AT)
+	_part(WINGS, WING_CELL, wing_cell(t, false), p[2], WING_AT)
 	wash(white)
-	draw_set_transform(Vector2.ZERO)
 	if state == "grounded" or state.ends_with("_tell"):
 		_draw_sparks(t)
 
 
-## A wing of storm cloud: billows swelling out from the shoulder along a raised
-## arc, dark beneath and lit on top, with long flight feathers and rain trailing
-## under the trailing edge.
-func _draw_wing(layer: int, angle: float, t: float) -> void:
-	var shoulder := Vector2(-4, -8) if layer > 0 else Vector2(2, -11)
-	var base := CLOUD_MID if layer > 0 else CLOUD_DARK
-	var pts: Array[Vector2] = []
-	for i in 7:
-		pts.append(shoulder + Vector2(-6.0 - i * 9.5, -8.0 - i * 4.0 + i * i * 0.45).rotated(angle))
-	# Flight feathers and rain hang from the trailing edge.
-	for i in range(2, 7):
-		var root := pts[i] + Vector2(0, 4)
-		var tip := root + Vector2(-5.0 - i, 14.0 + i * 1.5).rotated(angle * 0.5)
-		draw_line(root, tip, OUTLINE, 5.0)
-		draw_line(root, tip, base.darkened(0.25), 3.0)
-		if layer > 0:
-			var drop := fmod(t * 1.6 + i * 0.37, 1.0)
-			draw_line(tip + Vector2(0, 4 + drop * 16.0), tip + Vector2(-1, 8 + drop * 16.0), ARC * Color(1, 1, 1, 1.0 - drop), 1.0)
-	for i in 7:
-		var r := 7.0 + sin(PI * i / 6.0) * 6.0 + sin(t * 2.0 + i) * 0.6
-		draw_circle(pts[i], r + 1.5, OUTLINE)
-	for i in 7:
-		var r := 7.0 + sin(PI * i / 6.0) * 6.0 + sin(t * 2.0 + i) * 0.6
-		draw_circle(pts[i], r, base)
-		draw_circle(pts[i] + Vector2(1, -r * 0.35), r * 0.6, base.lightened(0.18))
-		draw_circle(pts[i] + Vector2(0, -r * 0.5), r * 0.25, CLOUD_LIGHT if layer > 0 else CLOUD_MID)
+## How it holds its body: crying through a tell, head down in the stoop, slumped once struck.
+func pose() -> String:
+	match state:
+		"volley_tell", "dive_tell", "gale_tell":
+			return "cry"
+		"dive":
+			return "dive"
+		"fall", "grounded", "dying", "dead":
+			return "down"
+	return "fly"
 
 
-func _draw_body(t: float) -> void:
-	# Tail fan behind.
-	for i in 3:
-		var a := 2.6 + i * 0.25
-		var tip := Vector2(cos(a), sin(a)) * 34.0
-		draw_line(Vector2(-10, 4), tip + Vector2(-6, 6), OUTLINE, 7.0)
-		draw_line(Vector2(-10, 4), tip + Vector2(-6, 6), CLOUD_DARK, 4.0)
-	# Body: a dark storm-blue oval with a pale chest.
-	draw_circle(Vector2(0, 0), 17.0, OUTLINE)
-	draw_circle(Vector2(0, 0), 15.5, BODY)
-	draw_circle(Vector2(3, 3), 10.0, CHEST)
-	draw_circle(Vector2(-3, -5), 8.0, BODY_LIGHT)
-	# Talons tucked under.
-	draw_rect(Rect2(-4, 14, 3, 6), BEAK_DARK)
-	draw_rect(Rect2(4, 14, 3, 6), BEAK_DARK)
-	# Head with a crest, white eye and a gold hooked beak.
-	var h := Vector2(16, -14)
-	draw_circle(h, 10.0, OUTLINE)
-	draw_circle(h, 8.5, BODY)
-	for i in 3:
-		draw_line(h + Vector2(-4, -6), h + Vector2(-14 - i * 4, -14 + i * 4 + sin(t * 6.0 + i) * 2.0), CLOUD_LIGHT, 2.0)
-	var beak := PackedVector2Array([h + Vector2(6, -3), h + Vector2(19, 1), h + Vector2(15, 6), h + Vector2(7, 4)])
-	draw_colored_polygon(beak, OUTLINE)
-	draw_colored_polygon(PackedVector2Array([h + Vector2(7, -2), h + Vector2(17, 1), h + Vector2(14, 5), h + Vector2(8, 3)]), BEAK)
-	draw_line(h + Vector2(8, 2), h + Vector2(15, 4), BEAK_DARK, 1.0)
-	var shut := state in ["grounded", "dying"]
-	if shut:
-		draw_line(h + Vector2(1, -2), h + Vector2(6, -2), OUTLINE, 1.5)
-	else:
-		draw_circle(h + Vector2(3, -2), 2.5, EYE)
-		draw_circle(h + Vector2(4, -2), 1.0, OUTLINE)
+## Which of its cells a wing is in. The volley's tell flings both wide; the dive's holds them
+## high, trembling; the gale's beats them hard; the far wing runs a little ahead of the near.
+func wing_cell(t: float, far: bool) -> int:
+	var lead := 0.5 if far else 0.0
+	match state:
+		"volley_tell":
+			return WING_WIDE
+		"dive_tell":
+			return (int(t * 15.0) + int(far)) % 2
+		"dive":
+			return WING_SWEPT
+		"fall", "grounded", "dying", "dead":
+			return WING_FALLEN
+		"gale_tell":
+			return _beat(t * 18.0 + lead)
+		"gale":
+			return _beat(t * 14.0 + lead)
+		"climb", "rise":
+			return _beat(t * 11.0 + lead)
+	return _beat(t * 5.0 + lead)
+
+
+func _beat(phase_at: float) -> int:
+	return roundi((0.5 - 0.5 * cos(phase_at)) * (BEATS - 1))
+
+
+## Cell `i` of a painted part, its `origin` (art pixels) laid at `at` (art pixels from the
+## roc's middle) on the art's own half-pixel grid, facing its way.
+func _part(tex: Texture2D, cell: Vector2, i: int, at: Vector2, origin: Vector2) -> void:
+	var columns := int(tex.get_width() / cell.x)
+	var world := ((global_position + Vector2(at.x * facing, at.y) * ART) / ART).round() * ART - global_position
+	draw_set_transform(world, 0.0, Vector2(ART * facing, ART))
+	draw_texture_rect_region(tex, Rect2(-origin, cell), Rect2(Vector2(i % columns, i / columns) * cell, cell))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Rain falls out of the cloud on its wings as it flies.
+func _draw_rain(t: float) -> void:
+	for i in 7:
+		var drop := fmod(t * 1.6 + i * 0.37, 1.0)
+		var at := (Vector2((-8.0 - i * 9.0) * facing, 4.0 + i * 5 % 11 + drop * 46.0) / ART).round() * ART
+		draw_rect(Rect2(at, Vector2(ART, 4.0)), ARC * Color(1, 1, 1, 1.0 - drop))
 
 
 ## Lightning crawling over it: the tell's charge, or the bolt that grounded it.
