@@ -1105,5 +1105,18 @@
    "UI and menus": 7.2,
    "Atmosphere and lighting": 6.5
   }
+ },
+ {
+  "t": "Dec 24, 2026 (pass 790)",
+  "overall": 6.1,
+  "note": "Pass 790 spread (Market Row, Polesend, Kettleforge, the Sunlit Bough, the Deep Roots, the Storm Ledge, the Wellspring, the Throne Hall, the smith's shop, the tower hit, the Warden's wave tell, the haar tell). The same overall as pass 785 from a different grader, so read the list, not the number. What works: the hero reads in every room; the shop menu, the pouring crucible and Market Row approach commercial quality. Its defects in order: Thane Vorrund's chunky pixels beside the hero; Polesend, Kettleforge and the Throne Hall are flat corridors with thick dead bands; the towns' houses are one round-topped shed, with doors shorter than the villagers; backdrops mix styles (the Sunlit Bough's square stump and big flat leaves, the Storm Ledge's clipped cloud discs, the Wellspring's wavy bands); the Warden stands on nothing in mid-water; the haar tell is lost in murk; the hit's spark covers the blow; terrain repeats; the Throne Hall's flat blue panel and the Deep Roots' plank door read as debug shapes; the townspeople are small, stiff and evenly spaced. The people were in pass 785's first defect and are its last now.",
+  "areas": {
+   "Art and cohesion": 5.8,
+   "Environments": 5.7,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.3,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.5
+  }
  }
 ]
