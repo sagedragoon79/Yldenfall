@@ -1118,5 +1118,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.5
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 792)",
+  "overall": 5.7,
+  "note": "Pass 792 spread (the Fountain Plaza, the Deep Roots, the Sunlit Bough, the Storm Ledge, the Throne Hall, Polesend, the Wellspring, the smith's shop, the boughs hit, the haar tell, Vorrund's leap tell, Snapcrown's vine tell). Down from 6.1 at pass 790, from a different grader, so read the list, not only the number. The four shapes pass 792 replaced (the water-clock, the key door, the sawn bough, the clipped clouds) are not on it. What works: the hero reads at once; Snapcrown and Polesend show real craft and mood; each zone has its palette; the shop menu is clear. Its defects in order: Thane Vorrund's coarse blocks and blank robe; rooms are ruler-straight boxes; the haar tell is lost in murk while the brightest thing on screen is a column beside it; the Warden stands on nothing in mid-water; the boughs' green foes hide in the green; flat backdrops (the plaza's towers, the Storm Ledge's smooth wavy bands); the bark wall repeats in bands; Vorrund's leap is marked by tiny pink signs, and the flat green shape behind the hero reads as an error; empty, dark frames (the Deep Roots, the Throne Hall); props that belong to nothing (the plaza's banners, lanterns and lone doorframes, the Storm Ledge's dark stairs) and a cruder smith portrait.",
+  "areas": {
+   "Art and cohesion": 5.3,
+   "Environments": 5.6,
+   "Characters and foes": 5.8,
+   "Combat readability": 5.6,
+   "UI and menus": 6.8,
+   "Atmosphere and lighting": 6.0
+  }
  }
 ]
