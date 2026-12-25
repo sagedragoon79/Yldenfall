@@ -4452,6 +4452,21 @@ The pass 785 grade: lamps are "ringed halos that light nothing". Both halves wer
 
 Judged by eye at 1x and 2x in `spires/broken_shrine`, `haar/lampwick`, `hearthroot/east_gate` and `heartwood/fungus_shaft`, before and after. `tests/test_lamp_light.gd` holds the falloff, the lit floor, wall and ramp, the shadow behind stone, the cover, the people and a lamp that goes out; `tools/art/test_tilegen.py` holds the painted lanterns.
 
+### 12.212 The townspeople are people (pass 790)
+
+The pass 785 grade: "the townspeople are flat pegs". They were. All 58 were one bell-shaped gown at one pixel per world pixel, in other colors, beside a hero painted at two.
+
+- **At the hero's density** (`tools/art/townsfolk.py`). Everyone is drawn at 2x, turned three-quarters toward the camera, with both feet on one ground line: shoulders, a waist, sleeves with cuffs, hands, boots, and a face with brows, eyes, a nose and a mouth. Each part is a rounded form lit from the top left in the steps of its own ramp, and cloth hangs in folds from where it is gathered.
+- **Dressed for their work.** A person's `look` in `data/npcs.json` names their garb (gown, robe, tunic or coat), what goes over it (apron, shawl, cloak, plate or satchel), their hair, how they stand, and what they hold: the gate watch a spear, the smith a hammer, the grocer a basket, the scribe a book, the lamplighter a lamp on a pole. No two people share an outline.
+- **Their own colors.** A cloth finds its ramp by hue first (`tone`), so a white coat is no longer pink. Shop portraits take the same ramps, so a keeper and their portrait match.
+- **Alive at rest.** A breath of two seconds lifts the shoulders and leaves the boots where they are, and each person blinks at their own time.
+
+**The rule:** a person is known by their outline before their color. Give a new person a garb and something of their trade.
+
+- **Not done here.** They stand still: no walk and no talking gesture. The portraits are still plain heads, without the garb.
+
+Judged by eye at 1x and 2x in seven rooms across five towns. `tests/test_townsfolk.gd` holds the density, the ground line, that nothing is cut off by the cell, the outlines, the breath and the blink.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
