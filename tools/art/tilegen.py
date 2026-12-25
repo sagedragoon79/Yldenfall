@@ -2151,6 +2151,9 @@ def far_motes(img, rng, cols, glows=5):
 FAR_RUN_MAX = 0.8  # the longest a far column may run, as a share of the layer's height
 
 
+FIBRE_RUNS_OUT = 0.9  # how far along a fibre starts to run out to its tip
+
+
 def _fibre(img, x0, y0, down, length, w, lean, col, seed, depth=0):
     """One fibre of the great tree, far off: from x0, y0 it runs `length` rows down
     (or up), leaning `lean` px a row and curving, from `w` wide to a tip; a streaked
@@ -2162,6 +2165,9 @@ def _fibre(img, x0, y0, down, length, w, lean, col, seed, depth=0):
         k = t / length
         ww = max(3 * D, int(w * (1 - 0.75 * k ** 1.3)))
         cx = x0 + lean * t + math.sin(t * 0.012 + seed) * 4 * D
+        if k > FIBRE_RUNS_OUT:
+            # It tears away to a splinter: its end was cut off square (12.214).
+            ww = max(1, int(ww * (1 - k) / (1 - FIBRE_RUNS_OUT)))
         left = int(cx - ww / 2)
         for dx in range(ww):
             if hash2(dx // 2, y // 9, seed) > 0.08:
@@ -2189,7 +2195,7 @@ def heartwood_far():
         down = i % 2 == 0
         x0 = rng.randrange(BG_W)
         w = rng.randrange(16, 36) * D
-        length = rng.randrange(int(BG_H * 0.4), int(BG_H * 0.7))
+        length = rng.randrange(int(BG_H * 0.44), int(BG_H * 0.74))
         lean = rng.uniform(0.12, 0.4) * rng.choice([-1, 1])
         col = "bark-1" if i % 3 else "night-1"
         _fibre(img, x0, 0 if down else BG_H - 1, down, length, w, lean, col, i)
@@ -2609,8 +2615,10 @@ def put_block(img, x, y, col):
             put(img, bx + dx, by + dy, col)
 
 
-def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
-    """A bare, crooked limb with twigs forking off it.
+def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0):
+    """A bare, crooked limb with twigs forking off it, leaning by `bend` over its length.
+    Returns the points along its middle. Seat it past the layer's edge: a limb that starts
+    in open air shows its square end (design bible 12.214).
 
     Painted in whole world pixels (`put_block`, design bible 12.186, pass 761): a
     limb laid a texel at a time along a turning angle was a smooth hairline curve
@@ -2618,8 +2626,9 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
     vector art behind pixel art.
     """
     x, y = float(x0), float(y0)
+    path = []
     for t in range(length):
-        ang += rng.uniform(-0.04, 0.04)
+        ang += rng.uniform(-0.04, 0.04) + bend / length
         x += math.cos(ang)
         y += math.sin(ang)
         ww = max(1, int(w * (1 - t / length)))
@@ -2628,6 +2637,8 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0):
             put_block(img, x - math.sin(ang) * d, y + math.cos(ang) * d, c(col))
         if depth < 2 and t > length // 4 and rng.random() < 0.006:
             dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1)
+        path.append((x, y))
+    return path
 
 
 HAAR_SEAM = (0.12, 0.34)  # where the sky turns from its dark step to its pale one, down the layer
@@ -2646,8 +2657,8 @@ def haar_far():
     # Far limbs of the Tree, drowned in fog: the lower, the paler.
     for i in range(9):
         x0 = rng.randrange(BG_W)
-        y0 = BG_H - rng.randrange(0, 140) * D
-        dead_limb(img, x0, y0, rng.randrange(200, 380) * D, rng.randrange(10, 22) * D,
+        # Seated under the layer's foot, so none shows a sawn end (12.214).
+        dead_limb(img, x0, BG_H + 8 * D, rng.randrange(260, 440) * D, rng.randrange(10, 22) * D,
                   -math.pi / 2 + rng.uniform(-0.6, 0.6), "night-0" if i % 3 else "night-1", rng)
     for k, y in enumerate(range(60 * D, BG_H, 70 * D)):
         fog_band(img, y, 50 * D, 130, 40 + k)
@@ -2661,18 +2672,16 @@ def haar_far():
 def haar_mid():
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     rng = random.Random(32)
-    # Limbs reaching in from the sides, hung with moss.
+    # Limbs reaching down out of the murk overhead, hung with moss. Each is seated past
+    # the layer's top, so none shows a sawn end (12.214).
     for i in range(6):
-        left = i % 2 == 0
-        x0 = rng.randrange(BG_W)
-        y0 = rng.randrange(40, 380) * D
-        ang = rng.uniform(-0.35, 0.25) + (0 if left else math.pi)
-        dead_limb(img, x0, y0, rng.randrange(140, 260) * D, rng.randrange(6, 12) * D, ang, "night-0", rng)
-        # Moss beards dripping off the limb.
+        way = 1 if i % 2 == 0 else -1
+        path = dead_limb(img, (i + rng.uniform(0.2, 0.8)) * BG_W / 6, -8 * D, rng.randrange(200, 360) * D,
+                         rng.randrange(8, 14) * D, math.pi / 2 - way * rng.uniform(0.5, 1.0), "night-0", rng,
+                         bend=-way * rng.uniform(0.3, 0.7))
+        # Moss beards dripping off the limb, each from a place on it.
         for k in range(rng.randrange(6, 12)):
-            t = rng.randrange(20, 140) * D
-            hx = x0 + math.cos(ang) * t
-            hy = y0 + math.sin(ang) * t + 4 * D
+            hx, hy = path[rng.randrange(len(path) // 5, len(path) * 4 // 5)]
             length = rng.randrange(14, 50) * D
             for yy in range(length):
                 sway = int(math.sin(yy * 0.05 + k) * 2 * D)
@@ -2699,20 +2708,128 @@ def haar_mid():
     return img
 
 
+# How a cloud's puffs hang: each is a ball above its middle and a shallow bowl under it.
+CLOUD_BELLY = 0.35
+
+
+def cloud_cells(cx, cy, w, h, rng):
+    """{(wx, wy): 0 lit | 1 body | 2 shade} for one cloud, in world pixels.
+
+    A run of uneven puffs along the base, small at the ends, and a crown heaped on it a
+    little off the middle (design bible 12.214, pass 792). Each puff overlaps the next, is
+    round above and shallow below, and the cloud is lit as one soft mass, so it ends in its
+    own belly. It was nine discs dropped at random and cut off flat at the base: some hung
+    apart from the rest, and the pass 790 grade read them as clipped discs.
+    """
+    w, h, cx, cy = w / D, h / D, cx / D, cy / D
+    peak = rng.uniform(-0.3, 0.3)
+    puffs = []
+    x = -0.5
+    while x < 0.5:
+        r = h * (0.16 + 0.3 * max(0.0, 1 - abs(x * 2 - peak)) ** 0.7) * rng.uniform(0.8, 1.2)
+        puffs.append((cx + x * w, cy - r * 0.3 - rng.uniform(0, 0.72) * min(r, h * 0.33), r))
+        x += r * rng.uniform(0.65, 0.95) / w
+    for t, lift, size in ((-0.13, 0.34, 0.3), (0.02, 0.5, 0.36), (0.16, 0.3, 0.28)):
+        puffs.append((cx + (peak / 2 + t * rng.uniform(0.8, 1.3)) * w, cy - h * lift, h * size * rng.uniform(0.9, 1.15)))
+    # How far the mass stands toward you at each cell.
+    height = {}
+    for px, py, r in puffs:
+        for wy in range(int(py - r) - 1, int(py + r * CLOUD_BELLY) + 2):
+            for wx in range(int(px - r) - 1, int(px + r) + 2):
+                nx, ny = (wx + 0.5 - px) / r, (wy + 0.5 - py) / r
+                if ny > 0:
+                    ny /= CLOUD_BELLY
+                q = 1 - nx * nx - ny * ny
+                if q > 0:
+                    height[(wx, wy)] = max(height.get((wx, wy), 0), math.sqrt(q) * r)
+    cells = {}
+    for wx, wy in height:
+        # The slope over a few cells, so the creases between puffs are soft.
+        gx = sum(height.get((wx + 2, wy + k), 0) - height.get((wx - 2, wy + k), 0) for k in (-1, 0, 1)) / 12
+        gy = sum(height.get((wx + k, wy + 2), 0) - height.get((wx + k, wy - 2), 0) for k in (-1, 0, 1)) / 12
+        light = (0.5 * gx + 0.85 * gy) / math.sqrt(1 + gx * gx + gy * gy)
+        light -= 0.5 * (wy - (cy - h * 0.55)) / h
+        cells[(wx, wy)] = 0 if light > 0.34 else (2 if light < -0.3 else 1)
+    # Thin scud trailing off both ends.
+    for side in (-1, 1):
+        x0, wy = int(cx + side * w * 0.45), int(cy + rng.uniform(-0.08, 0.02) * h)
+        length = int(w * rng.uniform(0.12, 0.26))
+        for k in range(length):
+            for d in range(2 if k < length * 0.6 else 1):
+                cells.setdefault((x0 + side * k, wy - d), 2)
+    return cells
+
+
 def cloud(img, cx, cy, w, h, rng, top="sky-7", body="sky-6", shade="sky-5"):
-    """A flat-bottomed cumulus: overlapping puffs, lit on top, shaded underneath."""
-    puffs = [(cx + rng.uniform(-0.5, 0.5) * w, cy - rng.uniform(0, 0.6) * h, rng.uniform(0.3, 0.55) * h) for _ in range(9)]
-    for y in range(int(cy - h * 1.3), int(cy + 1)):
-        for x in range(int(cx - w * 0.8), int(cx + w * 0.8)):
-            inside = [p for p in puffs if (x - p[0]) ** 2 + (y - p[1]) ** 2 <= p[2] ** 2]
-            if not inside:
+    """A heaped cloud, lit from the top left, in whole world pixels (`cloud_cells`)."""
+    for (wx, wy), tone in cloud_cells(cx, cy, w, h, rng).items():
+        put_block(img, wx * D, wy * D, c((top, body, shade)[tone]))
+
+
+# A bough's tones: its lit edge, its bark, its shaded side and its furrows.
+BOUGH_BARK = ("bark-4", "bark-3", "bark-2", "bark-1")
+
+
+def bough_cells(x0, y0, length, w, ang, bend, rng, depth=0, cells=None, tips=None):
+    """{(wx, wy): 0 lit | 1 bark | 2 shade | 3 furrow} for a bough and its forks, in world
+    pixels, and the twigs' ends as (x, y, angle) in render pixels.
+
+    It swells a little at its seat, thins to a point, and leans by `bend` over its length.
+    Give it a seat past the layer's top or bottom edge: a limb that starts in open air
+    shows its square end (design bible 12.214).
+    """
+    if cells is None:
+        cells, tips = {}, []
+    x, y, wander = float(x0), float(y0), rng.uniform(0, 6)
+    forks = [rng.uniform(0.25, 0.42), rng.uniform(0.48, 0.62), rng.uniform(0.68, 0.84)][depth:] if depth < 2 else []
+    side = rng.choice((-1, 1))
+    for t in range(0, length, D):
+        k = t / length
+        ang += bend * D / length + 0.012 * math.sin(k * 9 + wander)
+        x += math.cos(ang) * D
+        y += math.sin(ang) * D
+        half = max(0.5, w / D / 2 * (1 - k) ** 0.8 * (1 + 0.35 * max(0, 1 - k * 7)))
+        nx, ny = -math.sin(ang), math.cos(ang)
+        up = 1 if nx * -0.45 + ny * -0.9 > 0 else -1  # which side of it looks at the light
+        for i in range(-int(half * 2) - 1, int(half * 2) + 2):
+            d = i / 2
+            if abs(d) > half:
                 continue
-            p = inside[0]
-            dy = (y - p[1]) / p[2]
-            col = top if dy < -0.45 else (shade if y > cy - h * 0.25 else body)
-            if col == body and (x + y) % 2 and dy < -0.3:
-                col = top
-            put(img, x, y, c(col))
+            wx, wy = math.floor(x / D + nx * d), math.floor(y / D + ny * d)
+            e = d / half * up if half > 0.6 else 0
+            tone = 0 if e > 0.55 else (2 if e < -0.3 else 1)
+            if half > 2 and tone and hash2(int(t / D) // 7, int(d * 1.3 + 40), 17) > 0.72:
+                tone = 3
+            cells[(wx, wy)] = tone
+        if forks and k > forks[0]:
+            forks.pop(0)
+            side = -side
+            bough_cells(x, y, int(length * (1 - k) * rng.uniform(0.75, 1.0)), max(D * 1.5, w * (1 - k) * 0.7),
+                        ang + side * rng.uniform(0.45, 0.85), -side * rng.uniform(0.2, 0.6), rng, depth + 1, cells, tips)
+    tips.append((x, y, ang))
+    return cells, tips
+
+
+def leaf_spray(img, x, y, ang, n, size, rng, tones):
+    """A spray of `n` leaves off a twig's end, the lowest first: each blade is lit on one
+    side of its midrib and shaded on the other. `tones` is (lit, body, shade, vein)."""
+    order = sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2))
+    for i in order:
+        a = ang + (i - (n - 1) / 2) * 0.62 + rng.uniform(-0.15, 0.15)
+        a += 0.35 * math.cos(a)  # they hang a little
+        length = size * rng.uniform(0.75, 1.1)
+        cx, cy = x + math.cos(a) * length * 0.55, y + math.sin(a) * length * 0.55
+        ca, sa = math.cos(a), math.sin(a)
+        up = 1 if sa * 0.45 - ca * 0.9 > 0 else -1
+        for (wx, wy), tone in leaf_cells(cx, cy, length, length * 0.42, a).items():
+            across = (-sa * (wx + 0.5 - cx / D) + ca * (wy + 0.5 - cy / D)) * up
+            if tone == "vein" and abs(across) < 0.5:
+                col = tones[3]
+            elif across > 0:
+                col = tones[0] if tone == "vein" else tones[1]
+            else:
+                col = tones[3] if tone == "vein" else tones[2]
+            put_block(img, wx * D, wy * D, c(col))
 
 
 # The great leaves' side veins (design bible 12.188): one every LEAF_VEIN_STEP world
@@ -2772,31 +2889,38 @@ def boughs_far():
     # Far boughs of the Tree in the haze, leaves bunched along them.
     for i in range(6):
         x0 = rng.randrange(BG_W)
-        y0 = BG_H - rng.randrange(0, 200) * D
-        dead_limb(img, x0, y0, rng.randrange(240, 420) * D, rng.randrange(10, 18) * D,
-                  -math.pi / 2 + rng.uniform(-0.9, 0.9), "sky-4", rng)
+        # Seated under the layer's foot, so none shows a sawn end (12.214).
+        dead_limb(img, x0, BG_H + 8 * D, rng.randrange(300, 480) * D, rng.randrange(10, 18) * D,
+                  -math.pi / 2 + rng.uniform(-0.5, 0.5), "sky-4", rng)
     for _ in range(40):
         leaf_shape(img, rng.randrange(BG_W), rng.randrange(BG_H // 3, BG_H), rng.randrange(16, 34) * D,
                    rng.randrange(8, 14) * D, rng.uniform(0, math.pi), "sky-4", "sky-5", rng)
     return img
 
 
+# Each great bough of the mid layer: where it is seated across the layer (0 to 1), from
+# the top edge or the foot, which way it reaches, its length and its girth in world px.
+MID_BOUGHS = ((0.06, "top", 1, 330, 20), (0.47, "foot", -1, 400, 24), (0.62, "top", 1, 300, 17), (0.9, "foot", 1, 340, 18))
+MID_LEAF = (("leaf-4", "leaf-3", "leaf-2", "leaf-1"), ("leaf-3", "leaf-2", "leaf-1", "leaf-0"))
+
+
 def boughs_mid():
+    """Great boughs crossing the canopy, each grown in from past the layer's edge, with
+    sprays of leaves at the ends of their twigs (design bible 12.214)."""
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     rng = random.Random(42)
-    # Boughs crossing in from the sides, hung with enormous leaves.
-    for i in range(5):
-        left = i % 2 == 0
-        x0 = rng.randrange(BG_W)
-        y0 = rng.randrange(60, 420) * D
-        ang = rng.uniform(-0.4, 0.2) + (0 if left else math.pi)
-        dead_limb(img, x0, y0, rng.randrange(180, 300) * D, rng.randrange(8, 14) * D, ang, "bark-2", rng)
-        for k in range(rng.randrange(4, 8)):
-            t = rng.randrange(20, 160) * D
-            hx = x0 + math.cos(ang) * t
-            hy = y0 + math.sin(ang) * t
-            leaf_shape(img, hx, hy + 20 * D, rng.randrange(40, 80) * D, rng.randrange(18, 30) * D,
-                       ang + rng.uniform(0.8, 2.2), rng.choice(["leaf-2", "leaf-3"]), "leaf-1", rng)
+    for at, seat, way, length, girth in MID_BOUGHS:
+        down = 1 if seat == "top" else -1
+        y0 = -10 * D if seat == "top" else BG_H + 10 * D
+        ang = down * math.pi / 2 - way * down * 0.35
+        cells, tips = bough_cells(at * BG_W, y0, length * D, girth * D, ang, -way * down * 0.9, rng)
+        for back in (True, False):
+            for i, (x, y, a) in enumerate(tips):
+                if (i % 2 == 0) == back:
+                    leaf_spray(img, x, y, a, rng.randrange(3, 6), rng.randrange(20, 32) * D, rng, MID_LEAF[back])
+            if back:
+                for (wx, wy), tone in cells.items():
+                    put_block(img, wx * D, wy * D, c(BOUGH_BARK[tone]))
     return img
 
 
