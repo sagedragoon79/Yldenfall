@@ -1183,5 +1183,18 @@
    "UI and menus": 7.2,
    "Atmosphere and lighting": 6.6
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 797)",
+  "overall": 6.3,
+  "note": "Pass 797 spread (the Fountain Plaza, the Thicket Road, Polesend, the Storm Ledge, the Deep Roots, the Throne Hall, the smith's shop, the boughs hit, the Warden's wave tell, Vorrund's burst tell, Skyrend's dive tell, the Gloamweaver's drop tell). 6.2 at pass 796, from a different grader, so read the list, not only the number. What works: the hero reads against every backdrop; the Warden, Vorrund and Skyrend have bold silhouettes and real rendering, with marks of themed materials; each zone has its own color key; the shop panel is clear. Its defects in order: mixed pixel density, led by a crowned figure of flat blocks in the Throne Hall (that picture was stale: it held Vorrund's old drawing from before PR 870, and has been retaken); rooms are boxes cut from repeating tile; the Gloamweaver is nearly unreadable; dead space above and below; flat, grainy backdrops with no landmark; small foes and thorns blend into the scenery; the hit lacks weight; the marks vary in clarity (the Warden's waves look like water trim); the Warden seems to dangle a leg beside his pillar, and Vorrund's beard, robe and crystals tangle; props look pasted on; lamps barely touch the scene; the smith's portrait and the minimap are plain.",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.0,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.3,
+   "UI and menus": 7.3,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
