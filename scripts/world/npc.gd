@@ -13,6 +13,13 @@ const OUTLINE := Color("1d1a2b")
 ## Half the width of a person's contact shadow (bible 12.110).
 const SHADOW_HALF := 10.0
 
+## Where a person catches a lamp's light, from the feet.
+const CHEST := Vector2(0, -22)
+## How far the light of a lamp right beside them lifts a person's colors: a
+## multiply on their own paint, so their outline stays dark and nothing is drawn
+## round or over them (design bible 12.211).
+const LAMPLIGHT := 0.55
+
 var npc_id := ""
 var info := {}
 
@@ -27,6 +34,12 @@ func _ready() -> void:
 	prompt_height = 50.0
 	z_index = -1
 	add_child(ContactShadow.make(SHADOW_HALF))
+
+
+## Stands in a lamp's light: `light` is its color, the alpha how much falls here.
+func stand_in(light: Color) -> void:
+	var lift := LAMPLIGHT * light.a
+	self_modulate = Color(1.0 + lift * light.r, 1.0 + lift * light.g, 1.0 + lift * light.b)
 
 
 func interact(p: Player) -> void:

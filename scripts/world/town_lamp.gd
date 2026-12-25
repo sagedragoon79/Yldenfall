@@ -46,8 +46,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, -9, 1, 3), IRON)
 	# The lantern: an iron cage around a flickering flame.
 	var flicker := 0.85 + 0.15 * sin(_t * 7.0) * sin(_t * 3.1)
-	draw_circle(Vector2.ZERO, 26.0, Color(GLASS, 0.07 * flicker))
-	draw_circle(Vector2.ZERO, 12.0, Color(GLASS, 0.1 * flicker))
+	SoftGlow.draw(self, Vector2.ZERO, 44.0, GLASS, 0.36 * flicker)
 	draw_rect(Rect2(-4, -6, 9, 11), IRON)
 	draw_rect(Rect2(-3, -5, 7, 9), GLASS * Color(1, 1, 1, flicker))
 	draw_rect(Rect2(-1, -3, 3, 5), CORE * Color(1, 1, 1, flicker))

@@ -66,7 +66,7 @@ func _draw() -> void:
 	var rx := 12.0 + swell
 	var ry := 10.0 + swell * 0.5
 	var cy := -14.0 - swell * 0.5
-	draw_circle(Vector2(0, cy * 0.5), (rx + 6.0) * 0.5, Color(AMBER, 0.16 + 0.08 * sin(_t)))
+	SoftGlow.draw(self, Vector2(0, cy), 26.0, AMBER, 0.34 + 0.1 * sin(_t))
 	var body := AMBER_HOT if _flash > 0.0 else AMBER
 	for hy in range(roundi(cy - ry), roundi(cy + ry)):
 		var f := (hy + 0.5 - cy) / ry

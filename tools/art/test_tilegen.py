@@ -3060,5 +3060,24 @@ def test_the_shipped_sunken_far_layer_is_fresh():
     assert shipped.tobytes() == tg.far_layer("sunken").convert("RGBA").tobytes(), "assets/bg/sunken_far.png is stale"
 
 
+def test_a_hanging_lantern_lights_the_air_with_no_ring():
+    # Bible 12.211 (pass 789): two dotted circles round each lantern read as rings.
+    # Out from the lantern the light only ever falls, a little at a time, to nothing.
+    from PIL import Image
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    tg.lamplight(img, 200, 200, 34)
+    for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        row = [img.getpixel((200 + dx * i, 200 + dy * i))[3] for i in range(36)]
+        assert row[0] > 80 and row[-1] == 0, f"it is lit at the lantern and dark past its reach ({row[0]}, {row[-1]})"
+        assert all(0 <= a - b <= 6 for a, b in zip(row, row[1:])), f"a step in the light: {row}"
+
+
+def test_the_shipped_lantern_layers_are_fresh():
+    from PIL import Image
+    for zone in ("hearthroot", "haar"):
+        shipped = Image.open(tg.BG / f"{zone}_mid.png").convert("RGBA")
+        assert shipped.tobytes() == tg.mid_layer(zone).convert("RGBA").tobytes(), f"assets/bg/{zone}_mid.png is stale"
+
+
 if __name__ == "__main__":
     main()

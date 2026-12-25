@@ -51,6 +51,8 @@ static var _pool_tex: Texture2D
 var _pools: Array = []
 ## The room whose sources light this overlay; set by Room before it enters the tree.
 var room: Node = null
+## The lit faces of the room's ground (12.211), lit from the same pools; set by Room.
+var walls: Array[WallLight] = []
 ## The room's Decor node, for its candle/fungus glow points; set by Room.
 var decor: Node2D = null
 
@@ -75,6 +77,7 @@ func _ready() -> void:
 ## belong to this room, and each of the decor's glow points.
 func _collect() -> void:
 	_pools.clear()
+	var lights: Array = []
 	if room != null and is_inside_tree():
 		for n in get_tree().get_nodes_in_group(GROUP):
 			var n2 := n as Node2D
@@ -86,6 +89,9 @@ func _collect() -> void:
 			if g.radius <= 0.0:
 				continue
 			_pools.append([to_local(n2.global_position + g.offset), g.color, g.radius, READABLE_CAP])
+			# A fire seal lays its own light on the stone (12.40): not twice.
+			if not n2 is FireSeal:
+				lights.append([_pools[-1][0], g.color, g.radius, 1.0])
 	if decor != null:
 		var pc: Variant = decor.get("pool_color")
 		var col: Color = pc if pc is Color else DEFAULT_COLOR
@@ -93,7 +99,25 @@ func _collect() -> void:
 		if glows is Array:
 			for gpos: Vector2 in glows:
 				_pools.append([to_local(decor.to_global(gpos)), col, DECOR_RADIUS, DECOR_PEAK])
+				lights.append([_pools[-1][0], col, DECOR_RADIUS, DECOR_PEAK / READABLE_CAP])
+	for wall in walls:
+		wall.light(lights)
+	if room != null:
+		for n in room.get_children():
+			if n is Npc:
+				(n as Npc).stand_in(light_on(to_local((n as Npc).global_position) + Npc.CHEST))
 	queue_redraw()
+
+
+## The light that falls on a figure at `at` (room pixels): the color of the
+## strongest pool that sees it, its alpha the share of that light, 0 to 1.
+func light_on(at: Vector2) -> Color:
+	var out := Color(0, 0, 0, 0)
+	for pool: Array in _pools:
+		var k := falloff((pool[0] as Vector2).distance_to(at) / float(pool[2])) * float(pool[3]) / READABLE_CAP
+		if k > out.a and (walls.is_empty() or walls[0].reaches(pool[0], at)):
+			out = Color(pool[1] as Color, k)
+	return out
 
 
 ## A source's pool colour and reach, read off the node with warm defaults, so a

@@ -84,8 +84,7 @@ func _draw_glow() -> void:
 		match String(e.kind):
 			"fire", "light":
 				var f := flicker(_t, at.x)
-				_glow.draw_circle(at + Vector2(0, -3), 9.0 * f, Color(FIRE, 0.18 * f))
-				_glow.draw_circle(at + Vector2(0, -2), 4.5 * f, Color(FIRE, 0.3 * f))
+				SoftGlow.draw(_glow, at + Vector2(0, -3), 14.0, FIRE, 0.52 * f)
 			"lamp":
 				var f := flicker(_t * 0.5, at.y)
-				_glow.draw_circle(at, 6.0, Color(LAMP, 0.16 * f))
+				SoftGlow.draw(_glow, at, 14.0, LAMP, 0.36 * f)

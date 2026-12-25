@@ -183,4 +183,4 @@ func _draw_glow() -> void:
 		_glow.draw_circle(Vector2(0, -20), 72.0 - i * 7.5, warm)
 	var flash := clampf(1.0 - (STRIKE_EVERY - _next_strike) * 5.0, 0.0, 1.0)
 	if flash > 0.0:
-		_glow.draw_circle(ANVIL + Vector2(0, -17), 18.0, Color(HOT.r, HOT.g, HOT.b, 0.18 * flash))
+		SoftGlow.draw(_glow, ANVIL + Vector2(0, -17), 26.0, HOT, 0.42 * flash)

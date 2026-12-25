@@ -81,7 +81,7 @@ func _return() -> void:
 func _draw() -> void:
 	var glow := 0.5 + 0.5 * sin(_t * 2.0)
 	var swing := sin(_ring_t * 18.0) * 0.25 * (1.0 - _ring_t / RING) if rung else 0.0
-	draw_circle(Vector2(0, -22), 18.0 + glow * 3.0, Color(PALE, 0.10 + 0.06 * glow + (0.3 if rung else 0.0)))
+	SoftGlow.draw(self, Vector2(0, -22), 32.0, PALE, 0.24 + 0.08 * glow + (0.35 if rung else 0.0))
 	# The frame: a stone step, two posts and a beam, outlined so it reads on the void.
 	draw_rect(Rect2(-16, -4, 32, 4), DARK)
 	draw_rect(Rect2(-15, -3, 30, 2), MID)

@@ -378,6 +378,25 @@ func build(text: String) -> void:
 		_lay_on_cover(_cover_floor)
 	_shade_floors()
 
+	# The faces of the ground a lamp or a candle looks at are lit (design bible
+	# 12.211): over the shades, under the actors, and on a secret's cover as on the
+	# rock beside it. RoomLight lights them once it has gathered the room's lights.
+	var lips := WallLight.new()
+	lips.name = "WallLight"
+	add_child(lips)
+	var ramps := {}
+	for c: Vector2i in _slope_cells:
+		var kind := _char_at(grid, c)
+		ramps[c] = kind == "/" if kind in ["/", "\\"] else null
+	lips.setup(_solid_look, ramps, {}, _secret_cells)
+	room_light.walls.append(lips)
+	if secrets != null and not _secret_cells.is_empty():
+		var cover_lips := WallLight.new()
+		cover_lips.name = "WallLight"
+		_lay_on_cover(cover_lips)
+		cover_lips.setup(_solid_look, ramps, _secret_cells)
+		room_light.walls.append(cover_lips)
+
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
 		var holds := PlankSupports.new()

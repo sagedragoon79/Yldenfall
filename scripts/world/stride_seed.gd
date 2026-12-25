@@ -66,7 +66,7 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, 4.0 * k, Color(BODY, 0.6 * k))
 		return
 	var bob := Vector2(0, sin(_t * 2.4) * 1.5)
-	draw_circle(bob, 9.0 + sin(_t * 4.0), Color(GLOW, 0.22))
+	SoftGlow.draw(self, bob, 16.0, GLOW, 0.42 + 0.08 * sin(_t * 4.0))
 	# A seed shape: a fat teardrop pointing up, outlined, lit on one side.
 	draw_circle(bob + Vector2(0, 1), 5.0, OUTLINE)
 	draw_colored_polygon(PackedVector2Array([bob + Vector2(-4.5, 0), bob + Vector2(0, -8), bob + Vector2(4.5, 0)]), OUTLINE)

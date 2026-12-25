@@ -3214,7 +3214,7 @@ Judged by eye at 1x and 2x in `heartwood/root_shrine` (the sawhorse), `tower/gea
 
 The pass 625 grade: "chests, signs and pickups do not separate from the scenery" (the flooded hall, the aqueduct, the fog rooms). A zone's chest and its stele are built from the zone's own stone and timber (12.31, 12.80), so their body tones are the wall's: the Sunken Spring's strongbox and runestone are the grey of the piers behind them. The answer is not a new color per prop. `Standout` (`scripts/world/standout.gd`) gives a thing three marks in the accent it already has (a chest's lock light, a stele's inlay):
 
-- **A halo** behind it: three flat discs in the accent, 9, 10 and 14 percent, one on the next, breathing by a pixel. Stepped, never dithered, and faint at its edge so it reads as light and not as a patch of fog. 22 px round a chest, 20 px round a stele's panel.
+- **A halo** behind it, in the accent: one soft light since pass 789 (12.211), 0.4 at its middle and breathing by 0.05. (Until then it was three flat discs, one on the next, and their edges read as rings.) It reaches 1.4 times 22 px round a chest and 20 px round a stele's panel.
 - **A rim**: the top of the silhouette, where the dark outline was, is drawn in the accent. Every column of a closed chest and of a stele has it (`Chest.rim`, `LoreTablet.rim`). The accent must read apart from each tone of the body, by a quarter more light or by far more saturation (`Standout.separates`): Vorrhallow's magenta is no lighter than its stone, and is the one strong color in the hall. The High Boughs hamper's lock went from pale yellow to the palette's warm white for this, since yellow on pale wicker did not.
 - **A glint**: a one-pixel plus sign in the palette's warm white that opens from 3 px to 5 px across and shuts again in half a second, at one of three spots on a chest's lid in turn (middle, left, right), one at a time, open about half the time.
 
@@ -4435,6 +4435,22 @@ The pass 785 grade put Snapcrown first among its defects: "flat fills and repeat
 - **Palette.** The master palette, but for the petals: it has no rose, and its magenta is the hero's hair, so the petals have six colors of their own.
 
 Rule: a guardian drawn in code has no part made of one flat fill. `tests/test_snapcrown_art.gd` holds the palette, the cells, the tones in each part, the jaws' stages and the petals at the leaf.
+
+### 12.211 A lamp lights what stands beside it (pass 789)
+
+The pass 785 grade: lamps are "ringed halos that light nothing". Both halves were true. Every small light (a lamp post, a candle, a glowing fungus, a stele, a chest, a shrine, a pickup) drew two or three flat discs, one on the next, and the eye took each disc's edge for a ring; the lanterns painted in Hearthroot's and the Haar's mid layers had two dotted circles. And what a lamp cast on the room was a pool so faint (0.16) that the stone beside it looked as it did in the dark.
+
+- **One soft glow** (`SoftGlow`). A small light's halo is the stillglass foe's falloff (12.108): 14 fine tones, brightest at the flame, with no edge. It breathes by its alpha and never by its reach. The painted lanterns take the same falloff (`lamplight` in `tools/art/tilegen.py`).
+- **The stone is lit** (`WallLight`). Every face of the ground that looks at a fixed light, within that light's pool and with no stone between, takes its color: 0.8 on the lip where the face is square to a lamp and close, less as it turns away or lies farther off, and down in seven steps over 24 px into the stone. A ramp's top is lit along its diagonal. Where two lights reach one face the stronger holds it, so a row of candles never adds up to a glare. It lies over the edge and floor shades, since a light undoes a shadow, and under every actor.
+- **A secret stays one.** Its cover carries lit faces of its own, so a lit wall has no dark patch where a secret is.
+- **Townspeople stand in the light.** A person near a lamp has their own colors lifted toward the lamp's, by up to 0.55 (`Npc.LAMPLIGHT`). It is a multiply on their own paint: their outline stays dark and nothing is drawn round or over them, so it is not a rim light.
+- **Cost.** The faces are found once, when a room gathers its lights, and drawn as one mesh.
+
+**The rule:** a light in the world has no ring round it, and something beside it is lit.
+
+- **Not done here.** The hero and the foes take no lamplight: a light on them is still Sean's call (12.5), and a foe's tell must stay the brightest thing on it. Planks, house fronts and scattered decor are not lit. The crucible's glow and the fire seals' keep their own drawing.
+
+Judged by eye at 1x and 2x in `spires/broken_shrine`, `haar/lampwick`, `hearthroot/east_gate` and `heartwood/fungus_shaft`, before and after. `tests/test_lamp_light.gd` holds the falloff, the lit floor, wall and ramp, the shadow behind stone, the cover, the people and a lamp that goes out; `tools/art/test_tilegen.py` holds the painted lanterns.
 
 ## 13. Asset Production Plan
 
