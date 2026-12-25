@@ -368,6 +368,37 @@ def bud_frame(i, bright):
     return c.px
 
 
+def relined(px, ink, ramps):
+    """A figure's lines in its own colors (design bible 12.217). `ink` lines every part, and a
+    black line round each feather and plate reads as a sticker's. A line inside the figure takes
+    the deep tone of the paint it borders, two steps under it; the contour stays ink, but for the
+    side that faces the light, which takes the deep tone too."""
+    where = {}
+    for ramp in ramps:
+        for i, h in enumerate(ramp):
+            where.setdefault(rgb(h), (ramp, i))
+    out = px.copy()
+    h, w = px.shape[:2]
+    solid = np.pad(px[..., 3] > 0, 1)
+    line = np.all(px[..., :3] == rgb(ink), -1) & (px[..., 3] > 0)
+    for y, x in zip(*np.nonzero(line)):
+        up, left = solid[y, x + 1], solid[y + 1, x]
+        down, right = solid[y + 2, x + 1], solid[y + 1, x + 2]
+        if not (down and right) and (up or left):
+            continue
+        best = None
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                j, i = y + dy, x + dx
+                if 0 <= j < h and 0 <= i < w and px[j, i, 3] and not line[j, i]:
+                    hit = where.get(tuple(int(v) for v in px[j, i, :3]))
+                    if hit and (best is None or hit[1] < best[1]):
+                        best = hit
+        if best:
+            out[y, x, :3] = rgb(best[0][max(1, best[1] - 2)])
+    return out
+
+
 def strip(frames, columns=8):
     h, w = frames[0].shape[:2]
     rows = -(-len(frames) // columns)
@@ -378,12 +409,14 @@ def strip(frames, columns=8):
 
 
 def build():
+    def lined(px):
+        return relined(px, INK, (LEAF, HORN, PLATE, FLESH, BONE, ROSE))
     return {
-        'jaws': strip([head_frame(i) for i in range(STAGES)], 5),
-        'petals': strip([petal_frame(i, f) for f in (False, True) for i in range(PETAL_FRAMES)]),
-        'leaf': strip([leaf_frame(i) for i in range(LEAF_FRAMES)]),
-        'crown': Image.fromarray(crown()),
-        'bud': strip([bud_frame(i, b) for b in (False, True) for i in range(5)], 5),
+        'jaws': strip([lined(head_frame(i)) for i in range(STAGES)], 5),
+        'petals': strip([lined(petal_frame(i, f)) for f in (False, True) for i in range(PETAL_FRAMES)]),
+        'leaf': strip([lined(leaf_frame(i)) for i in range(LEAF_FRAMES)]),
+        'crown': Image.fromarray(lined(crown())),
+        'bud': strip([lined(bud_frame(i, b)) for b in (False, True) for i in range(5)], 5),
     }
 
 
