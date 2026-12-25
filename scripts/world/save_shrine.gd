@@ -73,7 +73,7 @@ func interact(p: Player) -> void:
 
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(t * 2.0)
-	draw_circle(Vector2(0, -16), 14.0 + pulse * 2.0 + _glow * 8.0, Color(RUNE, 0.08 + _glow * 0.2))
+	SoftGlow.draw(self, Vector2(0, -16), 30.0, RUNE, 0.2 + pulse * 0.08 + _glow * 0.4)
 	# Base and obelisk.
 	draw_rect(Rect2(-12, -4, 24, 4), STONE_DARK)
 	draw_rect(Rect2(-10, -6, 20, 2), STONE)

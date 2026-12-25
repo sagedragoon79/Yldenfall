@@ -2082,6 +2082,20 @@ def soft_glow(img, cx, cy, name, r):
                 img.putpixel((x, y), blend(img.getpixel((x, y)), over, a))
 
 
+def lamplight(img, x, y, reach, col="gold-3", peak=96):
+    """The air lit round a hanging lantern: one falloff in even tones, on clear
+    pixels only, so it lies behind the lantern and its cord (design bible 12.211).
+    It was two dotted circles, which the pass 785 grade read as rings."""
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            t = 1 - math.hypot(dx, dy) / reach
+            if t <= 0 or not 0 <= y + dy < BG_H or img.getpixel(((x + dx) % BG_W, y + dy))[3]:
+                continue
+            alpha = int(peak * t ** 1.5)
+            if alpha:
+                put(img, x + dx, y + dy, c(col, alpha))
+
+
 def far_motes(img, rng, cols, glows=5):
     """Faint distant light over the dark far sky of a far layer (design bible 12.15).
     The independent grade (pass 515) read the dark upper backdrop of tall rooms as
@@ -2357,14 +2371,7 @@ def hearthroot_mid():
             put(img, x + dx, length + 14, c("stone-2"))
         put(img, x, length + 15, c("stone-2"))
         put(img, x + 1, length + 15, c("stone-2"))
-        # A faint ring of lamplight around the lantern.
-        for r, alpha in ((18, 120), (24, 70)):
-            for k in range(96):
-                ang = k / 96 * math.tau
-                px = x + int(math.cos(ang) * r)
-                py = length + 8 + int(math.sin(ang) * r)
-                if k % 2 == 0 and 0 <= py < BG_H and img.getpixel((px % BG_W, py))[3] == 0:
-                    put(img, px, py, c("gold-3", alpha))
+        lamplight(img, x, length + 8, 34)
     return img
 
 
@@ -2685,12 +2692,7 @@ def haar_mid():
             for dx in range(-half, half + 1):
                 col = "night-0" if dy in (0, 13) or abs(dx) == half else ("gold-6" if abs(dx) < 2 and 4 < dy < 10 else "gold-4")
                 put(img, x + dx, length + dy, c(col))
-        for r, alpha in ((22, 90), (32, 45)):
-            for k in range(120):
-                ang = k / 120 * math.tau
-                px, py = x + int(math.cos(ang) * r), length + 7 + int(math.sin(ang) * r)
-                if k % 2 == 0 and 0 <= py < BG_H and img.getpixel((px % BG_W, py))[3] == 0:
-                    put(img, px, py, c("gold-3", alpha))
+        lamplight(img, x, length + 7, 42)
     # Wisps of near fog.
     for k, y in enumerate(range(30 * D, BG_H, 110 * D)):
         fog_band(img, y + rng.randrange(0, 30) * D, 34 * D, 80, 60 + k)

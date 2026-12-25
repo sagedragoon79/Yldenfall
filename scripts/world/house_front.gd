@@ -80,7 +80,7 @@ func _draw() -> void:
 		draw_rect(win.grow(-4.0), LIT_CORE * Color(1, 1, 1, flicker))
 		draw_rect(Rect2(win.position.x + 8, win.position.y, 2, win.size.y), c.frame)
 		draw_rect(Rect2(win.position.x, win.position.y + 7, win.size.x, 2), c.frame)
-		draw_circle(win.get_center(), 22.0, Color(LIT, 0.06 * flicker))
+		SoftGlow.draw(self, win.get_center(), 32.0, LIT, 0.2 * flicker)
 	else:
 		draw_rect(win, DOOR)
 		for i in 3:

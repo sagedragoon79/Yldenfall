@@ -22,19 +22,12 @@ func _mask(parts: Array) -> Dictionary:
 	return m
 
 
-## The halo is a few flat steps that brighten inward, faint enough at its edge
-## to be light and not a second fog.
-func test_standout_the_halo_is_stepped_and_faint() -> void:
-	check(Standout.HALO.size() >= 3, "the halo has at least three steps (%d)" % Standout.HALO.size())
-	var total := 0.0
-	for i in Standout.HALO.size():
-		var step: Array = Standout.HALO[i]
-		total += float(step[1])
-		if i > 0:
-			check(float(step[0]) < float(Standout.HALO[i - 1][0]), "step %d is smaller than the one outside it" % i)
-	check(float(Standout.HALO[0][0]) == 1.0, "the outermost step reaches the whole radius")
-	check(float(Standout.HALO[0][1]) <= 0.1, "the halo's edge is faint (%.2f)" % float(Standout.HALO[0][1]))
-	check(total >= 0.25 and total <= 0.45, "its middle is plain to see and not a solid disc (%.2f)" % total)
+## The halo is one soft light (12.211; its falloff is held in test_lamp_light.gd),
+## plain at its middle and never a solid disc, breathing by a little.
+func test_standout_the_halo_is_soft_and_faint() -> void:
+	check(Standout.HALO_PEAK >= 0.25 and Standout.HALO_PEAK + Standout.HALO_BREATH <= 0.5, "its middle is plain to see and not a solid disc (%.2f)" % Standout.HALO_PEAK)
+	check(Standout.HALO_BREATH <= Standout.HALO_PEAK * 0.25, "it breathes and does not blink")
+	check(Standout.HALO_SPREAD > 1.0, "its faint rim reaches past the old discs")
 
 
 ## A closed chest is rimmed along the whole top of its silhouette, in a tone

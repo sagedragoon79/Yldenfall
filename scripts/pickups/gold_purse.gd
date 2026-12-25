@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 ## Drawn at 2x render density: `_px` takes half-pixels.
 func _draw() -> void:
 	var bob := roundf(sin(_t * 3.0) * 4.0)
-	draw_circle(Vector2(0, -6 + bob * 0.5), 10.0 + sin(_t * 4.0), Color(GLOW, 0.18))
+	SoftGlow.draw(self, Vector2(0, -6 + bob * 0.5), 17.0, GLOW, 0.34 + 0.06 * sin(_t * 4.0))
 	# A leather pouch bulging with coin, tied off with gold cord.
 	_px(-11, -18 + bob, 22, 17, OUTLINE)
 	_px(-13, -13 + bob, 26, 11, OUTLINE)

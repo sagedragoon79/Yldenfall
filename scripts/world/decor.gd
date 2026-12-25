@@ -134,9 +134,7 @@ func _draw() -> void:
 
 func _draw_glow(color: Color) -> void:
 	for g in glows:
-		_glow.draw_circle(g, 12.0, Color(color, 0.05))
-		_glow.draw_circle(g, 7.0, Color(color, 0.08))
-		_glow.draw_circle(g, 3.5, Color(color, 0.14))
+		SoftGlow.draw(_glow, g, 18.0, color, 0.3)
 
 
 ## No piece next to doors, hazards or things standing on the floor.

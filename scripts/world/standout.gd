@@ -6,7 +6,7 @@ extends RefCounted
 ## and timber (12.31, 12.80), so their body tones are the wall's. Three things
 ## set a thing apart without leaving its zone's colors:
 ##
-## - a halo behind it, in its accent, stepped in three flat discs (no dither);
+## - a halo behind it, in its accent (one soft falloff since 12.211);
 ## - a rim: the top of its silhouette drawn in its accent, where its dark
 ##   outline was;
 ## - a glint: a small four-armed star that opens and shuts at one of a few
@@ -15,9 +15,11 @@ extends RefCounted
 ## A closed chest carries all three and an opened one none, so "still to do"
 ## reads from across the room. A stele carries the halo and the rim.
 
-## The halo's steps, outermost first: [fraction of the radius, alpha]. The
-## alphas stack, since each disc lies on the last.
-const HALO := [[1.0, 0.09], [0.66, 0.10], [0.36, 0.14]]
+## The halo's alpha at its middle, how far that breathes, and how far past the
+## old discs' radius it reaches: a falloff's outer third is too faint to see.
+const HALO_PEAK := 0.4
+const HALO_BREATH := 0.05
+const HALO_SPREAD := 1.4
 
 ## A glint's color: the master palette's lightest warm white.
 const GLINT := "f7f1de"
@@ -29,11 +31,9 @@ const GLINT_OPEN := 0.5
 const GLINT_ARM := 2
 
 
-## Draws the halo on `ci`, centered at `at`. It breathes by a pixel.
+## Draws the halo on `ci`, centered at `at`.
 static func draw_halo(ci: CanvasItem, at: Vector2, radius: float, color: Color, t: float) -> void:
-	var breath := sin(t * 3.0)
-	for step: Array in HALO:
-		ci.draw_circle(at, radius * float(step[0]) + breath, Color(color, float(step[1])))
+	SoftGlow.draw(ci, at, radius * HALO_SPREAD, color, HALO_PEAK + HALO_BREATH * sin(t * 3.0))
 
 
 ## The top cell of every column the rects cover: [Vector2i(x, y), ...] sorted

@@ -117,8 +117,7 @@ func _draw() -> void:
 	var dark := c.darkened(0.45)
 	var light := c.lightened(0.45)
 	# A soft halo and two twinkles orbiting it.
-	draw_circle(o, 11.0 + sin(_t * 4.0), Color(c, 0.12))
-	draw_circle(o, 7.5 + sin(_t * 4.0) * 0.5, Color(c, 0.1))
+	SoftGlow.draw(self, o, 18.0, c, 0.36 + 0.06 * sin(_t * 4.0))
 	for i in 2:
 		var a := _t * 1.6 + i * PI
 		var tw := o + Vector2(cos(a) * 10.0, sin(a) * 5.0 - 1.0)
