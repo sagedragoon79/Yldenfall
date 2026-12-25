@@ -129,6 +129,8 @@ const POSES := {
 }
 const BOLT := Color("f8f0b0")
 const ARC := Color("b8a8ff")
+## The feathers its mark is made of: its own violet quills, paler than the storm.
+const PLUME := Color("d8c8f0")
 
 ## The arena's interior in pixels.
 var arena := Rect2(16, 64, 928, 256)
@@ -827,9 +829,9 @@ func _draw_sparks(t: float) -> void:
 		draw_polyline(PackedVector2Array([a, mid, b]), col, 1.0)
 
 
-## The stoop's mark (pass 731), over the fog: a dark bed under a bar of storm light as wide
-## as the roc, with a post at each end, on the ground the stoop ends on. Through the tell
-## two edges of beads run down from its wingtips to the posts, the stoop's width, so the
+## The stoop's mark (pass 731), over the fog: a line of storm light as wide
+## as the roc, with a feather standing at each end, on the ground the stoop ends on. Through
+## the tell feathers come down from its wingtips to those ends, the stoop's width, so the
 ## mark says what comes down on it and a jump under it is still in its path; they brighten
 ## as the tell runs out. The bar stays lit through the stoop until it lands.
 func _draw_marks() -> void:
@@ -842,13 +844,11 @@ func _draw_marks() -> void:
 	var c := hot
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
-		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
+	TellStuff.dress(cv, TellStuff.FEATHER, o.x, o.y, m.size.x, PLUME, k, state_time)
 	if state != "dive_tell":
 		return
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * body_size.x * 0.5, body_size.y * 0.5)
 		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		# Sparks of storm light falling from each wingtip to the mark's end.
-		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
-		TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k)
+		# Feathers shaken from each wing, coming down to the mark's end ahead of it.
+		TellStuff.flight(cv, TellStuff.FEATHER, top, bottom, fposmod(state_time * 2.5, 1.0), PLUME, k)

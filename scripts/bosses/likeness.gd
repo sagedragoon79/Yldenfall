@@ -366,8 +366,8 @@ func _measure_heavy() -> void:
 	_heavy_bar = Rect2(x0, g, HEAVY_REACH - HEAVY_NEAR, 4.0)
 
 
-## That mark: a bar of its blade's own crystal light with a post at each end, and while it
-## gathers a line of beads from the blade down to the far post, so the bar says what comes
+## That mark: a bar of its blade's own crystal light with glass at each end, and while it
+## gathers slivers from the blade down to the far end, so the bar says what comes
 ## along it (the king's landing, pass 732).
 func _draw_marks() -> void:
 	var m := heavy_mark()
@@ -378,15 +378,15 @@ func _draw_marks() -> void:
 	var c := CRYSTAL_LIGHT if state == "heavy" or telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
-		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
+	# Silvered, so it is mirror glass and not the king's crystal.
+	var glass := c.lerp(Color("dfe8f4"), 0.65)
+	TellStuff.dress(cv, TellStuff.MIRROR, o.x, o.y, m.size.x, glass, k, state_time)
 	if state != "heavy_tell":
 		return
 	var top := Vector2(facing * 8.0, -body_size.y * 0.7)
 	var bottom := Vector2(o.x + (m.size.x - 1.0 if facing > 0 else 1.0), o.y - 10.0)
-	# Sparks off the raised blade down the stroke it will make, bowed as the swing is.
-	var n := maxi(1, int(top.distance_to(bottom) / 12.0))
-	TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k, MARK_ARC)
+	# Slivers of the mirror it stepped from, down the stroke it will make, bowed as the swing is.
+	TellStuff.flight(cv, TellStuff.MIRROR, top, bottom, fposmod(state_time * 3.0, 1.0), glass, k, MARK_ARC)
 
 
 ## True when the whole of its body, not just the line up its middle, fits standing with its

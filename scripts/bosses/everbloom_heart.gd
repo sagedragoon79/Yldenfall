@@ -560,5 +560,4 @@ func _draw_burst_mark() -> void:
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
 	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL_LIGHT, k)
-	for ex: float in [o.x + 1.0, o.x + burst_mark.size.x - 2.0]:
-		TellMark.flare(self, ex, o.y, TellMark.POST, CRYSTAL_LIGHT, k)
+	TellStuff.dress(self, TellStuff.CRYSTAL, o.x, o.y, burst_mark.size.x, CRYSTAL_LIGHT, k, state_time)

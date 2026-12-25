@@ -855,18 +855,15 @@ func _draw_fx() -> void:
 				# One on every surface it drives through, so a hero on a ledge reads it
 				# under his own feet (pass 742).
 				for mark: Rect2 in plunge_marks():
-					# A line of amber light and a flare at each end (`TellMark`, pass 760; a
+					# A line of amber light and sap welling at each end (`TellStuff`; a
 					# shadow box, a bar and two posts before).
 					var top := mark.end.y
 					TellMark.ground(_fx, mark.position.x, top, mark.size.x, AMBER, k)
-					for ex: float in [mark.position.x + 1.0, mark.end.x - 2.0]:
-						TellMark.flare(_fx, ex, top, TellMark.POST, AMBER, k)
+					TellStuff.dress(_fx, TellStuff.SAP, mark.position.x, top, mark.size.x, AMBER, k, state_time)
 				for side: float in [-1.0, 1.0]:
 					var x := roundf(_target_x + side * PLUNGE_MARK_HALF)
-					var y := ARENA.position.y + 18.0 + fposmod(_t * 120.0, 12.0)
-					while y < FLOOR_Y - 12.0:
-						_fx.draw_rect(Rect2(x - 1.0, roundf(y), 2.0, 3.0), Color(AMBER, 0.15 + 0.35 * k))
-						y += 12.0
+					# Sap let down each edge of its path.
+					TellStuff.flight(_fx, TellStuff.SAP, Vector2(x, ARENA.position.y + 16.0), Vector2(x, FLOOR_Y - 12.0), fposmod(_t * 4.0 + 0.25 * side, 1.0), AMBER, k)
 		"roar":
 			if phase == 3:
 				# Cracks spreading across the floor that is about to fall away.

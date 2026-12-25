@@ -643,9 +643,9 @@ func leap_mark() -> Rect2:
 	return Rect2(end.x - SLAM_REACH, end.y, SLAM_REACH * 2.0, 4.0)
 
 
-## The ground the burst will take, drawn from the first frame of its tell: a bar of
-## crystal light the length of the line, a post at each end, and the beads of each
-## spike to come along it, so the one blow of his that is not answered at arm's
+## The ground the burst will take, drawn from the first frame of its tell: a line of
+## crystal light, shards breaking the floor at each end, and one where each spike will
+## stand, so the one blow of his that is not answered at arm's
 ## length says how far it reaches before it is thrown (pass 749).
 func _draw_burst_mark() -> void:
 	var m := burst_line()
@@ -656,15 +656,15 @@ func _draw_burst_mark() -> void:
 	var c := CRYSTAL_LIGHT if telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
-		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
-	# A point of crystal where each spike will stand.
+	# Crystal breaks the floor at both ends, and a shard where each spike will stand.
 	for at: Vector2 in burst_spots():
-		TellMark.flare(cv, at.x - global_position.x, o.y, 6.0, c, k)
+		TellMark.paint(cv, TellStuff.shard_parts(roundf(at.x - global_position.x), o.y, 9.0, 4.0, facing * 2.0, c, TellStuff.grown(k)))
+	TellStuff.end(cv, TellStuff.CRYSTAL, o.x, o.y, TellStuff.END_TALL, 1.0, c, k)
+	TellStuff.end(cv, TellStuff.CRYSTAL, o.x + m.size.x, o.y, TellStuff.END_TALL, -1.0, c, k)
 
 
-## The mark of the slam to come: a bar of crystal light on the ground with a post at
-## each end, and two lines of beads down from the axe to the posts while he gathers,
+## The mark of the slam to come: a line of crystal light on the ground with shards at
+## each end, and splinters flying from the axe to them while he gathers (`TellStuff`),
 ## so the mark says what comes down on it (Gloamweaver's landing, pass 729).
 func _draw_marks() -> void:
 	if state == "burst_tell":
@@ -679,16 +679,14 @@ func _draw_marks() -> void:
 	var c := hot
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-	for ex: float in [o.x + 1.0, o.x + m.size.x - 2.0]:
-		TellMark.flare(cv, ex, o.y, TellMark.POST, c, k)
+	TellStuff.dress(cv, TellStuff.CRYSTAL, o.x, o.y, m.size.x, c, k, state_time)
 	if state != "leap_tell":
 		return
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * body_size.x * 0.5, -body_size.y)
 		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		# Sparks off the raised axe along the arc he will take, either side of him.
-		var n := maxi(1, int(top.distance_to(bottom) / 12.0))
-		TellMark.motes(cv, top, bottom, n, fposmod(state_time * 5.0, 1.0), c, k, MARK_ARC)
+		# Splinters off the raised axe along the arc he will take, either side of him.
+		TellStuff.flight(cv, TellStuff.CRYSTAL, top, bottom, fposmod(state_time * 3.0, 1.0), c, k, MARK_ARC)
 
 
 func _player_x() -> float:
