@@ -4560,6 +4560,21 @@ The rule: a new guardian that marks the ground lays the line with `TellMark` and
 
 Judged by eye at 1x and 2x in twelve tells, old beside new. `tests/test_tell_stuff.gd` holds the width, the height, the growth, and which guardian wears what.
 
+### 12.219 The Drowned Warden keeps his colors (pass 797)
+
+The pass 779 grade found him washed pale beside the hero, with a gold line drawn round all of him as he winds up. Three things did it. `FoeLight`'s fill (12.89) lifts a foe's mid tones out of the dark, and nearly all of him is mid tone, so his verdigris went to mint and his bronze to straw. He had no tell point (12.88), so every tell rimmed and tinted his whole figure. And the light in his tines was near-white at more than half strength, so the bronze read as silver.
+
+- **His own light.** He has a row in `FoeLight.GUARDIANS` (12.217), though he is drawn from a sheet: a gamma that takes the fill back out of his plate, and a saturation scale high enough that the Wellspring's cold cast does not gray the bronze. His accent (12.69) is the spring's cyan, which only his eyes and his chest lamp have.
+- **The tell gathers on what will strike.** The glint sits 3 px down the trident's middle tine, wherever the trident is turned, and the gold rim is on its head alone. As the undertow gathers, the glint is on the lamp, the lamp is painted over it so it stays cyan, and its halo stands behind him.
+- **He does not rear.** Every other foe with a point leans back as it winds up (12.109). His thrust is measured from the fist he is drawn with, so a lean would carry the trident off the line it marks.
+- **Unchanged.** Every hitbox, time and number of the fight. A blow that lands on him still flashes as it did.
+
+The rule: a guardian whose weapon is a part of its own overrides `glints_in` and `glint_point`; one whose weapon is painted in its frames gets a row in `TELL_POINTS`.
+
+- **For screenshots.** `--boss-hp` now sets his phase too, so his geyser, undertow and slam can be photographed.
+
+Judged by eye at 1x and 2x in six states. `test_the_warden_keeps_his_colors_in_his_room`, `test_the_wardens_tell_gathers_on_his_trident_or_his_lamp`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

@@ -118,6 +118,18 @@ const TURN_TIME := 0.22
 const RISE_TIME := 0.24
 ## His chest lamp while it is open on the spring's light (the undertow).
 const LAMP_AT := Vector2(26, -63)
+## The lamp on the first frame of that tell, before he throws his chest out.
+const LAMP_FIRST := Vector2(15.5, -54)
+## Half the box his lamp fills on those frames.
+const LAMP_HALF := Vector2(5, 7)
+## How far down the middle tine the glint sits, so it is on the bronze and not off its end.
+const GLINT_IN := 3.0
+
+## The wind-ups that gather on a point of his: the trident's, and the lamp's.
+const GATHERS := ["thrust_tell", "wave_tell", "slam_tell", "undertow_tell"]
+## How strongly the spring's light lies on the trident's head as a blow gathers. Bronze
+## still shows through it (it was 0.55 of near-white, and the bronze read as silver).
+const TINE_LIGHT := 0.25
 
 const OUTLINE := Color("0c1a22")
 const LAMP := Color("8af0e8")
@@ -667,6 +679,27 @@ func tines() -> Vector2:
 	return Vector2(at.x * facing, at.y)
 
 
+## His tell gathers on the trident's points, or on his chest lamp as it opens, and his body
+## keeps its verdigris and bronze (design bible 12.219): until pass 797 all of him wore the
+## gold rim and the tint, which washed him to mint and the trident to silver.
+func glints_in(_sheet: String, _anim: String) -> bool:
+	return state in GATHERS
+
+
+func glint_point(sheet: String, _anim: String, frame: int) -> Vector2:
+	var at := LAMP_AT if frame > 0 else LAMP_FIRST
+	if state != "undertow_tell":
+		var tri := trident()
+		at = (tri[0] as Vector2) + (tri[1] as Vector2) * (TINES + float(tri[2]) - GLINT_IN)
+	var s := Sheet.get_sheet(sheet)
+	return (s.origin as Vector2) + at * float(s.density)
+
+
+## He stands his ground: the thrust is measured from the fist he is drawn with.
+func rears() -> bool:
+	return false
+
+
 func _draw() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	# Going under he is seen to sink, and is lost in the deep water over the last of it.
@@ -679,14 +712,16 @@ func _draw() -> void:
 	if not tri.is_empty():
 		_draw_trident(tri, white)
 	var now := pose()
-	draw_sheet(SHEET, now[0], maxf(0.0, now[1]), white)
 	if state in ["undertow_tell", "undertow"]:
-		# Its chest open on the spring's light, which gathers in steps and holds.
+		# Its chest open on the spring's light, which gathers in steps and holds. It stands
+		# behind him, so the lamp he is painted with is what shines.
 		var k := minf(1.0, state_time / 0.4) if state == "undertow_tell" else 0.7 + 0.3 * absf(sin(state_time * 10.0))
-		var at := Vector2(LAMP_AT.x * facing, LAMP_AT.y)
-		for r: float in [22.0, 15.0, 9.0]:
-			draw_circle(at, roundf(r * k), Color(LAMP, 0.22))
-		draw_circle(at, 3.0 * k, Color(LAMP_CORE, 0.8 * k))
+		var lamp := LAMP_FIRST if state == "undertow_tell" and Sheet.frame_at(SHEET, now[0], now[1]) == 0 else LAMP_AT
+		for ring: float in [26.0, 18.0, 11.0]:
+			draw_circle(Vector2(lamp.x * facing, lamp.y), roundf(ring * k), Color(LAMP, 0.26))
+	draw_sheet(SHEET, now[0], maxf(0.0, now[1]), white)
+	if state == "undertow_tell":
+		_draw_lamp()
 	if aim_set():
 		_draw_aim()
 	if state in ["exposed", "geyser"]:
@@ -697,6 +732,17 @@ func _draw() -> void:
 			draw_rect(Rect2(x, roundf(-112.0 + k * 100.0), 2, 7), Color(LAMP_CORE, 0.6 * (1.0 - k)))
 
 
+## His lamp again, over the gold that gathers on it: it stays the spring's own cyan, with
+## the glint's arms standing out round it.
+func _draw_lamp() -> void:
+	var now := pose()
+	var f := Sheet.frame_at(SHEET, now[0], now[1])
+	var half := LAMP_HALF * float(Sheet.get_sheet(SHEET).density)
+	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO))
+	Sheet.draw_part(self, SHEET, now[0], f, Rect2(glint_point(SHEET, now[0], f) - half, half * 2.0))
+	draw_set_transform(Vector2.ZERO)
+
+
 ## The trident, turned at his fist and drawn before him: he holds it in his far hand.
 func _draw_trident(tri: Array, white: bool) -> void:
 	var fist: Vector2 = tri[0]
@@ -705,7 +751,10 @@ func _draw_trident(tri: Array, white: bool) -> void:
 		var rim := HIT_RIM_COLOR if flashing() else TELL_TINT
 		for step: Vector2 in RIM_STEPS:
 			draw_set_transform_matrix(_sheet_transform(step) * turned)
-			Sheet.draw(self, SHEET, "trident", 0, rim, true)
+			if flashing():
+				Sheet.draw(self, SHEET, "trident", 0, rim, true)
+			elif state != "undertow_tell":
+				Sheet.draw_part(self, SHEET, "trident", 0, _trident_head(), rim, true)
 	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO) * turned)
 	Sheet.draw(self, SHEET, "trident", 0)
 	if flashing():
@@ -713,11 +762,17 @@ func _draw_trident(tri: Array, white: bool) -> void:
 	elif state in ["thrust_tell", "thrust", "slam_tell", "wave_tell"]:
 		# The spring's light running up into the tines as the blow gathers.
 		var k := 1.0 if state == "thrust" else clampf(state_time / 0.35, 0.0, 1.0)
-		var s := Sheet.get_sheet(SHEET)
-		var top := (s.origin as Vector2).y - (GRIP + TINES) * float(s.density)
-		var lit := Rect2(0.0, top - 4.0, (s.cell as Vector2).x, 92.0 * k)
-		Sheet.draw_part(self, SHEET, "trident", 0, lit, Color(LAMP_CORE if telegraph_pulse() else LAMP, 0.55 * k), true)
+		var lit := _trident_head()
+		lit.size.y *= k
+		Sheet.draw_part(self, SHEET, "trident", 0, lit, Color(LAMP, TINE_LIGHT * k * (1.0 if telegraph_pulse() else 0.6)), true)
 	draw_set_transform(Vector2.ZERO)
+
+
+## The trident's head on its frame, points to collar, in the cell's own pixels: what a tell lights.
+func _trident_head() -> Rect2:
+	var s := Sheet.get_sheet(SHEET)
+	var top := (s.origin as Vector2).y - (GRIP + TINES) * float(s.density)
+	return Rect2(0.0, top - 4.0, (s.cell as Vector2).x, 92.0)
 
 
 ## The aim is set: a line of the spring's light from the tines as far as the thrust will

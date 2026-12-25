@@ -80,6 +80,7 @@ const ACCENTS := {
 	"clockwork_hound": [35.0, 20.0, 0.62, 0.5, 0.7, 0.45],  # its brass
 	"meteor_slug": [8.0, 22.0, 0.6, 0.45, 0.7, 0.45],  # the fire in its shell
 	"thane_vorrund": [308.0, 22.0, 0.55, 0.45, 0.6, 0.4],  # the stillglass in him
+	"drowned_warden": [184.0, 14.0, 0.5, 0.5, 0.6, 0.4],  # the spring's light: his eyes and his chest lamp
 }
 
 ## Each foe's key (design bible 12.149): a gamma on its painted value and a
@@ -114,6 +115,7 @@ const KEYS := {
 const GUARDIANS := {
 	"skyrend": [1.35, 0.85, 0.5],
 	"snapcrown": [1.25, 0.9, 0.35],
+	"drowned_warden": [1.35, 1.45, 0.4],  # on a sheet, not in parts (12.219): the fill took his verdigris to mint
 }
 
 static var _materials := {}
