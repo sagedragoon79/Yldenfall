@@ -1,0 +1,89 @@
+extends TestSuite
+## The townspeople's sheets (design bible 12.212): drawn at the hero's pixel density by
+## tools/art/townsfolk.py, each person a figure of their own, standing on the ground.
+
+const GARBS := ["gown", "robe", "tunic", "coat"]
+const OVERS := ["apron", "shawl", "cloak", "plate", "satchel"]
+const POSES := ["rest", "hip", "clasp", "hold"]
+const STYLES := ["short", "long", "bun", "braid", "bald"]
+const BLINK := 3
+
+
+func _frame(npc_id: String, i: int) -> Image:
+	var s := Sheet.get_sheet("npc_" + npc_id)
+	return (s.tex as Texture2D).get_image().get_region(Rect2i(Sheet.region("npc_" + npc_id, "idle", i)))
+
+
+## Pixels that differ between two frames, as the box that holds them.
+func _changed(a: Image, b: Image) -> Rect2i:
+	var box := Rect2i()
+	for y in a.get_height():
+		for x in a.get_width():
+			if a.get_pixel(x, y) != b.get_pixel(x, y):
+				box = Rect2i(x, y, 1, 1) if box.size == Vector2i.ZERO else box.merge(Rect2i(x, y, 1, 1))
+	return box
+
+
+func test_townspeople_are_drawn_as_finely_as_the_hero() -> void:
+	var hero: float = Sheet.get_sheet("player").density
+	var bad: Array[String] = []
+	for id: String in GameData.table("npcs"):
+		var look: Dictionary = GameData.npc(id).get("look", {})
+		if Sheet.get_sheet("npc_" + id).density != hero:
+			bad.append("%s: density" % id)
+		if not look.get("garb", "") in GARBS or not look.get("pose", "rest") in POSES or not look.get("style", "short") in STYLES:
+			bad.append("%s: no such garb, pose or style" % id)
+		for o: String in look.get("over", []):
+			if not o in OVERS:
+				bad.append("%s: %s" % [id, o])
+	check(bad.is_empty(), "every person is dressed, and drawn at the hero's density (%s)" % [bad])
+
+
+## The soles are on the ground line, and nothing (a spear, a staff) is cut off by the cell.
+func test_townspeople_stand_on_the_ground_in_their_cells() -> void:
+	var bad: Array[String] = []
+	for id: String in GameData.table("npcs"):
+		var ground := int(Sheet.get_sheet("npc_" + id).origin.y)
+		for i in 4:
+			var img := _frame(id, i)
+			var used := img.get_used_rect()
+			if absi(used.end.y - ground) > 1:
+				bad.append("%s: feet at %d, ground at %d" % [id, used.end.y, ground])
+			if used.position.x < 1 or used.position.y < 1 or used.end.x > img.get_width() - 1:
+				bad.append("%s: cut off (%s)" % [id, used])
+	check(bad.is_empty(), "everyone stands whole, on the ground (%s)" % [bad])
+
+
+## They were one bell-shaped gown in different colors: now no two people share an outline.
+func test_no_two_townspeople_share_an_outline() -> void:
+	var seen := {}
+	var same: Array[String] = []
+	for id: String in GameData.table("npcs"):
+		if id.ends_with("_glad"):
+			continue
+		var s := Sheet.get_sheet("npc_" + id)
+		var shape := (s.mask as Texture2D).get_image().get_region(Rect2i(Sheet.region("npc_" + id, "idle", 0))).get_data().hex_encode()
+		if seen.has(shape):
+			same.append("%s and %s" % [id, seen[shape]])
+		seen[shape] = id
+	check(seen.size() > 40 and same.is_empty(), "each person has an outline of their own (%s)" % [same])
+
+
+## The same person, glad or not, wears the same clothes.
+func test_a_glad_person_is_the_same_person() -> void:
+	for id: String in GameData.table("npcs"):
+		if id.ends_with("_glad"):
+			check(GameData.npc(id).look == GameData.npc(id.trim_suffix("_glad")).look, "%s looks as before" % id)
+
+
+## The breath moves the body and not the boots; a blink moves only the face.
+func test_townspeople_breathe_and_blink() -> void:
+	for id: String in ["townsfolk_gate", "arms_dealer", "kettleforge_smith"]:
+		var rest := _frame(id, 0)
+		var ground := int(Sheet.get_sheet("npc_" + id).origin.y)
+		var breath := _changed(rest, _frame(id, 2))
+		check(breath.size != Vector2i.ZERO, "%s breathes" % id)
+		check(breath.end.y < ground - 8, "%s: the boots stay put (%s)" % [id, breath])
+		var blink := _changed(rest, _frame(id, BLINK))
+		check(blink.size != Vector2i.ZERO and blink.size.x <= 8 and blink.size.y <= 3, "%s blinks with the eyes alone (%s)" % [id, blink])
+		check((Sheet.get_sheet("npc_" + id).animations.idle.seq as Array).has(float(BLINK)), "%s: the blink is played" % id)

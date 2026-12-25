@@ -4,13 +4,10 @@ bible 12.3 and 13.3), with tools/art/pixelrig.py.
 
 Enemies: blinkhop, hornet, rot_dwarf, sap_spitter, grub_lump, iron_dwarf, gear_bat, minecart_rider, bog_puffcap, drowned_dwarf, bark_knight, seed_bomber, marsh_hag, foreman and durgan (drawn at 2x); gloamweaver (Autosprite poses only); shade_knight, thunder_beetle, storm_harpy, spire_sentinel, leaf_mantis, mothling, clockwork_hound, crystal_dwarf, meteor_slug, spring_eel and lantern_ghost (PixelLab clips only; bark_knight and seed_bomber take PixelLab clips over their rigs); the parts of the boss Gnarlmaw. Each frame's metadata gives the points
 the game draws on top (the Blinkhop's eye, which tracks the player).
-NPCs: one sheet per person in data/npcs.json, "npc_<id>", built from their
-"look" (robe, trim, skin, hair, hat, plus optional beard, ears and build), with every
-color snapped to the master palette.
+The people of data/npcs.json are drawn by townsfolk.py, which this runs last.
 
 Usage: python3 tools/art/castgen.py
 """
-import json
 import math
 import sys
 from pathlib import Path
@@ -18,7 +15,8 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pixelrig import PAL, ROOT, Canvas, ik, mat, mat_from, reach, write_sheet  # noqa: E402
+import townsfolk  # noqa: E402
+from pixelrig import PAL, Canvas, ik, mat, mat_from, reach, write_sheet  # noqa: E402
 
 EYE_WHITE = PAL["stone-7"]
 DARK = PAL["night-1"]
@@ -830,66 +828,6 @@ GNARLMAW = [
 ]
 
 
-# --- NPCs ---------------------------------------------------------------------
-
-def npc(look, bob=0, hand_dy=0.0):
-    robe = mat_from(look.get("robe", "#6b6380"))
-    trim = mat_from(look.get("trim", "#c9b98f"))
-    skin = mat_from(look.get("skin", "#e8c9a0"), ["bark"])
-    hair = mat_from(look.get("hair", "#3a2a1e"))
-    hat = look.get("hat", "none")
-    dwarf_build = look.get("build", "") == "dwarf"
-    beard = look.get("beard", False) or dwarf_build
-    ears = look.get("ears", False)
-
-    def render(_):
-        cv = Canvas(32, 48, (16, 46))
-        top = (-22 if dwarf_build else -30) + bob
-        half_hem = 9.5 if dwarf_build else 8.5
-        head = (0.5, top - 5.5)
-        # Back arm, robe, front arm.
-        cv.part(cv.capsule((-4, top + 3), (-5.5, top + 12 + hand_dy), 2.0), robe)
-        body = cv.polygon([(-5, top), (5, top), (half_hem, 0), (-half_hem, 0)]) | cv.ellipse((0, top + 1.5), 5.5, 2.6)
-        cv.part(body, robe, deep=True)
-        hem = body & cv.below(-3.0)
-        cv.part(hem, trim)
-        cv.part(cv.capsule((0.5, top + 2), (0.5, -3.5), 0.7), trim)
-        cv.part(cv.ellipse(head, 4.4, 4.8), skin)
-        if hat != "hood":
-            hair_m = cv.ellipse((head[0] - 0.8, head[1] - 2.0), 5.0, 3.6) | cv.capsule((head[0] - 3.4, head[1] - 1), (head[0] - 3.8, head[1] + 3.5), 1.6)
-            cv.part(hair_m & ~(cv.right_of(head[0] - 0.5) & cv.below(head[1] - 2.0)), hair)
-        if beard:
-            cv.part(cv.polygon([(head[0] - 2.5, head[1] + 1.5), (head[0] + 4.5, head[1] + 1.5), (head[0] + 2.5, top + 7),
-                                (head[0] - 0.5, top + 8)]), hair)
-        if ears:
-            # An elf's long ear, swept back and up from the side of the head.
-            ear = cv.polygon([(head[0] - 1.5, head[1] - 0.5), (head[0] - 0.5, head[1] + 1.8), (head[0] - 7.5, head[1] - 4.0)])
-            cv.part(ear, skin)
-        cv.pixel((head[0] + 2.0, head[1] - 0.5), DARK)
-        cv.pixel((head[0] + 2.0, head[1] + 0.5), DARK)
-        if hat == "crown":
-            band = cv.polygon([(head[0] - 4.5, head[1] - 6), (head[0] + 4.5, head[1] - 6), (head[0] + 4.5, head[1] - 3.5),
-                               (head[0] - 4.5, head[1] - 3.5)])
-            spikes = cv.polygon([(head[0] - 4.5, head[1] - 6), (head[0] - 3.5, head[1] - 9), (head[0] - 2, head[1] - 6),
-                                 (head[0] - 0.5, head[1] - 9.5), (head[0] + 1, head[1] - 6), (head[0] + 2.5, head[1] - 9),
-                                 (head[0] + 4.5, head[1] - 6)])
-            cv.part(band | spikes, mat("gold", 6, 5, 4, 2))
-            cv.pixel((head[0] - 0.5, head[1] - 5), PAL["ember-3"])
-        elif hat == "hood":
-            hood = cv.ellipse((head[0] - 0.5, head[1] - 1), 6.0, 6.2) & ~(cv.right_of(head[0] - 1.0) & cv.below(head[1] - 2.5))
-            cv.part(hood, robe)
-        elif hat == "cap":
-            cv.part(cv.ellipse((head[0] - 0.5, head[1] - 4), 5.0, 2.6) | cv.capsule((head[0] + 2, head[1] - 3.5), (head[0] + 6, head[1] - 3), 1.0),
-                    trim)
-        elif hat == "helm":
-            cv.part(cv.ellipse((head[0] - 0.5, head[1] - 3), 5.6, 3.4) & ~cv.below(head[1] - 1.5), mat("stone", 5, 4, 3, 1))
-        cv.part(cv.capsule((4, top + 3), (5.5, top + 11 + hand_dy), 2.0), robe)
-        cv.part(cv.ellipse((5.8, top + 12 + hand_dy), 1.8, 1.8), skin)
-        img, mask = cv.finish()
-        return img, mask, {"head": [head[0], head[1]]}
-    return render
-
-
 # --- Sap Spitter: a bark-rooted turret with an amber sac -----------------------
 
 SPIT_ROOT = mat("bark", 3, 2, 1, 0)
@@ -1602,11 +1540,7 @@ def main():
     write_sheet("meteor_slug", (64, 44), (32, 41), METEOR_SLUG, autosprite_only, density=2)
     write_sheet("spring_eel", (56, 40), (28, 20), SPRING_EEL, autosprite_only, density=2)
     write_sheet("lantern_ghost", (80, 64), (40, 32), LANTERN_GHOST, autosprite_only, density=2)
-    npcs = json.loads((ROOT / "data" / "npcs.json").read_text())
-    for npc_id, info in npcs.items():
-        look = info.get("look", {})
-        frames = [npc(look, 0, 0), npc(look, 0, 0.5), npc(look, 1, 1), npc(look, 0, 0.5)]
-        write_sheet("npc_" + npc_id, (32, 48), (16, 46), [("idle", frames, [0, 1, 2, 3], 3, True)], lambda r: r(None))
+    townsfolk.main()
 
 
 if __name__ == "__main__":

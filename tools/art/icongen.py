@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import townsfolk  # noqa: E402
 from pixelrig import PAL, ROOT, Canvas, mat, mat_from  # noqa: E402
 
 UI = ROOT / "assets" / "ui"
@@ -379,12 +380,18 @@ def painter(item_id, item):
 
 # --- Portraits ----------------------------------------------------------------
 
+def _cloth(color, ramps=None, lo=2, hi=6):
+    """The material of a person's color, on the ramp their figure wears (townsfolk.tone)."""
+    ramp, i = townsfolk.tone(color, ramps, lo, hi)
+    return mat(ramp, i + 1, i, i - 1, max(0, i - 3))
+
+
 def portrait(look):
     """Head and shoulders, facing left."""
-    robe = mat_from(look.get("robe", "#6b6380"))
-    trim = mat_from(look.get("trim", "#c9b98f"))
-    skin = mat_from(look.get("skin", "#e8c9a0"), ["bark"])
-    hair = mat_from(look.get("hair", "#3a2a1e"))
+    robe = _cloth(look.get("robe", "#6b6380"))
+    trim = _cloth(look.get("trim", "#c9b98f"), hi=5)
+    skin = _cloth(look.get("skin", "#e8c9a0"), ["bark"], 4, 5)
+    hair = _cloth(look.get("hair", "#3a2a1e"))
     hat = look.get("hat", "none")
     dwarf = look.get("build", "") == "dwarf"
     beard = look.get("beard", False) or dwarf
