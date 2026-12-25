@@ -1121,7 +1121,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
 - **Concept:** A spider-wraith that carries the souls of the drowned as lanterns on her legs. She is invisible except where her lanterns glow.
 - **Arena:** the Sunken Chapel (mist 30,-7, 60x23), east of Lantern Landing: a drowned nave under fog of 0.92, with two side ledges and a high central ledge.
 - **Tests:** reading by light, and keeping your blade ready in the dark. (Until pass 236 this line said double jump, but the Featherstep Boots lie past the fog her Lantern Key parts; at her chapel the player holds the Glove and the Delver's Pick.)
-- **Body:** 260 HP. Her four lanterns are separate targets on her legs, and each is a light in the fog (70 px). A lantern breaks in one blow and costs her 18 HP. Each broken lantern frees a soul that clings to her as pale fire, so she shows a little more (8% plus 16% a lantern). Her tells always show at least 80%, so they stay readable in the murk.
+- **Body:** 260 HP. Her four lanterns are separate targets on her legs, and each is a light in the fog (70 px). A lantern breaks in one blow and costs her 18 HP. Each broken lantern frees a soul that clings to her as pale fire, so she shows a little more (8% plus 16% a lantern). Her tells always show her whole and solid (80% until pass 798), so they stay readable in the murk, and any light that half clears the fog about her shows her solid too (`SOLID_AT`).
 - **Phase 1:** she stalks in the dark. Close up she sweeps her front legs (0.55 s tell); farther off she rears and pounces at where you stand (0.65 s tell).
 - **Phase 2 (below 66%):** she climbs to the vault and hangs there. Web: a thread flickers toward you (0.6 s), then a strand shoots along it (360 px). If it catches you it holds you for 0.9 s and drags you along the floor to the spot under her (150 px/s against a 165 px/s run, so walking against it gets you nowhere). **A slash cuts the strand and she falls with it (pass 711):** limp, she comes down where she hung, hurts nothing on the way, and lies stunned for the same 1.3 s. Uncut, the strand goes taut for its last 0.35 s (she shivers and her shadow gathers at your feet), then she rides it down onto where it held you for 20 and lands on her legs, with no opening; a run from the frame she lets go is out from under her. The Elven Stride's dash breaks free once you have it, and fells nothing. (Pass 236: until then only a dash broke free, and the Stride lies a zone past her, so a player caught at her chapel had no answer. `test_a_slash_cuts_ripasheikus_web` holds the cut with only the Glove and the Delver's Pick.) Drop: she creeps over you first (within 16 px, `DROP_OVER`; a hero who keeps moving is never under her, and after 3.3 s she drops where she hangs), shivers (0.6 s) with her landing marked below, then falls on you and lies stunned for 1.3 s, taking 1.5x damage.
 - **Phase 3 (below 30%, or all lanterns broken):** she comes down for good. She is fully visible, fast, and desperate, with tells a quarter shorter (never under the minimum).
@@ -4574,6 +4574,21 @@ The rule: a guardian whose weapon is a part of its own overrides `glints_in` and
 - **For screenshots.** `--boss-hp` now sets his phase too, so his geyser, undertow and slam can be photographed.
 
 Judged by eye at 1x and 2x in six states. `test_the_warden_keeps_his_colors_in_his_room`, `test_the_wardens_tell_gathers_on_his_trident_or_his_lamp`.
+
+### 12.220 The Gloamweaver parts from the fog (pass 798)
+
+The pass 796 and 797 grades called her "a flat, see-through grey shape in grey fog, with no eyes or face to find". Four things did it. Her sheet was painted at one value, legs, body, silk and face. The room's fill (12.89) lifted that value to the fog's own. Every tell washed all of her 60% white, over a body drawn at 80%. And a lantern hung over her face.
+
+- **Parted by value.** `tools/art/gloamweaver_polish.py` keeps every line of her Autosprite poses and moves the values: her body and veil are a dark violet, her legs and the silk that binds her are bone, her back and the crown of her head catch a cold light, and she has a bone face with two slanted amber eyes. Fallen on her back, the eyes are shut. No generations were spent.
+- **Her own light.** She has a row in `FoeLight.GUARDIANS` (12.217) that takes the fill back out of her body, and an accent (12.69) that only her eyes have.
+- **There or not there.** A light that clears half the fog about her shows her solid (`SOLID_AT`), and a tell always does.
+- **The tell gathers on what will strike** (12.88, 12.219): on her raised claws for the sweep and the web, on her eyes for the pounce and the drop. Before a drop she draws in against the vault, as she does before a pounce; until now she hung in her idle pose and only shivered.
+- **Her lanterns** hang their halos behind her, and the third hangs from her front leg, 10 px back from her face. It is the one change to a hitbox. No damage, time or reach changed.
+- **For screenshots.** `--boss-hp` now sets her phase too.
+
+The rule: a foe that lives in a zone's fog or dark is painted in at least two values far apart, and what fades is all of it or none of it.
+
+Judged by eye at 1x and 2x in eight states. `test_the_widow_is_dark_with_bone_legs_and_lit_eyes`, `test_her_tells_gather_on_her_claws_or_her_eyes`, `test_she_hangs_upside_down_and_her_face_is_clear`.
 
 ## 13. Asset Production Plan
 

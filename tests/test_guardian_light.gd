@@ -2,7 +2,7 @@ extends TestSuite
 ## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
 ## gale under Skyrend is wind, not a box.
 
-const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken"}
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar"}
 const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
@@ -102,3 +102,41 @@ func test_the_warden_keeps_his_colors_in_his_room() -> void:
 	var lamp := FoeLight.lit(Color("1fd6da"), "sunken", "drowned_warden")
 	check(lamp.s > 0.85 and lamp.v > 0.85, "his lamp shines (%s)" % lamp)
 	check(FoeLight.accent_at(Color("70d2a4"), "drowned_warden") == 0.0, "his brightest verdigris is not taken for it")
+
+
+## The Gloamweaver parts from the fog by value (pass 798, 12.220): she was one pale grey, legs,
+## body, silk and face. Her body is dark, her legs are bone, and her eyes burn on her face.
+func test_the_widow_is_dark_with_bone_legs_and_lit_eyes() -> void:
+	var img := (Sheet.get_sheet("gloamweaver").tex as Texture2D).get_image()
+	var s := Sheet.get_sheet("gloamweaver")
+	for anim: String in s.animations:
+		var cell := Sheet.region("gloamweaver", anim, 0)
+		var dark := 0
+		var bone := 0
+		var eyes := 0
+		var all := 0
+		var body := 0.0
+		var washed := 0.0
+		var shade := 0
+		for y in range(int(cell.position.y), int(cell.end.y)):
+			for x in range(int(cell.position.x), int(cell.end.x)):
+				var c := img.get_pixel(x, y)
+				if c.a < 0.5:
+					continue
+				all += 1
+				var seen := FoeLight.luma(FoeLight.lit(c, "haar", "gloamweaver"))
+				dark += 1 if seen < 0.22 else 0
+				bone += 1 if seen > 0.45 else 0
+				if FoeLight.luma(c) > 0.1 and FoeLight.luma(c) < 0.35:
+					shade += 1
+					body += seen
+					washed += FoeLight.luma(FoeLight.lit(c, "haar"))
+				eyes += 1 if FoeLight.accent_at(c, "gloamweaver") > 0.5 else 0
+		check(dark > all * 0.35, "%s: her body is dark in her room (%d of %d px)" % [anim, dark, all])
+		check(shade > 0 and body < washed * 0.8, "%s: the room's light alone would lift it back to the fog (%.2f, %.2f)" % [anim, body / maxi(shade, 1), washed / maxi(shade, 1)])
+		check(bone > all * 0.12, "%s: and her legs are bone (%d)" % [anim, bone])
+		if anim == "dropped":
+			check(eyes == 0, "fallen, her eyes are shut (%d)" % eyes)
+		else:
+			check(eyes >= 8 and eyes < 40, "%s: her eyes are lit, and nothing else of her is (%d px)" % [anim, eyes])
+	check(FoeLight.accent_at(Gloamweaver.LAMP, "gloamweaver") == 0.0, "her lanterns are not taken for her eyes")

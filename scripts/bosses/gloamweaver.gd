@@ -27,7 +27,8 @@ extends Enemy
 ## (pass 745), so the opening it leaves is within his reach. Where she will land
 ## is marked from the tell's first frame, as wide as what lands, on that ground
 ## and on any plank she falls through to reach it.
-## Drawn from her Autosprite sheet at 2x (`gloamweaver`, design bible 13.2); the
+## Drawn from her Autosprite sheet at 2x (`gloamweaver`, design bible 13.2), parted by
+## value in `tools/art/gloamweaver_polish.py` (12.220); the
 ## lanterns, souls and web stay code-drawn (`_px` and `_seg` take half-pixels).
 ## Without the sheet she falls back to a code-drawn body.
 
@@ -40,8 +41,9 @@ const MAX_HP := 260
 const PHASES := [0.66, 0.3]
 const LANTERNS := 4
 ## Lantern spots on her legs, from her body's centre (world pixels, facing right,
-## standing on the floor; mirrored on the ceiling).
-const LANTERN_SPOTS := [Vector2(-30, 2), Vector2(-15, -14), Vector2(15, -14), Vector2(30, 2)]
+## standing on the floor; mirrored on the ceiling). The third hangs from her front leg,
+## clear of her face: at (15, -14) it covered her eyes (pass 798).
+const LANTERN_SPOTS := [Vector2(-30, 2), Vector2(-15, -14), Vector2(5, -16), Vector2(30, 2)]
 const LANTERN_DAMAGE := 18
 const FLINCH := 0.6
 const STALK_SPEED := 62.0
@@ -94,7 +96,17 @@ const MARK_LAYER := 5
 const MIN_SEEN := 0.08
 ## How much each broken lantern adds to how much of her always shows.
 const SEEN_PER_LANTERN := 0.16
-const TELL_SEEN := 0.8
+## A light needs to clear only this much of the fog about her to show her solid: she is
+## there or she is not, never a grey shape seen through (pass 798).
+const SOLID_AT := 0.5
+## The wind-ups that gather on a point of hers, and that point in the sheet's own pixels:
+## the raised claws of a sweep or a web, her eyes for what brings the whole of her down.
+const GATHERS := {
+	"sweep_tell": Vector2(187, 92),
+	"web_tell": Vector2(187, 92),
+	"pounce_tell": Vector2(141, 127),
+	"drop_tell": Vector2(141, 127),
+}
 
 const OUTLINE := Color("120f19")
 const BODY := Color("39324a")
@@ -594,11 +606,9 @@ func _process(delta: float) -> void:
 	var fog := Fog.current(get_tree())
 	var clear := fog.clear_at(center()) if fog != null else 1.0
 	var floor_seen := minf(1.0, MIN_SEEN + SEEN_PER_LANTERN * broken())
-	seen = maxf(floor_seen, lerpf(MIN_SEEN, 1.0, clear))
-	if phase == 3 or state in ["dormant", "intro", "dying"]:
+	seen = maxf(floor_seen, lerpf(MIN_SEEN, 1.0, minf(1.0, clear / SOLID_AT)))
+	if phase == 3 or state in ["dormant", "intro", "dying"] or state.ends_with("_tell"):
 		seen = 1.0
-	elif state.ends_with("_tell"):
-		seen = maxf(seen, TELL_SEEN)
 
 
 func die() -> void:
@@ -624,6 +634,7 @@ func _draw() -> void:
 	if state == "dying":
 		a = 1.0 - clampf(state_time / DYING_TIME, 0.0, 1.0) * 0.8
 		white = int(state_time * 12.0) % 2 == 0
+	_draw_halos(t)
 	var jitter := Vector2(randf_range(-1, 1), 0).round() if state in ["drop_tell", "dying"] or reel_taut() else Vector2.ZERO
 	draw_set_transform(jitter, 0.0, Vector2(facing, flip))
 	if Sheet.exists(SHEET):
@@ -633,18 +644,22 @@ func _draw() -> void:
 		if state == "climb":
 			_seg(Vector2(0, -BODY_H * 2), Vector2(0, -BODY_H * 2 - 400), WEB, a * 0.5, 1.0)
 		# The sheet's origin is at her feet, BODY_H below her middle (above it, hanging).
-		draw_set_transform(jitter + Vector2(0, BODY_H * flip), 0.0, Vector2(facing, flip))
+		var feet := jitter + Vector2(0, BODY_H * flip)
 		var anim := sheet_anim()
-		var f := Sheet.frame_at(SHEET, anim, state_time)
-		Sheet.draw(self, SHEET, anim, f, Color(1, 1, 1, a))
-		if white:
-			Sheet.draw(self, SHEET, anim, f, Color(1, 1, 1, 0.6 * maxf(a, 0.5)), true)
+		if a >= 1.0:
+			draw_sheet(SHEET, anim, state_time, white, feet)
+		else:
+			# Half lost in the murk, or fading as she dies.
+			draw_set_transform_matrix(_sheet_transform(feet))
+			var f := Sheet.frame_at(SHEET, anim, state_time)
+			Sheet.draw(self, SHEET, anim, f, Color(1, 1, 1, a))
+			if white:
+				Sheet.draw(self, SHEET, anim, f, Color(1, 1, 1, 0.6 * maxf(a, 0.5)), true)
 		draw_set_transform(jitter, 0.0, Vector2(facing, flip))
 		_draw_souls(Vector2(-20, -10), t, a)
 		draw_set_transform(Vector2.ZERO)
 		_draw_lanterns(t)
 		_draw_web()
-		wash(false)
 		return
 	var rear := state == "pounce_tell" or state == "sweep_tell"
 	var walk := t * (9.0 if absf(_player_dx()) > 20.0 and state in ["stalk", "hang"] else 2.0)
@@ -711,7 +726,8 @@ func sheet_anim() -> String:
 			return "sweep"
 		"drop", "ride":
 			return "pounce"
-		"flinch":
+		"flinch", "drop_tell":
+			# Drawn in against the vault, she gathers for the drop as she does for a pounce.
 			return "pounce_tell"
 		"dying":
 			return "dropped"
@@ -720,12 +736,45 @@ func sheet_anim() -> String:
 	return "idle"
 
 
+## Her tells gather on a point (design bible 12.220). Until pass 798 all of her was washed
+## white, and the pale wash is what made her a see-through grey shape.
+func glints_in(_sheet: String, _anim: String) -> bool:
+	return GATHERS.has(state)
+
+
+func glint_point(_sheet: String, _anim: String, _frame: int) -> Vector2:
+	return GATHERS[state]
+
+
+## She does not lean: hanging, a lean would swing her feet off the vault.
+func rears() -> bool:
+	return false
+
+
+## On the vault she is drawn upside down.
+func _sheet_transform(offset: Vector2) -> Transform2D:
+	var t := super._sheet_transform(offset)
+	return Transform2D(t.x, -t.y, offset) if on_ceiling else t
+
+
 ## Freed souls cling to her abdomen as pale fire, one for each lantern broken.
 func _draw_souls(ab: Vector2, t: float, a: float) -> void:
 	for i in broken():
 		var sp := ab + Vector2(-6 + i * 5, -12 + sin(t * 5.0 + i) * 1.5)
 		draw_circle(sp, 2.5, Color(SOUL, a * 0.8))
 		draw_circle(sp + Vector2(0, -2), 1.2, Color(1, 1, 1, a))
+
+
+## The lanterns' halos, hung behind her: over her they lay on her dark body as flat discs.
+func _draw_halos(t: float) -> void:
+	for l in lanterns:
+		if is_instance_valid(l) and not l.dead:
+			for ring: float in [16.0, 11.0]:
+				draw_circle(l.global_position - global_position, ring, Color(LAMP, 0.09 * _flicker(l, t)))
+
+
+func _flicker(l: BossLantern, t: float) -> float:
+	return 0.85 + 0.15 * sin(t * 13.0 + l.index * 2.0)
 
 
 func _draw_lanterns(t: float) -> void:
@@ -740,8 +789,7 @@ func _draw_lanterns(t: float) -> void:
 			_px(roundi(at.x * 2.0) - 4, roundi(at.y * 2.0) - 6, 8, 8, Color(OUTLINE, 0.9), 1.0)
 			_px(roundi(at.x * 2.0) - 3, roundi(at.y * 2.0) - 5, 2, 6, BODY_LIGHT, 1.0)
 			continue
-		var flick := 0.85 + 0.15 * sin(t * 13.0 + l.index * 2.0)
-		draw_circle(at, 10.0, Color(LAMP, 0.12 * flick))
+		var flick := _flicker(l, t)
 		_seg(cord * 2.0, at * 2.0 + Vector2(0, -8), BONE.darkened(0.3), 1.0, 1.0)
 		var x := roundi(at.x * 2.0)
 		var y := roundi(at.y * 2.0)

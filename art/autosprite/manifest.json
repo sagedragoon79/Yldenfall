@@ -179,13 +179,13 @@
   "height": 58,
   "reference": "idle",
   "animations": {
-   "idle": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [0, 0], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "walk": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [1, 2], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "sweep_tell": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [3, 3], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "sweep": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [4], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "pounce_tell": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [5, 5], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "pounce": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [6], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
-   "dropped": {"file": "poses.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [7, 7], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"}
+   "idle": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [0, 0], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "walk": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [1, 2], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "sweep_tell": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [3, 3], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "sweep": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [4], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "pounce_tell": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [5, 5], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "pounce": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [6], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"},
+   "dropped": {"file": "poses_dark.png", "frame_size": 320, "columns": 8, "count": 8, "pick": [7, 7], "feet_x": 160, "autosprite": "character cmvl0t02101zkmg612urh0dfl (pro prompt base), generate_pose stills packed by autosprite_poses.py (rest=1)"}
   }
  },
  "hero_base": {
