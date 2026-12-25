@@ -7,15 +7,15 @@ surface: plank
 sign: 4, 19, LAMPWICK, the lamp town. Its miners went down into the Haar for the dwarf king's ore.|They came back up the drowned stair, but not as men. The lamps are lit for the ones who did not.
 prop: 8, 19, lamp
 npc: 11, 19, ringreader
-prop: 18, 19, house
+prop: 18, 19, house_lampwick_keysmith
 npc: 25, 19, lampwick_keymaster
 prop: 29, 19, lamp
 npc: 33, 19, lampwick_widow
-prop: 40, 19, house
+prop: 40, 19, house_lampwick_widow
 npc: 47, 19, lampwick_lamplighter
 prop: 51, 19, lamp
 npc: 57, 14, lampwick_cartographer
-prop: 62, 19, house
+prop: 64, 19, house_lampwick_lamplighter
 prop: 70, 17, lamp
 sign: 75, 15, FEATHER HOLLOW, east. The elves' messengers roosted there before the fog.|LAMPWICK CAUSEWAY beyond, and the long way home to the Tower.
 door: 1, haar/feather_hollow, 2

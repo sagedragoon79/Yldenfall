@@ -1,0 +1,45 @@
+{
+ "cell": [
+  87,
+  226
+ ],
+ "origin": [
+  44,
+  226
+ ],
+ "columns": 1,
+ "density": 2,
+ "own_palette": true,
+ "flags": {
+  "glass": [
+   -8.0,
+   -86.0,
+   16.0,
+   60.5
+  ]
+ },
+ "animations": {
+  "empty": {
+   "row": 0,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  },
+  "full": {
+   "row": 1,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  }
+ }
+}

@@ -10,12 +10,13 @@ extends StaticBody2D
 ## glints). Key doors guard treasure, never the way on. "sky" is Vorrhallow's
 ## upper gate (pale shrine stone with a gold lightning glyph, legend `g`:
 ## Skyrend's Sky Key).
+##
+## Painted since pass 792 (design bible 12.214, tools/art/doors_and_clock.py): boards or
+## slab, straps, a lock and a stone frame, with the mark on a plate of its own. The
+## frame stands 5 px past the 16 px that block, on each side.
 
-const IRON := Color("6b6380")
-const GLYPH := Color("ffd24a")
 const SIZE := Vector2(16, 64)
 const SHRINE := Color("c9c4d6")
-const SHRINE_DARK := Color("8d84a3")
 const SKY := Color("b8a8ff")
 ## What each key is called in the game (pass 461): ids stay, names are the metal's.
 const NAMES := {"copper": "Copper", "silver": "Silver", "gold": "Gold", "thorn": "Thorn", "glass": "Glass"}
@@ -25,13 +26,13 @@ static func label(kind: String) -> String:
 	return String(NAMES.get(kind, kind.capitalize()))
 
 
-## The key doors: their panel, its shade, the bands and the mark's glyph.
+## The key doors: their panel's color (the map marks a shut one in it) and their mark.
 const DOORS := {
-	"copper": {"panel": Color("8a5a34"), "dark": Color("5e3b22"), "band": Color("6b6380"), "glyph": Color("ffd24a"), "mark": "acorn"},
-	"silver": {"panel": Color("a8323e"), "dark": Color("6a1e28"), "band": Color("d8b060"), "glyph": Color("ffe6ea"), "mark": "leaf"},
-	"gold": {"panel": Color("3a3848"), "dark": Color("1e1c28"), "band": Color("d8b060"), "glyph": Color("ffd24a"), "mark": "crown"},
-	"thorn": {"panel": Color("b8c4d8"), "dark": Color("7a86a0"), "band": Color("eef4ff"), "glyph": Color("4aa3df"), "mark": "thorn"},
-	"glass": {"panel": Color("5a3a8a"), "dark": Color("34205a"), "band": Color("8af0b0"), "glyph": Color("ffd24a"), "mark": "shard"},
+	"copper": {"panel": Color("8a5a34"), "mark": "acorn"},
+	"silver": {"panel": Color("a8323e"), "mark": "leaf"},
+	"gold": {"panel": Color("3a3848"), "mark": "crown"},
+	"thorn": {"panel": Color("b8c4d8"), "mark": "thorn"},
+	"glass": {"panel": Color("5a3a8a"), "mark": "shard"},
 }
 
 var kind := "copper"
@@ -84,64 +85,27 @@ func open() -> void:
 	queue_free()
 
 
+func sheet() -> String:
+	return "door_" + (kind if kind == "sky" or DOORS.has(kind) else "copper")
+
+
+## The middle of the mark, in world pixels from the origin.
+func mark_at() -> Vector2:
+	var m: Array = Sheet.flag(sheet(), "mark", [0, 0])
+	return Vector2(m[0], m[1])
+
+
 func _draw() -> void:
 	if kind == "sky":
-		_draw_sky_gate()
+		# The bolt breathes, faintly.
+		Sheet.draw(self, sheet(), "shut", 0)
+		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+		SoftGlow.draw(self, mark_at(), 14.0, SKY, 0.15 + 0.2 * a)
 		return
-	var door: Dictionary = DOORS.get(kind, DOORS.copper)
-	draw_rect(Rect2(-8, -SIZE.y, 16, SIZE.y), door.dark)
-	draw_rect(Rect2(-7, -SIZE.y + 1, 14, SIZE.y - 1), door.panel)
-	for y in [-56, -32, -8]:
-		draw_rect(Rect2(-8, y, 16, 3), door.band)
-	draw_mark(self, String(door.mark), Vector2(0, -43), door.glyph)
-
-
-## A door's mark, about 8 px across, centered on `c`, drawn on `ci`. Each has a
-## shape of its own, so the doors are told apart without their colors (14).
-static func draw_mark(ci: CanvasItem, mark: String, c: Vector2, col: Color) -> void:
-	match mark:
-		"acorn":
-			# A nut under a cap, with its stalk.
-			ci.draw_circle(c + Vector2(0, 1.5), 3.0, col)
-			ci.draw_rect(Rect2(c + Vector2(-4, -3), Vector2(8, 3)), col)
-			ci.draw_rect(Rect2(c + Vector2(-0.5, -5), Vector2(1, 2)), col)
-		"leaf":
-			# An Ylden leaf: broad and pointed, on its stalk, with its midrib dark.
-			var pts := PackedVector2Array()
-			for i in 12:
-				var a := TAU * i / 12.0
-				var r := Vector2(3.6, 4.2) * (1.0 - 0.35 * maxf(0.0, -sin(a)))
-				pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y - 1.0))
-			pts[9] = c + Vector2(0, -5.5)
-			ci.draw_colored_polygon(pts, col)
-			ci.draw_line(c + Vector2(0, -4), c + Vector2(0, 5), col.darkened(0.5), 1.0)
-			ci.draw_line(c + Vector2(0, 3), c + Vector2(0, 5.5), col, 1.0)
-		"crown":
-			# The Reeve's crown: a band and three points.
-			ci.draw_rect(Rect2(c + Vector2(-4, 1), Vector2(8, 3)), col)
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, 1), c + Vector2(-4, -4), c + Vector2(-2, -1),
-				c + Vector2(0, -5), c + Vector2(2, -1), c + Vector2(4, -4), c + Vector2(4, 1)]), col)
-		"thorn":
-			# A thorn off a bramble: a broad base curving up to a hooked point.
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-3.5, 5), c + Vector2(3.5, 5), c + Vector2(1, 1),
-				c + Vector2(-0.5, -2), c + Vector2(-3, -5.5), c + Vector2(-2, -1), c + Vector2(-2.5, 2)]), col)
-		_:
-			# Stillglass: a tall crystal with a short one at its side, and a glint that winks.
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-2.5, 5), c + Vector2(-2.5, -2.5), c + Vector2(-0.5, -6),
-				c + Vector2(1.5, -2.5), c + Vector2(1.5, 5)]), col)
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(2, 5), c + Vector2(2, 0), c + Vector2(3.5, -2),
-				c + Vector2(5, 0), c + Vector2(5, 5)]), col)
-			var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
-			ci.draw_circle(c + Vector2(-1, -2), 1.0, Color(1, 1, 1, a))
-
-
-func _draw_sky_gate() -> void:
-	draw_rect(Rect2(-8, -SIZE.y, 16, SIZE.y), SHRINE_DARK)
-	draw_rect(Rect2(-7, -SIZE.y + 1, 14, SIZE.y - 1), SHRINE)
-	for y in [-60, -6]:
-		draw_rect(Rect2(-8, y, 16, 3), GLYPH)
-	# A lightning glyph, pulsing faintly.
-	var a := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.004)
-	var bolt := PackedVector2Array([Vector2(1, -51), Vector2(-3, -36), Vector2(1, -36), Vector2(-2, -21)])
-	draw_polyline(bolt, SKY * Color(1, 1, 1, a), 3.0)
-	draw_polyline(bolt, GLYPH, 1.0)
+	Sheet.draw(self, sheet(), "shut", 0)
+	if kind == "glass":
+		# A glint that winks on the shard.
+		var g := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+		var c := mark_at() + Vector2(-1.0, -2.0)
+		draw_rect(Rect2(c - Vector2(0.5, 1.5), Vector2(1, 3)), Color(1, 1, 1, g))
+		draw_rect(Rect2(c - Vector2(1.5, 0.5), Vector2(3, 1)), Color(1, 1, 1, g))

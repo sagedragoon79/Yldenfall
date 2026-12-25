@@ -2924,6 +2924,81 @@ def test_the_shipped_bough_layers_carry_the_gridded_leaves():
     _blocks_are_whole(tg.boughs_mid(), "the boughs' mid layer")
 
 
+# --- Nothing in a backdrop is cut off square (design bible 12.214, pass 792) ---
+def _pieces(cells):
+    """The connected pieces of a set of cells, largest first."""
+    left, out = set(cells), []
+    while left:
+        stack, piece = [left.pop()], []
+        while stack:
+            x, y = stack.pop()
+            piece.append((x, y))
+            for q in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    stack.append(q)
+        out.append(piece)
+    return sorted(out, key=len, reverse=True)
+
+
+def test_a_cloud_is_one_mass_with_a_belly_of_its_own():
+    for seed in range(24):
+        rng = _r.Random(seed)
+        w, h = rng.randrange(50, 130) * tg.D, rng.randrange(24, 54) * tg.D
+        cells = tg.cloud_cells(600, 500, w, h, rng)
+        pieces = _pieces(cells)
+        assert len(pieces[0]) > 0.97 * len(cells), f"cloud {seed} has puffs adrift: {[len(p) for p in pieces[:4]]}"
+        assert {0, 1, 2} == set(cells.values()), f"cloud {seed} is flat"
+        # Its foot steps: a cloud cut off flat has one row under nearly all of it.
+        foot = {}
+        for x, y in cells:
+            foot[x] = max(foot.get(x, -1), y)
+        rows = list(foot.values())
+        most = max(rows.count(y) for y in set(rows)) / len(rows)
+        assert most < 0.6, f"cloud {seed} is cut off flat along {most:.0%} of its foot"
+
+
+def test_a_bough_tapers_to_its_twigs():
+    cells, tips = tg.bough_cells(600, -20, 330 * tg.D, 20 * tg.D, 1.2, -0.9, _r.Random(3))
+    assert len(tips) >= 4, f"{len(tips)} twigs"
+    for x, y, _ in tips:
+        wx, wy = int(x / tg.D), int(y / tg.D)
+        near = sum(1 for a in range(-4, 5) for b in range(-4, 5) if (wx + a, wy + b) in cells)
+        assert near <= 30, f"the twig at {wx},{wy} ends {near} cells thick"
+    assert {0, 1, 2, 3} == set(cells.values()), "bark has a lit edge, a shaded side and furrows"
+
+
+def test_every_bough_of_a_near_layer_grows_in_from_an_edge():
+    # The Boughs' and the Haar's limbs started in open air, each with a square sawn end.
+    for name, fn, tones in (("boughs", tg.boughs_mid, tg.BOUGH_BARK), ("haar", tg.haar_mid, ("night-0",))):
+        # Without the fog, which lies over a limb in bands and would part it in two.
+        fog, tg.fog_band = tg.fog_band, lambda *a: None
+        try:
+            img = fn()
+        finally:
+            tg.fog_band = fog
+        wood = {tg.c(t)[:3] for t in tones}
+        px = img.load()
+        w, h = tg.BG_W // tg.D, tg.BG_H // tg.D
+        cells = {(x, y) for y in range(h) for x in range(w) if px[x * tg.D, y * tg.D][3] and px[x * tg.D, y * tg.D][:3] in wood}
+        big = [p for p in _pieces(cells) if len(p) > 700]
+        assert big, f"no boughs found in {name}"
+        for piece in big:
+            ys, xs = [y for _, y in piece], [x for x, _ in piece]
+            # A bough that crosses the layer's side comes back in on the other.
+            assert min(ys) == 0 or max(ys) == h - 1 or min(xs) == 0 or max(xs) == w - 1, (
+                f"a limb of {name} starts in open air at {min(xs)}-{max(xs)},{min(ys)}-{max(ys)}")
+
+
+def test_a_far_fibre_runs_out_to_a_point():
+    img = tg.Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    tg._fibre(img, 600, 0, True, 500, 30 * tg.D, 0.2, "bark-1", 4, depth=1)
+    px = img.load()
+    wide = lambda y: sum(1 for x in range(tg.BG_W) if px[x, y][3])
+    assert wide(100) > 40, "it is a great fibre"
+    assert wide(496) <= 3, f"its tip is {wide(496)} px wide"
+
+
 # --- Posterized backdrops (design bible 12.203, pass 780) ----------------------
 
 

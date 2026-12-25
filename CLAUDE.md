@@ -28,7 +28,9 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   zone folder in `levels/` needs a material spec there; a test checks it).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
-  `python3 tools/art/townsfolk.py`. Room decor atlases:
+  `python3 tools/art/townsfolk.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
+  `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). The key doors and the water-clock (bible 12.214):
+  `python3 tools/art/doors_and_clock.py`. Room decor atlases:
   `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.
 - Boss practice (a development tool, design bible 11): launch with `-- --practice` for the title's Boss practice row, or
   `--practice=N` to start guardian N (the rush's order) at its door with its par kit. Reports go to `user://practice_log.csv`.

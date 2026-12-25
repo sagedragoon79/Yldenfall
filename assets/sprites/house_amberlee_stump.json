@@ -1,0 +1,59 @@
+{
+ "cell": [
+  157,
+  255
+ ],
+ "origin": [
+  78,
+  255
+ ],
+ "columns": 1,
+ "density": 2,
+ "own_palette": true,
+ "flags": {
+  "door": [
+   -10.5,
+   -50.0,
+   14.0,
+   49.5
+  ],
+  "panes": [
+   [
+    -6.5,
+    -99.5,
+    7.5,
+    23.5
+   ],
+   [
+    8.0,
+    -46.5,
+    9.5,
+    13.0
+   ]
+  ]
+ },
+ "animations": {
+  "lit": {
+   "row": 0,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  },
+  "dark": {
+   "row": 1,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  }
+ }
+}

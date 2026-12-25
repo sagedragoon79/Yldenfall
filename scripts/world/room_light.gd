@@ -88,10 +88,13 @@ func _collect() -> void:
 			# one pool, cast from one of them) by reporting no reach.
 			if g.radius <= 0.0:
 				continue
-			_pools.append([to_local(n2.global_position + g.offset), g.color, g.radius, READABLE_CAP])
+			# A gentler source (a lit window) says what share of a lamp's light it gives.
+			var given: Variant = n2.get("glow_share")
+			var share: float = given if given is float else 1.0
+			_pools.append([to_local(n2.global_position + g.offset), g.color, g.radius, READABLE_CAP * share])
 			# A fire seal lays its own light on the stone (12.40): not twice.
 			if not n2 is FireSeal:
-				lights.append([_pools[-1][0], g.color, g.radius, 1.0])
+				lights.append([_pools[-1][0], g.color, g.radius, share])
 	if decor != null:
 		var pc: Variant = decor.get("pool_color")
 		var col: Color = pc if pc is Color else DEFAULT_COLOR

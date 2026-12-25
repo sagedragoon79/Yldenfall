@@ -9,7 +9,7 @@ anything in the grid on the floor (foes, pickups). Over its whole width, and a t
 four rows above its top are plain air (`.`), so no ledge or foe comes within a hero's height of it.
 
 Boss arenas (`boss:`) are left flat, since their fights are tuned on that floor; so are rooms
-with standing water (`tide:`), whose wading reads the floor's depth, and towns (a `house` or a
+with standing water (`tide:`), whose wading reads the floor's depth, and towns (a `house_` or a
 `shop_` prop), whose street runs level under its buildings.
 
 Usage: python3 tools/levels/floor_banks.py ROOM_ID [ROOM_ID ...] [--all] [--dry-run]
@@ -82,7 +82,7 @@ def skipped(head):
     """Boss arenas, rooms with standing water and towns keep a level floor."""
     keys = {line.partition(":")[0].strip() for line in head.splitlines()}
     props = [line.rpartition(",")[2].strip() for line in head.splitlines() if line.startswith("prop:")]
-    return "boss" in keys or "tide" in keys or any(p == "house" or p.startswith("shop_") for p in props)
+    return "boss" in keys or "tide" in keys or any(p.startswith(("house_", "shop_")) for p in props)
 
 
 def bank_cells(x0, x1, s, h):
