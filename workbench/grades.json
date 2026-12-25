@@ -1170,5 +1170,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.3
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 796)",
+  "overall": 6.2,
+  "note": "Pass 796 spread (the Fountain Plaza, the Thicket Road, Polesend, the Storm Ledge, the Throne Hall, the Deep Roots, the smith's shop, the boughs hit, Vorrund's leap tell, the Gloamweaver's drop tell, Skyrend's dive tell, the haar tell). 6.1 at pass 795, from a different grader, so read the list, not only the number. The tells are no longer called dotted signs or debug markers. What works: each zone's palette and mood, Polesend and the Boughs best; the hero reads everywhere; the roc is close to shippable; the shop panel is clear. Its defects in order: Thane Vorrund's coarse blocks; the Gloamweaver is a flat grey shape in grey fog; rooms are boxes of repeated tile; backdrops are flat and vector-like (the plaza, the Storm Ledge, the Roost); the haar tell sinks in murk beside a bright lava column; hits are small and cluttered; danger zones are still weakly signalled (Skyrend's line is thin and pale on the grass, Vorrund's crystals match the room's own crystals); dead borders; scattered ceiling dressing; townspeople in a line; the Deep Roots' props share no scale or finish; a generic interface and the smith's portrait.",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.2,
+   "Characters and foes": 6.0,
+   "Combat readability": 5.9,
+   "UI and menus": 7.2,
+   "Atmosphere and lighting": 6.6
+  }
  }
 ]
