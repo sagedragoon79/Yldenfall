@@ -1,0 +1,265 @@
+{
+ "cell": [
+  300,
+  260
+ ],
+ "origin": [
+  124,
+  254
+ ],
+ "columns": 8,
+ "animations": {
+  "walk": {
+   "row": 0,
+   "frames": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "fps": 16,
+   "loop": true
+  },
+  "chop_tell": {
+   "row": 1,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 14,
+   "loop": false
+  },
+  "chop": {
+   "row": 2,
+   "frames": [
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1
+   ],
+   "fps": 16,
+   "loop": false
+  },
+  "slam": {
+   "row": 3,
+   "frames": [
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2
+   ],
+   "fps": 8,
+   "loop": false
+  },
+  "rise": {
+   "row": 4,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "sweep_tell": {
+   "row": 5,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 14,
+   "loop": false
+  },
+  "sweep": {
+   "row": 6,
+   "frames": [
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2
+   ],
+   "fps": 16,
+   "loop": false
+  },
+  "burst_tell": {
+   "row": 7,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 14,
+   "loop": false
+  },
+  "burst": {
+   "row": 8,
+   "frames": [
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "wrench": {
+   "row": 9,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 12,
+   "loop": false
+  },
+  "leap_tell": {
+   "row": 10,
+   "frames": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 14,
+   "loop": false
+  },
+  "leap": {
+   "row": 11,
+   "frames": [
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1
+   ],
+   "fps": 10,
+   "loop": false
+  },
+  "stagger": {
+   "row": 12,
+   "frames": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "fps": 8,
+   "loop": false
+  },
+  "death": {
+   "row": 13,
+   "frames": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ],
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "fps": 7,
+   "loop": false
+  }
+ },
+ "density": 2,
+ "own_palette": true
+}

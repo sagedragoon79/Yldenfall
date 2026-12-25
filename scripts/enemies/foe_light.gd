@@ -79,6 +79,7 @@ const ACCENTS := {
 	"shade_knight": [160.0, 30.0, 0.38, 0.5, 0.8, 0.5],  # the lights of his plate
 	"clockwork_hound": [35.0, 20.0, 0.62, 0.5, 0.7, 0.45],  # its brass
 	"meteor_slug": [8.0, 22.0, 0.6, 0.45, 0.7, 0.45],  # the fire in its shell
+	"thane_vorrund": [308.0, 22.0, 0.55, 0.45, 0.6, 0.4],  # the stillglass in him
 }
 
 ## Each foe's key (design bible 12.149): a gamma on its painted value and a

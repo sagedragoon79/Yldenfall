@@ -182,6 +182,11 @@ const TELL_POINTS := {
 	"silt_adder": {"coil": Vector2(72, 44)},
 	"spire_sentinel": {"raise": [Vector2(89, 49), Vector2(70, 48), Vector2(67, 48), Vector2(67, 48)]},
 	"storm_harpy": {"windup": Vector2(84, 36)},
+	"thane_vorrund": {"chop_tell": [Vector2(164, 76), Vector2(116, 36), Vector2(86, 44), Vector2(76, 44)],
+		"sweep_tell": Vector2(80, 234), "leap_tell": Vector2(90, 138), "summon_tell": Vector2(180, 100)},
+	"thane_vorrund_cracked": {"chop_tell": [Vector2(172, 100), Vector2(136, 56), Vector2(104, 40), Vector2(90, 40)],
+		"sweep_tell": Vector2(60, 230), "burst_tell": [Vector2(194, 170), Vector2(180, 140), Vector2(176, 122), Vector2(170, 124)],
+		"leap_tell": [Vector2(134, 104), Vector2(80, 136), Vector2(76, 130), Vector2(76, 130)]},
 	"thunder_beetle": {"charge": Vector2(98, 44)},
 }
 

@@ -139,6 +139,15 @@ ENEMY_SHEETS = {
     "marsh_hag": {f"{clip}.png": f"enemies/marsh_hag/{clip}_s" for clip in ("idle", "walk", "hex", "fumble", "death")},
 }
 NO_SLAB_CLEANING = set()
+# Thane Vorrund (design bible 8.7): the king, and the king the Everbloom has taken. The picks are
+# written by tools/art/thane_clips.py. The slab cleaner would eat the grey of his crown and axe.
+THANE = "bosses/thane_vorrund/clips/"
+ENEMY_SHEETS["thane_vorrund"] = {f"{c}.png": THANE + ("fall_bare" if c == "fall" else c) for c in (
+    "idle", "intro", "turn", "walk", "chop", "recover", "sweep2", "leap", "stagger", "summon", "fall", "axe",
+    "getup", "possess")}
+ENEMY_SHEETS["thane_vorrund_cracked"] = {f"{c}.png": THANE + c for c in (
+    "c_walk", "c_chop", "c_rise", "c_sweep", "c_burst", "c_wrench", "c_leap", "c_stagger", "c_death")}
+NO_SLAB_CLEANING |= {"thane_vorrund", "thane_vorrund_cracked"}
 # Art pass 6: the Glass Slug's grey-violet foot is a flat dull grey the cleaner would eat.
 NO_SLAB_CLEANING |= {"meteor_slug"}
 # The Drowned Warden (design bible 8.10): the picks and the fist's marks are written by

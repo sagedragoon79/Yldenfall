@@ -2815,47 +2815,84 @@ func test_thane_vorrunds_sweep_is_jumped_through_the_real_controller() -> void:
 	check(bible.contains("`test_thane_vorrunds_sweep_is_jumped_through_the_real_controller`"), "bible 8 names the test")
 
 
-func test_thane_vorrund_stands_side_on_in_planes_with_a_rim() -> void:
-	# The robe is a mid tone under its own light, with a shade and a far tone under it.
-	var robe := FoeLight.luma(ThaneVorrund.ROBE)
-	var dark := FoeLight.luma(ThaneVorrund.ROBE_DARK)
-	var far := FoeLight.luma(ThaneVorrund.ROBE_FAR)
-	var lit := FoeLight.luma(ThaneVorrund.ROBE_LIGHT)
-	check(robe >= 0.3 and robe <= 0.5, "his robe is a mid tone (luma %.2f)" % robe)
-	check(FoeLight.luma(ThaneVorrund.OUTLINE) < 0.1, "his line stays dark")
-	check(dark >= FoeLight.FILL_FULL and robe - dark >= 0.1, "the shade is a step under the robe, and one the room's light lifts (%.2f)" % dark)
-	check(far >= FoeLight.FILL_FULL and dark - far >= 0.06, "the far arm sits under the shade, and over the line (%.2f)" % far)
-	check(lit - robe >= 0.1, "the light is a step over the robe (%.2f)" % (lit - robe))
-	check(FoeLight.luma(ThaneVorrund.RIM) > lit + 0.25, "the rim is brighter than any tone of the robe")
-	check(ThaneVorrund.RIM.g > ThaneVorrund.RIM.r and ThaneVorrund.RIM.s < 0.25, "the rim is the hall's cold light, not the stillglass's")
-	check(ThaneVorrund.RIM.s < ThaneVorrund.CRYSTAL.s, "and paler than the stillglass, so the glass stays his accent")
-	var beard := FoeLight.luma(ThaneVorrund.BEARD)
-	check(beard <= FoeLight.FILL_END and FoeLight.luma(ThaneVorrund.BEARD_LIGHT) - beard >= 0.15 and beard - FoeLight.luma(ThaneVorrund.BEARD_DARK) >= 0.15,
-			"his beard is three tones, its body under its own light (%.2f)" % beard)
-	# He leans into his walk, back as the axe goes up, and out behind the blow.
+func test_thane_vorrund_is_drawn_from_his_sheets() -> void:
+	# Every state he can be in has a clip, in both looks, and the clip's strike is where the box is.
 	var b := ThaneVorrund.new()
-	b.state = "walk"
-	check(b.body_lean() + b.head_lean() > 0, "he leans into his walk")
-	for pair: Array in [["chop_tell", "chop"], ["sweep_tell", "sweep"]]:
-		b.state = pair[0]
-		var back := b.body_lean() + b.head_lean()
-		check(back < 0, "his head goes back in %s (%d)" % [pair[0], back])
-		b.state = pair[1]
-		check(b.body_lean() + b.head_lean() - back >= 6, "and out behind the %s (%d)" % [pair[1], b.body_lean() + b.head_lean() - back])
-	b.state = "stagger"
-	check(b.body_lean() + b.head_lean() <= -5, "a parry throws his head back")
-	for s: String in ["idle", "ward", "summon_tell", "fallen", "leap", "dormant"]:
-		b.state = s
-		check(b.body_lean() == 0 and b.head_lean() == 0, "he stands upright in %s" % s)
-	# The lean is the drawing's alone: the axe bites where the fight says.
 	b.facing = 1
-	b.state = "chop"
-	check(b.axe_rect() == Rect2(b.global_position.x, b.global_position.y - 58.0, 54.0, 58.0), "the chop's box is where it was")
-	b.state = "sweep"
-	check(b.axe_rect() == Rect2(b.global_position.x, b.global_position.y - 22.0, 64.0, 22.0), "and the sweep's")
+	for s: String in ["dormant", "intro", "walk", "chop_tell", "chop", "sweep_tell", "sweep", "burst_tell", "leap_tell",
+			"leap", "to_throne", "ward", "summon_tell", "stagger", "recover", "fallen", "possessed", "dying"]:
+		for phase: int in [1, 3]:
+			b.state = s
+			b.phase = phase
+			for t: float in [0.0, 0.4, 5.0]:
+				b.state_time = t
+				var p := b.pose()
+				check(Sheet.has_anim(p[0], p[1]), "%s in phase %d has a clip (%s of %s)" % [s, phase, p[1], p[0]])
+	b.phase = 3
+	b.state_time = 0.1
+	for s: String in ["walk", "chop_tell", "chop", "sweep_tell", "sweep", "burst_tell", "leap_tell", "leap", "stagger", "dying"]:
+		b.state = s
+		check(b.pose()[0] == ThaneVorrund.CRACKED_SHEET, "the Everbloom's king is drawn cracked in %s" % s)
+	for s: String in ["chop_tell", "sweep_tell", "burst_tell", "leap_tell"]:
+		b.state = s
+		check(b.pose()[1] == s, "each tell of his has a pose of its own (%s)" % s)
+	# He roars toward us, and is side on before he walks.
+	b.phase = 1
+	b.state = "intro"
+	b.state_time = 0.5
+	check(b.pose()[1] == "intro", "he roars")
+	b.state_time = ThaneVorrund.INTRO_TIME - 0.05
+	check(b.pose()[1] == "turn", "and turns side on before he walks")
+	# After a blow the axe lies where it struck, then he hauls it up again.
+	b.state = "recover"
+	for pair: Array in [["sweep", "sweep", "rise"], ["leap", "slam", "rise"], ["burst_tell", "burst", "wrench"]]:
+		b.phase = 3 if pair[0] == "burst_tell" else 1
+		b._after = pair[0]
+		b.state_time = 0.1
+		check(b.pose()[1] == pair[1], "after the %s the axe stays down (%s)" % [pair[0], b.pose()[1]])
+		b.state_time = ThaneVorrund.RECOVER - 0.05
+		check(b.pose()[1] == pair[2], "and he hauls it up (%s)" % b.pose()[1])
 	b.free()
+	# The art reaches as far as the box bites, and lies where the lying box does.
+	for sheet: String in [ThaneVorrund.SHEET, ThaneVorrund.CRACKED_SHEET]:
+		check(_drawn(sheet, "chop").end.x >= 48.0, "%s: the chop's blade reaches its box's end (%s)" % [sheet, _drawn(sheet, "chop")])
+		check(_drawn(sheet, "sweep").end.x >= 56.0, "%s: and the sweep's (%s)" % [sheet, _drawn(sheet, "sweep")])
+	var lying := _drawn(ThaneVorrund.SHEET, "fall")
+	check(lying.size.x > lying.size.y * 2.0, "thrown, he ends on his back (%s)" % lying)
+	check(absf(lying.end.y) <= 2.0 and lying.size.y <= ThaneVorrund.LYING.y + 4.0, "on the stones, no taller than his lying box (%s)" % lying)
+	check(absf(lying.get_center().x) <= 12.0 and lying.size.x >= ThaneVorrund.LYING.x, "and across the whole of it (%s)" % lying)
+	# Standing he is as tall as the drawing the hall was built round (about 83 px).
+	var tall := _drawn(ThaneVorrund.SHEET, "idle").size.y
+	check(tall >= 78.0 and tall <= 92.0, "he stands as tall as he did (%.0f)" % tall)
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
-	check(bible.contains("`test_thane_vorrund_stands_side_on_in_planes_with_a_rim`"), "bible 8.7 names the test")
+	check(bible.contains("`test_thane_vorrund_is_drawn_from_his_sheets`"), "bible 8.7 names the test")
+
+
+func test_the_beaten_king_is_seen_to_fall() -> void:
+	# Enemy stops redrawing the dead: beaten, he froze in his stride and vanished,
+	# and his kneeling was never seen. Each frame of it must reach the screen.
+	var setup := await _king_world()
+	var b: ThaneVorrund = setup[2]
+	b.hp = 1
+	b.take_hit(500, Vector2.RIGHT)
+	check(b.state == "dying", "beaten, he dies (%s)" % b.state)
+	var drawn := {}
+	var seen := func() -> void: drawn[Sheet.frame_at(b.pose()[0], b.pose()[1], b.pose()[2])] = b.pose()[1]
+	b.draw.connect(seen)
+	await _until(func() -> bool: return not is_instance_valid(b) or b.state != "dying", 200)
+	check(drawn.size() == 8 and drawn.values().all(func(a: String) -> bool: return a == "death"), "every frame of his fall is drawn (%s)" % [drawn])
+
+
+## What the last frame of a clip covers, in world pixels from the feet.
+func _drawn(sheet: String, anim: String) -> Rect2:
+	var img := (load("res://assets/sprites/%s.png" % sheet) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var meta := Sheet.get_sheet(sheet)
+	var region := Rect2i(Sheet.region(sheet, anim, Sheet.frame_at(sheet, anim, 99.0)))
+	var used := img.get_region(region).get_used_rect()
+	var d := float(meta.get("density", 1))
+	return Rect2((Vector2(used.position) - Vector2(meta.origin[0], meta.origin[1])) / d, Vector2(used.size) / d)
 
 
 func test_thane_vorrund_takes_the_throne_below_half_and_falls_to_a_crown_blow() -> void:
