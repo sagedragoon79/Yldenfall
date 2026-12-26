@@ -157,6 +157,14 @@ static func build_image(field: PackedFloat32Array, size: Vector2i, solids: Dicti
 	var n := PackedFloat32Array()
 	n.resize(9)
 	var step := 1.0 / per
+	var thresholds: Array[PackedFloat32Array] = []
+	for k in 4:
+		thresholds.append(DeepShade.dither_row(k))
+	# A whole cell's blocks by the nine values that make them, [Image, blocks]: the
+	# dither repeats with every cell, so most repeat one already drawn (pass 798).
+	assert(per % 4 == 0)
+	var patterns := {}
+	var whole := Rect2i(0, 0, per, per)
 	for y in size.y:
 		for x in size.x:
 			var cell := Vector2i(x, y)
@@ -185,12 +193,19 @@ static func build_image(field: PackedFloat32Array, size: Vector2i, solids: Dicti
 				img.fill_rect(Rect2i(x * per, y * per, per, per), colors[roundi(lo * LEVELS)])
 				blocks += per * per
 				continue
+			if not haunch and patterns.has(n):
+				var known: Array = patterns[n]
+				img.blit_rect(known[0], whole, Vector2i(x * per, y * per))
+				blocks += int(known[1])
+				continue
+			var before := blocks
 			var west: bool = haunch and haunches[cell]
 			for by in per:
 				# Blend between cell centres: above the centre row or below it.
 				var qy := (by + 0.5) * step - 0.5
 				var r0 := 0 if qy < 0.0 else 3
 				var ty := qy + 1.0 if qy < 0.0 else qy
+				var bayer := thresholds[(y * per + by) & 3]
 				for bx in per:
 					if haunch and not in_haunch(Vector2(bx + 0.5, by + 0.5) * GRAIN, west):
 						continue
@@ -199,10 +214,13 @@ static func build_image(field: PackedFloat32Array, size: Vector2i, solids: Dicti
 					var tx := qx + 1.0 if qx < 0.0 else qx
 					var i := r0 + c0
 					var v := lerpf(lerpf(n[i], n[i + 1], tx), lerpf(n[i + 3], n[i + 4], tx), ty)
-					var lvl := level_at(v, Vector2i(x * per + bx, y * per + by))
+					# `level_at`, inlined: this runs for every block.
+					var lvl := 0 if v <= 0.0 else clampi(roundi(v * LEVELS + bayer[(x * per + bx) & 3]), 0, LEVELS)
 					if lvl > 0:
 						img.set_pixel(x * per + bx, y * per + by, colors[lvl])
 						blocks += 1
+			if not haunch:
+				patterns[n.duplicate()] = [img.get_region(Rect2i(x * per, y * per, per, per)), blocks - before]
 	img.set_meta("blocks", blocks)
 	return img
 

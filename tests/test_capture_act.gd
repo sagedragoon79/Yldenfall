@@ -129,3 +129,21 @@ func test_a_guardian_leaves_nothing_on_the_captures_stage() -> void:
 	check(view.get_child_count() == 1 and view.get_child(0).is_ancestor_of(pickup), "the next thing has the stage to itself")
 	view.queue_free()
 	await frames(2)
+
+
+## Pass 798: the stage turned the Gloamweaver after her lanterns were hung, so her
+## catalogue picture had one across her face.
+func test_the_captures_stage_hangs_her_lanterns_the_way_she_faces() -> void:
+	var things: GDScript = load("res://workbench/capture/things.gd")
+	var view := Node2D.new()
+	arena.add_child(view)
+	var widow := Gloamweaver.new()
+	things.stage(view, widow, true)
+	await frames(2)
+	check(widow.facing == 1, "she faces east on the stage")
+	for i in widow.lanterns.size():
+		var spot: Vector2 = Gloamweaver.LANTERN_SPOTS[i]
+		var off := widow.lanterns[i].global_position.x - widow.global_position.x
+		check(absf(off - spot.x) < 2.0, "lantern %d hangs on the side she faces (%.0f, want %.0f)" % [i, off, spot.x])
+	view.queue_free()
+	await frames(2)

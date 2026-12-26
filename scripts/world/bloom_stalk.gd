@@ -190,8 +190,9 @@ static func speckle(a: int, b: int) -> int:
 
 
 ## A 2 x 2 ordered dither, so the steps between tones are pixelled.
+const DITHER: Array[float] = [0.0, 0.5, 0.75, 0.25]
 static func dither(x: int, y: int) -> float:
-	return [[0.0, 0.5], [0.75, 0.25]][posmod(y, 2)][posmod(x, 2)] - 0.375
+	return DITHER[(y & 1) * 2 + (x & 1)] - 0.375
 
 
 ## The tone index of a limb's flesh at `u` across it (-1 its left edge, 1 its
@@ -220,6 +221,13 @@ static func build() -> void:
 	tone.fill(255)
 	var owner := tone.duplicate()
 	var chan := tone.duplicate()
+	# Each row's flesh, west to east: the rest of the image is air, and never visited
+	# (the Veins pay for this bake as they load, pass 798).
+	var west := PackedInt32Array()
+	var east := PackedInt32Array()
+	west.resize(h_px)
+	west.fill(w)
+	east.resize(h_px)
 	for row in h_px:
 		var h := float(h_px - row) - 0.5
 		# The limbs in this row, the farthest first: [depth, id, middle, half].
@@ -238,6 +246,8 @@ static func build() -> void:
 			var half: float = limb[3]
 			var x0 := maxi(0, floori(cx - half))
 			var x1 := mini(w - 1, ceili(cx + half) - 1)
+			west[row] = mini(west[row], x0)
+			east[row] = maxi(east[row], x1)
 			var grooves: Array[int] = []
 			if id < STRANDS:
 				for u: float in CHANNEL_U:
@@ -265,7 +275,7 @@ static func build() -> void:
 		_channels.append(PackedVector2Array())
 	for row in range(h_px - 1, -1, -1):
 		var base := row * w
-		for x in w:
+		for x in range(west[row], east[row] + 1):
 			var at := tone[base + x]
 			if at == 255:
 				continue

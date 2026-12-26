@@ -158,3 +158,16 @@ func test_vorrhallows_field_tiles_are_one_value_a_tier() -> void:
 		for tile: Vector2i in set:
 			var share := _upper_darker(img, tile, set[1])
 			check(share < 0.3, "the upper course of %s tile %s is not worn, %.2f of it is darker" % [name, tile, share])
+
+
+## Pass 798: the tiers come from one sweep over the room, not a search round each cell.
+func test_the_swept_tiers_are_the_searched_ones() -> void:
+	for id: String in ROOMS + ["evercrown/proving_scar"]:
+		var room := Room.from_file("res://levels/%s.room" % id, id)
+		var raw := {}
+		for c: Vector2i in room._solid_look:
+			raw[c] = room._raw_depth(c)
+		room._tiers = {}
+		room._depth(Vector2i.ZERO)
+		check(room._tiers == TilesetFactory.settle_tiers(raw), "%s: every cell keeps its tier" % id)
+		room.free()

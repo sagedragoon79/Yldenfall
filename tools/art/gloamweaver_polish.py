@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Parts the Gloamweaver by value (pass 798, design bible 12.220).
+
+Her Autosprite poses (art/autosprite/gloamweaver/poses.png) are finely drawn at one value:
+legs, body, silk and face are all the same pale grey, so in the Haar she was a grey shape in
+grey fog. This keeps every drawn line and only moves the values: her body and veil go to a
+dark violet, her legs and the silk bound round her stay bone, her back catches a cold light,
+and her face gets two amber eyes. No generations.
+
+Reads poses.png and writes poses_dark.png beside it, which art/autosprite/manifest.json
+names. Then: python3 tools/art/castgen.py --only=gloamweaver
+
+Usage: python3 tools/art/gloamweaver_polish.py [--sheet OUT.png]
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "art" / "autosprite" / "gloamweaver" / "poses.png"
+DST = SRC.with_name("poses_dark.png")
+CELL = 320
+# Half the width, in source pixels, under which a part of her is a leg and not her body.
+LIMB = 9
+# Value ramps, dark to light: her body and her veil, and her legs and silk.
+BODY = [(0.0, (16, 12, 26)), (0.35, (38, 30, 58)), (0.7, (72, 60, 102)), (1.0, (120, 108, 158))]
+BONE = [(0.0, (58, 46, 60)), (0.35, (138, 122, 116)), (0.7, (202, 188, 164)), (1.0, (240, 232, 208))]
+RIM = np.array((158, 176, 214.0))
+EYE = np.array((236, 150, 26.0))
+EYE_CORE = np.array((248, 192, 44.0))
+# Her front eye in each pose, in the cell's own pixels, where the drawing has its amber; a
+# smaller one sits behind it. Fallen on her back she shows none: they are shut.
+EYES = [(201, 239), (201, 248), (194, 251), (210, 201), (190, 260), (218, 283), (186, 210), None]
+BEHIND = (-11, -4)
+# Her face: bone under the veil's edge, about the eyes, in half widths.
+FACE = (12, 17)
+
+
+def ramp(stops, v):
+    xs = [s[0] for s in stops]
+    return np.stack([np.interp(v, xs, [s[1][i] for s in stops]) for i in range(3)], -1)
+
+
+def grow(m, r):
+    """The mask grown by a disc of radius r."""
+    pad = np.pad(m, r)
+    out = np.zeros_like(pad)
+    for dy in range(-r, r + 1):
+        w = int((r * r - dy * dy) ** 0.5)
+        run = np.zeros_like(pad)
+        for dx in range(-w, w + 1):
+            run |= np.roll(pad, dx, 1)
+        out |= np.roll(run, dy, 0)
+    return out[r:-r, r:-r]
+
+
+def blur(v, r):
+    return np.asarray(Image.fromarray(np.uint8(np.clip(v, 0, 1) * 255)).filter(ImageFilter.GaussianBlur(r)), float) / 255
+
+
+def polish(cell, eye):
+    a = np.asarray(cell.convert("RGBA"), float)
+    solid = a[..., 3] > 127
+    luma = (a[..., :3] @ (0.299, 0.587, 0.114)) / 255
+    # Her body: what is left when everything thinner than a leg is taken off.
+    body = grow(~grow(~solid, LIMB), LIMB) & solid
+    soft = blur(body.astype(float), 1.2)
+    # The light of the drawing about each pixel, over her own pixels only.
+    w = blur(solid.astype(float), 5) + 1e-3
+    near = blur(np.where(solid, luma, 0), 5) / w
+    line = np.clip((luma - near - 0.05) / 0.09, 0, 1)
+    lo, hi = np.percentile(luma[solid], (4, 97))
+    v = np.clip((luma - lo) / (hi - lo), 0, 1)
+    dark = ramp(BODY, np.clip(v * 0.75 + (luma - near) * 1.5, 0, 1))
+    pale = ramp(BONE, np.clip(v * 0.95 + 0.1, 0, 1))
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    face = np.zeros_like(luma)
+    if eye:
+        face = np.clip(1.6 - 1.6 * np.hypot((xx - eye[0]) / FACE[0], (yy - eye[1] - 7) / FACE[1]), 0, 0.85)
+    k = (soft * (1 - 0.8 * line) * (1 - face))[..., None]
+    out = dark * k + pale * (1 - k)
+    # A cold light on her back and the crown of her head, from above and to the left.
+    for d, amount in ((2, 0.75), (4, 0.35)):
+        edge = body & ~(np.roll(np.roll(solid, d, 0), d // 2, 1))
+        out[edge] = out[edge] * (1 - amount) + RIM * amount
+    # The line round her stays dark.
+    out = np.where((luma < 0.14)[..., None], a[..., :3], out)
+    if eye:
+        for (x, y), r in (((eye[0] + BEHIND[0], eye[1] + BEHIND[1]), 3.6), (eye, 5.8)):
+            # A slanted almond, its inner corner low, under a dark lid.
+            u, v = xx - x, (yy - y) - (xx - x) * 0.45
+            d = np.hypot(u, v * 1.7)
+            out[(d <= r + 2) & (v < 0.5) & solid] = (20, 12, 22)
+            out[d <= r] = EYE
+            out[d <= r - 3.2] = EYE_CORE
+    return Image.fromarray(np.dstack([np.uint8(np.clip(out, 0, 255)), np.uint8(a[..., 3])]), "RGBA")
+
+
+def main():
+    src = Image.open(SRC).convert("RGBA")
+    out = Image.new("RGBA", src.size, (0, 0, 0, 0))
+    for i in range(src.width // CELL):
+        box = (i * CELL, 0, (i + 1) * CELL, CELL)
+        out.paste(polish(src.crop(box), EYES[i]), box)
+    out.save(DST)
+    if "--sheet" in sys.argv:
+        both = Image.new("RGBA", (CELL * 4, CELL * 4), (60, 75, 75, 255))
+        for i in range(8):
+            c = out.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+            both.paste(c, (i % 4 * CELL, i // 4 * CELL), c)
+            c = src.crop((i * CELL, 0, (i + 1) * CELL, CELL))
+            both.paste(c, (i % 4 * CELL, (2 + i // 4) * CELL), c)
+        both.save(sys.argv[sys.argv.index("--sheet") + 1])
+
+
+if __name__ == "__main__":
+    main()

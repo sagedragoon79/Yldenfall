@@ -611,3 +611,57 @@ func test_what_comes_down_ends_on_the_ground_he_stands_on() -> void:
 	check(is_equal_approx(f.global_position.y, MID_Y - Gloamweaver.BODY_H) and p.hp < HP, "and uncut she rides it down onto him on his plank (y %.0f, lost %d)" % [f.global_position.y, HP - p.hp])
 	check(f.contact_damage == Gloamweaver.CONTACT and not f.punishable(), "landing a ride she is on her legs, with no opening")
 	p.abilities.boots = false
+
+
+## Pass 798 (bible 12.220). A tell washed all of her white at 60%, which made her a pale shape
+## seen through in pale fog. It gathers on her raised claws now, or on her eyes, and she is solid.
+func test_her_tells_gather_on_her_claws_or_her_eyes() -> void:
+	var s := await _boss_world()
+	var p: Player = s[0].player
+	var f: Gloamweaver = s[1]
+	for tell: String in Gloamweaver.GATHERS:
+		_still(p)
+		var up := tell in ["web_tell", "drop_tell"]
+		_place(f, p, 420.0, 200.0, FLOOR_Y, 2 if up else 1, up)
+		f.set_state(tell)
+		var lit := 0
+		for i in 20:
+			await frames(1)
+			if f.state != tell:
+				break
+			check(f.seen == 1.0, "%s: she is solid" % tell)
+			check(f.white_strength() == 0.0 and not f.hit_rim_drawn(), "%s: no wash on her body" % tell)
+			check(f.glint_drawn() >= Enemy.GLINT_MIN and f.rear_drawn() == 0.0, "%s: the glint is there, and she does not lean" % tell)
+			lit += 1 if f.tell_drawn() else 0
+		check(lit >= 5, "%s: and it pulses (%d lit frames)" % [tell, lit])
+		# What it sits on is painted: her claw, or her eye, not the air beside it.
+		var at: Vector2 = Gloamweaver.GATHERS[tell]
+		var sheet := Sheet.get_sheet(Gloamweaver.SHEET)
+		var img := (sheet.tex as Texture2D).get_image()
+		var cell := Sheet.region(Gloamweaver.SHEET, f.sheet_anim() if f.state == tell else ("sweep_tell" if tell in ["sweep_tell", "web_tell"] else "pounce_tell"), 0)
+		var near := 0
+		for y in range(-3, 4):
+			for x in range(-3, 4):
+				near += 1 if img.get_pixelv(Vector2i(cell.position + at) + Vector2i(x, y)).a > 0.5 else 0
+		check(near >= 6, "%s: the glint is on her (%d px)" % [tell, near])
+	f.set_state("dormant")
+
+
+## Hanging, she is the same drawing upside down; and no lantern hangs over her face.
+func test_she_hangs_upside_down_and_her_face_is_clear() -> void:
+	var s := await _boss_world()
+	var f: Gloamweaver = s[1]
+	f.facing = 1
+	f.on_ceiling = false
+	var stood := f._sheet_transform(Vector2.ZERO) * Vector2(20, -30)
+	f.on_ceiling = true
+	var hung := f._sheet_transform(Vector2.ZERO) * Vector2(20, -30)
+	check(stood.is_equal_approx(Vector2(20, -30)) and hung.is_equal_approx(Vector2(20, 30)), "mirrored about the vault (%s, %s)" % [stood, hung])
+	f.on_ceiling = false
+	# Her front eye on the first idle frame, from her middle (the sheet's origin is her feet).
+	var sheet := Sheet.get_sheet(Gloamweaver.SHEET)
+	var eye := (Vector2(130, 100) - (sheet.origin as Vector2)) / float(sheet.density) + Vector2(0, Gloamweaver.BODY_H)
+	f._place_lanterns()
+	for l in f.lanterns:
+		var gap := (l.global_position - f.global_position - eye).abs()
+		check(gap.x > 4.0 or gap.y > 9.0, "lantern %d hangs clear of her eyes (%s)" % [l.index, gap])

@@ -52,7 +52,15 @@ static func strength(dx: float, h: float) -> float:
 	var across := absf(dx) / float(REACH)
 	if across >= 1.0:
 		return 0.0
-	var a := 1.0 if across <= CORE else pow(1.0 - (across - CORE) / (1.0 - CORE), 1.6)
+	return _stepped(_across(across), h)
+
+
+## The strength across the axis, before the steps: `at` is 0 on it and 1 at `REACH`.
+static func _across(at: float) -> float:
+	return 1.0 if at <= CORE else pow(1.0 - (at - CORE) / (1.0 - CORE), 1.6)
+
+
+static func _stepped(a: float, h: float) -> float:
 	var up := FOOT + (1.0 - FOOT) * clampf(h / float(BloomStalk.HEIGHT), 0.0, 1.0)
 	return floorf(a * up * LEVELS + 0.5) / LEVELS
 
@@ -64,12 +72,21 @@ static func texture() -> ImageTexture:
 		var w := REACH * 2
 		var hgt := BloomStalk.HEIGHT
 		var img := Image.create(w, hgt, false, Image.FORMAT_RGBA8)
+		# The same on both sides of the axis and only ever fainter away from it, so each
+		# step of a row is one run, laid from the widest and faintest in (pass 798).
+		var half := REACH / BLOCK
+		var across := PackedFloat64Array()
+		for i in half:
+			across.append(_across((i + 0.5) * BLOCK / float(REACH)))
 		for by in range(0, hgt, BLOCK):
-			for bx in range(0, w, BLOCK):
-				var s := strength(bx + BLOCK * 0.5 - REACH, hgt - by - BLOCK * 0.5)
-				if s <= 0.0:
-					continue
-				img.fill_rect(Rect2i(bx, by, BLOCK, BLOCK), Color(1, 1, 1, s))
+			var i := half
+			var last := 0.0
+			while i > 0:
+				var s := _stepped(across[i - 1], hgt - by - BLOCK * 0.5)
+				if s > last:
+					img.fill_rect(Rect2i(REACH - i * BLOCK, by, i * BLOCK * 2, BLOCK), Color(1, 1, 1, s))
+					last = s
+				i -= 1
 		_tex = ImageTexture.create_from_image(img)
 	return _tex
 

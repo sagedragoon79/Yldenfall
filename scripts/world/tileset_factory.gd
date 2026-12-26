@@ -98,6 +98,8 @@ static var _index := {}
 static var _cache := {}
 static var _edges := {}
 static var _blends := {}
+static var _patches := {}
+static var _haunches := {}
 
 
 ## The 47 distinct reduced masks, ascending (tilegen.py builds the same list).
@@ -218,13 +220,19 @@ static func edge_variants(reduced_mask: int) -> Array[Vector2i]:
 
 ## True if the zone's atlas carries the edge variants (row 8).
 static func has_edges(zone: String) -> bool:
+	if not _edges.has(zone):
+		_edges[zone] = _atlas(zone).get_height() >= EDGE_ROWS * TILE * DENSITY
+	return _edges[zone]
+
+
+## The zone's atlas, or the fallback's. A room asks what its atlas carries at every
+## cell, so the answers are kept per zone: finding the file again each time was a
+## tenth of the time it took to load the Proving Scar (pass 798).
+static func _atlas(zone: String) -> Texture2D:
 	var path := TILES_DIR + zone + ".png"
 	if zone == "" or not ResourceLoader.exists(path):
 		path = TILES_DIR + FALLBACK_ZONE + ".png"
-	if not _edges.has(path):
-		var tex: Texture2D = load(path)
-		_edges[path] = tex.get_height() >= EDGE_ROWS * TILE * DENSITY
-	return _edges[path]
+	return load(path)
 
 
 ## The patch tile of a cell `depth` tiles from open air. `west_end` and
@@ -265,36 +273,29 @@ static func in_patch(cell: Vector2i) -> bool:
 
 ## True if the zone's atlas carries the patches (rows 10 to 12).
 static func has_patches(zone: String) -> bool:
-	var path := TILES_DIR + zone + ".png"
-	if zone == "" or not ResourceLoader.exists(path):
-		path = TILES_DIR + FALLBACK_ZONE + ".png"
-	var tex: Texture2D = load(path)
-	return tex.get_height() >= PATCH_ROWS * TILE * DENSITY
+	if not _patches.has(zone):
+		_patches[zone] = _atlas(zone).get_height() >= PATCH_ROWS * TILE * DENSITY
+	return _patches[zone]
 
 
 ## True if the zone's atlas carries the haunches (row 9).
 static func has_haunches(zone: String) -> bool:
-	var path := TILES_DIR + zone + ".png"
-	if zone == "" or not ResourceLoader.exists(path):
-		path = TILES_DIR + FALLBACK_ZONE + ".png"
-	var tex: Texture2D = load(path)
-	return tex.get_height() >= HAUNCH_ROWS * TILE * DENSITY
+	if not _haunches.has(zone):
+		_haunches[zone] = _atlas(zone).get_height() >= HAUNCH_ROWS * TILE * DENSITY
+	return _haunches[zone]
 
 
 ## True if the zone's atlas carries the blends between the tiers (row 9, from
 ## col 2): the first of them is painted.
 static func has_blends(zone: String) -> bool:
-	var path := TILES_DIR + zone + ".png"
-	if zone == "" or not ResourceLoader.exists(path):
-		path = TILES_DIR + FALLBACK_ZONE + ".png"
-	if not _blends.has(path):
-		var tex: Texture2D = load(path)
+	if not _blends.has(zone):
+		var tex := _atlas(zone)
 		var found := false
 		if tex.get_height() >= HAUNCH_ROWS * TILE * DENSITY:
 			var at := (BLEND_MID[0] * 2 + Vector2i.ONE) * TILE * DENSITY / 2
 			found = tex.get_image().get_pixelv(at).a > 0.5
-		_blends[path] = found
-	return _blends[path]
+		_blends[zone] = found
+	return _blends[zone]
 
 
 static func is_blend(coords: Vector2i) -> bool:

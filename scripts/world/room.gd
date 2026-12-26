@@ -908,9 +908,12 @@ func _deep_solids() -> Dictionary:
 ## kept until the ground changes.
 func _depth(cell: Vector2i) -> int:
 	if _tiers.is_empty():
+		# `_raw_depth` of every ground cell, from the deep shade's one sweep over the
+		# room: a slope, open itself, is a tier 1 cell (pass 798).
 		var raw := {}
+		var far := DeepShade.distance_field(_deep_solids(), size_tiles)
 		for c: Vector2i in _solid_look:
-			raw[c] = _raw_depth(c)
+			raw[c] = clampi(far[c.y * size_tiles.x + c.x], 1, 3) if _inside(c) else _raw_depth(c)
 		_tiers = TilesetFactory.settle_tiers(raw)
 	# Not `_tiers.get(cell, _raw_depth(cell))`: that works the fallback out on
 	# every call, and a blend asks for five cells' depths (design bible 12.99).
