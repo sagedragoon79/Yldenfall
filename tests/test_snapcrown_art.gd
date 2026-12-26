@@ -96,3 +96,33 @@ func test_snapcrowns_petals_stay_above_the_leaf() -> void:
 	check(b.petal_height(low) == Snapcrown.HEAD_CELL, "and over a torn gap")
 	b.queue_free()
 	await frames(1)
+
+
+## The vine parts from the grass (pass 800, 12.222): what strikes is the far side of green, and
+## its runner lies on a dark bed that ends where the lash does.
+func test_the_vine_is_not_one_more_stem_in_the_grass() -> void:
+	for i in range(1, Snapcrown.VINE_RAMP.size()):
+		var c := Snapcrown.VINE_RAMP[i]
+		var gap := absf(fposmod(c.h - Snapcrown.STEM_RAMP[3].h + 0.5, 1.0) - 0.5) * 360.0
+		check(gap > 90.0, "step %d is no green (%.0f degrees)" % [i, gap])
+		check(c.get_luminance() > Snapcrown.VINE_RAMP[i - 1].get_luminance(), "step %d is lighter than the last" % i)
+	var k := Snapcrown.new()
+	for dir: int in [-1, 1]:
+		k._whip_dir = dir
+		k._whip_flat = 200.0
+		k._whip_rise = 0.0
+		k._whip_top = 0.0
+		k._whip_len = 200.0
+		var flat := k.bed_rects(200.0, 9.0)
+		check(flat.size() == 1 and is_equal_approx(flat[0].size.x, 200.0) and is_equal_approx(flat[0].end.y, 0.0), "along the leaf: one run on its surface (%s)" % [flat])
+		check(is_equal_approx(flat[0].end.x if dir > 0 else -flat[0].position.x, 212.0), "out to the bud")
+		check(is_equal_approx(k.bed_rects(80.0, 9.0)[0].size.x, 80.0), "no farther than the runner has crept")
+		k._whip_rise = 60.0
+		k._whip_top = 70.0
+		k._whip_len = 330.0
+		var climb := k.bed_rects(330.0, 9.0)
+		check(climb.size() == 3, "and up a ledge: three runs (%d)" % climb.size())
+		if climb.size() == 3:
+			check(is_equal_approx(climb[1].size.x, 9.0) and absf(climb[1].size.y - 60.0) < 0.1, "the face (%s)" % climb[1])
+			check(absf(climb[2].size.x - 70.0) < 0.1 and is_equal_approx(climb[2].end.y, -60.0), "and the top (%s)" % climb[2])
+	k.free()

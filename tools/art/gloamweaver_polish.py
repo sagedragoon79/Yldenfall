@@ -5,7 +5,9 @@ Her Autosprite poses (art/autosprite/gloamweaver/poses.png) are finely drawn at 
 legs, body, silk and face are all the same pale grey, so in the Haar she was a grey shape in
 grey fog. This keeps every drawn line and only moves the values: her body and veil go to a
 dark violet, her legs and the silk bound round her stay bone, her back catches a cold light,
-and her face gets two amber eyes. No generations.
+and her face gets two amber eyes. Her body is a few flat planes turning from the light, with
+the silk that binds her over them (pass 800, 12.222): the drawing's fine scratches went. No
+generations.
 
 Reads poses.png and writes poses_dark.png beside it, which art/autosprite/manifest.json
 names. Then: python3 tools/art/castgen.py --only=gloamweaver
@@ -24,8 +26,10 @@ DST = SRC.with_name("poses_dark.png")
 CELL = 320
 # Half the width, in source pixels, under which a part of her is a leg and not her body.
 LIMB = 9
-# Value ramps, dark to light: her body and her veil, and her legs and silk.
-BODY = [(0.0, (16, 12, 26)), (0.35, (38, 30, 58)), (0.7, (72, 60, 102)), (1.0, (120, 108, 158))]
+# Value ramps, dark to light: her body and her veil (its flat planes), and her legs and silk.
+PLANES = [(22, 17, 34), (38, 30, 58), (58, 48, 84), (86, 74, 118)]
+# A mark on her body shorter than this, in source pixels, is a scratch and not silk.
+STRAND = 26
 BONE = [(0.0, (58, 46, 60)), (0.35, (138, 122, 116)), (0.7, (202, 188, 164)), (1.0, (240, 232, 208))]
 RIM = np.array((158, 176, 214.0))
 EYE = np.array((236, 150, 26.0))
@@ -62,6 +66,55 @@ def blur(v, r):
     return np.asarray(Image.fromarray(np.uint8(np.clip(v, 0, 1) * 255)).filter(ImageFilter.GaussianBlur(r)), float) / 255
 
 
+def silk(line):
+    """The strands that bind her, without the scratches between: only marks that run on."""
+    left = line > 0.2
+    keep = np.zeros_like(left)
+    for y, x in zip(*np.nonzero(left)):
+        if not left[y, x]:
+            continue
+        left[y, x] = False
+        mark, i = [(y, x)], 0
+        while i < len(mark):
+            cy, cx = mark[i]
+            i += 1
+            for ny in range(max(cy - 1, 0), min(cy + 2, CELL)):
+                for nx in range(max(cx - 1, 0), min(cx + 2, CELL)):
+                    if left[ny, nx]:
+                        left[ny, nx] = False
+                        mark.append((ny, nx))
+        ys, xs = np.array(mark).T
+        if np.hypot(np.ptp(ys), np.ptp(xs)) >= STRAND:
+            keep[ys, xs] = True
+    return line * keep
+
+
+def smooth(v, r):
+    """A Gaussian blur that keeps fractions (`blur` rounds to 256 steps)."""
+    k = np.exp(-0.5 * (np.arange(-3 * r, 3 * r + 1) / r) ** 2)
+    k /= k.sum()
+    for axis in (0, 1):
+        v = np.apply_along_axis(np.convolve, axis, v, k, "same")
+    return v
+
+
+def planes(body, luma, solid):
+    """Her body as a round thing in a few flat values, lit from above and to the left."""
+    # How far in from her edge each pixel is: the slope of that dome is which way she faces there.
+    deep, left = np.zeros(luma.shape), body.copy()
+    while left.any():
+        deep += left
+        left = left & np.roll(left, 1, 0) & np.roll(left, -1, 0) & np.roll(left, 1, 1) & np.roll(left, -1, 1)
+    gy, gx = np.gradient(smooth(np.sqrt(deep), 5))
+    toward = gx * 0.45 + gy * 0.9
+    broad = smooth(np.where(solid, luma, 0), 4) / (smooth(solid.astype(float), 4) + 1e-3)
+    # The weave of her silk roughens where one plane meets the next, and her creases stay.
+    fine = smooth(np.where(solid, luma, 0), 1)
+    grain = np.clip((fine - broad) * 1.7, -0.3, 0.2)
+    v = np.clip(0.34 + toward * 2.2 + (broad - broad[body].mean()) * 0.6 + grain, 0, 0.999)
+    return np.array(PLANES, float)[(v * len(PLANES)).astype(int)]
+
+
 def polish(cell, eye):
     a = np.asarray(cell.convert("RGBA"), float)
     solid = a[..., 3] > 127
@@ -75,9 +128,10 @@ def polish(cell, eye):
     line = np.clip((luma - near - 0.05) / 0.09, 0, 1)
     lo, hi = np.percentile(luma[solid], (4, 97))
     v = np.clip((luma - lo) / (hi - lo), 0, 1)
-    dark = ramp(BODY, np.clip(v * 0.75 + (luma - near) * 1.5, 0, 1))
-    pale = ramp(BONE, np.clip(v * 0.95 + 0.1, 0, 1))
     yy, xx = np.mgrid[0:CELL, 0:CELL]
+    dark = planes(body, luma, solid)
+    line = silk(line * (body & solid)) * body + line * ~body
+    pale = ramp(BONE, np.clip(v * 0.95 + 0.1, 0, 1))
     face = np.zeros_like(luma)
     if eye:
         face = np.clip(1.8 - 1.6 * np.hypot((xx - eye[0]) / FACE[0], (yy - eye[1] - 7) / FACE[1]), 0, 1)

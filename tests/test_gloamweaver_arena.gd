@@ -732,3 +732,74 @@ func test_her_souls_burn_cold_beside_the_rooms_lamps() -> void:
 	check(w.fog.warm_from == w.fog.glow_from + Gloamweaver.LANTERNS - 1, "a broken one goes out")
 	var gap := absf(fposmod(Gloamweaver.LAMP.h - (Decor.GLOW_COLORS["haar"] as Color).h + 0.5, 1.0) - 0.5) * 360.0
 	check(gap > 60.0, "her lanterns are a color of their own (%.0f degrees from the room's)" % gap)
+
+
+## Up close her face is not behind him (pass 800, 12.222): she stalks no nearer than STAND_OFF
+## and rears back to it for a sweep, which still reaches him; and what tells the sweep is over
+## his head.
+func test_she_rears_back_off_him_and_her_face_is_clear() -> void:
+	var s := await _boss_world()
+	var p: Player = s[0].player
+	var f: Gloamweaver = s[1]
+	var sheet := Sheet.get_sheet(Gloamweaver.SHEET)
+	# Her front eye as she rears, from her middle.
+	var eye := (Vector2(134, 74) - (sheet.origin as Vector2)) / float(sheet.density) + Vector2(0, Gloamweaver.BODY_H)
+	for phase: int in [1, 3]:
+		for side: int in [-1, 1]:
+			await _place(f, p, 420.0, 420.0 + 30.0 * side, FLOOR_Y, phase)
+			f.facing = side
+			f.set_state("sweep_tell")
+			await _until(func() -> bool: return f.state_time >= f.tell(Gloamweaver.SWEEP_TELL) - 0.05, 60)
+			var off := (p.global_position.x - f.global_position.x) * side
+			check(f.state == "sweep_tell" and absf(off - Gloamweaver.STAND_OFF) < 1.5, "phase %d, side %d: she has reared back off him (%.1f px)" % [phase, side, off])
+			var at := f.global_position + Vector2(eye.x * side, eye.y)
+			check(not p.body_rect().grow(4.0).has_point(at), "and her eyes are clear of him")
+			var glint: float = f.global_position.y + Gloamweaver.BODY_H + f.glint_at().y
+			check(glint < p.body_rect().position.y - 4.0, "the glint is over his head (%.0f, %.0f)" % [glint, p.body_rect().position.y])
+			await _until(func() -> bool: return f.state == "recover", 60)
+			check(p.hp < HP, "and the sweep still catches him")
+	# A hero out at the sweep's end is not followed, or fled from.
+	await _place(f, p, 420.0, 360.0, FLOOR_Y)
+	f.facing = -1
+	f.set_state("sweep_tell")
+	await frames(20)
+	check(absf(f.global_position.x - 420.0) < 0.5, "from 60 px off she holds her ground")
+	# Stalking, she stops short of him too.
+	await _place(f, p, 420.0, 340.0, FLOOR_Y)
+	f.set_state("stalk")
+	await _until(func() -> bool: return f.state != "stalk", 120)
+	check(f.global_position.x - p.global_position.x >= Gloamweaver.STAND_OFF - 2.0, "she stalks no nearer (%.1f px)" % (f.global_position.x - p.global_position.x))
+	f.set_state("dormant")
+
+
+## Where a pose moves a lantern, there is something of her at the top of its cord (12.222), and
+## a flat fill is not what it is.
+func test_her_lanterns_hang_from_her() -> void:
+	var s := await _boss_world()
+	var f: Gloamweaver = s[1]
+	var sheet := Sheet.get_sheet(Gloamweaver.SHEET)
+	var img := (sheet.tex as Texture2D).get_image()
+	f.on_ceiling = false
+	f.facing = 1
+	for pose: String in Gloamweaver.POSE_SPOTS:
+		f.set_state(pose)
+		f._place_lanterns()
+		var cell := Sheet.region(Gloamweaver.SHEET, pose, 0)
+		for i: int in Gloamweaver.POSE_SPOTS[pose]:
+			var top := f.lanterns[i].global_position - f.global_position - Vector2(0, 9.0 + Gloamweaver.BODY_H)
+			var px := Vector2i(cell.position + top * float(sheet.density) + (sheet.origin as Vector2))
+			var on := 0
+			for y in range(-5, 6):
+				for x in range(-3, 4):
+					on += 1 if img.get_pixelv(px + Vector2i(x, y)).a > 0.5 else 0
+			check(on >= 12, "%s: lantern %d hangs from her (%d px)" % [pose, i, on])
+	f.set_state("dormant")
+	f._place_lanterns()
+	check(is_equal_approx(f._spots[3].x, Gloamweaver.LANTERN_SPOTS[3].x), "and swings home after")
+	var kinds := {}
+	for row in Gloamweaver.CAGE:
+		check(row.length() == Gloamweaver.CAGE[0].length(), "the cage's rows are one width")
+		for ch in row:
+			kinds[ch] = true
+	for ch: String in ["#", "b", "h", "s", "f", "c"]:
+		check(kinds.has(ch), "the cage has its '%s'" % ch)
