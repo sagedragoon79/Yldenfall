@@ -1222,5 +1222,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.6
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 800)",
+  "overall": 6.9,
+  "note": "Pass 800 spread (the Fountain Plaza, the Gloamweaver's sweep tell, its strike and her web tell, the Storm Ledge, Snapcrown's vine tell, the Smelter, the Vorrhallow hit, the Thicket Road, an Amberlee shop, the Warden's wave tell, Polesend). 6.3 at pass 799, from a different grader, so read the list, not only the number. What works: the large foes have identity (the Gloamweaver, the Warden, Snapcrown); zones separate by color; the hero and the gold glint hold up everywhere. Its defects in order: rooms read as boxes cut from tile; the Gloamweaver's raised legs merge into one pale fan and her head sinks into her body; hanging, she is hard to parse against the vault's shadow and a post; the hit is small and muddled; flat backdrops (the plaza, the Storm Ledge); the Warden's footing; his wave as pasted icons; small foes lost in the scenery; the hurt state is weak; the shop panel's dead space; villagers in a line; jungle detail competes with play, and the vine's runner is still thin.",
+  "areas": {
+   "Art and cohesion": 7.0,
+   "Environments": 6.7,
+   "Characters and foes": 7.3,
+   "Combat readability": 6.7,
+   "UI and menus": 7.1,
+   "Atmosphere and lighting": 7.0
+  }
  }
 ]
