@@ -4649,9 +4649,23 @@ The other half of 12.223. The pass 801 grade took the Smelter off its list and k
 
 The rule: a wild room at the view's height stands its floor on two or three levels, joined by a slope you can walk, and its fill stays under a third of the frame.
 
-- **Not done here.** The vaults' haunches are still true diagonals. Polesend is still level. The guardians' arenas still look like corridors.
+- **Not done here.** The vaults' haunches are still true diagonals (12.225 breaks them). Polesend is still level. The guardians' arenas still look like corridors.
 
 Judged by eye at 1x, before and after. `tests/test_room_floors.gd`; the jumps, climbs, pogo routes and the niche are played by the sweeps of section 14.
+
+### 12.225 A vault's side is not a ruled line (pass 803)
+
+The vaults of 12.223 and 12.224 traded long flat roofs for long diagonals, and the pass 802 grade put those first: "terrain is one repeated tile cut by ruler-straight 45-degree diagonals". `BrokenSoffit` now breaks every run of three haunches (12.78) or more.
+
+- **Laid stone comes down in corbels** (the Sunken Spring, Vorrhallow, the Spires, the Tower). Each is a level step on a course of the wall, small (one or two courses) and large (four or five) by turns. Its open face stands nearly sheer, and a large one may have lost a block from its foot. Even steps of one tile are what the haunches were made to replace, so the sizes must stay uneven.
+- **Bark, earth and crystal come down in burls** (the Heartwood, the Boughs, the Haar, the Evercrown), 22 to 72 px wide, with a frayed edge of up to 3 px between them.
+- **The rules of 12.223 hold.** The depth follows the headroom under each haunch, nothing hangs over a door, water, wind or a foe's perch, and Hearthroot's vaults stay whole. A piece has no collision: the body still slides along the haunch's own diagonal.
+
+The rule: no diagonal of a wild ceiling runs straight for more than a tile and a half.
+
+- **Not done here.** The floor's ramps are true diagonals, since you walk them. The wall's field is still one repeated tile, with no large piece of its own.
+
+Judged by eye at 1x and 4x, before and after. `tests/test_broken_soffit.gd`.
 
 ## 13. Asset Production Plan
 

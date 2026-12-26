@@ -13,6 +13,9 @@ extends Node2D
 ##   bark, earth and crystal break ragged.
 ## - **Headroom.** A piece is only dressing, so it hangs where no head reaches:
 ##   its depth follows the open air under it (`depth_cap`).
+## - **Diagonals.** A vault's haunches (12.78) ran at 45 degrees for up to twelve tiles
+##   without a break. Laid stone now comes down them in corbels, level steps of one
+##   to five courses; bark, earth and crystal come down in burls (12.225, pass 803).
 ##
 ## Drawn from the zone's own atlas, in shadow as the soffit is (12.102). Built once
 ## per room load as two meshes: what hangs in the air lies under every actor, and
@@ -53,8 +56,21 @@ const LIT := 0.86
 const TOP := 0.62
 const LOW := 0.44
 
+## The least haunches in a row that are broken: a shorter one is already a step.
+const LEAST_HAUNCHES := 3
+## A burl's width on a diagonal and the edge between two, world px along the roof.
+const BURL := Vector2i(22, 72)
+const BURL_GAP := Vector2i(4, 22)
+## How far a ragged diagonal frays between its burls, world px.
+const FRAY := 3
+## A corbel's height in world px, small and large by turns.
+const SMALL_CORBEL := Vector2i(8, 20)
+const LARGE_CORBEL := Vector2i(32, 40)
+
 ## Runs of edge: [first column, base y of each column, depth of each column].
 var runs: Array = []
+## The broken diagonals, in the same form.
+var diagonals: Array = []
 var root: Node2D
 var _mesh: ArrayMesh
 var _root_mesh: ArrayMesh
@@ -129,8 +145,103 @@ static func _wall(solids: Dictionary, haunches: Dictionary, slopes: Dictionary, 
 	return solids.has(cell) and not haunches.has(cell) and not slopes.has(cell)
 
 
+## The long diagonals of the ceiling: [first column, base y of each column, caps, true
+## for a run that climbs to the east (a west wall's)].
+static func haunch_runs(solids: Dictionary, haunches: Dictionary, bare: Dictionary, stops: Dictionary, size: Vector2i) -> Array:
+	var out: Array = []
+	for cell: Vector2i in haunches:
+		var west: bool = haunches[cell]
+		var step := Vector2i(1, -1) if west else Vector2i(1, 1)
+		if haunches.get(cell - step) == west:
+			continue
+		var bases := PackedInt32Array()
+		var caps := PackedInt32Array()
+		var at := cell
+		while haunches.get(at) == west:
+			var room := 0
+			var below := at + Vector2i.DOWN
+			while below.y < size.y and not solids.has(below) and not haunches.has(below) and not stops.has(below):
+				room += 1
+				below.y += 1
+			var cap := 0 if room == 0 or bare.has(at + Vector2i.DOWN) else depth_cap(room)
+			for i in TILE:
+				bases.append(at.y * TILE + (TILE - i if west else i + 1))
+				caps.append(cap)
+			at += step
+		if bases.size() >= LEAST_HAUNCHES * TILE:
+			out.append([cell.x * TILE, bases, caps, west])
+	return out
+
+
+## A diagonal of laid stone comes down in corbels. Each is a level step on a course of the
+## wall, one to five courses high, and its open face steps back course by course: so
+## the line climbs by uneven stairs of whole blocks. World px, one a column.
+static func corbels(laid: Array, first: int, bases: PackedInt32Array, caps: PackedInt32Array, climbs_east: bool, seed_value: int) -> PackedInt32Array:
+	var n := bases.size()
+	var out := PackedInt32Array()
+	out.resize(n)
+	var high := float(TILE) / int(laid[0])
+	var half: int = int(laid[1]) / 2
+	var s := first * 31 + bases[0] * 7 + seed_value % 9973
+	var big := _hash(s, 5, 1) > 0.5
+	var k := 0
+	var i := 0
+	# From the low end up, whichever way the run climbs.
+	while i < n:
+		var at := i if climbs_east else n - 1 - i
+		var line := floori(bases[at] / high)
+		# A step starts where the diagonal crosses a course.
+		if roundi(line * high) != bases[at]:
+			i += 1
+			continue
+		var tall := _between(LARGE_CORBEL if big else SMALL_CORBEL, _hash(s, k, 6))
+		var courses := maxi(1, roundi(tall / high))
+		while courses > 0:
+			var most := roundi(courses * high)
+			var least := VAST
+			for j in range(i, mini(i + most, n)):
+				least = mini(least, caps[j if climbs_east else n - 1 - j])
+			if most <= least:
+				break
+			courses -= 1
+		if courses == 0:
+			i += roundi(high)
+			continue
+		var wide := mini(roundi(courses * high), n - i)
+		# The open face stands sheer but for a course in three, which stops half a block short.
+		var ends := PackedInt32Array()
+		var end := wide
+		for c in courses:
+			ends.append(end)
+			end -= half if _hash(s, k * 16 + c, 7) < 0.34 and end - half >= half * 2 else 0
+		# A large one has lost a block from its foot.
+		var gone := -1
+		if courses >= 3 and ends[-1] >= half * 4 and _hash(s, k, 8) < 0.6:
+			gone = half * (1 + int(_hash(s, k, 9) * (ends[-1] / half - 2)))
+		for j in wide:
+			var x := i + j if climbs_east else n - 1 - i - j
+			for c in courses:
+				var foot := roundi((line - courses + c + 1) * high)
+				if j < ends[c] and foot > bases[x] and not (c == courses - 1 and gone >= 0 and j >= gone and j < gone + half):
+					out[x] = foot - bases[x]
+		i += wide
+		big = not big
+		k += 1
+	return out
+
+
+## A diagonal of bark, earth or crystal: burls by turns large and small, and a frayed edge between.
+static func burls(zone: String, first: int, bases: PackedInt32Array, caps: PackedInt32Array, seed_value: int) -> PackedInt32Array:
+	var share := profile(first, bases[0], caps, false, false, seed_value, BURL, BURL_GAP)
+	var out := broken(zone, first, bases, caps, share)
+	for i in out.size():
+		var fray := int(_hash((first + i) / 3, bases[0], 23) * (FRAY + 1))
+		out[i] = maxi(out[i], mini(fray, caps[i]))
+	return out
+
+
 ## The share of its cap each column of a run hangs, before the material breaks it: 0 on bare edge.
-static func profile(first: int, row: int, caps: PackedInt32Array, west: bool, east: bool, seed_value: int) -> PackedFloat32Array:
+static func profile(first: int, row: int, caps: PackedInt32Array, west: bool, east: bool, seed_value: int, sizes := WIDE, gaps := GAP) -> PackedFloat32Array:
 	var n := caps.size()
 	var out := PackedFloat32Array()
 	out.resize(n)
@@ -149,13 +260,13 @@ static func profile(first: int, row: int, caps: PackedInt32Array, west: bool, ea
 		for i in reach:
 			out[n - 1 - i] = (0.7 + 0.3 * _hash(s, 2, 2)) * pow(1.0 - float(i) / reach, 0.8)
 		to = n - reach
-	var at := from + _between(GAP, _hash(s, 3, 0)) / (1 if west else 2)
+	var at := from + _between(gaps, _hash(s, 3, 0)) / (1 if west else 2)
 	var k := 0
 	var big := _hash(s, 3, 1) > 0.5
-	while at < to - WIDE.x / 2:
+	while at < to - sizes.x / 2:
 		# Large and small by turns, so no two of a size stand side by side.
-		var half := (WIDE.x + WIDE.y) / 2
-		var span := Vector2i(half, WIDE.y) if big else Vector2i(WIDE.x, half - 16)
+		var half := (sizes.x + sizes.y) / 2
+		var span := Vector2i(half, sizes.y) if big else Vector2i(sizes.x, half - 16)
 		var wide := mini(_between(span, _hash(s, k, 4)), to - at)
 		var deep := (0.62 + 0.38 * _hash(s, k, 5)) * (1.0 if big else 0.55)
 		# A slab with its low point off its middle, and a second, shorter tooth.
@@ -166,7 +277,7 @@ static func profile(first: int, row: int, caps: PackedInt32Array, west: bool, ea
 			var d := minf(1.0, (u / peak if u < peak else (1.0 - u) / (1.0 - peak)) * 1.7)
 			d *= 0.62 + 0.38 * maxf(0.0, 1.0 - absf(u - tooth) * 4.0)
 			out[at + i] = maxf(out[at + i], d * deep)
-		at += wide + _between(GAP, _hash(s, k, 8))
+		at += wide + _between(gaps, _hash(s, k, 8))
 		big = not big
 		k += 1
 	return out
@@ -257,6 +368,7 @@ func _ready() -> void:
 ## `bare` is the open cells nothing hangs in, and `stops` the planks a body can stand on.
 func setup(zone: String, solids: Dictionary, haunches: Dictionary, slopes: Dictionary, bare: Dictionary, stops: Dictionary, size: Vector2i, seed_value: int) -> void:
 	runs.clear()
+	diagonals.clear()
 	_mesh = null
 	_root_mesh = null
 	_quads = 0
@@ -270,6 +382,12 @@ func setup(zone: String, solids: Dictionary, haunches: Dictionary, slopes: Dicti
 			var depths := BrokenSoffit.broken(zone, run[0], bases, run[2], share)
 			runs.append([run[0], bases, depths])
 			_build(run[0], bases, depths, COURSES.has(zone), hang, over)
+		for run: Array in BrokenSoffit.haunch_runs(solids, haunches, bare, stops, size):
+			var laid: Array = COURSES.get(zone, [])
+			var depths := BrokenSoffit.burls(zone, run[0], run[1], run[2], seed_value) if laid.is_empty() \
+				else BrokenSoffit.corbels(laid, run[0], run[1], run[2], run[3], seed_value)
+			diagonals.append([run[0], run[1], depths])
+			_build(run[0], run[1], depths, not laid.is_empty(), hang, over)
 		_mesh = _mesh_of(hang)
 		_root_mesh = _mesh_of(over)
 	queue_redraw()
@@ -296,15 +414,16 @@ func _build(first: int, bases: PackedInt32Array, depths: PackedInt32Array, laid:
 			continue
 		var x := first + i
 		var y := bases[i]
-		var west := depths[i - 1] if i > 0 else d
-		var east := depths[i + 1] if i < n - 1 else d
+		# Its neighbours' feet, from this column's base: on a diagonal the bases differ.
+		var west := bases[i - 1] + depths[i - 1] - y if i > 0 else d
+		var east := bases[i + 1] + depths[i + 1] - y if i < n - 1 else d
 		# How far up into the ceiling it starts: a block's height, or a ragged edge.
 		var up := _between(ROOT, _hash(x / (8 if laid else 3), y, 31))
-		if d <= SHALLOW:
+		if d <= SHALLOW and bases[0] == bases[n - 1]:
 			up = 2
 		_span(over, x, y - up, y, TOP)
 		# The side that faces the key light, up and to the left (12.3).
-		var body := LIT if west < d and west >= 0 and i > 0 and not laid else TOP
+		var body := LIT if west < d and i > 0 and not laid else TOP
 		var half := d - maxi(2, d / 3)
 		_span(hang, x, y, y + half, body)
 		_span(hang, x, y + half, y + d - 1, LOW)
