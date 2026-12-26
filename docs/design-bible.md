@@ -4663,7 +4663,7 @@ The vaults of 12.223 and 12.224 traded long flat roofs for long diagonals, and t
 
 The rule: no diagonal of a wild ceiling runs straight for more than a tile and a half.
 
-- **Not done here.** The floor's ramps are true diagonals, since you walk them. The wall's field is still one repeated tile, with no large piece of its own.
+- **Not done here.** The floor's ramps are true diagonals, since you walk them. The wall's field is still one repeated tile, with no large piece of its own (12.227 gives laid stone one).
 
 Judged by eye at 1x and 4x, before and after. `tests/test_broken_soffit.gd`.
 
@@ -4682,6 +4682,23 @@ The rule: a foe under the hero's size has a lit top and a dark underside that re
 - **Not done here.** Their sizes are unchanged: the hound and the rider already overhang their hitboxes, and a larger drawing would lie about what strikes. The Gear Bat, the Mothling, the Grub Lump, the Sap Spitter and the Rot Dwarf were tried and gained little, so they are as they were.
 
 Judged by eye at 1x, 2x and 3x, old beside new, in the kennels, the Hornet Gallery, the Rail Gallery and the Storm Ledge. `test_a_small_foe_has_one_lit_side`, `test_the_beetles_discharge_is_bolts_and_not_an_outline`.
+
+### 12.227 Masonry is not a tile grid (pass 805)
+
+The first defect of the pass 804 grade, and near the top of the three before it: "masonry reads as a tile grid", in the Storm Ledge, the Fallen Bridge and the kennels. Every remedy since 12.8 dealt out more variants of one 16 px tile, and no stone could be larger than the tile it was painted on.
+
+- **The wall is one drawing.** The four zones of laid stone (the Spires, Vorrhallow, the Sunken Spring, the Tower) each have a seamless wall of 40 by 24 tiles, laid as a mason would (`tools/art/wallgen.py`): great stones up to 92 px wide with chipped corners, some cracked, squared blocks of two courses, and small stone between, its joints never in line. Spires and Vorrhallow stones have a chiseled margin, the Tower's are riveted, and the spring's stain runs down the Sunken Spring's. Every stone keeps to the zone's courses and its ramp.
+- **The tiles keep the edges.** `StoneWall` shows each ground cell the part of the drawing under its place in the room, out to the wall's own face. The cap and its string course, the soffit, a face's dark line and a ledge one tile thick stay the atlas's.
+- **It is quieter away from the edge.** The drawing's second half has the same stones with no light or wear, and takes over with depth. The tone falls on a slope between the tiers (12.95), not in squares. This replaces the look of the blends (12.99) and the patches (12.91) in these four zones; their tiles still stand underneath.
+- **The corbels are the same stones.** `BrokenSoffit` (12.223, 12.225) cuts its pieces from the drawing, so a stone runs on into the corbel, and the haunch's own soffit no longer shows through behind one.
+- **A blind arch here and there**, of wedge stones on a sill, only where the whole of it is ground. Drawn into the wall at first, they were cut by every ceiling into scraps.
+- **The floor's shade ends on no line.** `FloorShade` (12.157) stopped at the room's boundary, a hard step that the noisy tiles had hidden. In these zones it runs on under the fill, and eases in over four tiles from a wall's foot.
+
+The rule: in a zone of laid stone, no joint of the wall's field may fall on a beat, and some stones are wider than two tiles.
+
+- **Not done here.** Bark, earth and crystal still scatter tiles. The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
+
+Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
 
 ## 13. Asset Production Plan
 

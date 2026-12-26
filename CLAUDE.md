@@ -26,6 +26,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `python3 tools/audio/levels.py --check`. Palette: `python3 tools/art/palette.py`.
 - Regenerate zone tilesets and parallax backgrounds: `python3 tools/art/tilegen.py` (every new
   zone folder in `levels/` needs a material spec there; a test checks it).
+- The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
   `python3 tools/art/townsfolk.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):

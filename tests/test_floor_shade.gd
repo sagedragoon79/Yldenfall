@@ -91,7 +91,8 @@ func test_the_named_floors_fall_into_shade() -> void:
 			check(lip == 0.0, "%s column %d keeps its lip lit" % [id, x])
 			# On a flat stretch (beside a step down the shade eases to meet the lower floor).
 			var flat := x > 0 and x < shade.tops.size() - 1 and shade.tops[x - 1] == top and shade.tops[x + 1] == top
-			if not flat or world.room.size_tiles.y - top < 3:
+			# (Nor toward a wall's foot, where a laid-stone zone eases it in, 12.227.)
+			if not flat or shade._size.y - top < 3 or shade._ease_at(x, 0.5) < 1.0:
 				continue
 			stretch += 1
 			if shade.combined_alpha_at_pixel(Vector2((x + 0.5) * t, (top + 2.5) * t)) >= 0.5:
@@ -157,7 +158,7 @@ func test_the_source_hall_has_no_dark_ellipse_under_its_floor() -> void:
 		world.queue_free()
 		return
 	var t := float(FloorShade.TILE)
-	var size: Vector2i = world.room.size_tiles
+	var size := shade._size
 	var samples := 0
 	var worst := 0.0
 	for x in size.x:
@@ -326,7 +327,7 @@ func test_the_shade_draws_what_the_rule_says_block_for_block() -> void:
 		await frames(1)
 		var room_shade := world.room.get_node_or_null("FloorShade") as FloorShade
 		if check(room_shade != null, "%s has a floor shade" % id):
-			var rooms_diff := _block_diff(room_shade, world.room.size_tiles)
+			var rooms_diff := _block_diff(room_shade, room_shade._size)
 			check(rooms_diff.is_empty(), "%s draws the rule block for block (%d off: %s)"
 					% [id, rooms_diff.size(), rooms_diff.slice(0, 6)])
 		world.queue_free()

@@ -75,6 +75,8 @@ var root: Node2D
 var _mesh: ArrayMesh
 var _root_mesh: ArrayMesh
 var _tex: Texture2D
+## Whether `_tex` is the zone's wall drawing (12.227), whose stones run on into the pieces.
+var _walled := false
 var _quads := 0
 
 
@@ -373,7 +375,8 @@ func setup(zone: String, solids: Dictionary, haunches: Dictionary, slopes: Dicti
 	_root_mesh = null
 	_quads = 0
 	if BrokenSoffit.breaks_in(zone):
-		_tex = TilesetFactory._atlas(zone)
+		_walled = StoneWall.stands_in(zone)
+		_tex = load(StoneWall.path(zone)) if _walled else TilesetFactory._atlas(zone)
 		var hang := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var over := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		for run: Array in BrokenSoffit.edge_runs(solids, haunches, slopes, bare, stops, size):
@@ -421,6 +424,9 @@ func _build(first: int, bases: PackedInt32Array, depths: PackedInt32Array, laid:
 		var up := _between(ROOT, _hash(x / (8 if laid else 3), y, 31))
 		if d <= SHALLOW and bases[0] == bases[n - 1]:
 			up = 2
+		if _walled and bases[0] != bases[n - 1]:
+			# A corbel is one with the wall behind it: the haunch's soffit runs behind it unseen.
+			up = StoneWall.SOFFIT + 2
 		_span(over, x, y - up, y, TOP)
 		# The side that faces the key light, up and to the left (12.3).
 		var body := LIT if west < d and i > 0 and not laid else TOP
@@ -446,7 +452,8 @@ func _span(into: Array, x: int, from: int, to: int, tone: float) -> void:
 		var cell := Vector2i(floori(float(x) / TILE), floori(float(y) / TILE))
 		var stop := mini(to, (cell.y + 1) * TILE)
 		var k := TilesetFactory.scatter(cell) % TilesetFactory.FULL_VARIANTS.size()
-		var at := (TilesetFactory.FULL_VARIANTS[k] * TILE + Vector2i(x, y) - cell * TILE) * DENSITY
+		var at := StoneWall.spot(Vector2i(x, y)) if _walled \
+			else (TilesetFactory.FULL_VARIANTS[k] * TILE + Vector2i(x, y) - cell * TILE) * DENSITY
 		var uv := Rect2(Vector2(at) / sheet, Vector2(1, stop - y) * DENSITY / sheet)
 		var r := Rect2(x, y, 1, stop - y)
 		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
