@@ -27,6 +27,10 @@ extends Node2D
 ## It draws over the tiles, `EdgeShade` and `DeepShade`, under the actors, once
 ## per room load and again when a guardian tears the floor.
 ##
+## In a zone with a wall drawing (12.227) the wall is calm enough to show where this shade
+## ends, so there it runs on under the fill past the room's edges and eases off over
+## `FOOT` tiles toward the foot of a wall (`feet`).
+##
 ## It never stacks on the deep shade (pass 681). The pass 680 grade read a
 ## heavy dark ellipse under the Source Hall's floor: where a floor runs over
 ## deep mass, `DeepShade` already darkens the ground, and this shade laid its
@@ -49,6 +53,13 @@ const MIN_RUN := 2
 ## one step size cover every shade in a room (pass 739).
 const LEVELS := DeepShade.LEVELS
 
+## Tiles over which the shade eases in from a wall's foot.
+const FOOT := 4
+
+## Whether the shade eases off toward a wall's foot. Set before `setup`.
+var feet := false
+## How much of the shade each column boundary takes, 0 at a wall's foot to 1. Empty: all of it.
+var _eases := PackedFloat32Array()
 ## Per column, the row of the floor's top, or -1 where the column has no floor.
 var tops := PackedInt32Array()
 ## Every column's floor top, a secret's too: what a shaded column meets at its edges.
@@ -72,8 +83,32 @@ func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32
 		for x in size.x:
 			tops[x] = _beside[x] if tops[x] < 0 else -1
 	_deep = deep if deep.size() == size.x * size.y else PackedFloat32Array()
+	_eases = _foot_eases(solids) if feet else PackedFloat32Array()
 	_rects = build_rects()
 	queue_redraw()
+
+
+## A wall's foot is where a floor's column stands beside one that is ground above it too.
+func _foot_eases(solids: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(_size.x + 1)
+	out.fill(1.0)
+	for x in _size.x:
+		if _beside[x] < 0:
+			continue
+		for side: int in [0, 1]:
+			var n := x + side * 2 - 1
+			if n < 0 or n >= _size.x or _beside[n] >= 0 or not solids.has(Vector2i(n, _beside[x])):
+				continue
+			for i in range(-FOOT, FOOT + 1):
+				var at := x + side + i
+				if at >= 0 and at <= _size.x:
+					out[at] = minf(out[at], smoothstep(0.0, 1.0, absf(i) / FOOT))
+	return out
+
+
+func _ease_at(x: int, u: float) -> float:
+	return 1.0 if _eases.is_empty() else lerpf(_eases[x], _eases[x + 1], u)
 
 
 ## The row of each column's floor top: the top of the run of solid cells from
@@ -151,7 +186,7 @@ func want_at_pixel(px: Vector2) -> float:
 		return 0.0
 	var u := px.x / TILE - x
 	var top := lerpf(_edge_top(x, -1), _edge_top(x, 1), u)
-	return alpha_at_depth(px.y / TILE - top)
+	return alpha_at_depth(px.y / TILE - top) * _ease_at(x, u)
 
 
 ## The opacity this shade wants at world pixel `px` before it is quantised, over
@@ -213,12 +248,14 @@ func build_rects() -> Array:
 	var col_from := PackedInt32Array()
 	var col_to := PackedInt32Array()
 	var col_top := PackedFloat32Array()
+	var col_ease := PackedFloat32Array()
 	var col_west := PackedInt32Array()
 	var col_east := PackedInt32Array()
 	var col_tx := PackedFloat32Array()
 	col_from.resize(blocks)
 	col_to.resize(blocks)
 	col_top.resize(blocks)
+	col_ease.resize(blocks)
 	col_west.resize(blocks)
 	col_east.resize(blocks)
 	col_tx.resize(blocks)
@@ -242,6 +279,7 @@ func build_rects() -> Array:
 		col_from[bx] = from
 		col_to[bx] = to
 		col_top[bx] = lerpf(west, east, cx / TILE - x)
+		col_ease[bx] = _ease_at(x, cx / TILE - x)
 		var qx := cx / TILE - 0.5
 		var x0 := floori(qx)
 		col_tx[bx] = qx - x0
@@ -280,7 +318,7 @@ func build_rects() -> Array:
 			if bx < blocks and y >= col_from[bx] and y < col_to[bx]:
 				# `alpha_at_depth`, inlined: this runs for every block.
 				var s := clampf((depth - col_top[bx] - FROM) / SPAN, 0.0, 1.0)
-				var want := MAX_ALPHA * s * s * (3.0 - 2.0 * s)
+				var want := MAX_ALPHA * s * s * (3.0 - 2.0 * s) * col_ease[bx]
 				if want > 0.0:
 					var d := bay[bx & 3]
 					var level := clampi(roundi(want / MAX_ALPHA * LEVELS + d), 0, LEVELS)

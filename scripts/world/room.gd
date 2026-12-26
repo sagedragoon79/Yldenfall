@@ -48,6 +48,10 @@ var _planks := {}
 var _grates := {}
 var _secret_cells := {}
 var _deep_shade: DeepShade
+## The grid the deep shade is built on: the room and its fill, from the fill's corner.
+var _padded_solids := {}
+var _padded_secrets := {}
+var _padded_size := Vector2i.ZERO
 var _floor_shade: FloorShade
 ## The deep and the floor shades on the secret's cover, or null.
 var _cover_deep: DeepShade
@@ -337,6 +341,7 @@ func build(text: String) -> void:
 
 	_grow_lip()
 	_build_fill()
+	_lay_stone()
 
 	# Rain lands on the tops it can reach, and lightning lights them (design bible 12.107).
 	if RainLanding.falls_in(zone):
@@ -673,6 +678,7 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 			var cell := Vector2i(x, y)
 			if _solid_look.has(cell) and tiles.get_cell_source_id(cell) != -1:
 				tiles.set_cell(cell, TilesetFactory.SOURCE_ID, _ground_tile(cell))
+	_lay_stone()
 
 
 ## The spot a spike sets the player back to (bible 6.13, pass 292) is never over
@@ -870,6 +876,21 @@ func _build_fill() -> void:
 			_fill.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ground(m, cell, _fill_depth(look, w, i), edges))
 
 
+## The inside of a laid-stone zone's walls, over the room's ground, the fill past its edges
+## and a secret's cover (design bible 12.227).
+func _lay_stone() -> void:
+	if not StoneWall.stands_in(zone):
+		return
+	var tiers := {}
+	var layers: Array[TileMapLayer] = [tiles, _fill]
+	if secrets != null:
+		layers.append(secrets)
+	for l in layers:
+		StoneWall.read_tiers(l, tiers)
+	for l in layers:
+		StoneWall.on(l, zone).lay(l, tiers)
+
+
 ## How far the fill cell at `i` in `look` (w wide) is from open air, in tiles (1 to
 ## 3), as _raw_depth counts it: a slope counts as open.
 static func _fill_depth(look: PackedByteArray, w: int, i: int) -> int:
@@ -897,6 +918,9 @@ func _setup_deep_shade() -> void:
 	var skip := {}
 	for c: Vector2i in _secret_cells:
 		skip[c + m] = true
+	_padded_solids = solids
+	_padded_secrets = skip
+	_padded_size = size_tiles + m * 2
 	_deep_shade.position = -Vector2(m * TILE)
 	_deep_shade.setup(solids, size_tiles + m * 2, {}, skip, zone, hash(id), true)
 	if _cover_deep != null:
@@ -907,6 +931,16 @@ func _setup_deep_shade() -> void:
 
 ## Shades the ground under the floors, and the ground a secret's cover hides.
 func _shade_floors() -> void:
+	if StoneWall.stands_in(zone):
+		# Over the fill as well, on the deep shade's own grid (design bible 12.227).
+		_floor_shade.feet = true
+		_floor_shade.position = _deep_shade.position
+		_floor_shade.setup(_padded_solids, _padded_size, _padded_secrets, _deep_shade.field())
+		if _cover_floor != null:
+			_cover_floor.feet = true
+			_cover_floor.position = _deep_shade.position / secrets.scale
+			_cover_floor.setup(_padded_solids, _padded_size, _padded_secrets, _deep_shade.field(), true)
+		return
 	var solids := _deep_solids()
 	var deep := _room_deep_field()
 	_floor_shade.setup(solids, size_tiles, _secret_cells, deep)

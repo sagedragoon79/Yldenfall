@@ -224,7 +224,7 @@ func test_the_broken_shrines_secret_casts_no_shade_on_the_sky() -> void:
 				for shade: DeepShade in [room._deep_shade, room._cover_deep]:
 					clear *= 1.0 - DeepShade.alpha_for(shade.level_at_pixel(in_field + shade.position))
 				for shade: FloorShade in [room._floor_shade, room._cover_floor]:
-					clear *= 1.0 - shade.drawn_alpha_at_pixel(px)
+					clear *= 1.0 - shade.drawn_alpha_at_pixel(in_field + shade.position if shade.feet else px)
 				sum += (1.0 - clear) / 8.0
 			dark.append(sum)
 		worst = maxf(worst, absf(dark[0] - dark[1]))
