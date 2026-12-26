@@ -309,6 +309,11 @@ var _light_key_drawn := false
 ## How many pixels wide the keyline was in this foe's last sheet drawing (12.155).
 var _key_steps_drawn := 0
 var _glint_at := Vector2.ZERO
+var _glint_lit := false
+var _glint_offset := Vector2.ZERO
+## Where a foe that stands behind the hero draws its glint, over him (`_raise_glint`);
+## null for every other foe, whose glint is part of its own drawing.
+var glint_layer: Node2D
 ## Where the tell's sheen's head sat in this foe's last sheet drawing, 0 to 1 along
 ## its run from the chest to the point (-1: none; 12.178).
 var _sheen_drawn := -1.0
@@ -605,7 +610,10 @@ func _raise_while_struck(delta: float) -> void:
 	_struck_raised = struck
 	if struck:
 		_rest_z = z_index
-		z_index = maxi(z_index, STRUCK_Z)
+		# A guardian that stands behind the hero stays there: raised, it would cover
+		# him at every blow he lands (pass 799).
+		if z_index >= 0:
+			z_index = maxi(z_index, STRUCK_Z)
 	else:
 		z_index = _rest_z
 
@@ -907,6 +915,8 @@ func telegraph_pulse() -> bool:
 ## Returns the frame drawn.
 func draw_sheet(sheet: String, anim: String, t: float, white := false, offset := Vector2.ZERO) -> int:
 	_sheet_drawn = sheet
+	if glint_layer != null:
+		glint_layer.queue_redraw()
 	var f := Sheet.frame_at(sheet, anim, t)
 	var over := flash_overlay(white)
 	var glint := not dead and _flash <= 0.0 and glints_in(sheet, anim)
@@ -979,7 +989,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	if glint:
 		_draw_body_light(sheet, anim, f)
 		_draw_sheen(sheet, anim, f)
-		_draw_glint(sheet, glint_point(sheet, anim, f), _tell_drawn)
+		_draw_glint(sheet, glint_point(sheet, anim, f), _tell_drawn, offset)
 	draw_set_transform(Vector2.ZERO)
 	return f
 
@@ -1145,47 +1155,70 @@ func glint_at() -> Vector2:
 	return Vector2(_glint_at.x * facing, _glint_at.y)
 
 
-## The glint on the weapon (bible 12.88): a hot core and four tapering arms in the
-## tell's gold, with a short spark on each diagonal. Drawn under the sheet's
-## transform, in half pixels like the sprite it sits on.
-func _draw_glint(sheet: String, point: Vector2, lit: bool) -> void:
+## The glint on the weapon (bible 12.88). A foe that stands behind the hero carries its
+## glint on `glint_layer`, over him, so his body never hides the tell (pass 799).
+func _draw_glint(sheet: String, point: Vector2, lit: bool, offset: Vector2) -> void:
 	var s := Sheet.get_sheet(sheet)
-	var c: Vector2 = (point - (s.origin as Vector2)) / float(s.density)
-	var arm := glint_arm(state_time, lit)
-	_glint_drawn = arm
-	_glint_at = c
+	_glint_at = (point - (s.origin as Vector2)) / float(s.density)
+	_glint_drawn = glint_arm(state_time, lit)
+	_glint_lit = lit
+	_glint_keyed = true
+	if glint_layer == null:
+		_paint_glint(self)
+	else:
+		_glint_offset = offset
+
+
+## Gives this foe a `glint_layer`, drawn at `z` whatever the foe's own z is.
+func _raise_glint(z: int) -> void:
+	glint_layer = Node2D.new()
+	glint_layer.z_as_relative = false
+	glint_layer.z_index = z
+	glint_layer.draw.connect(func() -> void:
+		if _glint_drawn > 0.0:
+			glint_layer.draw_set_transform_matrix(_sheet_transform(_glint_offset))
+			_paint_glint(glint_layer))
+	add_child(glint_layer)
+
+
+## The glint itself: a hot core and four tapering arms in the tell's gold, with a short
+## spark on each diagonal. Drawn under the sheet's transform, in half pixels like the
+## sprite it sits on.
+func _paint_glint(cv: CanvasItem) -> void:
+	var c := _glint_at
+	var arm := _glint_drawn
+	var lit := _glint_lit
 	var gold := Color(TELL_TINT, 0.95)
 	# The backing (12.151): the arms and core in near-black, a little wider and longer,
 	# so the gold reads on a pale or warm ground too.
 	var key := Color(TELL_KEY, 0.85)
 	for d: Vector2 in RIM_STEPS:
 		var side := Vector2(absf(d.y), absf(d.x))
-		_glint_bar(c, d, 0.0, arm * 0.55 + GLINT_KEY * 0.5, side, 1.0 + GLINT_KEY, key)
-		_glint_bar(c, d, arm * 0.55, arm + GLINT_KEY * 0.5, side, 0.5 + GLINT_KEY, key)
+		_glint_bar(cv, c, d, 0.0, arm * 0.55 + GLINT_KEY * 0.5, side, 1.0 + GLINT_KEY, key)
+		_glint_bar(cv, c, d, arm * 0.55, arm + GLINT_KEY * 0.5, side, 0.5 + GLINT_KEY, key)
 	var back := (1.5 if lit else 1.0) + GLINT_KEY * 0.5
-	draw_rect(Rect2(c - Vector2(back, back), Vector2(back, back) * 2.0), key)
-	_glint_keyed = true
+	cv.draw_rect(Rect2(c - Vector2(back, back), Vector2(back, back) * 2.0), key)
 	for d: Vector2 in RIM_STEPS:
 		var side := Vector2(absf(d.y), absf(d.x))
 		# A thick root, a thin tip.
-		_glint_bar(c, d, 0.0, arm * 0.55, side, 1.0, gold)
-		_glint_bar(c, d, arm * 0.55, arm, side, 0.5, gold)
-		_glint_bar(c, d, 0.0, arm * 0.4, side, 0.5, GLINT_CORE)
+		_glint_bar(cv, c, d, 0.0, arm * 0.55, side, 1.0, gold)
+		_glint_bar(cv, c, d, arm * 0.55, arm, side, 0.5, gold)
+		_glint_bar(cv, c, d, 0.0, arm * 0.4, side, 0.5, GLINT_CORE)
 	var spark := maxf(1.0, arm * 0.3)
 	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 		var n := 1.0
 		while n <= spark:
-			draw_rect(Rect2(c + d * n - Vector2(0.25, 0.25), Vector2(0.5, 0.5)), Color(TELL_TINT, 0.8))
+			cv.draw_rect(Rect2(c + d * n - Vector2(0.25, 0.25), Vector2(0.5, 0.5)), Color(TELL_TINT, 0.8))
 			n += 0.5
 	var core := 1.5 if lit else 1.0
-	draw_rect(Rect2(c - Vector2(core, core), Vector2(core, core) * 2.0), GLINT_CORE)
+	cv.draw_rect(Rect2(c - Vector2(core, core), Vector2(core, core) * 2.0), GLINT_CORE)
 
 
 ## One bar of a glint's arm: from `from` to `to` along `dir`, `thick` across.
-func _glint_bar(c: Vector2, dir: Vector2, from: float, to: float, side: Vector2, thick: float, color: Color) -> void:
+func _glint_bar(cv: CanvasItem, c: Vector2, dir: Vector2, from: float, to: float, side: Vector2, thick: float, color: Color) -> void:
 	var a := c + dir * from - side * thick * 0.5
 	var b := c + dir * to + side * thick * 0.5
-	draw_rect(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()), color)
+	cv.draw_rect(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()), color)
 
 
 ## How far into its recoil this foe is, 0 to 1: 1 the frame a blow lands, easing

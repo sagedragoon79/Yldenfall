@@ -5,6 +5,8 @@ extends BossSegment
 
 ## How far its glow clears the fog (see Fog).
 var light_radius := 70.0
+## A soul burns cold: its halo in the fog is not a lamp's (see Fog).
+var cold_light := true
 
 
 func _ready() -> void:

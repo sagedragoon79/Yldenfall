@@ -41,6 +41,9 @@ uniform vec3 lights[MAX_LIGHTS];
 // Lights from this index on are lamps, which light what they clear. Before it
 // is the player's own sight, which clears the murk without lighting anything.
 uniform int glow_from = 0;
+// Lamps before this index burn cold: the souls the Gloamweaver carries (pass 799).
+uniform int warm_from = 0;
+uniform vec4 soul_color : source_color = vec4(0.36, 0.86, 0.74, 1.0);
 // The room's floor in world pixels: the fog is thickest along it.
 uniform float floor_y = 0.0;
 
@@ -65,6 +68,8 @@ const float POCKET_WAVER = 0.18;
 // art it lays its warmth over. Mirrored by Fog.lamp_glow_at.
 const float GLOW_CORE = 0.9;
 const float GLOW_ALPHA = 0.34;
+// A soul lays this much of that: more, and it dulls the bone and the eyes of what carries it.
+const float SOUL_WASH = 0.35;
 // The levels a light falls off in, mixed by the dither.
 const float LIGHT_STEPS = 14.0;
 const float TILE = 16.0;
@@ -90,6 +95,7 @@ void fragment() {
 	vec2 p = floor(world_pos);
 	float clear = 0.0;
 	float lamp = 0.0;
+	float soul = 0.0;
 	for (int i = 0; i < MAX_LIGHTS; i++) {
 		if (i >= light_count) {
 			break;
@@ -109,7 +115,9 @@ void fragment() {
 			// A lamp burns its own halo inside the pocket it clears.
 			if (i >= glow_from) {
 				float gr = rr * GLOW_CORE;
-				lamp = max(lamp, 1.0 - smoothstep(gr * 0.3, gr, d));
+				float lit = 1.0 - smoothstep(gr * 0.3, gr, d);
+				lamp = max(lamp, lit);
+				soul = i < warm_from ? max(soul, lit) : soul;
 			}
 		}
 	}
@@ -152,7 +160,10 @@ void fragment() {
 	col = mix(col, mix(deep_color.rgb, fog_color.rgb, ROCK_LIFT), smoothstep(0.0, 0.8, rock));
 	// The halo: the lamp's warmth through the murk around it, and a wash of its
 	// light over the art it has cleared, so the lantern lights what it stands by.
-	col = mix(col, lamp_color.rgb, lamp * 0.8);
-	thick = max(thick, lamp * GLOW_ALPHA * density);
+	// Where a soul's light is the stronger, it is the soul's color.
+	float cold = clamp(soul / max(lamp, 0.001), 0.0, 1.0);
+	vec3 burn = mix(lamp_color.rgb, soul_color.rgb, cold);
+	col = mix(col, burn, lamp * 0.8);
+	thick = max(thick, lamp * GLOW_ALPHA * mix(1.0, SOUL_WASH, cold) * density);
 	COLOR = vec4(col, thick);
 }

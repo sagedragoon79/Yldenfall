@@ -661,7 +661,74 @@ func test_she_hangs_upside_down_and_her_face_is_clear() -> void:
 	# Her front eye on the first idle frame, from her middle (the sheet's origin is her feet).
 	var sheet := Sheet.get_sheet(Gloamweaver.SHEET)
 	var eye := (Vector2(130, 100) - (sheet.origin as Vector2)) / float(sheet.density) + Vector2(0, Gloamweaver.BODY_H)
-	f._place_lanterns()
+	for up: bool in [false, true]:
+		f.on_ceiling = up
+		f._place_lanterns()
+		var at := Vector2(eye.x, -eye.y) if up else eye
+		for l in f.lanterns:
+			var gap := (l.global_position - f.global_position - at).abs()
+			# Hanging, clear of her whole head: beside it, one more light hid which was her eye.
+			check(gap.x > 4.0 or gap.y > 9.0, "lantern %d is clear of her eyes (%s)" % [l.index, gap])
+			check(not up or gap.length() > 16.0, "hanging, lantern %d is well clear of her head (%s)" % [l.index, gap])
+	f.on_ceiling = false
+
+
+## She fights at arm's length and her legs close over the hero, so she stands behind him, at
+## rest and struck, and the glint that tells her blow is drawn over them both and the fog
+## (pass 799, 12.221).
+func test_the_hero_is_never_lost_among_her_legs() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var p: Player = w.player
+	var f: Gloamweaver = s[1]
+	await _place(f, p, 420.0, 380.0, FLOOR_Y)
+	check(f.z_index < p.z_index, "she stands behind him (z %d, his %d)" % [f.z_index, p.z_index])
+	f.set_state("recover")
+	f.take_hit(1, Vector2(1, 0))
+	await frames(2)
+	check(f.drawn_struck() and f.z_index < p.z_index, "and stays there when he strikes her (z %d)" % f.z_index)
+	await frames(int(ceil(Enemy.STRUCK_TIME * 60.0)) + 2)
+	check(not f.drawn_struck() and f.z_index < p.z_index, "and after (z %d)" % f.z_index)
+	f.set_state("sweep_tell")
+	await frames(4)
+	check(f.state == "sweep_tell" and f.glint_drawn() > 0.0, "her claws glint")
+	check(not f.glint_layer.z_as_relative and f.glint_layer.z_index > maxi(p.z_index, w.fog.z_index), "over him and over the fog (z %d)" % f.glint_layer.z_index)
+	# Out in the murk she is drawn another way: the glint must not stay behind on its layer.
 	for l in f.lanterns:
-		var gap := (l.global_position - f.global_position - eye).abs()
-		check(gap.x > 4.0 or gap.y > 9.0, "lantern %d hangs clear of her eyes (%s)" % [l.index, gap])
+		l.shatter()
+	p.teleport(Vector2(40.0, FLOOR_Y))
+	await frames(2)
+	var dark := 300.0
+	for x in range(180, 600, 10):
+		if w.fog.clear_at(Vector2(x, f.floor_y())) < w.fog.clear_at(Vector2(dark, f.floor_y())):
+			dark = x
+	f.global_position.x = dark
+	f.set_state("sweep_tell")
+	await frames(4)
+	check(f.glint_drawn() > 0.0, "in the dark at %d they glint too" % dark)
+	f.set_state("sweep")
+	await frames(3)
+	check(f.seen < 1.0, "she sinks back into the murk (%.2f)" % f.seen)
+	check(f.glint_drawn() == 0.0, "and is gone with the tell")
+	f.set_state("dormant")
+
+
+## Her lanterns are souls: they burn cold in the fog, and the room's lamps burn warm (12.221).
+func test_her_souls_burn_cold_beside_the_rooms_lamps() -> void:
+	var s := await _boss_world()
+	var w: World = s[0]
+	var f: Gloamweaver = s[1]
+	await frames(2)
+	check(w.fog.warm_from == w.fog.glow_from + Gloamweaver.LANTERNS, "each of hers is a cold light (%d to %d)" % [w.fog.glow_from, w.fog.warm_from])
+	check(w.fog.lights.size() > w.fog.warm_from, "and the chapel's lamps are not")
+	for i in range(w.fog.glow_from, w.fog.warm_from):
+		var at := Vector2(w.fog.lights[i].x, w.fog.lights[i].y)
+		var near := INF
+		for l in f.lanterns:
+			near = minf(near, l.global_position.distance_to(at))
+		check(near < 8.0, "cold light %d is on her (%.1f px)" % [i, near])
+	f.lanterns[0].shatter()
+	await frames(2)
+	check(w.fog.warm_from == w.fog.glow_from + Gloamweaver.LANTERNS - 1, "a broken one goes out")
+	var gap := absf(fposmod(Gloamweaver.LAMP.h - (Decor.GLOW_COLORS["haar"] as Color).h + 0.5, 1.0) - 0.5) * 360.0
+	check(gap > 60.0, "her lanterns are a color of their own (%.0f degrees from the room's)" % gap)
