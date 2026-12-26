@@ -35,7 +35,9 @@ EYE_CORE = np.array((248, 192, 44.0))
 EYES = [(201, 239), (201, 248), (194, 251), (210, 201), (190, 260), (218, 283), (186, 210), None]
 BEHIND = (-11, -4)
 # Her face: bone under the veil's edge, about the eyes, in half widths.
-FACE = (12, 17)
+FACE = (15, 20)
+# Her legs keep this much of the bone's light, so her face is the palest thing on her (pass 799).
+LEG = 0.86
 
 
 def ramp(stops, v):
@@ -78,8 +80,10 @@ def polish(cell, eye):
     yy, xx = np.mgrid[0:CELL, 0:CELL]
     face = np.zeros_like(luma)
     if eye:
-        face = np.clip(1.6 - 1.6 * np.hypot((xx - eye[0]) / FACE[0], (yy - eye[1] - 7) / FACE[1]), 0, 0.85)
+        face = np.clip(1.8 - 1.6 * np.hypot((xx - eye[0]) / FACE[0], (yy - eye[1] - 7) / FACE[1]), 0, 1)
     k = (soft * (1 - 0.8 * line) * (1 - face))[..., None]
+    lit = ramp(BONE, np.clip(v * 0.45 + 0.62, 0, 1))
+    pale = pale * LEG * (1 - face[..., None]) + lit * face[..., None]
     out = dark * k + pale * (1 - k)
     # A cold light on her back and the crown of her head, from above and to the left.
     for d, amount in ((2, 0.75), (4, 0.35)):

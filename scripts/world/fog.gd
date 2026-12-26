@@ -45,6 +45,8 @@ var lights: Array[Vector3] = []
 ## Lights from this index on are lamps, which light what they clear. Before it
 ## is the player's own sight, which clears the murk and lights nothing.
 var glow_from := 0
+## The lamps before this index burn cold: souls, not flames (pass 799).
+var warm_from := 0
 ## The room's floor in world pixels: the fog lies heaviest along it.
 var floor_y := 0.0
 
@@ -194,10 +196,15 @@ func _update() -> void:
 	# Lights that matter to play first (a boss's lanterns, a hag's wisp and her
 	# mark, spells, abilities): few and often moving, always lit wherever the
 	# camera is. Only then the decor's lanterns, so they can never crowd one out.
-	for n in get_tree().get_nodes_in_group("light"):
-		var n2 := n as Node2D
-		if n2 != null and lights.size() < MAX_LIGHTS:
-			lights.append(Vector3(n2.global_position.x, n2.global_position.y, float(n2.get("light_radius"))))
+	# The cold ones among them stand first.
+	var sources := get_tree().get_nodes_in_group("light")
+	for cold: bool in [true, false]:
+		for n in sources:
+			var n2 := n as Node2D
+			if n2 != null and (n2.get("cold_light") == true) == cold and lights.size() < MAX_LIGHTS:
+				lights.append(Vector3(n2.global_position.x, n2.global_position.y, float(n2.get("light_radius"))))
+		if cold:
+			warm_from = lights.size()
 	var decor := _room.get_node_or_null("Decor") as Decor
 	var near := view.grow(LANTERN_RADIUS)
 	if decor != null:
@@ -209,6 +216,7 @@ func _update() -> void:
 	_mat.set_shader_parameter("lights", packed)
 	_mat.set_shader_parameter("light_count", lights.size())
 	_mat.set_shader_parameter("glow_from", glow_from)
+	_mat.set_shader_parameter("warm_from", warm_from)
 
 
 ## How much a light clears the fog at `world_pos`: 1 in a light's pocket, 0 out

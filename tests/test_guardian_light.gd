@@ -139,4 +139,22 @@ func test_the_widow_is_dark_with_bone_legs_and_lit_eyes() -> void:
 			check(eyes == 0, "fallen, her eyes are shut (%d)" % eyes)
 		else:
 			check(eyes >= 8 and eyes < 40, "%s: her eyes are lit, and nothing else of her is (%d px)" % [anim, eyes])
+	# Her face is the palest thing on her: round her eyes, against her legs (pass 799).
+	var idle := Sheet.region("gloamweaver", "idle", 0)
+	var face := 0.0
+	var faces := 0
+	var rest := 0.0
+	var rests := 0
+	for y in int(idle.size.y):
+		for x in int(idle.size.x):
+			var c := img.get_pixel(int(idle.position.x) + x, int(idle.position.y) + y)
+			if c.a < 0.5 or FoeLight.luma(c) < 0.4 or FoeLight.accent_at(c, "gloamweaver") > 0.5:
+				continue
+			if Rect2(122, 100, 16, 16).has_point(Vector2(x, y)):
+				face += FoeLight.luma(c)
+				faces += 1
+			else:
+				rest += FoeLight.luma(c)
+				rests += 1
+	check(faces >= 20 and rests > 0 and face / maxi(faces, 1) > rest / maxi(rests, 1) + 0.03, "her face is paler than her legs (%.2f, %.2f, %d px)" % [face / maxi(faces, 1), rest / maxi(rests, 1), faces])
 	check(FoeLight.accent_at(Gloamweaver.LAMP, "gloamweaver") == 0.0, "her lanterns are not taken for her eyes")

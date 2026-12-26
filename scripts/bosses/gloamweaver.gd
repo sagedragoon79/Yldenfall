@@ -44,6 +44,9 @@ const LANTERNS := 4
 ## standing on the floor; mirrored on the ceiling). The third hangs from her front leg,
 ## clear of her face: at (15, -14) it covered her eyes (pass 798).
 const LANTERN_SPOTS := [Vector2(-30, 2), Vector2(-15, -14), Vector2(5, -16), Vector2(30, 2)]
+## Hanging, the third lets out its cord by this much, into the gap under her neck: level
+## with her head, it was one more light beside her eyes (pass 799).
+const HANG_CORD := 14.0
 const LANTERN_DAMAGE := 18
 const FLINCH := 0.6
 const STALK_SPEED := 62.0
@@ -115,8 +118,12 @@ const BODY_DARK := Color("241f30")
 const BONE := Color("ddd5c0")
 const VEIL := Color("9a93b4")
 const EYE := Color("f4e48c")
-const LAMP := Color("f2c14e")
-const LAMP_CORE := Color("fff2b0")
+## The drowned burn cold. In the room's lamp yellow, hers read as four more of the room's
+## lamps (pass 799); her eyes are the one warm thing on her.
+const LAMP := Color("3fc4a4")
+const LAMP_CORE := Color("d8fff0")
+## Where she will land.
+const MARK := Color("fff2b0")
 const SOUL := Color("bfe8e0")
 const WEB := Color("d8e2e6")
 
@@ -163,6 +170,10 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
 	collision_mask = 0
+	# They fight at arm's length and her legs close over him: she stands behind him, and
+	# what tells her blow is drawn over them both (pass 799).
+	z_index = -1
+	_raise_glint(MARK_LAYER)
 	for i in LANTERNS:
 		var l := BossLantern.new()
 		l.boss = self
@@ -171,6 +182,7 @@ func _ready() -> void:
 		get_parent().add_child.call_deferred(l)
 	_place_lanterns()
 	_marks = Node2D.new()
+	_marks.z_as_relative = false
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
@@ -589,6 +601,8 @@ func _place_lanterns() -> void:
 		var spot: Vector2 = LANTERN_SPOTS[i]
 		var o := Vector2(spot.x * facing, spot.y * (-1.0 if on_ceiling else 1.0))
 		o += Vector2(sin(t * 2.0 + i) * 1.5, 6.0 * (-1.0 if on_ceiling else 1.0))
+		if on_ceiling and i == 2:
+			o.y += HANG_CORD
 		lanterns[i].global_position = global_position + o
 
 
@@ -782,7 +796,8 @@ func _draw_lanterns(t: float) -> void:
 		if not is_instance_valid(l):
 			continue
 		var at := l.global_position - global_position
-		var cord := at + Vector2(0, -8.0 * (-1.0 if on_ceiling else 1.0))
+		# They hang straight down from her, whichever way up she is.
+		var cord := at - Vector2(0, 8.0 + (HANG_CORD if on_ceiling and l.index == 2 else 0.0))
 		if l.dead:
 			# A shattered cage, dark, swinging on its cord.
 			_seg(cord * 2.0, at * 2.0 + Vector2(0, -6), BONE.darkened(0.4), 1.0, 1.0)
@@ -828,7 +843,7 @@ func _draw_marks() -> void:
 	var total := tell(DROP_TELL) if state == "drop_tell" else Enemy.MIN_TELEGRAPH
 	var since := state_time if state == "drop_tell" else state_time - (REEL_TIME - Enemy.MIN_TELEGRAPH)
 	var k := clampf(since / total, 0.0, 1.0)
-	var hot := LAMP_CORE.lerp(Color.WHITE, 0.6) if telegraph_pulse() else LAMP_CORE
+	var hot := MARK.lerp(Color.WHITE, 0.6) if telegraph_pulse() else MARK
 	var c := hot
 	for m in marks:
 		var o := m.position - global_position

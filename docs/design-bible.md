@@ -1121,7 +1121,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
 - **Concept:** A spider-wraith that carries the souls of the drowned as lanterns on her legs. She is invisible except where her lanterns glow.
 - **Arena:** the Sunken Chapel (mist 30,-7, 60x23), east of Lantern Landing: a drowned nave under fog of 0.92, with two side ledges and a high central ledge.
 - **Tests:** reading by light, and keeping your blade ready in the dark. (Until pass 236 this line said double jump, but the Featherstep Boots lie past the fog her Lantern Key parts; at her chapel the player holds the Glove and the Delver's Pick.)
-- **Body:** 260 HP. Her four lanterns are separate targets on her legs, and each is a light in the fog (70 px). A lantern breaks in one blow and costs her 18 HP. Each broken lantern frees a soul that clings to her as pale fire, so she shows a little more (8% plus 16% a lantern). Her tells always show her whole and solid (80% until pass 798), so they stay readable in the murk, and any light that half clears the fog about her shows her solid too (`SOLID_AT`).
+- **Body:** 260 HP. Her four lanterns are separate targets on her legs, and each is a light in the fog (70 px), cold and blue-green where the room's lamps are yellow (12.221). A lantern breaks in one blow and costs her 18 HP. Each broken lantern frees a soul that clings to her as pale fire, so she shows a little more (8% plus 16% a lantern). Her tells always show her whole and solid (80% until pass 798), so they stay readable in the murk, and any light that half clears the fog about her shows her solid too (`SOLID_AT`).
 - **Phase 1:** she stalks in the dark. Close up she sweeps her front legs (0.55 s tell); farther off she rears and pounces at where you stand (0.65 s tell).
 - **Phase 2 (below 66%):** she climbs to the vault and hangs there. Web: a thread flickers toward you (0.6 s), then a strand shoots along it (360 px). If it catches you it holds you for 0.9 s and drags you along the floor to the spot under her (150 px/s against a 165 px/s run, so walking against it gets you nowhere). **A slash cuts the strand and she falls with it (pass 711):** limp, she comes down where she hung, hurts nothing on the way, and lies stunned for the same 1.3 s. Uncut, the strand goes taut for its last 0.35 s (she shivers and her shadow gathers at your feet), then she rides it down onto where it held you for 20 and lands on her legs, with no opening; a run from the frame she lets go is out from under her. The Elven Stride's dash breaks free once you have it, and fells nothing. (Pass 236: until then only a dash broke free, and the Stride lies a zone past her, so a player caught at her chapel had no answer. `test_a_slash_cuts_ripasheikus_web` holds the cut with only the Glove and the Delver's Pick.) Drop: she creeps over you first (within 16 px, `DROP_OVER`; a hero who keeps moving is never under her, and after 3.3 s she drops where she hangs), shivers (0.6 s) with her landing marked below, then falls on you and lies stunned for 1.3 s, taking 1.5x damage.
 - **Phase 3 (below 30%, or all lanterns broken):** she comes down for good. She is fully visible, fast, and desperate, with tells a quarter shorter (never under the minimum).
@@ -4589,6 +4589,21 @@ The pass 796 and 797 grades called her "a flat, see-through grey shape in grey f
 The rule: a foe that lives in a zone's fog or dark is painted in at least two values far apart, and what fades is all of it or none of it.
 
 Judged by eye at 1x and 2x in eight states. `test_the_widow_is_dark_with_bone_legs_and_lit_eyes`, `test_her_tells_gather_on_her_claws_or_her_eyes`, `test_she_hangs_upside_down_and_her_face_is_clear`.
+
+### 12.221 The hero is never lost among her legs (pass 799)
+
+The pass 798 grade's first defect: in the Gloamweaver's sweep the hero is lost among her legs, "one gray tangle". Its seventh: hanging, she has no clear front, and her lanterns match the room's lamps.
+
+- **She stands behind him** (z -1), as Gnarlmaw and the Drowned Warden do. They fight at arm's length, and her front legs close over him as they rise.
+- **A blow no longer brings a guardian forward.** A struck foe is raised over the swing (`STRUCK_Z`, pass 599). For a guardian that stands behind the hero, that covered him with it at every hit he landed. It now keeps its place, all three of them.
+- **What tells the blow is over them both.** Her claws come down behind him, so the glint on them would be hidden by the man it warns. It has a layer of its own (`_raise_glint`), over him and over the fog.
+- **Her lanterns burn cold.** The souls of the drowned are blue-green, and so is the light they lay on the fog and the stone (`cold_light` on the light, `warm_from` in `Fog`). It lies thinly on what carries it (`SOUL_WASH`), or it dulled her bone and her eyes. Those eyes are now the one warm thing on her.
+- **Her face is the palest thing on her.** Her legs keep 86% of the bone's light, and the bone about her eyes is lifted.
+- **Hanging, her lanterns hang.** They were drawn upside down with her, cords below. Each now hangs straight down, and the third lets out 14 px of cord into the gap under her neck, clear of her head (`HANG_CORD`). That moves one hitbox, toward the hero. No damage, time or reach changed.
+
+The rule: the hero is drawn in front of any guardian that closes over him, and a tell that could fall behind him is drawn over him.
+
+Judged by eye at 1x and 2x in her sweep, struck, hanging and throwing her web. `test_the_hero_is_never_lost_among_her_legs`, `test_her_souls_burn_cold_beside_the_rooms_lamps`, and more in the two tests of 12.220.
 
 ## 13. Asset Production Plan
 
