@@ -1261,5 +1261,18 @@
    "UI and menus": 6.6,
    "Atmosphere and lighting": 6.5
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 803)",
+  "overall": 6.6,
+  "note": "Pass 803 spread (the Fountain Plaza, the Vorrhallow kennels, the Thicket Road, Polesend, the Smelter, the Amber Falls, the Fallen Bridge, the Vorrhallow and Spires hits, Skyrend's dive tell, the Warden's wave tell, an Amberlee shop). 6.2 at pass 802, from a different grader and a partly different set, so read the list, not only the number. What works: each zone has its own palette and landmark; the hero reads in every room; Skyrend and the Warden have strong silhouettes, and the trident's glint is a clear tell. Its defects in order: small foes lack presence; masonry shows its grid (the vaults climb in square steps of one uniform brick); large areas with no information (Polesend, Skyrend's roof); small crowded hits; the Warden's footing; his stamped wave; flat backdrops; platforms as repeated kit parts; hazards and tells inconsistent; jungle foliage as strong as the platforms; a sparse shop; stiff town life.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 6.6,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.2,
+   "UI and menus": 6.9,
+   "Atmosphere and lighting": 7.0
+  }
  }
 ]
