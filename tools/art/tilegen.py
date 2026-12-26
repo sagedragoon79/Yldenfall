@@ -32,6 +32,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import crag  # noqa: E402
 import palette  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -2615,10 +2616,11 @@ def put_block(img, x, y, col):
             put(img, bx + dx, by + dy, col)
 
 
-def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0):
+def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0, forks=2):
     """A bare, crooked limb with twigs forking off it, leaning by `bend` over its length.
     Returns the points along its middle. Seat it past the layer's edge: a limb that starts
-    in open air shows its square end (design bible 12.214).
+    in open air shows its square end (design bible 12.214). `forks` is how many times a
+    twig may fork again.
 
     Painted in whole world pixels (`put_block`, design bible 12.186, pass 761): a
     limb laid a texel at a time along a turning angle was a smooth hairline curve
@@ -2635,8 +2637,8 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0):
         ww = max(ww, D)
         for d in range(-ww // 2, ww - ww // 2):
             put_block(img, x - math.sin(ang) * d, y + math.cos(ang) * d, c(col))
-        if depth < 2 and t > length // 4 and rng.random() < 0.006:
-            dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1)
+        if depth < forks and t > length // 4 and rng.random() < 0.006:
+            dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1, forks=forks)
         path.append((x, y))
     return path
 
@@ -2969,11 +2971,6 @@ def block(img, wx, wy, col):
             put(img, wx * D + dx, wy * D + dy, col)
 
 
-ISLAND_ROCK = ("crystal-3", "crystal-2", "crystal-1", "night-1")  # rim, lit, mid, shadow
-ISLAND_LINE = "night-0"
-ISLAND_GRASS = ("leaf-3", "leaf-2", "leaf-1")  # tip, blade, root
-
-
 # The builds a sky island comes in (design bible 12.101, pass 625). The pass 620
 # grade named "floating islands" among the copied props: every island was a wedge,
 # a main point under its middle with lesser points beside it, so a sky of them was
@@ -3058,23 +3055,6 @@ def island_cells(cx, cy, w, depth, seed, habit="wedge"):
     return cells
 
 
-def _stones(cells, seed, size=8):
-    """Splits the rock into chunky stones (a jittered Voronoi), returning for each
-    cell its stone's centre and whether it sits on a seam between two stones."""
-    xs = [x for x, _ in cells]
-    ys = [y for _, y in cells]
-    centres = []
-    for gy in range(min(ys) // size - 1, max(ys) // size + 2):
-        for gx in range(min(xs) // size - 1, max(xs) // size + 2):
-            centres.append((gx * size + hash2(gx, gy, seed) * size, gy * size + hash2(gy, gx, seed + 9) * size))
-    out = {}
-    for (x, y) in cells:
-        best = sorted(((x - a) ** 2 + ((y - b) * 1.9) ** 2, (a, b)) for a, b in centres)[:2]
-        (d1, c1), (d2, _) = best
-        out[(x, y)] = (c1, d2 ** 0.5 - d1 ** 0.5 < 0.8)
-    return out
-
-
 def island_crags(cx, cy, w, seed):
     """The broken crown of a far island: {(x, y)} world pixels above its lip. Two to
     four crags of unlike heights lean on each other and fall away to both ends, so
@@ -3101,110 +3081,79 @@ def island_crags(cx, cy, w, seed):
     return cells
 
 
-def island(img, cx, cy, w, rng, rock=ISLAND_ROCK, line=ISLAND_LINE, grass=ISLAND_GRASS, habit="wedge"):
-    """A floating sky island (design bible 12.33), painted on the world-pixel grid
-    as a lit pixel prop, not one flat fill: its rock is a cluster of chunky stones
-    shaded on a four-tone ramp lit from the upper left (each stone lit on its
-    upper-left face, seams one step darker, the right flank and the hanging spurs
-    in shadow), closed by a dark selective outline on its shadow side and
-    underside only. A three-tone grass lip caps it, blades poke above, tufts and
-    moss hang over its edges and roots dangle from its belly. With no `grass` it
-    wears a broken crown of crags instead (`island_crags`): scenery, not a deck."""
+def far_island(img, cx, cy, w, rng, habit="wedge"):
+    """A sky island at middle distance, a crown of crags over a hanging root of rock
+    (design bible 12.209), painted at the layer's own grain (12.228): the rock splits
+    along flat faces as the range behind it does, lit from the upper left and dark
+    along its east flank and underside. It was laid in blocks of two pixels, which the
+    pass 805 grade read as chunkier than the hero."""
     depth = int(w * rng.uniform(0.6, 0.9) * ISLAND_DEPTH[habit])
     seed = int(cx) * 7919 + int(cy)
+    cells = set(island_cells(cx, cy, w, depth, seed, habit)) | island_crags(cx, cy, w, seed)
+    xs, ys = [x for x, _ in cells], [y for _, y in cells]
+    pad = 6
+    x0, y0 = min(xs) - pad, min(ys) - pad
+    wide, tall = (max(xs) + pad + 1 - x0) * D, (max(ys) + pad + 1 - y0) * D
+    rough = np.zeros((tall, wide), bool)
+    for x, y in cells:
+        rough[(y - y0) * D:(y - y0 + 1) * D, (x - x0) * D:(x - x0 + 1) * D] = True
+    # Its outline is broken finer than the cells it was planned on.
+    body = sum(np.roll(rough, (dy, dx), (0, 1)).astype(float) for dy in range(-D, D + 1) for dx in range(-D, D + 1))
+    chip = crag.noise(wide, tall, 5, 5, seed % 9973)
+    mask = body / (2 * D + 1) ** 2 + 0.8 * (chip - 0.5) > 0.5
+    # Its columns slip by a few pixels, so no ledge of the crown runs level.
+    chips = random.Random(seed + 3)
+    slip, held = [], 0
+    while len(slip) < wide:
+        held = chips.choice([k for k in (-D, 0, D, 2 * D) if k != held])
+        slip += [held] * chips.randint(2 * D, 6 * D)
+    slip = np.array(slip[:wide])
+    rows, columns = np.indices(mask.shape)
+    mask = mask[(rows + slip) % tall, columns]
+    mask = crag.gather(mask.astype(int), 2, 1, 1) == 1
+    y, x = np.indices(mask.shape)
+    u = (x - pad * D) / (wide - 2 * pad * D)
+    lip = (int(cy) // D - y0) * D
+    v = np.clip((y - lip) / max(1, tall - pad * D - lip), -0.5, 1)
+    lit = crag.rock_light(wide, tall, max(14, w * 0.16), seed % 9973) + 0.75 - 1.05 * u - 0.75 * v
+    tones = 1 + crag.cut(lit, (0.75, 0.05, -0.62))
+    def out(dy, dx):
+        return ~np.roll(mask, (-dy, -dx), (0, 1))
+    tones = np.where(out(1, 0) | out(0, 1), np.maximum(tones, 3), tones)
+    tones = np.where((out(-2, 0) | out(0, -2)) & (u < 0.75) & (v < 0.45) & (chip > 0.3), 0, tones)
+    tones = crag.gather(tones, 5, 1, 1)
+    left = int(cx) // D * D - (int(cx) // D - x0) * D
+    for j, i in zip(*np.nonzero(mask)):
+        put(img, left + i, y0 * D + j, c(MID_ISLAND_ROCK[tones[j, i]]))
+    # Roots hang from its underside, thin and crooked.
     loc = random.Random(seed + 1)
-    cells = island_cells(cx, cy, w, depth, seed, habit)
-    if grass is None:
-        cells.update({p: 0.0 for p in island_crags(cx, cy, w, seed)})
-    stones = _stones(cells, seed)
-    y0 = int(cy) // D
-    xs = [x for x, _ in cells]
-    lo, hi = min(xs), max(xs)
-    tones = (rock[0], rock[1], rock[2], rock[3], line)
-    for (x, y), k in cells.items():
-        out_l = (x - 1, y) not in cells
-        out_r = (x + 1, y) not in cells
-        out_d = (x, y + 1) not in cells
-        if out_r or out_d:
-            block(img, x, y, c(line))  # the selective outline: shadow side and underside
-            continue
-        (sx, sy), seam = stones[(x, y)]
-        u = (sx - lo) / max(1, hi - lo)
-        v = u * 0.7 + min(1.0, (sy - y0) / 10.0) * 0.35 + k * 0.45
-        level = 1 if v < 0.55 else 2 if v < 1.0 else 3
-        if seam:
-            level = min(3, level + 1)  # a seam between stones, one step darker
-        elif (x - sx) + (y - sy) * 1.3 < -2.2 and level < 3:
-            level -= 1  # the stone's lit upper-left face
-        if out_l:
-            level = 0 if k < 0.25 else min(level, 1)  # a rim of light down the lit flank
-        block(img, x, y, c(tones[max(0, level)]))
-    if grass is not None:
-        # The grass lip: a three-tone cap a pixel wider than the rock, its top ragged.
-        tip, blade, root = grass
-        for x in range(lo - 1, hi + 2):
-            h = hash2(x, 0, seed)
-            block(img, x, y0 - 2, c(tip if h > 0.35 else blade))
-            block(img, x, y0 - 1, c(blade if h > 0.15 else tip))
-            block(img, x, y0, c(root))
-            if hash2(x, 1, seed) > 0.7:
-                block(img, x, y0 - 3, c(tip))  # a blade standing up
-                if hash2(x, 2, seed) > 0.75:
-                    block(img, x, y0 - 4, c(blade))
-        # Tufts hanging over both ends of the lip, and moss down the rock's top.
-        for edge in (lo - 1, hi + 1):
-            for d in range(loc.randint(2, 4)):
-                block(img, edge, y0 + 1 + d, c(blade if d < 1 else root))
-        for x in range(lo + 1, hi):
-            if hash2(x, 3, seed) > 0.78:
-                for d in range(1, 1 + loc.randint(1, 3)):
-                    if (x, y0 + d) in cells and (x + 1, y0 + d) in cells:
-                        block(img, x, y0 + d, c(blade if d == 1 else root))
-    root = rock[3] if grass is None else grass[2]
-    # Roots dangling from the belly between the spurs, darkening as they fall.
-    bottoms = {}
-    for (x, y) in cells:
-        bottoms[x] = max(bottoms.get(x, y), y)
-    belly = sorted(x for x in bottoms if lo + 2 < x < hi - 2)
-    for _ in range(loc.randint(2, 4)):
-        x = loc.choice(belly)
-        y = bottoms[x]
-        ln = loc.randint(3, 8)
-        for t in range(1, ln):
-            if t == ln // 2:
-                x += loc.choice([-1, 1])
-            block(img, x, y + t, c(root if t < ln // 2 else line))
+    under = {i: np.nonzero(mask[:, i])[0].max() for i in range(wide) if mask[:, i].any()}
+    for i in loc.sample(sorted(under)[4 * D:-4 * D], loc.randint(3, 5)):
+        at = i
+        for t in range(1, loc.randint(5, 15)):
+            at += loc.choice((-1, 0, 0, 0, 1)) if t % 3 == 0 else 0
+            put(img, left + at, y0 * D + under[i] + t, c(MID_ISLAND_ROCK[3]))
 
 
-def ruined_spire(img, sx, base, sh, rock=ISLAND_ROCK, line=ISLAND_LINE):
-    """A ruined tower on an island, on the world-pixel grid: lit on its left, a
-    shadow column and outline on its right, mortar courses, a broken crown of
-    battlements and one warm window."""
-    x0, top, bot = int(sx) // D - 5, (int(base) - int(sh)) // D, int(base) // D - 2
-    rim, lit, midt, shade = rock
-    for y in range(top, bot):
-        crown = y < top + 5
-        for i in range(10):
-            if crown and (i // 3) % 2:
-                continue  # a broken crown of battlements
-            if i == 9 or y == top or (crown and i % 3 == 2):
-                col = line
-            elif i == 0:
-                col = rim
-            elif i < 4:
-                col = lit
-            elif i < 7:
-                col = midt
-            else:
-                col = shade
-            if (y - top) % 4 == 3 and 0 < i < 9 and hash2(i, y, 3) > 0.3:
-                col = shade if col != shade else line  # a mortar course
-            block(img, x0 + i, y, c(col))
-    wy = top + int((bot - top) * 0.4)
-    for dy in range(2):
-        block(img, x0 + 4, wy + dy, c("gold-6"))
-    block(img, x0 + 5, wy, c("gold-4"))
-    block(img, x0 + 5, wy + 1, c(line))
+def ruined_spire(img, sx, base, sh):
+    """A ruined tower on a far island, built of blocks like the range's (12.228): lit on
+    its west, a broken crown and one warm window."""
+    half = 5 * D
+    seed = int(sx) * 31 + int(base)
+    foot = int(base) + 2 * D
+    block, joint = crag.walling(2 * half + 1, int(sh) + 4 * D, 3 * D, seed)
+    for dx in range(-half, half + 1):
+        top = int(base) - int(sh) + int(9 * D * hash2((dx + half) // (2 * D), 3, seed) ** 2)
+        for y in range(top, foot):
+            v = (dx + half) / (2 * half) + 0.34 * (block[y - foot, dx + half] - 0.5)
+            tone = 0 if v < 0.12 else 1 if v < 0.42 else 2 if v < 0.76 else 3
+            if joint[y - foot, dx + half] and block[y - foot, dx + half] > 0.35:
+                tone = min(4, tone + 1)
+            put(img, sx + dx, y, c(MID_ISLAND_ROCK[tone]))
+    wy = int(base) - int(sh * 0.6)
+    for y in range(wy, wy + 3 * D):
+        put(img, sx - 1, y, c("gold-4"))
+        put(img, sx, y, c("gold-5"))
 
 
 SPIRES_SKY = ("night-0", "crystal-1")
@@ -3215,7 +3164,14 @@ def spires_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("crystal-1"))
     # A step darker than it was (night-1 to crystal-2, pass 584): the storm sky is the
     # ground the fight is read against, so it stays below the play field's values.
-    gradient(img, *SPIRES_SKY)
+    # In torn bands, not a grain of single pixels (12.228).
+    ramp = gradient_ramp(*SPIRES_SKY)
+    n = len(ramp)
+    drift = sum(weight * crag.noise(BG_W, BG_H, wide * D, tall * D, 510 + k)
+                for k, (weight, wide, tall) in enumerate(((0.52, 110, 20), (0.28, 34, 7), (0.2, 9, 3))))
+    level = np.arange(BG_H)[:, None] / (BG_H - 1) * n - 0.5 + (drift - 0.5) * 2.2
+    sky = crag.gather(np.clip(np.round(level), 0, n - 1).astype(int), n, 1, 2)
+    img = Image.fromarray(np.array([c(name) for name in ramp], np.uint8)[sky], "RGBA")
     rng = random.Random(51)
     # Storm banks rolling across a violet sky, a step darker with it.
     for _ in range(12):
@@ -3225,10 +3181,11 @@ def spires_far():
         x = rng.randrange(BG_W)
         lightning(img, x, rng.randrange(60, 160) * D, rng.randrange(260, 400) * D, rng)
     # The far spires of the Tree's crown, faint against the storm.
-    for _ in range(5):
-        x0 = rng.randrange(BG_W)
-        dead_limb(img, x0, BG_H, rng.randrange(260, 420) * D, rng.randrange(8, 14) * D,
-                  -math.pi / 2 + rng.uniform(-0.3, 0.3), "night-1", rng)
+    # Few and stout, with one fork each time: finer twigs crossed into a web of hairlines.
+    for k in range(4):
+        x0 = int((k + rng.uniform(0.2, 0.8)) * BG_W / 4)
+        dead_limb(img, x0, BG_H, rng.randrange(260, 420) * D, rng.randrange(12, 20) * D,
+                  -math.pi / 2 + rng.uniform(-0.3, 0.3), "night-1", rng, forks=1)
     far_motes(img, rng, ["crystal-2", "sky-2", "gold-3"], glows=5)
     return img
 
@@ -3246,8 +3203,7 @@ SPIRES_ISLANDS = []
 # its rim and lit face are the keels' mid and shadow tones, and its outline is the
 # night it hangs in. Its lip was storm-dulled moss until the pass 785 grade read that
 # level line as "the same grass line as real platforms": it is broken crags now (12.209).
-MID_ISLAND_ROCK = ("crystal-2", "crystal-1", "night-2", "night-1")  # rim, lit, mid, shadow
-MID_ISLAND_LINE = "night-1"
+MID_ISLAND_ROCK = ("crystal-2", "night-2", "crystal-1", "night-1", "crystal-0")  # rim, lit, mid, shadow, cleft
 
 
 def spires_mid():
@@ -3266,10 +3222,10 @@ def spires_mid():
         elif habits[i] == "shelf":
             w = int(w * 1.2)
         SPIRES_ISLANDS.append((cx, cy, w, habits[i]))
-        island(img, cx, cy, w, rng, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE, grass=None, habit=habits[i])
+        far_island(img, cx, cy, w, rng, habits[i])
         if rng.random() > 0.5:
             sx, sh = cx + rng.uniform(-0.2, 0.2) * w, rng.randrange(40, 90) * D
-            ruined_spire(img, sx, cy, sh, rock=MID_ISLAND_ROCK, line=MID_ISLAND_LINE)
+            ruined_spire(img, sx, cy, sh)
     return img
 
 
@@ -5395,8 +5351,6 @@ def _town_window(img, x, y, w, h, name, alpha, arched=False):
 # the ridge's own, and how many steps up. On the master palette a wall tone of 28 parts in
 # 255 rounds away, and the whole row would be one color again (12.94, 12.98).
 TOWN_STONE = (("stone", 0), ("slate", 0), ("umber", 0), ("ash", 0), ("stone", 1))
-SPIRE_STONE = (("stone", 0), ("slate", 0), ("ash", 0), ("stone", 1))
-SPIRE_HILL = (("slate", 0), ("ash", 0), ("stone", 0), ("night", 0), ("night", 0))  # its terraces, from the crest down
 
 
 def _made_of(img, columns, top, foot, stone):
@@ -5508,145 +5462,182 @@ def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
             wy += TOWN_FLOOR
 
 
-SPIRE_WALL = ((None, 0), ("seam", 64), ("rim", 36), ("seam", 32), ("rim", 18))  # a spire's own wall tone
-SPIRE_ROOF_A = (56, 132)       # a cone's west side (lit, the rim) and its east side (the seam)
-SPIRE_LIT_A, SPIRE_SHADE_A = 96, 170  # a round wall: its lit west edge and its shadowed east edge
-SPIRE_TERRACE = (8 * D, 19 * D, 32 * D, 47 * D)  # the hill's terraces, below its crest
-SPIRE_NEAR_LIT_A = 120         # a near spire's lit west wall
-SPIRE_TERRACE_A = 26           # how much darker each terrace's ground is than the one above
+# The Spires' ridge is painted (design bible 12.228, pass 806). The pass 805 grade read
+# it as another art style: a smooth hill with contour lines ruled along it, towers
+# shaded in a checker, and a flat black row of teeth in front. It is three planes of
+# rock now, each lit as a solid from the upper left and cut into a few steps
+# (`crag`), the ruins built of blocks, with cloud lying between the planes.
+# A plane's ramp, lightest first: its lit edge, lit face, body, shadow, cleft. The
+# farther the plane, the paler and the calmer, so the three stand apart in the haze.
+RANGE_FAR = ("stone-3", "stone-2", "night-2", "stone-1", "stone-1")
+RANGE_MID = ("stone-2", "stone-1", "night-1", "night-1", "stone-0")
+RANGE_NEAR = ("stone-1", "night-1", "stone-0", "night-0", "night-0")
+RANGE_CUTS = (0.55, -0.05, -0.6)       # where the light on a face is cut into steps
+RANGE_MID_DROP = 34 * D                # the middle plane's resting y, below RIDGE_BASE
+RANGE_CRAG = (10 * D, 26 * D, 20 * D)   # how far a plane's crags stand over its roll
+RANGE_CLOUD = ("stone-2", "night-2")   # the cloud lying at the foot of the far and the middle plane
+# What a far tower is built of: its lit edge, lit face, body and shadow.
+SPIRE_STONE = (("stone-3", "stone-2", "stone-1", "stone-0"), ("slate-2", "slate-2", "slate-1", "slate-0"),
+               ("ash-2", "ash-2", "ash-1", "ash-0"), ("stone-2", "night-2", "night-1", "night-0"))
+SPIRE_NEAR = ("stone-1", "night-1", "stone-0", "night-0")
+SPIRE_COURSE = (3 * D, 4 * D)          # a course's height on a far tower and on a near one
 
 
-def _spire_detail(img, things, roll, far_h, far_tops, near_tops, rim, seam, light):
-    """The Spires' far plane (design bible 12.98): the hill steps down in terraces of
-    old walling, each spire stands on it with a wall tone of its own, round (lit on
-    the west, dark on the east), banded by string courses, with a slit or two, and a
-    bridge keeps a lit deck over a dark underside."""
-    hill = [RIDGE_BASE - int(round(v)) for v in roll]
-    # The hill: terraces that follow its crest, each band a little darker.
-    for x in range(BG_W):
-        foot = near_tops[x] - 10 * D
-        lines = [hill[x] + off + int(round(math.sin(2 * math.pi * 3 * x / BG_W + k * 1.7) * 2 * D))
-                 for k, off in enumerate(SPIRE_TERRACE)]
-        for y in range(hill[x] + 1, foot):
-            band = sum(1 for ly in lines if y >= ly)
-            if band:
-                _over(img, x, y, seam, SPIRE_TERRACE_A * band)
-        for k, stone in enumerate(SPIRE_HILL):
-            y0 = max([hill[x]] + lines[:k])
-            y1 = min(lines[k:] + [foot])
-            _made_of(img, (x,), lambda _: y0, lambda _: min(y1, foot), stone)
-        for k, ly in enumerate(lines):
-            # Stretches of walling still stand along a terrace: a lit lip over a dark line.
-            if ly + D < foot and hash2(x // (22 * D), k, 137) > 0.38:
-                for th in range(D):
-                    _over(img, x, ly - D + th, rim, 52)
-                    _over(img, x, ly + th, seam, 130)
-    spires = [t for t in things if t["form"] != "span"]
-    # A column belongs to the spire whose roof is the crest there.
-    owner = [None] * BG_W
-    for k, sp in enumerate(spires):
-        for dx, v in sp["roof"].items():
-            i = (sp["cx"] + dx) % BG_W
-            if abs(v - far_h[i]) < 0.5:
-                owner[i] = k
-    for k, sp in enumerate(spires):
-        cols = [dx for dx in sorted(sp["roof"]) if owner[(sp["cx"] + dx) % BG_W] == k]
-        if len(cols) < 3 * D:
+def _crag_tops(roll, base, rise, seed):
+    """A crest of broken rock over `roll`: the canvas row each column's rock starts at.
+    It climbs in ledges and falls off in steps, so no stretch of it is a curve."""
+    w = BG_W
+    big = crag.noise(w, 1, 46 * D, 8, seed)[0]
+    small = crag.noise(w, 1, 13 * D, 8, seed + 1)[0]
+    chip = crag.noise(w, 1, 3 * D, 8, seed + 2)[0]
+    up = np.array(roll) + rise * (1.5 * (1 - np.abs(2 * big - 1)) ** 1.4 - 0.35) + rise * 0.6 * (small - 0.5)
+    # Ledges: the height is held to steps whose edges the chips move.
+    step = 5 * D
+    held = np.floor((up + chip * step) / step) * step
+    return np.round(base - (0.55 * held + 0.45 * up + (chip - 0.5) * 3 * D)).astype(int)
+
+
+def _lay(px, mask, tones, ramp, alpha):
+    """Lays the tone steps `tones` of `ramp` on the pixels of `mask`."""
+    cols = np.array([c(n)[:3] for n in ramp], np.uint8)
+    px[mask, :3] = cols[np.clip(tones, 0, len(ramp) - 1)][mask]
+    px[mask, 3] = alpha
+
+
+def _rock_plane(px, tops, ramp, size, seed, alpha, dim=0.7):
+    """One plane of rock from `tops` down to the layer's foot: split faces in
+    clusters, a lit edge that comes and goes along the crest, darker by up to `dim`
+    toward its foot."""
+    first = max(0, int(tops.min()))
+    y = np.arange(first, BG_H)[:, None]
+    deep = y - tops[None]
+    # The rock under a crest faces the sky, and less light reaches down to the foot.
+    lit = crag.rock_light(BG_W, BG_H - first, size, seed) + 0.5 * np.exp(-np.clip(deep, 0, None) / (12 * D))
+    lit = lit - np.clip(deep / (110 * D), 0, dim)
+    tones = crag.gather(1 + crag.cut(lit, RANGE_CUTS), 5)
+    # The edge of the crest, wider where the rock faces the light, gone where it turns.
+    slope = np.roll(tops, 2) - np.roll(tops, -2)
+    edge = np.where(slope > 1, 2 * D, np.where(slope < -3, 0, D)) * (crag.noise(BG_W, 1, 9 * D, 8, seed + 5)[0] > 0.3)
+    tones = np.where(deep < edge[None], 0, tones)
+    _lay(px[first:], deep >= 0, tones, ramp, alpha)
+
+
+def _cloud_bank(px, line, thick, seed, ramp):
+    """Cloud lying along `line` (a canvas row per column) on what is already painted:
+    long banks in two tones with torn edges, open here and there."""
+    y = np.arange(BG_H)[:, None]
+    body = 0.65 * crag.noise(BG_W, BG_H, 70 * D, 9 * D, seed) + 0.35 * crag.noise(BG_W, BG_H, 22 * D, 4 * D, seed + 1)
+    near = 1 - np.abs(y - line[None]) / thick
+    fill = body + 0.42 * np.clip(near, -1, 1)
+    tones = crag.gather(crag.cut(fill, (0.93, 0.8)), 3, 2, 1)
+    mask = (tones < 2) & (near > 0) & (px[..., 3] > 0)
+    _lay(px, mask, tones, ramp, px[mask, 3])
+
+
+def _tower(px, sp, tops, foot, stone, course, seed, alpha, light=None):
+    """One ruined tower as it stands in the crest `tops`, down to `foot` (a row for
+    each column): round, so its blocks turn from the light into shadow at no ruled line."""
+    half, wide = sp["half"], sp["base"][0] if sp["base"] else sp["half"]
+    ground = int(round(sp["at"] - sp["ground"]))
+    eave = int(round(ground - sp["wall"]))
+    shoulder = int(round(ground - sp["base"][1])) if sp["base"] else BG_H
+    block, joint = crag.walling(BG_W, BG_H, course, seed)
+    shaft = [dx for dx in sorted(sp["roof"]) if abs(dx) <= half]
+    for dx in sorted(sp["roof"]):
+        x = (sp["cx"] + dx) % BG_W
+        top = sp["at"] - int(round(sp["roof"][dx]))
+        if top > tops[x]:
+            continue  # another tower stands in front here
+        for y in range(max(0, top), min(int(foot[x]), BG_H)):
+            reach = wide if y >= shoulder or abs(dx) > half else half
+            u = (dx + reach) / (2 * reach)
+            if sp["top"] == "needle" and y < eave and abs(dx) <= half:
+                # The cone: slates in rows, lit on the west.
+                u = 0.12 + 0.76 * (dx + 0.5 + max(1, (y - top) / 1.6)) / max(1, 2 * (y - top) / 1.6)
+            v = u + 0.34 * (block[y, x] - 0.5)
+            tone = 0 if v < 0.12 else 1 if v < 0.4 else 2 if v < 0.74 else 3
+            if joint[y, x] and tone < 3 and block[y, x] > 0.35:
+                tone += 1
+            if y in (eave, eave + 1) and sp["top"] == "needle" or y in (shoulder - 1, shoulder - 2) and abs(dx) <= half:
+                tone = 3  # the shade under an eave, and where the shaft meets its base
+            elif y == top or y == shoulder:
+                tone = min(tone, 1)
+            px[y, x] = c(stone[tone], alpha)
+    if light is None or len(shaft) < 3 * D:
+        return
+    # A slit or two high in the shaft, some of them lit.
+    top = max(sp["at"] - int(round(sp["roof"][dx])) for dx in shaft)
+    for n, wy in enumerate((max(top, eave) + 6 * D, max(top, eave) + 21 * D)):
+        x = (sp["cx"] - D // 2) % BG_W
+        if wy + 7 * D >= min(foot[x], shoulder) or (n and hash2(sp["cx"] // D, 7, 61) < 0.5):
             continue
-        half = sp["half"]
-        tone, tone_a = SPIRE_WALL[int(hash2(sp["cx"] // D, k, 139) * len(SPIRE_WALL)) % len(SPIRE_WALL)]
-        tone = {"seam": seam, "rim": rim, None: None}[tone]
-        eave_y = RIDGE_BASE - int(round(sp["ground"] + sp["wall"]))
-        _made_of(img, ((sp["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: min(near_tops[x] - 10 * D, hill[x]),
-                 SPIRE_STONE[int(hash2(sp["cx"] // D, k, 173) * len(SPIRE_STONE)) % len(SPIRE_STONE)])
-        base_y = RIDGE_BASE - int(round(sp["ground"] + sp["base"][1])) if sp["base"] else None
-        for dx in cols:
-            x = (sp["cx"] + dx) % BG_W
-            foot = min(near_tops[x] - 10 * D, hill[x] + 1)
-            for y in range(far_tops[x] + 1, foot):
-                if tone:
-                    _over(img, x, y, tone, tone_a)
-                if sp["top"] == "needle" and abs(dx) <= half and y < eave_y:
-                    # The cone, lit on its west side.
-                    _over(img, x, y, rim if dx < 0 else seam, SPIRE_ROOF_A[0 if dx < 0 else 1])
-                    continue
-                # A round wall: the base's below its shoulder, the shaft's above.
-                reach = sp["base"][0] if base_y is not None and (y > base_y or abs(dx) > half) else half
-                u = (dx + reach) / (2 * reach)
-                if u < 0.34:
-                    _over(img, x, y, rim, int(SPIRE_LIT_A * (1 - u / 0.34)) + 10)
-                elif u > 0.58:
-                    _over(img, x, y, seam, int(50 + (SPIRE_SHADE_A - 50) * (u - 0.58) / 0.42))
-            if abs(dx) <= half:
-                if sp["top"] == "needle" and eave_y < foot:
-                    _over(img, x, eave_y, seam, 160)        # the cone's eave
-                if sp["top"] == "broken":
-                    for th in range(1, D + 1):
-                        _over(img, x, far_tops[x] + th, rim, 120)  # raw stone at the break
-                if base_y is not None and far_tops[x] < base_y < foot:
-                    _over(img, x, base_y, rim, 90)          # the shoulder's ledge under the shaft
-                    _over(img, x, base_y + 1, seam, 150)
-        shaft = [dx for dx in cols if abs(dx) <= half]
-        if len(shaft) < 3 * D:
-            continue
-        low = min(near_tops[(sp["cx"] + dx) % BG_W] - 10 * D for dx in shaft)
-        low = min(low, min(hill[(sp["cx"] + dx) % BG_W] for dx in shaft), base_y if base_y is not None else BG_H)
-        # String courses band the shaft, at the spire's own spacing.
-        y = eave_y + int(8 + hash2(k, 1, 149) * 8) * D
-        n = 0
-        while y + 2 * D < low:
-            for dx in shaft:
-                x = (sp["cx"] + dx) % BG_W
-                if y > far_tops[x] + D:
-                    _over(img, x, y - 1, rim, 44)
-                    for th in range(D):
-                        _over(img, x, y + th, seam, 120)
-            n += 1
-            y += int(11 + hash2(k, n, 151) * 9) * D
-        # A crack runs down from a break.
-        if sp["top"] == "broken":
-            cx = sp["cx"] + min(shaft, key=lambda dx: sp["roof"][dx])
-            cy = max(far_tops[(sp["cx"] + dx) % BG_W] for dx in shaft) + D
-            for step in range(int(5 + hash2(k, 2, 157) * 6)):
-                if cy + D >= low:
-                    break
-                for th in range(D):
-                    _over(img, cx, cy + th, seam, 190)
-                cy += D
-                if hash2(k, step, 163) > 0.6:
-                    cx += D // 2 if hash2(k, step, 167) > 0.5 else -D // 2
-        # One or two slit windows high in the shaft, some lit; never the town's rows.
-        sx = sp["cx"] - D // 2
-        top = max(far_tops[(sp["cx"] + dx) % BG_W] for dx in shaft)
-        for n, wy in enumerate((max(top, eave_y) + 5 * D, max(top, eave_y) + 19 * D)):
-            if wy + 5 * D >= low - 2 * D or (n and hash2(sp["cx"] // D, 7, 61) < 0.5):
-                continue
-            lit = light and hash2(sp["cx"] // D, n, 67) > 0.45
-            if lit:
-                for yy in range(wy - D, wy + 6 * D):
-                    for xx in range(sx - D, sx + 2 * D):
-                        _over(img, xx, yy, light, 40)
-            for yy in range(wy, wy + 5 * D):
-                for xx in range(sx, sx + D):
-                    _over(img, xx, yy, light if lit else seam, 230 if lit else 170)
-    # Bridges: open sky under each, a lit deck and a dark underside.
+        lit = hash2(sp["cx"] // D, n, 67) > 0.45
+        for k in range(D):
+            for y in range(wy, wy + 5 * D):
+                px[y, (x + k) % BG_W] = c(light if lit else stone[3], alpha)
+
+
+def spire_range(zone):
+    """The Spires' ridge layer (design bible 12.98, 12.228): a far range with ruined
+    towers and their bridges on it, a middle range of crags, and a near range with
+    its own ruins, opaque from its crest down."""
+    seed = sum(ord(ch) for ch in zone)
+    light = RIDGE_LIGHT[zone]
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    things, ground = [], []
+    far = _ridge_profile("spire", random.Random(seed + 1300), things, ground)
+    hill = _crag_tops(ground, RIDGE_BASE, RANGE_CRAG[0], seed)
+    tops = np.minimum(hill, [RIDGE_BASE - int(round(v)) for v in far])
+    towers = [t for t in things if t["form"] != "span"]
+    for k, sp in enumerate(towers):
+        sp["at"] = RIDGE_BASE
+        stone = SPIRE_STONE[int(hash2(sp["cx"] // D, k, 173) * len(SPIRE_STONE)) % len(SPIRE_STONE)]
+        _tower(px, sp, tops, hill + 8 * D, stone, SPIRE_COURSE[0], seed + k, RIDGE_A, light)
     for span in (t for t in things if t["form"] == "span"):
-        deck_y = RIDGE_BASE - int(round(span["deck"]))
-        for x, v in span["under"].items():
-            if abs(far_h[x % BG_W] - span["deck"]) > 0.5:
-                continue
-            under_y = RIDGE_BASE - int(round(v))
-            solid_y = RIDGE_BASE - int(round(span["solid"][x]))
-            for y in range(deck_y + 1, min(under_y, solid_y)):
-                _over(img, x, y, seam, 70)
-            for th in range(1, D + 1):
-                _over(img, x, deck_y + th, rim, 70)
-            if solid_y - under_y > 2 * D:
-                for y in range(under_y, solid_y):
-                    put(img, x, y, CLEAR)
-                for th in range(1, D + 1):
-                    _over(img, x, under_y - th, seam, 170)
-                put(img, x, solid_y, c(rim, RIDGE_RIM_A))
+        _span(px, span, far, seed)
+    _rock_plane(px, hill, RANGE_FAR, 30 * D, seed + 20, RIDGE_A)
+    _cloud_bank(px, hill + 26 * D, 16 * D, seed + 30, RANGE_CLOUD)
+    # The middle range: crags alone, lower and darker.
+    mid = _crag_tops(_ridge_roll(random.Random(seed + 1900)), RIDGE_BASE + RANGE_MID_DROP, RANGE_CRAG[1], seed + 40)
+    _rock_plane(px, np.maximum(mid, hill + 6 * D), RANGE_MID, 38 * D, seed + 50, RIDGE_A)
+    # The near range and its ruins.
+    near_things, near_ground = [], []
+    base = RIDGE_BASE + RIDGE_NEAR_DROP
+    _ridge_profile("spire", random.Random(seed + 2600), near_things, near_ground)
+    scale = RIDGE_NEAR_SCALE
+    bank = _crag_tops([v * scale for v in near_ground], base, RANGE_CRAG[2], seed + 60)
+    clear = hill + 14 * D  # nothing of the near range stands higher than this
+    bank = np.maximum(bank, clear)
+    _cloud_bank(px, bank - 8 * D, 18 * D, seed + 70, RANGE_CLOUD)
+    for k, sp in enumerate(t for t in near_things if t["form"] != "span"):
+        small = dict(sp, at=base, half=int(sp["half"] * 1.2), wall=sp["wall"] * scale, ground=sp["ground"] * scale,
+                     base=sp["base"] and (int(sp["base"][0] * 1.2), sp["base"][1] * scale))
+        small["roof"] = {dx: sp["roof"][max(-w, min(w, int(dx / 1.2)))] * scale for w in (max(sp["roof"]),)
+                         for dx in range(-int(w * 1.2), int(w * 1.2) + 1)}
+        small["roof"] = {dx: min(v, base - clear[(sp["cx"] + dx) % BG_W]) for dx, v in small["roof"].items()}
+        _tower(px, small, np.full(BG_W, BG_H), bank + 6 * D, SPIRE_NEAR, SPIRE_COURSE[1], seed + 80 + k, 255)
+    _rock_plane(px, bank, RANGE_NEAR, 46 * D, seed + 90, 255, 0.1)
+    return Image.fromarray(px, "RGBA")
+
+
+def _span(px, span, far, seed):
+    """A bridge of the far range: its deck lit along the top, its arch dark beneath and
+    open sky under that."""
+    block, joint = crag.walling(BG_W, BG_H, SPIRE_COURSE[0], seed + 7)
+    rim, lit, body, dark = SPIRE_STONE[0]
+    for x, v in span["under"].items():
+        i = x % BG_W
+        if abs(far[i] - span["deck"]) > 0.5:
+            continue
+        top, foot = RIDGE_BASE - int(round(span["deck"])), RIDGE_BASE - int(round(v))
+        for y in range(top, foot):
+            if y == top:
+                name = lit
+            elif y >= foot - D or joint[y, i]:
+                name = dark
+            else:
+                name = body
+            px[y, i] = c(name, RIDGE_A)
 
 
 def _fir_tree(img, cx, foot, half, peak, tiers, rim, seam, fill_a, below):
@@ -5718,9 +5709,6 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, houses=None, ground=None):
     far_tops = [RIDGE_BASE - int(round(v)) for v in far_h]
     if kind == "roof":
         _town_detail(img, houses or [], far_h, far_tops, near_tops, rim, seam, light)
-        return
-    if kind == "spire":
-        _spire_detail(img, houses or [], ground, far_h, far_tops, near_tops, rim, seam, light)
         return
     if kind == "root":
         _root_detail(img, houses or [], ground, far_tops, near_tops, rim, seam, light, rng)
@@ -5857,7 +5845,9 @@ def ridge(zone):
     zone's far crest filled from the horizon down, over a transparent sky, so
     Backdrop can recede it into the haze between the far and mid layers. Its
     body (12.83) is two planes, the near one under a band of valley mist, with
-    lit west faces and the zone's distant detail."""
+    lit west faces and the zone's distant detail. The Spires' is painted (12.228)."""
+    if RIDGE_KIND[zone] == "spire":
+        return spire_range(zone)
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
@@ -5868,18 +5858,13 @@ def ridge(zone):
     _ridge_plane(img, h, RIDGE_BASE, body, rim, RIDGE_A, faces, RIDGE_SKY_A[0] if formed else 0)
     # The nearer crest, of the same material and lower, and its own seed.
     near_rng = random.Random(sum(ord(ch) for ch in zone) + 2600)
-    near_ground = []
-    near = [v * RIDGE_NEAR_SCALE for v in _ridge_profile(RIDGE_KIND[zone], near_rng, None, near_ground)]
+    near = [v * RIDGE_NEAR_SCALE for v in _ridge_profile(RIDGE_KIND[zone], near_rng)]
     near_base = RIDGE_BASE + RIDGE_NEAR_DROP
     near_tops = [near_base - int(round(v)) for v in near]
-    # The mist lies on the near plane's crest; under a row of spires, on the ground
-    # they stand on (12.98), or every near spire would wear a pale cap of it.
-    spires = RIDGE_KIND[zone] == "spire"
-    mist_tops = [near_base - int(round(v * RIDGE_NEAR_SCALE)) for v in near_ground] if spires else near_tops
-    _ridge_detail(img, zone, h, mist_tops, near_rng, houses, ground)
+    _ridge_detail(img, zone, h, near_tops, near_rng, houses, ground)
     # Valley mist over the far plane's foot, thinning upward from the near crest.
     for x in range(BG_W):
-        y = mist_tops[x]
+        y = near_tops[x]
         for band, alpha in zip(RIDGE_MIST, RIDGE_MIST_A):
             for yy in range(max(0, y - band), y):
                 under = img.getpixel((x, yy))
@@ -5894,13 +5879,6 @@ def ridge(zone):
     _ridge_plane(img, near, near_base, near_body, near_rim, 255, faces, RIDGE_SKY_A[1] if formed else 0)
     if RIDGE_KIND[zone] == "shard":
         _near_crystal(img, near_tops, near_base, near_rim, "night-0", RIDGE_LIGHT.get(zone), near_rng)
-    if spires:
-        # A near spire's west wall catches the light down to the ground it stands on.
-        for x in range(BG_W):
-            if near[x] - near[x - 1] > 3 * D:
-                for k in range(D):
-                    for y in range(near_tops[(x + k) % BG_W] + 1, mist_tops[(x + k) % BG_W]):
-                        _over(img, x + k, y, body, SPIRE_NEAR_LIT_A)
     return img
 
 
@@ -6022,6 +6000,8 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
+    if RIDGE_KIND[zone] == "spire":
+        return img  # painted on the palette, step by step
     out = posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
     return _lay_stone(out.copy(), img.info.get("stone", ()))
 
