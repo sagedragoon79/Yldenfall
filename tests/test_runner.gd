@@ -25,6 +25,7 @@ const SUITES := [
 	preload("res://tests/test_exit_mouth.gd"),
 	preload("res://tests/test_top_lip.gd"),
 	preload("res://tests/test_broken_soffit.gd"),
+	preload("res://tests/test_room_floors.gd"),
 	preload("res://tests/test_standout.gd"),
 	preload("res://tests/test_rain_landing.gd"),
 	preload("res://tests/test_wind_look.gd"),

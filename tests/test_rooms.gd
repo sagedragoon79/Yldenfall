@@ -953,7 +953,7 @@ func test_every_world_change_rewrites_its_sign() -> void:
 		["haar/lampwick_causeway", "6,19", "spring:haar"], ["haar/spring_of_haar", "3,19", "spring:haar"],
 		["tower/kettleforge_gate", "28,19", "boss:durgan"], ["spires/spire_foot", "50,30", "conduits:spires/spire_foot"],
 		["spires/spire_stair", "3,41", "boss:skyrend"], ["spires/sky_spring", "8,19", "spring:sky"],
-		["vorrhallow/kings_kennels", "76,16", "boss:thane_vorrund"], ["sunken/source_hall", "40,25", "boss:drowned_warden"],
+		["vorrhallow/kings_kennels", "76,23", "boss:thane_vorrund"], ["sunken/source_hall", "40,25", "boss:drowned_warden"],
 		["boughs/windloft", "22,19", "boss:snapcrown"]]
 	var missing := []
 	for t: Array in told:

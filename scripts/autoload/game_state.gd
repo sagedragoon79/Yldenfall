@@ -44,6 +44,7 @@ const MOVED_RESTS := {
 	"hearthroot/ringreader_temple": [400.0, Vector2(112, 160)],  # pass 771: 7 columns east, 10 rows down, onto the dais
 	"spires/broken_shrine": [400.0, Vector2(192, 128)],  # pass 773: 12 columns east, 8 rows down, onto the shrine's stair
 	"tower/crown_lookout": [400.0, Vector2(0, 176)],  # pass 776: 11 rows down, no column moved
+	"vorrhallow/kings_kennels": [300.0, Vector2(0, 112)],  # pass 802: 7 rows down, onto the east terrace
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
@@ -124,6 +125,13 @@ const MOVED_PICKUPS := {
 	# Pass 801, the Smelter rebuilt at 80x34: its chest and its Mana Dew, eleven rows down.
 	"tower/smelter:5,11": "tower/smelter:5,22",
 	"tower/smelter:73,7": "tower/smelter:73,18",
+	# Pass 802, the kennels and the Thicket Road rebuilt to fill the view: their chests, the
+	# Witherbloom scroll and the Grain Shard, down with the floor under each, no column moved.
+	"vorrhallow/kings_kennels:46,6": "vorrhallow/kings_kennels:46,17",
+	"vorrhallow/kings_kennels:48,6": "vorrhallow/kings_kennels:48,17",
+	"boughs/thicket_road:30,9": "boughs/thicket_road:30,17",
+	"boughs/thicket_road:38,8": "boughs/thicket_road:38,17",
+	"boughs/thicket_road:56,12": "boughs/thicket_road:56,21",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken

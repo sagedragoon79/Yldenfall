@@ -576,7 +576,7 @@ func test_the_wind_niche_needs_the_spring_of_sky() -> void:
 ## From the shelf under the band: jump west, jump again at frame k1, air dash
 ## west at k2 (none if negative). True if you come to stand in the niche.
 func _try_the_wind_niche(spring: bool, k1: int, k2: int) -> bool:
-	var w := make_world({}, "boughs/thicket_road", cell_feet(55, 12))
+	var w := make_world({}, "boughs/thicket_road", cell_feet(55, 21))
 	GameState.set_flag(WindCurrent.FLAG, spring)
 	for e in w.room.get_children():
 		if e is Enemy:
@@ -594,7 +594,7 @@ func _try_the_wind_niche(spring: bool, k1: int, k2: int) -> bool:
 		p.input.dash_pressed = i == k2
 		await frames(1)
 		# Standing on the niche's floor, west of the band's end.
-		if p.is_on_floor() and p.global_position.x < 43 * Room.TILE and p.global_position.y <= 9 * Room.TILE + 1:
+		if p.is_on_floor() and p.global_position.x < 43 * Room.TILE and p.global_position.y <= 18 * Room.TILE + 1:
 			inside = true
 	w.queue_free()
 	await frames(1)

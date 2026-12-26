@@ -100,9 +100,12 @@ func _collect() -> void:
 		var col: Color = pc if pc is Color else DEFAULT_COLOR
 		var glows: Variant = decor.get("glows")
 		if glows is Array:
-			for gpos: Vector2 in glows:
-				_pools.append([to_local(decor.to_global(gpos)), col, DECOR_RADIUS, DECOR_PEAK])
-				lights.append([_pools[-1][0], col, DECOR_RADIUS, DECOR_PEAK / READABLE_CAP])
+			for i in glows.size():
+				# The crystal halls' embers are small and faint (12.224).
+				var share: float = decor.call("share_of", i) if decor.has_method("share_of") else 1.0
+				var reach := DECOR_RADIUS * lerpf(0.5, 1.0, share)
+				_pools.append([to_local(decor.to_global(glows[i])), col, reach, DECOR_PEAK * share])
+				lights.append([_pools[-1][0], col, reach, DECOR_PEAK * share / READABLE_CAP])
 	for wall in walls:
 		wall.light(lights)
 	if room != null:

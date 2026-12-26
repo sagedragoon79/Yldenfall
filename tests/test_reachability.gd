@@ -26,7 +26,7 @@ const STRIDE_SECRETS := [["boughs/north_bough", 2, 6]]
 const BOOT_GATES := [["boughs/windloft", 24, 11]]
 ## Pickups only the High Boughs' wind reaches once the Sky Spring turns it
 ## (bible 6.9, the "sky_spring" ability): the elves' wind-niche over the Thicket Road.
-const WIND_SECRETS := [["boughs/thicket_road", 38, 8]]
+const WIND_SECRETS := [["boughs/thicket_road", 38, 17]]
 ## Pickups behind bramble, which only the Emberfall spell burns away (bible 4.5).
 const FIRE_SECRETS := [["spires/spires", 76, 19]]
 ## Caches behind cracked stone seals, which only a Lithic Fracture cast shatters
