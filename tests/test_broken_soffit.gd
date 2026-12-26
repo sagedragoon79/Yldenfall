@@ -169,3 +169,112 @@ func test_the_smelter_is_two_vaults_and_fills_the_view() -> void:
 	old.collected = {id + ":5,11": true, id + ":73,7": true}
 	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
 	check(now.collected.has(id + ":5,22") and now.collected.has(id + ":73,18") and now.collected.size() == 2, "an old save's chest and Mana Dew stay taken (%s)" % [now.collected.keys()])
+
+
+## A hall whose west and east walls climb to the roof by diagonals `run` haunches long,
+## over `tall` cells of air at the diagonal's foot (bible 12.225, pass 803).
+func _vault(zone: String, run: int, tall: int, extra := {}) -> Room:
+	var rows: Array = ["zone: " + zone, "---"]
+	for y in run + tall + 6:
+		var row := ""
+		for x in WIDTH:
+			var ch := "."
+			var k := run - (y - 3)
+			if y < 3 or y >= 3 + run + tall or x == 0 or x == WIDTH - 1:
+				ch = "#"
+			elif y < 3 + run and (x < k or x > WIDTH - 1 - k):
+				ch = "#"
+			elif y < 3 + run and x == k:
+				ch = "`"
+			elif y < 3 + run and x == WIDTH - 1 - k:
+				ch = "'"
+			row += String(extra.get(Vector2i(x, y), ch))
+		rows.append(row)
+	return make_room(rows)
+
+
+## The longest stretch of one diagonal, world px, that is still a ruled 45 degree line.
+func _ruled(run: Array) -> int:
+	var bases: PackedInt32Array = run[1]
+	var depths: PackedInt32Array = run[2]
+	var longest := 0
+	var same := 0
+	for i in range(1, bases.size()):
+		same = same + 1 if depths[i] == depths[i - 1] else 0
+		longest = maxi(longest, same)
+	return longest
+
+
+func test_a_vaults_diagonals_are_not_ruled_lines() -> void:
+	for zone: String in BrokenSoffit.ZONES:
+		var room := _vault(zone, 12, 16)
+		var s := _soffit(room)
+		if not check(s.diagonals.size() == 2, "%s: both diagonals are found (%d)" % [zone, s.diagonals.size()]):
+			room.free()
+			continue
+		for run: Array in s.diagonals:
+			var depths: PackedInt32Array = run[2]
+			check(depths.size() == 12 * Room.TILE, "%s: a run is the whole diagonal (%d px)" % [zone, depths.size()])
+			var deepest := 0
+			for d: int in depths:
+				deepest = maxi(deepest, d)
+			check(_ruled(run) <= (24 if BrokenSoffit.COURSES.has(zone) else 14), "%s: no stretch of it is ruled for long (%d px)" % [zone, _ruled(run)])
+			check(deepest >= 16 and deepest <= BrokenSoffit.VAST, "%s: a large piece hangs from it (%d px)" % [zone, deepest])
+		room.free()
+
+
+func test_laid_stone_comes_down_a_vault_in_uneven_corbels() -> void:
+	for zone: String in BrokenSoffit.COURSES:
+		var room := _vault(zone, 12, 16)
+		var high := float(Room.TILE) / int(BrokenSoffit.COURSES[zone][0])
+		for run: Array in _soffit(room).diagonals:
+			var bases: PackedInt32Array = run[1]
+			var depths: PackedInt32Array = run[2]
+			var off := 0
+			var level := 0
+			var treads := {}
+			for i in bases.size():
+				if depths[i] == 0:
+					continue
+				var foot := bases[i] + depths[i]
+				if roundi(roundf(foot / high) * high) != foot:
+					off += 1
+				level += 1
+				treads[foot] = int(treads.get(foot, 0)) + 1
+			var widths := {}
+			for foot: int in treads:
+				widths[treads[foot]] = true
+			check(level > 0 and off == 0, "%s: every foot lies on a course (%d of %d px off)" % [zone, off, level])
+			check(widths.size() >= 3, "%s: the steps are of many widths (%s)" % [zone, widths.keys()])
+			# A large one is 32 px or more, less its lost block and its open face's set-backs.
+			check((widths.keys().max() as int) >= 20 and (widths.keys().min() as int) <= 10, "%s: large ones and small (%s)" % [zone, widths.keys()])
+		room.free()
+
+
+func test_a_vaults_pieces_keep_the_headroom_and_the_perches() -> void:
+	for zone: String in ["boughs", "vorrhallow"]:
+		var low := _vault(zone, 4, 3)
+		for run: Array in _soffit(low).diagonals:
+			for i in (run[2] as PackedInt32Array).size():
+				var x: int = int(run[0]) + i
+				var column := x / Room.TILE
+				var rise := column if column < WIDTH / 2 else WIDTH - 1 - column
+				if not check(run[2][i] <= BrokenSoffit.depth_cap(3 + rise - 1), "%s: %d px hang %d cells over the floor" % [zone, run[2][i], 3 + rise - 1]):
+					break
+		low.free()
+		# The haunch in column 6 stands in row 9 of a vault of twelve.
+		var perch := _vault(zone, 12, 16, {Vector2i(6, 10): "B"})
+		var s := _soffit(perch)
+		var hung := 0
+		for i in range(5 * Room.TILE, 6 * Room.TILE):
+			hung += s.diagonals[0][2][i] if s.diagonals[0][0] == Room.TILE else s.diagonals[1][2][i]
+		check(hung == 0, "%s: nothing hangs over a foe's perch (%d)" % [zone, hung])
+		check(not perch.is_solid_at(Vector2(6, 9) * Room.TILE + Vector2(14, 14)), "%s: a haunch still collides as its diagonal" % zone)
+		perch.free()
+	var short := _vault("vorrhallow", 2, 16)
+	check(_soffit(short).diagonals.is_empty(), "two haunches are a step already")
+	short.free()
+	for zone: String in ["hearthroot", "gym"]:
+		var kept := _vault(zone, 8, 16)
+		check(_soffit(kept).diagonals.is_empty(), "%s: its vaults are kept whole" % zone)
+		kept.free()
