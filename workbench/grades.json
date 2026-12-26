@@ -1196,5 +1196,18 @@
    "UI and menus": 7.3,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 25, 2026 (pass 798)",
+  "overall": 6.4,
+  "note": "Pass 798 spread (the Fountain Plaza, Polesend, the Storm Ledge, the Deep Roots, the Smelter, the Thicket Road, the smith's shop, the Vorrhallow hit, the Warden's wave tell, Snapcrown's vine tell, the Gloamweaver's sweep tell and her hanging). 6.3 at pass 797, from a different grader, so read the list, not only the number. The grader saw file names that hinted at a spider before and after, and opened none of them. What works: each zone has its own palette; the hero stands out almost everywhere; the Warden, Snapcrown and the Gloamweaver are strong concepts; the shop panel is clear. Its defects in order: the hero is lost among the Gloamweaver's legs in her sweep; rooms are rectangular corridors; terrain repeats in bands; flat backdrops behind shaded sprites; the Warden is not grounded; his wave looks like stamped icons; the hanging Gloamweaver has no clear front; the Storm Ledge is cluttered; foes and thorns blend into the Thicket Road; the hit is small and hides the foe; the smith's portrait is crude; props look pasted on.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.2,
+   "Characters and foes": 6.8,
+   "Combat readability": 6.0,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
