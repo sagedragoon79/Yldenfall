@@ -1235,5 +1235,18 @@
    "UI and menus": 7.1,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 801)",
+  "overall": 6.4,
+  "note": "Pass 801 spread (the Fountain Plaza, the Smelter, the Vorrhallow kennels, the Thicket Road, Polesend, the Dwarf Hall, the Source Hall, the Vorrhallow and Heartwood hits, Vorrund's burst tell, the Warden's wave tell, an Amberlee shop). 6.9 at pass 800, from a different grader, so read the list, not only the number. What works: each zone has its own palette and light; the pouring crucible, the root-split gate and the flooded vault give rooms an identity; the hero reads at once. Its defects in order: long flat rooms with level floors and solid tile up to half the screen (the kennels, Polesend, the Vorrhallow hit; the Smelter is no longer named); masonry and bark tiles repeat in bands; backdrops look procedural; uneven pixel density (the crystals, the fountain, the clock); hits are small and cluttered; small foes sink into the scene; the town is a line-up; guardians' arenas are ordinary corridors and the Warden's footing; one trestle everywhere; too many even glows; the shop's dead space; a plain HUD and minimap.",
+  "areas": {
+   "Art and cohesion": 6.4,
+   "Environments": 6.3,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.3,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
