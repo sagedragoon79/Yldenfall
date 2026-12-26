@@ -1300,5 +1300,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 806)",
+  "overall": 6.4,
+  "note": "Pass 806 spread (the Fountain Plaza, the Vorrhallow kennels, the Storm Ledge, the Vorrhallow and Spires hits, Skyrend's dive tell, the Warden's wave tell, an Amberlee shop, Polesend, the Amber Falls, the Hornet Gallery, the Rail Gallery). 6.3 at pass 805, the same rooms and a different grader, so read the list, not only the number. What works: the hero reads in every zone; each zone has its own palette; the hive, the amber fall, the trestle mine and Polesend's houses have real identity; the Warden's silhouette and glint; a clean shop panel. Its defects in order: mixed pixel sizes (crystals, roots, branches) and flat backdrops elsewhere; dead mass; stair-stepped terrain; a muddy, crowded Spires backdrop (no longer called flat); Skyrend's finish; small tangled hits; small foes; the Warden's stamped water; a lifeless plaza; light that does not shape the scene; hazards and platforms that differ; portraits, font and minimap.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.4,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.3,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
