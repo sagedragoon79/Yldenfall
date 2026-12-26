@@ -11,13 +11,18 @@ game test suite is Godot-only and CI does not run Python unit tests; run this
 guard with `python tools/art/test_tilegen.py` after touching either. Exit code
 is non-zero on the first failure, so it mutation-checks by a plain re-run.
 """
+import functools
 import math
 import random as _r
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np  # noqa: E402
 import tilegen as tg  # noqa: E402
+
+# A dozen tests read the same ridges, and nothing here changes one: draw each once.
+tg.ridge = functools.lru_cache(maxsize=None)(tg.ridge)
 
 
 def _nearest(name):
@@ -1171,7 +1176,7 @@ def test_a_spire_has_a_form_of_its_own():
     count = Counter(raw[i:i + 4] for i in range(0, len(raw), 4) if raw[i + 3])
     near = max(count.values())
     rest = sum(count.values()) - near
-    most = max(v for v in count.values() if v != near)
+    most = max(v for k, v in count.items() if v != near and k[3] < 255)
     assert most * 10 < rest * 3, f"one colour holds {most / rest:.2f} of the far plane"
     px = img.load()
     under = 0
@@ -1185,7 +1190,7 @@ def test_a_spire_has_a_form_of_its_own():
             y += 1
         under += gap >= 4
     assert under >= 60, f"only {under} columns of sky under a bridge"
-    # The layer still repeats sideways: the hill's terraces and bands meet at the seam.
+    # The layer still repeats sideways: the rock's faces meet at the seam.
     assert all(abs(px[0, y][3] - px[tg.BG_W - 1, y][3]) <= 40 for y in range(tg.RIDGE_BASE, tg.BG_H)), "the seam is closed"
 
 
@@ -1885,7 +1890,7 @@ def test_evercrown_cells_join_across_tile_edges():
 def _island_image(cx=300, cy=200, w=160, seed=3):
     import math
     img = tg.Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
-    tg.island(img, cx * tg.D, cy * tg.D, w * tg.D, _r.Random(seed))
+    tg.far_island(img, cx * tg.D, cy * tg.D, w * tg.D, _r.Random(seed))
     return img
 
 
@@ -1895,62 +1900,41 @@ def _island_pixels(img):
 
 
 def test_island_is_shaded_on_a_ramp_not_one_fill():
-    # The pass 540 grade called the Spires' sky islands "flat single-fill props":
-    # a magenta cone with one green line. The rock is now a four-tone ramp plus an
-    # outline, the grass three tones, every one a master palette value. (Painting
-    # the rock in one tone fails the count.)
+    # The pass 540 grade called the Spires' sky islands "flat single-fill props". The
+    # rock is cut into a rim, a lit face, a middle tone and a shadow at least, each of
+    # them seen. (Painting the rock in one tone fails.)
+    from collections import Counter
     px = _island_pixels(_island_image())
-    names = {n for n, v in tg.PAL.items()}
-    used = {next(n for n in names if tg.PAL[n][:3] == col[:3]) for col in set(px.values())}
-    rock = used & set(tg.ISLAND_ROCK)
-    assert rock == set(tg.ISLAND_ROCK), f"the rock uses only {sorted(rock)}"
-    assert tg.ISLAND_LINE in used, "no outline"
-    assert set(tg.ISLAND_GRASS) <= used, f"the grass lip uses only {sorted(used & set(tg.ISLAND_GRASS))}"
-
-
-def test_island_keeps_the_world_pixel_grain():
-    # The old island was hatched at half-size atlas pixels; the prop is now painted
-    # in whole world pixels (D x D blocks), like the rest of the game.
-    img = _island_image()
-    D = tg.D
-    for (x, y) in _island_pixels(img):
-        bx, by = x - x % D, y - y % D
-        assert img.getpixel((bx, by)) == img.getpixel((x, y)), f"a half pixel at {x},{y}"
+    seen = Counter(col[:3] for col in px.values())
+    ramp = [tg.PAL[n][:3] for n in tg.MID_ISLAND_ROCK]
+    assert set(seen) <= set(ramp), "a tone off the island's ramp"
+    assert all(seen[t] > 0.015 * len(px) for t in ramp[:4]), [seen[t] for t in ramp]
 
 
 def test_island_is_lit_from_the_upper_left():
-    # Light falls from the upper left: the rock's left half is brighter than its
-    # right, and its top band brighter than its hanging spurs. (Swapping the
-    # light to the right fails the first; dropping the depth term the second.)
+    # The rock's left half is brighter than its right, and its top band brighter than
+    # its hanging spurs. (Dropping the light's `u` term fails the first, its `v` the second.)
     px = _island_pixels(_island_image())
-    rock = {p: c for p, c in px.items() if c[:3] in {tg.PAL[n][:3] for n in tg.ISLAND_ROCK}}
-    xs = sorted(x for x, _ in rock)
-    ys = sorted(y for _, y in rock)
+    xs = sorted(x for x, _ in px)
+    ys = sorted(y for _, y in px)
     xm, ym = xs[len(xs) // 2], ys[0] + (ys[-1] - ys[0]) // 3
 
     def lum(sel):
-        v = [sum(c[:3]) for p, c in rock.items() if sel(p)]
+        v = [sum(c[:3]) for p, c in px.items() if sel(p)]
         return sum(v) / max(1, len(v))
     assert lum(lambda p: p[0] < xm) > lum(lambda p: p[0] >= xm) + 10, "the left flank is not the lit one"
     assert lum(lambda p: p[1] < ym) > lum(lambda p: p[1] >= ym) + 10, "the spurs are as bright as the top"
 
 
-def test_island_outline_is_selective():
-    # The dark outline closes the shadow side and the underside, not the lit
-    # flank: almost every rock pixel with open sky to its right is outline, while
-    # most with open sky to its left are a lit tone. (A full outline all round
-    # fails the second.)
+def test_island_is_closed_on_its_shadow_side_only():
+    # Nearly every rock pixel with open sky to its right is in shadow, and most with
+    # open sky to their left are not. (A dark line all round fails the second.)
     px = _island_pixels(_island_image())
-    D = tg.D
-    line = tg.PAL[tg.ISLAND_LINE][:3]
-    rock = {tg.PAL[n][:3] for n in tg.ISLAND_ROCK} | {line}
-    drawn = {(x // D, y // D) for (x, y) in px}  # open sky is undrawn, not moss
-    cells = {(x // D, y // D): c[:3] for (x, y), c in px.items() if c[:3] in rock}
-    right = [c for (x, y), c in cells.items() if (x + 1, y) not in drawn]
-    left = [c for (x, y), c in cells.items() if (x - 1, y) not in drawn and (x, y + 1) in cells]
-    assert len(right) > 20 and len(left) > 10
-    assert sum(c == line for c in right) / len(right) > 0.9, "the shadow side is not outlined"
-    assert sum(c == line for c in left) / len(left) < 0.3, "the lit flank is outlined"
+    dark = {tg.PAL[n][:3] for n in tg.MID_ISLAND_ROCK[3:]}
+    right = [c[:3] in dark for (x, y), c in px.items() if (x + 1, y) not in px]
+    left = [c[:3] in dark for (x, y), c in px.items() if (x - 1, y) not in px]
+    assert sum(right) / len(right) > 0.75, f"the shadow side is open ({sum(right) / len(right):.2f})"
+    assert sum(left) / len(left) < 0.5, f"the lit flank is closed ({sum(left) / len(left):.2f})"
 
 
 def test_islands_are_not_one_stamp():
@@ -3079,7 +3063,7 @@ def _painted_tops(img, cx, w):
 def test_a_far_island_has_no_level_top_to_land_on():
     # Bible 12.209 (pass 787): the pass 785 grade saw the Spires' backdrop islands
     # "carry the same grass line as real platforms, so they invite false jumps".
-    # (Giving the crown back its grass lip fails this.)
+    # (Leaving `island_crags` off fails this.)
     import random as _r
     from PIL import Image
 
@@ -3087,14 +3071,10 @@ def test_a_far_island_has_no_level_top_to_land_on():
         for seed in range(6):
             w = 160 * tg.D // 2
             img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
-            tg.island(img, 400 + seed, 400, w, _r.Random(seed), grass=None, habit=habit)
+            tg.far_island(img, 400 + seed, 400, w, _r.Random(seed), habit)
             tops = _painted_tops(img, 400 + seed, w)
             assert _longest_level_run(tops) <= 10, f"{habit} {seed}: {_longest_level_run(tops)} px of its top are level"
             assert max(tops) - min(tops) >= 6, f"{habit} {seed}: its crown rises only {max(tops) - min(tops)} px"
-    # The control: the old lip is level but for its blades.
-    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), (0, 0, 0, 0))
-    tg.island(img, 400, 400, 160, _r.Random(1))
-    assert max(_painted_tops(img, 400, 160)) - min(_painted_tops(img, 400, 160)) < 6
 
 
 def test_the_shipped_spires_islands_are_crags():
@@ -3106,6 +3086,79 @@ def test_the_shipped_spires_islands_are_crags():
         assert run <= 10, f"the {habit} at {cx:.0f} has {run} px of level top"
     moss = {tg.c(n) for n in ("moss-1", "moss-2", "leaf-1", "leaf-2", "leaf-3")}
     assert not moss & {p for _, p in img.getcolors(1 << 20)}, "a far island wears a green line"
+
+
+# --- The Spires' backdrop is painted (bible 12.228, pass 806) ----------------------
+def _longest_hairline(a):
+    """The longest run of columns that a thin line crosses: a stroke at most 3 px
+    thick between two like tones, moving a row or two at most from column to column."""
+    lum = a[..., :3].astype(int).sum(-1)
+    thin = np.zeros(lum.shape, bool)
+    for t in (1, 2, 3):
+        up, down = np.roll(lum, 1, 0), np.roll(lum, -t, 0)
+        same = np.ones(lum.shape, bool)
+        for k in range(1, t):
+            same &= np.roll(lum, -k, 0) == lum
+        start = same & (up == down) & (lum < up)
+        for k in range(t):
+            thin |= np.roll(start, k, 0)
+    run = np.zeros(lum.shape[0], int)
+    best = 0
+    for x in range(lum.shape[1]):
+        reach = np.max([np.roll(run, k) for k in (-2, -1, 0, 1, 2)], 0)
+        run = np.where(thin[:, x], reach + 1, 0)
+        best = max(best, run.max())
+    return best
+
+
+def test_the_spires_rock_has_no_ruled_lines():
+    # The pass 805 grade: "flat hard-edged shapes", the "striped hills". Terrace lines
+    # ran along the whole hill. (Drawing one back over the rock fails this.)
+    a = np.array(tg.ridge_layer("spires"))[tg.RIDGE_BASE + 24 * tg.D:]
+    assert _longest_hairline(a) <= 60, f"a line runs {_longest_hairline(a)} px along the rock"
+    for x in range(0, 200):
+        a[60 + x // 20:62 + x // 20, x, :3] = 0
+    a[58:72, 0:200, :3] = np.where(a[58:72, 0:200, :3].any(-1, keepdims=True), 90, 0)
+    assert _longest_hairline(a) >= 180, "the measure sees a ruled line"
+
+
+def test_the_spires_rock_is_laid_in_clusters():
+    # No dither, no lone dots, and three tones at least in each plane.
+    a = np.array(tg.ridge_layer("spires")).astype(int)
+    key = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+    for name, rows, alpha in (("the far planes", slice(tg.RIDGE_BASE + 8 * tg.D, tg.RIDGE_BASE + 50 * tg.D), tg.RIDGE_A),
+                              ("the near plane", slice(tg.RIDGE_BASE + 90 * tg.D, tg.BG_H - 40), 255)):
+        k, on = key[rows], a[rows][..., 3] == alpha
+        alike = sum((np.roll(k, (dy, dx), (0, 1)) == k).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - 1
+        lone = ((alike <= 1) & on)[1:-1].sum() / on[1:-1].sum()
+        assert lone < 0.01, f"{name}: {lone:.3f} of it is lone dots"
+        _, n = np.unique(k[on], return_counts=True)
+        assert (n > 0.05 * on.sum()).sum() >= 3, f"{name}: {(n / on.sum()).round(2)} is not three tones"
+
+
+def test_the_spires_planes_recede():
+    # Each plane is darker than the one behind it, so they stand apart in the haze.
+    # (One ramp for all three merges them, as the first draft did.)
+    lum = lambda ramp: sum(sum(w * v for w, v in zip((0.3, 0.59, 0.11), tg.c(n))) for n in ramp[1:4]) / 3
+    far, mid, near = lum(tg.RANGE_FAR), lum(tg.RANGE_MID), lum(tg.RANGE_NEAR)
+    assert far > mid + 12 and mid > near + 12, f"far {far:.0f}, middle {mid:.0f}, near {near:.0f}"
+
+
+def test_the_far_islands_are_painted_at_the_layers_own_grain():
+    # The pass 805 grade: "the Spires' floating rocks are chunkier than the hero". They
+    # were laid in blocks of D px. (Laying them with `block` fails this.)
+    a = np.array(tg.spires_mid()).astype(int)
+    cells = a.reshape(tg.BG_H // 2, 2, tg.BG_W // 2, 2, 4).transpose(0, 2, 1, 3, 4).reshape(-1, 4, 4)
+    cells = cells[cells[..., 3].any(-1)]
+    broken = (cells != cells[:, :1]).any((1, 2)).mean()
+    assert broken > 0.12, f"only {broken:.2f} of the islands' 2 px cells hold any finer detail"
+
+
+def test_the_shipped_spires_backdrop_is_fresh():
+    from PIL import Image
+    for name, layer in (("ridge", tg.ridge_layer), ("far", tg.far_layer)):
+        shipped = Image.open(tg.BG / f"spires_{name}.png").convert("RGBA")
+        assert shipped.tobytes() == layer("spires").convert("RGBA").tobytes(), f"assets/bg/spires_{name}.png is stale"
 
 
 def test_the_sunken_far_stone_grows_from_the_roof_or_the_floor():

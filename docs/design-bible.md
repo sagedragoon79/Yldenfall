@@ -3115,6 +3115,7 @@ The pass 615 grade: "the far skylines are flat one-value silhouettes (plaza, sto
 - **A form of its own** (`tilegen._spire`, `SPIRE_FORMS`). A spire is a needle under a cone, a notched crown, a tower sheared off at a slant in ragged steps, or a keep: a shaft (a needle or a sheared one) on a base 8 to 12 px broader and about half its height, with a sloped shoulder. Shafts are 6 to 14 px wide and 30 to 68 px tall, 24 to 46 px apart. A spire still stands level at its centre's ground.
 - **Bridges** (`_spire_span`, `SPIRE_SPAN_SHARE`, `SPIRE_SPAN_GAP`). About half the pairs of spires whose walls stand 10 to 40 px apart are joined by a bridge on a pointed arch, thin at its crown and deep where it springs from a tower. Every other bridge still stands whole; the rest have fallen and leave a stub on each tower. The sky shows under a bridge (the layer is cut clear there, down to the hill). A spire carries one bridge at most: two made a cross of it.
 - **More than one value** (`_spire_detail`, `SPIRE_WALL`, `SPIRE_ROOF_A`, `SPIRE_LIT_A`, `SPIRE_SHADE_A`). Each spire takes one of five wall tones and is shaded as a round wall, lit on its west third and dark on its east; a cone is lit on its west side over a dark eave; string courses band the shaft at the spire's own spacing; a sheared top shows a pale line of raw stone and a crack running down from it; a keep's shoulder has a lit ledge. A spire's wall ends at the hill it stands on. One or two slits high in the shaft, some lit ember-2 with a faint glow, never the town's windows.
+- (Since pass 806 the hill is painted rock and the towers are built of blocks: 12.228. The walls, terraces and nearer row listed here are how they stood until then.)
 - **The hill has terraces** (`SPIRE_TERRACE`, `SPIRE_TERRACE_A`). Four lines follow the hill's crest at 8, 19, 32 and 47 px below it, each band of ground a little darker than the one above, with stretches of old walling along them (a lit lip over a dark line). No one color now holds a fifth of the far plane.
 - **The nearer row.** The mist lies on the ground the near spires stand on, not on their crests (each wore a pale cap of it), and a near spire's west wall is lit down to its foot (`SPIRE_NEAR_LIT_A`). The near row takes the same forms, without bridges.
 - **Not done here.** The near plane is still one tone under its lit walls. Whether the row is too busy behind a fight is for Sean to judge in play; the haze (12.5) recedes it as before. No other zone's ridge changed: every other generated picture is byte for byte the same.
@@ -4699,6 +4700,22 @@ The rule: in a zone of laid stone, no joint of the wall's field may fall on a be
 - **Not done here.** Bark, earth and crystal still scatter tiles. The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
 
 Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
+
+### 12.228 The Spires' backdrop is painted (pass 806)
+
+The first defect of the pass 805 grade: "backdrops are a different art style, flat hard-edged shapes behind textured foregrounds", with the Spires' striped hills named first. Their ridge was a smooth hill with contour lines ruled along it, towers shaded in a checker, and one flat black row of teeth in front.
+
+- **Rock splits along flat faces** (`tools/art/crag.py`). Each face turns to or from the one light at the upper left, the light is cut into three or four steps, and each step is gathered into clusters. No ruled line, no dither, no lone dot.
+- **Three planes** (`tilegen.spire_range`). The far range carries the ruined city of 12.98, its towers and bridges where they stood. A middle range of crags is new. The near range has its own ruins and is painted to the layer's foot. Each is darker than the one behind it, and cloud lies between them. The first draft gave all three one value, and they merged into one wall.
+- **Towers are built of blocks.** A tower turns from light to shadow block by block. This replaces the tones, terraces and lit walls of 12.98 (`_spire_detail`, `SPIRE_TERRACE`), and the ridge's mist (12.83) in this zone.
+- **The islands are drawn at the layer's own grain** (`far_island`). They were laid in blocks of two pixels, chunkier than the hero. They keep their places, builds and crowns (12.101, 12.209), and are of the range's rock. The play layer's keels are unchanged, and brighter, so a deck still reads as a deck.
+- **The sky is in torn bands**, not a grain of single pixels, and the Tree's far limbs are four stout ones. Their twigs had crossed into a web of hairlines.
+
+The rule: a backdrop is lit from the play field's side and built of clusters, in three or four values a plane, and a farther plane is paler and calmer than a nearer one.
+
+- **Not done here.** The other zones' ridges, the plaza's city first, the Hornet Gallery's and the Amber Falls' arcs after it. The clouds are still laid in two-pixel blocks.
+
+Judged by eye at 1x and 2x, before and after, in seven Spires rooms. `tests/test_spires_skyline.gd`, and in `tools/art/test_tilegen.py` the tests from `test_the_spires_rock_has_no_ruled_lines` on.
 
 ## 13. Asset Production Plan
 
