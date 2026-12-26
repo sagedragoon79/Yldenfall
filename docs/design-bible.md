@@ -4622,6 +4622,22 @@ The rule: a guardian fights from where its face can be seen, and what strikes is
 
 Judged by eye at 1x and 2x, old beside new. `test_she_rears_back_off_him_and_her_face_is_clear`, `test_her_lanterns_hang_from_her`, `test_the_widows_body_is_planes_and_not_scratches`, `test_the_vine_is_not_one_more_stem_in_the_grass`.
 
+### 12.223 A ceiling is not a ruled line (pass 801)
+
+Six grades running, the first defect was the same: "rooms are boxes cut from tile, with long flat floors and ceilings". The top of the ground has had mounds and drapes since 12.103, and the ceilings of a few rooms were redrawn as vaults (12.74 to 12.202), but every flat underside in the game still ended on the tile grid.
+
+- **Pieces of the wall hang below the edge** (`BrokenSoffit`, `scripts/world/broken_soffit.gd`). They are two to seven tiles wide, large and small by turns, with bare edge between them, and each starts inside the ceiling's last course, so it overlaps the line it breaks. Where a roof meets a wall, rubble or root fills the corner.
+- **Each breaks as its zone is made.** Laid stone and plate (the Sunken Spring, Vorrhallow, the Spires, the Tower) break block by block along their courses, with half blocks gone and corners knocked off. Bark, earth and crystal (the Heartwood, the Boughs, the Haar, the Evercrown) break ragged.
+- **The depth follows the headroom.** 40 px over fourteen cells of open air or more, 24 over eleven, 10 over eight, and 5 in a passage. A plank counts as a floor. It is dressing, with no collision, and lies under every actor.
+- **Where it does not hang.** Hearthroot's vaults are kept whole by the people under them, and the Trials are bare blocks. Nothing hangs over a door, water, wind, a foe's perch, a secret's cover or a light, nor from the Spires' floating stones, which have their keels (12.82).
+- **The Smelter is two vaults** (`levels/tower/smelter.room`). It had the longest ruled roof of the rooms the grade named, 78 tiles at one height under a third of a frame of fill. It is 80x34 now, in the map cells it had (12.187): a high vault over the crucible, whose chains run up to it, then a pier that comes down to where the bat hangs, then a lower vault to the east. Everything played is where it was, eleven rows down, and an old save keeps its chest and its Mana Dew (`GameState.MOVED_PICKUPS`).
+
+The rule: no underside in the wild is a straight line for long. A new zone names how its wall breaks.
+
+- **Not done here.** The floors are still long and level. The Vorrhallow kennels and the Thicket Road are still 23 tiles tall, with fill above and below. A wall's face is still straight, since the hero climbs it.
+
+Judged by eye at 1x in eleven rooms of the eight zones, before and after. `tests/test_broken_soffit.gd`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

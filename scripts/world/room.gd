@@ -54,6 +54,7 @@ var _cover_deep: DeepShade
 var _cover_floor: FloorShade
 var _soffit_shade: SoffitShade
 var _top_lip: TopLip
+var _broken_soffit: BrokenSoffit
 ## Where Carillon's rain lands (design bible 12.107); null where it does not rain.
 var _rain_landing: RainLanding
 ## Time-locked water cells (legend `f`), gathered into Waterfalls after the grid.
@@ -239,6 +240,10 @@ func build(text: String) -> void:
 	_top_lip = TopLip.new()
 	_top_lip.name = "TopLip"
 	add_child(_top_lip)
+	# And the ceiling breaks below its own (design bible 12.223).
+	_broken_soffit = BrokenSoffit.new()
+	_broken_soffit.name = "BrokenSoffit"
+	add_child(_broken_soffit)
 
 	# Emissive light pools from the room's fixed sources, drawn just over the raw
 	# tiles and under every actor (design bible 12.10). Added here, before the
@@ -396,6 +401,11 @@ func build(text: String) -> void:
 		_lay_on_cover(cover_lips)
 		cover_lips.setup(_solid_look, ramps, _secret_cells)
 		room_light.walls.append(cover_lips)
+
+	# Pieces of the wall hang below each flat roof (design bible 12.223): what overlaps the
+	# roof lies over its shades, and what hangs lies under every actor.
+	add_child(_broken_soffit.make_root())
+	_break_soffits(grid, decor)
 
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
@@ -747,6 +757,29 @@ func _grow_lip() -> void:
 	var skip := _secret_cells.duplicate()
 	skip.merge(_water)
 	_top_lip.setup(zone, _solid_look, size_tiles, _slope_cells, skip)
+
+
+## The roofs break over plain open air: not over a door, a foe's perch, water or wind,
+## nor beside a secret's cover, nor where a light of the decor hangs. The Spires' floating stones have
+## their keels (12.82).
+func _break_soffits(grid: Array[String], decor: Decor) -> void:
+	var bare := {}
+	for y in grid.size():
+		for x in grid[y].length():
+			var cell := Vector2i(x, y)
+			if grid[y][x] != "." or _water.has(cell):
+				bare[cell] = true
+	for at: Vector2 in decor.glows:
+		bare[Vector2i((at / TILE).floor())] = true
+	for cell: Vector2i in _secret_cells:
+		bare[cell + Vector2i.DOWN] = true
+	if zone in StoneKeel.ZONES:
+		var blocked := _solid_look.duplicate()
+		blocked.merge(_planks)
+		for keel: Dictionary in StoneKeel.plan(_solid_look, blocked, size_tiles, id.hash()):
+			for cell: Vector2i in keel.cells:
+				bare[cell + Vector2i.DOWN] = true
+	_broken_soffit.setup(zone, _solid_look, _haunch_cells(), _plain_slopes(), bare, _planks, size_tiles, id.hash())
 
 
 ## Rain reaches no secret's cover and no ground under water.

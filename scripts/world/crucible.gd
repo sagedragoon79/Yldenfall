@@ -47,9 +47,9 @@ const MOUTH_RY := 11.0
 const RIM := 2.0
 const TROUGH_W := 150
 ## Where the chains end, above the room's ceiling.
-const CHAIN_TOP := -320
+const CHAIN_TOP := -470
 ## The baked image's rectangle, in world pixels from the origin.
-const IMG := Rect2i(-90, -330, 180, 330)
+const IMG := Rect2i(-90, -480, 180, 480)
 ## The light, from the upper left and toward the viewer.
 const LIGHT := Vector3(-0.55, -0.65, 0.52)
 ## The metal's frames per second.
