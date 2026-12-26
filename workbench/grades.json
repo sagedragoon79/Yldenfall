@@ -1209,5 +1209,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 6.8
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 799)",
+  "overall": 6.3,
+  "note": "Pass 799 spread (the Fountain Plaza, Polesend, the Storm Ledge, the Thicket Road, the Smelter, the Vorrhallow hit, the Warden's wave tell, Snapcrown's vine tell, the Gloamweaver's sweep tell and her hanging, a shop, and one more room). 6.4 at pass 798, from a different grader, so read the list, not only the number. What works: the hero is an instant read in every zone; the Warden and Snapcrown have real presence; each zone has its own palette and mood; the shop panel is clean. Its defects in order: rooms are boxes with ruled ceilings and floors; the hero now stands over the Gloamweaver's head and forelegs in her sweep, and the glint sits on his cape; her body is noisy and her lanterns are flat rectangles; backdrops are weaker than the sprites; mixed pixel scale; too much dead black; the Warden is not grounded and his wave is stamped; small foes blend in; the hit lacks weight; props look pasted on; Snapcrown's floor vine is lost in the grass; the shop has empty space.",
+  "areas": {
+   "Art and cohesion": 6.2,
+   "Environments": 5.9,
+   "Characters and foes": 6.8,
+   "Combat readability": 6.2,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 6.6
+  }
  }
 ]
