@@ -73,6 +73,13 @@ animations of which sheet they replace:
     "min_island": 6,                  sheet pixels: a speck of the figure smaller than this, cut off
                                       from the rest once the dark rim is dropped (a thin antenna
                                       area-averaged into dots), is left out (12.175: the bee)
+    "planes": {"calm": 0.4, "lit": 0.6, "shade": 0.4, "keep": [30, 60, 0.6, 0.6]},
+                                      a small foe's paint under one light (12.226): its fine detail is
+                                      drawn `calm` of the way to flat, its drawn lines left (`line`: how
+                                      dark against the paint one is, 0.06); then its top-left faces
+                                      are raised by up to `lit` and its undersides sunk by up to
+                                      `shade`, in flat steps. `keep` is its accent, left as painted:
+                                      hues from and to (degrees), least saturation, value
     "rim": {"color": [r, g, b],       a cool rim light (12.2: readability): the figure's top and
             "mix": 0.5}               back edges (left, the sheets face right) lifted toward this
                                       color, so a brown figure stands off brown trees
@@ -395,6 +402,104 @@ def own_colors(name):
     return int(cfg.get("colors", 0))
 
 
+def _box_sum(v, y0, y1, x0, x1):
+    """At each pixel, the sum of `v` over the window from (y0, x0) to (y1, x1) about it."""
+    out = np.zeros_like(v)
+    for dy in range(y0, y1 + 1):
+        for dx in range(x0, x1 + 1):
+            out += _moved(v, -dx, -dy)
+    return out
+
+
+def _moved(v, dx, dy):
+    """`v` moved by (dx, dy), zeros coming in: `_shifted` for numbers."""
+    out = np.zeros_like(v)
+    h, w = v.shape[:2]
+    out[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = v[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+    return out
+
+
+def _flatten(rgb, solid):
+    """One pass of a Kuwahara filter over the figure's own pixels: each takes the mean of the
+    calmest 3 px square it is a corner of, so specks go and the edges between planes stay."""
+    on = solid.astype(float)
+    luma = rgb @ (0.299, 0.587, 0.114) * on
+    best = np.full(solid.shape, np.inf)
+    out = rgb.copy()
+    for y0, y1 in ((-2, 0), (0, 2)):
+        for x0, x1 in ((-2, 0), (0, 2)):
+            n = _box_sum(on, y0, y1, x0, x1)
+            mean = _box_sum(luma, y0, y1, x0, x1) / np.maximum(n, 1)
+            var = _box_sum(luma ** 2, y0, y1, x0, x1) / np.maximum(n, 1) - mean ** 2
+            # A square mostly off the figure says little about it.
+            var = np.where(n >= 4, var, var + 1.0)
+            tone = np.stack([_box_sum(rgb[..., c] * on, y0, y1, x0, x1) for c in range(3)], -1) / np.maximum(n, 1)[..., None]
+            hit = solid & (var < best)
+            out[hit] = tone[hit]
+            best = np.where(hit, var, best)
+    return out
+
+
+def _facing(solid):
+    """How far each pixel of the figure faces the key light, up and to the left (-1 to 1): the
+    slope of a dome raised over its silhouette, smoothed so the planes meet in clean lines."""
+    deep, left = np.zeros(solid.shape), solid.copy()
+    while left.any():
+        deep += left
+        left = left & _shifted(left, 1, 0) & _shifted(left, -1, 0) & _shifted(left, 0, 1) & _shifted(left, 0, -1)
+    dome = np.sqrt(deep)
+    for _ in range(3):
+        dome = _box_sum(dome, -1, 1, -1, 1) / 9.0
+    gy, gx = np.gradient(dome)
+    toward = gx * 0.45 + gy * 0.9
+    return toward / max(np.abs(toward[solid]).max(), 1e-6) if solid.any() else toward
+
+
+# The steps of light over a figure, on `_facing`'s scale: [from, share of the whole], light and shade.
+LIT_STEPS = ((0.10, 0.4), (0.30, 1.0))
+SHADE_STEPS = ((0.15, 0.45), (0.40, 1.0))
+# A drawn line, darker than this against the paint about it, is a joint or a seam: it stays.
+LINE = 0.06
+# Paint of this luma or more is a light.
+LIGHT = 0.8
+
+
+def _planes(rgb, alpha, spec):
+    """The manifest's "planes": a figure's paint (0..1) calmed, under one light in flat steps."""
+    solid = alpha >= 0.5
+    if not solid.any():
+        return rgb
+    weigh = (0.299, 0.587, 0.114)
+    calm = float(spec.get("calm", 0.0))
+    flat = _flatten(rgb, solid)
+    line = (flat - rgb) @ weigh > float(spec.get("line", LINE))
+    out = np.where(line[..., None], rgb, rgb * (1 - calm) + flat * calm)
+    toward = _facing(solid)
+    by = np.ones(solid.shape)
+    for at, share in LIT_STEPS:
+        by[toward > at] = 1.0 + float(spec.get("lit", 0.0)) * share
+    for at, share in SHADE_STEPS:
+        by[toward < -at] = 1.0 - float(spec.get("shade", 0.0)) * share
+    # The light falls on the paint and not on its lines, or a lit back loses its seams.
+    by = np.where(line, np.minimum(by, 1.0), by)
+    # Never past full value: a tone that clips loses its color, and brass goes to cream.
+    by = np.minimum(by, np.maximum(1.0 / np.maximum(out.max(-1), 1e-6), 1.0))
+    out = out * by[..., None]
+    # A light (an eye, a glint on a horn) is no plane: it stays as painted.
+    bright = rgb @ weigh >= LIGHT
+    out[bright] = np.maximum(out, rgb)[bright]
+    if spec.get("keep"):
+        lo, hi, least_s, least_v = spec["keep"]
+        mx, mn = rgb.max(-1), rgb.min(-1)
+        d = np.maximum(mx - mn, 1e-6)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+        inside = (hue >= lo) & (hue <= hi) if lo <= hi else (hue >= lo) | (hue <= hi)
+        own = inside & (d / np.maximum(mx, 1e-6) >= least_s) & (mx >= least_v)
+        out[own] = rgb[own]
+    return np.where(solid[..., None], out, rgb)
+
+
 class Importer:
     def __init__(self, name, cfg, cell, origin):
         """`cell` and `origin` are in sheet pixels (world pixels times the density)."""
@@ -461,7 +566,8 @@ class Importer:
         small = np.stack(chans, -1)
         alpha = small[..., 3]
         rgb = np.where(alpha[..., None] > 1e-6, small[..., :3] / np.maximum(alpha[..., None], 1e-6), 0)
-        return (rgb * self.gain).clip(0, 1), alpha
+        rgb = (rgb * self.gain).clip(0, 1)
+        return (_planes(rgb, alpha, self.cfg["planes"]) if self.cfg.get("planes") else rgb), alpha
 
     def own_palette(self, frames, count):
         """{"own-i": rgb} cut from the frames at game scale (median cut), darkest first."""

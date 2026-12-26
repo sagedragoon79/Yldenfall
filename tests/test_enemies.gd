@@ -554,6 +554,28 @@ func test_thunder_beetle_shell_and_the_ring_above_it() -> void:
 	check(b.is_in_group("pogo"), "the shell is a pogo target")
 
 
+## Pass 804 (bible 12.226): the discharge is lightning thrown from the shell, not a closed
+## outline, and it is drawn as far as it strikes and no farther.
+func test_the_beetles_discharge_is_bolts_and_not_an_outline() -> void:
+	for throw in 6:
+		var lines := ThunderBeetle.bolts(throw)
+		var far := 0
+		var sectors := {}
+		var past := 0.0
+		for line: PackedVector2Array in lines:
+			for p: Vector2 in line:
+				past = maxf(past, p.length())
+			if absf(line[0].length() - ThunderBeetle.SHELL_OUT) < 0.1:
+				check(line[-1].length() > ThunderBeetle.RADIUS - 0.5, "a bolt runs from the shell to the edge of the reach (%.1f)" % line[-1].length())
+				far += 1
+				sectors[int(fposmod(line[-1].angle(), TAU) / (TAU / 4.0))] = true
+		check(far == ThunderBeetle.BOLTS and lines.size() > far, "its bolts leave the shell, and some fork (%d, %d lines)" % [far, lines.size()])
+		check(past <= ThunderBeetle.RADIUS + 0.01, "nothing is drawn past what it strikes (%.1f)" % past)
+		check(sectors.size() == 4, "above it as much as beside it")
+	check(ThunderBeetle.bolts(0)[0] != ThunderBeetle.bolts(1)[0], "each throw is a new one")
+	check(ThunderBeetle.DISCHARGE / ThunderBeetle.THROW >= 3.0, "a discharge flickers through several")
+
+
 const TALL := [
 	"##############################",
 	"#............................#",

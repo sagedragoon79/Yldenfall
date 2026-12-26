@@ -138,11 +138,16 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 		check(share <= 0.2, "%s: the accent is a part of it, not the whole (%.1f%%)" % [id, share * 100.0])
 		if lit_up > 0:
 			check(gain_s / lit_up > 0.08, "%s: the accent is more saturated than the room's light leaves it (%.2f)" % [id, gain_s / lit_up])
-			check(gain_v / lit_up > 0.08, "%s: and lighter (%.2f)" % [id, gain_v / lit_up])
+			# A foe lit on its own sheet (12.226) has less left to lift.
+			check(gain_v / lit_up > (0.04 if FoeLight.OWN_LIGHT.has(id) else 0.08), "%s: and lighter (%.2f)" % [id, gain_v / lit_up])
 			check(hue_drift < 0.03, "%s: in the hue it was painted" % id)
 		# What is not the accent is as it was (on the foe's key, 12.149): the
 		# outline, the white, a grey.
-		for c: Color in [Color.BLACK, Color.WHITE, Color(0.4, 0.4, 0.4), Color("3a4450")]:
+		# (One with a light of its own, 12.226, takes less of the fill: only its ends are the same.)
+		var tones: Array[Color] = [Color.BLACK, Color.WHITE]
+		if not FoeLight.OWN_LIGHT.has(id):
+			tones.append_array([Color(0.4, 0.4, 0.4), Color("3a4450")])
+		for c: Color in tones:
 			# (A painted guardian has the room's light cast on it as well, 12.217.)
 			var by := FoeLight.cast_for("tower", id)
 			check(FoeLight.lit(c, "tower", id).is_equal_approx(FoeLight.lit(FoeLight.keyed(c, id), "tower") * by), "%s: %s is lit as before" % [id, c.to_html(false)])
@@ -283,7 +288,8 @@ const KEY_V := 0.43
 const KEY_S := 0.43
 const KEY_SLACK_V := 0.05
 const KEY_SLACK_S := 0.08
-const KEY_EXEMPT := ["lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis", "seed_bomber", "bark_knight"]
+const KEY_EXEMPT := ["lantern_ghost", "crystal_dwarf", "spring_eel", "leaf_mantis", "seed_bomber", "bark_knight",
+	"clockwork_hound", "hornet", "minecart_rider", "thunder_beetle"]
 
 
 ## The median value and mean saturation of a sheet's body (opaque, not the
@@ -305,7 +311,8 @@ func _body_key(id: String, key: Array) -> Vector2:
 
 
 func test_the_cast_is_painted_in_one_key() -> void:
-	check(FoeLight.KEYS.has("thunder_beetle") and FoeLight.KEYS.has("hornet"), "the beetle and the bee are put on the key")
+	for id: String in FoeLight.OWN_LIGHT:
+		check(id in KEY_EXEMPT and not FoeLight.KEYS.has(id), "%s carries its own light, which a key would flatten" % id)
 	for f in DirAccess.get_files_at("res://scripts/enemies/"):
 		if not f.ends_with(".gd") or f == "enemy.gd":
 			continue
@@ -333,11 +340,9 @@ func test_the_cast_is_painted_in_one_key() -> void:
 			var mat := FoeLight.material_for("tower", id)
 			check(mat != FoeLight.material_for("tower"), "%s: its key has a material" % id)
 			check((mat.get_shader_parameter("key") as Vector2).is_equal_approx(Vector2(key[0], key[1])), "%s: the shader has its key" % id)
-	# The beetle comes up out of its dark purple and the bee steps down.
-	var beetle := FoeLight.lit(Color("4a2a6a"), "spires", "thunder_beetle")
-	check(beetle.v > FoeLight.lit(Color("4a2a6a"), "spires").v and beetle.s < FoeLight.lit(Color("4a2a6a"), "spires").s,
-		"the beetle's purple is lighter and less saturated than painted")
-	check(FoeLight.lit(Color("8090a0"), "heartwood", "hornet").v < FoeLight.lit(Color("8090a0"), "heartwood").v, "the bee's wings and body are darker")
+	# The Iron Dwarf comes up out of his dark plate and the Blinkhop steps down.
+	check(FoeLight.lit(Color("403428"), "tower", "iron_dwarf").v > FoeLight.lit(Color("403428"), "tower").v, "the Iron Dwarf's plate is lighter")
+	check(FoeLight.lit(Color("8090a0"), "heartwood", "blinkhop").v < FoeLight.lit(Color("8090a0"), "heartwood").v, "the Blinkhop's body is darker")
 	check(FoeLight.material_for("gym", "thunder_beetle") == null, "outside a zone a foe still draws as painted")
 
 
@@ -412,3 +417,45 @@ func test_the_mantis_keeps_its_thin_legs() -> void:
 						loose += 1
 			check(loose == 0, "%s %d: no leg is cut off from the body (%d loose px)" % [anim, f, loose])
 			check(box.size.y < least and seen.size() > 600, "%s %d: and the figure is whole (%d px)" % [anim, f, seen.size()])
+
+
+## Pass 804 (bible 12.226). The pass 803 grade's first defect: "small foes lack presence",
+## the hound, the bee, the cart rider and the beetle by name. Each carries one light on its
+## sheet, and the room's light leaves it there: its upper side stands well over its under
+## side, and over the darkest of its room.
+const LIT_IN := {"clockwork_hound": ["idle", "vorrhallow"], "hornet": ["fly", "heartwood"],
+	"minecart_rider": ["roll", "tower"], "thunder_beetle": ["idle", "spires"]}
+
+
+func test_a_small_foe_has_one_lit_side() -> void:
+	check(LIT_IN.size() == FoeLight.OWN_LIGHT.size(), "every foe with a light of its own is measured")
+	for id: String in LIT_IN:
+		var zone: String = LIT_IN[id][1]
+		var d := Sheet.get_sheet(id)
+		var img := (d.tex as Texture2D).get_image()
+		var row := int(d.animations[LIT_IN[id][0]].row) * int(d.cell.y)
+		# The first and last three world px of each column's body: its top and its underside.
+		var up: Array[float] = []
+		var down: Array[float] = []
+		for x in int(d.cell.x):
+			var body: Array[float] = []
+			for y in int(d.cell.y):
+				var c := img.get_pixel(x, row + y)
+				if c.a > 0.5 and c.v >= 0.12:
+					body.append(FoeLight.luma(FoeLight.lit(c, zone, id)))
+			if body.size() >= 12:
+				up.append_array(body.slice(0, 6))
+				down.append_array(body.slice(-6))
+		up.sort()
+		var mean := func(of: Array[float]) -> float: return of.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxf(of.size(), 1.0)
+		var lit: float = mean.call(up)
+		var shade: float = mean.call(down)
+		check(lit > shade * 1.5, "%s: its top is lit (%.2f over %.2f)" % [id, lit, shade])
+		check(up[up.size() * 4 / 5] > FoeLight.luma(Backdrop.ZONE_HAZE[zone]) + 0.25, "%s: and stands well over its room's dark (%.2f)" % [id, up[up.size() * 4 / 5]])
+		# The room takes less from it than from the rest of the cast, and the shader agrees.
+		var mat := FoeLight.material_for(zone, id)
+		check(mat != FoeLight.material_for(zone), "%s: has a material of its own" % id)
+		check(FoeLight.fill_share(id) < 1.0 and FoeLight.mute_for(id) < FoeLight.MUTE, "%s: is filled and muted less" % id)
+		check((mat.get_shader_parameter("fill") as Vector2).is_equal_approx(Vector2(FoeLight.FILL_GAIN, FoeLight.FILL_ADD) * FoeLight.fill_share(id))
+			and is_equal_approx(mat.get_shader_parameter("mute"), FoeLight.mute_for(id)), "%s: in the shader too" % id)
+	check(is_equal_approx(FoeLight.mute_for("shade_knight"), FoeLight.MUTE) and FoeLight.fill_share("shade_knight") == 1.0, "the rest of the cast is as it was")
