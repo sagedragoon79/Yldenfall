@@ -3203,7 +3203,7 @@ SPIRES_ISLANDS = []
 # its rim and lit face are the keels' mid and shadow tones, and its outline is the
 # night it hangs in. Its lip was storm-dulled moss until the pass 785 grade read that
 # level line as "the same grass line as real platforms": it is broken crags now (12.209).
-MID_ISLAND_ROCK = ("night-3", "night-2", "crystal-1", "night-1", "crystal-0")  # rim, lit, mid, shadow, cleft
+MID_ISLAND_ROCK = ("crystal-2", "night-2", "crystal-1", "night-1", "crystal-0")  # rim, lit, mid, shadow, cleft
 
 
 def spires_mid():
@@ -5469,13 +5469,13 @@ def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
 # (`crag`), the ruins built of blocks, with cloud lying between the planes.
 # A plane's ramp, lightest first: its lit edge, lit face, body, shadow, cleft. The
 # farther the plane, the paler and the calmer, so the three stand apart in the haze.
-RANGE_FAR = ("stone-3", "stone-2", "night-2", "night-2", "stone-1")
+RANGE_FAR = ("stone-3", "stone-2", "night-2", "stone-1", "stone-1")
 RANGE_MID = ("stone-2", "stone-1", "night-1", "night-1", "stone-0")
 RANGE_NEAR = ("stone-1", "night-1", "stone-0", "night-0", "night-0")
 RANGE_CUTS = (0.55, -0.05, -0.6)       # where the light on a face is cut into steps
 RANGE_MID_DROP = 34 * D                # the middle plane's resting y, below RIDGE_BASE
 RANGE_CRAG = (10 * D, 26 * D, 20 * D)   # how far a plane's crags stand over its roll
-RANGE_CLOUD = ("night-2", "night-1")   # the cloud lying at the foot of the far and the middle plane
+RANGE_CLOUD = ("stone-2", "night-2")   # the cloud lying at the foot of the far and the middle plane
 # What a far tower is built of: its lit edge, lit face, body and shadow.
 SPIRE_STONE = (("stone-3", "stone-2", "stone-1", "stone-0"), ("slate-2", "slate-2", "slate-1", "slate-0"),
                ("ash-2", "ash-2", "ash-1", "ash-0"), ("stone-2", "night-2", "night-1", "night-0"))
@@ -5545,7 +5545,7 @@ def _tower(px, sp, tops, foot, stone, course, seed, alpha, light=None):
     shaft = [dx for dx in sorted(sp["roof"]) if abs(dx) <= half]
     for dx in sorted(sp["roof"]):
         x = (sp["cx"] + dx) % BG_W
-        top = int(round(sp["at"] - sp["roof"][dx]))
+        top = sp["at"] - int(round(sp["roof"][dx]))
         if top > tops[x]:
             continue  # another tower stands in front here
         for y in range(max(0, top), min(int(foot[x]), BG_H)):
@@ -5566,7 +5566,7 @@ def _tower(px, sp, tops, foot, stone, course, seed, alpha, light=None):
     if light is None or len(shaft) < 3 * D:
         return
     # A slit or two high in the shaft, some of them lit.
-    top = max(int(round(sp["at"] - sp["roof"][dx])) for dx in shaft)
+    top = max(sp["at"] - int(round(sp["roof"][dx])) for dx in shaft)
     for n, wy in enumerate((max(top, eave) + 6 * D, max(top, eave) + 21 * D)):
         x = (sp["cx"] - D // 2) % BG_W
         if wy + 7 * D >= min(foot[x], shoulder) or (n and hash2(sp["cx"] // D, 7, 61) < 0.5):
