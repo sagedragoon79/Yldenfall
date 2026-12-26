@@ -1248,5 +1248,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 6.8
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 802)",
+  "overall": 6.2,
+  "note": "Pass 802 spread (the Fountain Plaza, the Vorrhallow kennels, the Thicket Road, Polesend, the Dwarf Hall, the Source Hall, the Smelter, the Vorrhallow and Boughs hits, Vorrund's burst tell, the Warden's wave tell, an Amberlee shop). 6.4 at pass 801, from a different grader, so read the list, not only the number. What works: each zone has its own palette and light; the jungle, the lantern-lit village and the foundry ladle are recognizable at a glance; the hero reads in every frame, and the two guardians have strong silhouettes. Its defects in order: terrain is one repeated tile cut by ruler-straight 45-degree diagonals (the kennels, the Thicket Road, the Smelter, the Source Hall); mixed pixel densities (the wall crystals); generic backdrops with no landmark; small foes disappear; hits lack force; the Warden's stamped wave and Vorrund's empty arena; the village as a line on a shelf; pasted-on props; light that doesn't touch surfaces; a plain shop; foreground ferns at even gaps.",
+  "areas": {
+   "Art and cohesion": 6.0,
+   "Environments": 6.1,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.0,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 6.5
+  }
  }
 ]
