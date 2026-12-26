@@ -4638,6 +4638,21 @@ The rule: no underside in the wild is a straight line for long. A new zone names
 
 Judged by eye at 1x in eleven rooms of the eight zones, before and after. `tests/test_broken_soffit.gd`.
 
+### 12.224 A floor is not a ruled line either (pass 802)
+
+The other half of 12.223. The pass 801 grade took the Smelter off its list and kept the Vorrhallow kennels and the Thicket Road on it: "long flat rooms with level floors and solid tile filling up to half the frame". It also found the crystal halls' glows "even and too many".
+
+- **The kennels are three bays** (`levels/vorrhallow/kings_kennels.room`, 80x34, in the map cells it had). You come in on a landing under a low vault, take a stair down to the hounds' floor under the high one, and climb a stair to a terrace with the shrine and the throne's door. The Witherbloom scroll's loft is a balcony on the great pier between the second bay and the third. The shaft to the Alpha's den, the hidden planks and the loft keep their places over the hounds' floor. The trestle that led nowhere is gone.
+- **The Thicket Road runs over the roots** (`levels/boughs/thicket_road.room`, 60x34). The road drops from the landing to the thorn pit and climbs again beyond it, under two hollows with a hanging trunk between them, and the elves' wind-niche is cut in that trunk. The wind over it is a taller band. Each bounce-pod, the pit and the niche keep the shape their jumps are measured by, so the niche still opens only once the Sky Spring turns the wind.
+- **Old saves keep what they took** (`GameState.MOVED_PICKUPS`, five of them), and a rest at the kennels' shrine wakes on the terrace (`MOVED_RESTS`).
+- **One crystal lights each stretch.** In Vorrhallow and the Evercrown one crystal in any fourteen tiles burns, at one of three sizes, and the rest near it are embers at a quarter (`Decor.shares`). Lanterns and fungus elsewhere are as they were.
+
+The rule: a wild room at the view's height stands its floor on two or three levels, joined by a slope you can walk, and its fill stays under a third of the frame.
+
+- **Not done here.** The vaults' haunches are still true diagonals. Polesend is still level. The guardians' arenas still look like corridors.
+
+Judged by eye at 1x, before and after. `tests/test_room_floors.gd`; the jumps, climbs, pogo routes and the niche are played by the sweeps of section 14.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

@@ -16,11 +16,20 @@ const WALL_CHANCE := 8
 ## (pass 620) saw "identical banners" in a row along the plaza's ceiling. A piece
 ## that would repeat a neighbour takes the next variant its neighbours don't have.
 const NO_REPEAT := Vector2i(5, 1)
+## The halls whose glows are crystal, and there are many (design bible 12.224, pass 802): a grade
+## found them "even and too many". One crystal lights each stretch of EMBER_REACH, large or
+## small by its place, and the rest about it are embers.
+const CRYSTAL_HALLS := ["vorrhallow", "evercrown"]
+const EMBER_REACH := 14.0 * 16.0
+const EMBER := 0.25
+const BURNS := [0.6, 0.85, 1.15]
 const GLOW_COLORS := {"heartwood": Color("84cbd6"), "hearthroot": Color("f0c02e"), "tower": Color("f09040"), "haar": Color("f0d070"), "boughs": Color("f0e090"), "spires": Color("f0d070"), "vorrhallow": Color("e070e0"), "evercrown": Color("60e8f0"), "sunken": Color("8af0e8"), "trials": Color("e8e4dc")}
 
 ## [kind row, variant, cell] for every placed piece.
 var pieces: Array = []
 var glows: Array[Vector2] = []
+## How strongly each of `glows` burns, 1 a plain one. Only the crystal halls vary it (`shares`).
+var glow_shares: Array[float] = []
 ## The zone's glow colour, so RoomLight can pool the candle/fungus light onto the
 ## floor around each glow (design bible 12.10). Resolved in `build`.
 var pool_color: Color = Color.WHITE
@@ -60,6 +69,7 @@ func build(room_id: String, zone: String, grid: Array[String], skip: Dictionary)
 					_add(2, "wall", variant, cell)
 				elif _at(grid, cell + Vector2i.RIGHT) == "#":
 					_add(3, "wall", variant, cell)
+	glow_shares = shares(glows, zone, seed_value)
 	if not glows.is_empty():
 		_glow = Node2D.new()
 		_glow.z_index = 2
@@ -133,8 +143,29 @@ func _draw() -> void:
 
 
 func _draw_glow(color: Color) -> void:
-	for g in glows:
-		SoftGlow.draw(_glow, g, 18.0, color, 0.3)
+	for i in glows.size():
+		var share := share_of(i)
+		SoftGlow.draw(_glow, glows[i], 18.0 * lerpf(0.5, 1.0, share), color, 0.3 * minf(share, 1.0))
+
+
+## The share of glow `i`; one added since the room was built is a plain one.
+func share_of(i: int) -> float:
+	return glow_shares[i] if i < glow_shares.size() else 1.0
+
+
+## A share for each glow. Outside the crystal halls every one is 1: a lantern is a lantern.
+static func shares(at: Array[Vector2], zone: String, seed_value: int) -> Array[float]:
+	var out: Array[float] = []
+	var lit: Array[Vector2] = []
+	for g in at:
+		if not zone in CRYSTAL_HALLS:
+			out.append(1.0)
+		elif lit.any(func(l: Vector2) -> bool: return l.distance_to(g) < EMBER_REACH):
+			out.append(EMBER)
+		else:
+			lit.append(g)
+			out.append(BURNS[_roll(Vector2i(g), seed_value) % BURNS.size()])
+	return out
 
 
 ## No piece next to doors, hazards or things standing on the floor.
