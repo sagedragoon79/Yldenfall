@@ -1274,5 +1274,18 @@
    "UI and menus": 6.9,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 804)",
+  "overall": 6.4,
+  "note": "Pass 804 spread (the Fountain Plaza, the Vorrhallow kennels, the Hornet Gallery, Polesend, the Rail Gallery, the Storm Ledge, the Amber Falls, the Vorrhallow and Spires hits, Skyrend's dive tell, the Warden's wave tell, an Amberlee shop). 6.6 at pass 803, from a different grader and a partly different set, so read the list, not only the number. What works: each zone has its own palette and mood; the hero is easy to find; Skyrend, the Warden and his lit weapon, the giant hive and the thatched cottage are the strongest images. Its defects in order: masonry reads as a tile grid; flat, vector-like backdrops; dead space (Polesend, the Hornet Gallery); the Warden's footing and his wave; small foes lack presence (first at pass 803, fifth now); hits lack weight; Skyrend's backdrop competes with him; platforms as kit pieces; one spike comb in every zone; light that does not touch the scene; staged towns; a sparse shop.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.2,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.4,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
