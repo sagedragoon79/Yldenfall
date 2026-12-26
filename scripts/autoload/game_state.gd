@@ -121,6 +121,9 @@ const MOVED_PICKUPS := {
 	"tower/ore_vault:19,18": "tower/ore_vault:19,29",
 	"tower/ore_vault:19,19": "tower/ore_vault:19,30",
 	"tower/ore_vault:19,20": "tower/ore_vault:19,31",
+	# Pass 801, the Smelter rebuilt at 80x34: its chest and its Mana Dew, eleven rows down.
+	"tower/smelter:5,11": "tower/smelter:5,22",
+	"tower/smelter:73,7": "tower/smelter:73,18",
 }
 ## Breakable walls a newer build made a cell taller: new cell -> the old cell it grew from
 ## (pass 508, every passage four tiles tall). A save that broke the old wall has broken

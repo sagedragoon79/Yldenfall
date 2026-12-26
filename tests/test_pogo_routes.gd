@@ -51,7 +51,7 @@ const RUNS := [
 	["tower/rail_gallery", 21, 40, 49, Vector2i(39, 19), Vector2i(50, 19)],
 	["tower/slag_heap", 19, 20, 26, Vector2i(19, 15), Vector2i(27, 15)],
 	["tower/slag_heap", 19, 62, 65, Vector2i(61, 19), Vector2i(70, 18)],
-	["tower/smelter", 19, 44, 50, Vector2i(43, 14), Vector2i(51, 14)],
+	["tower/smelter", 30, 44, 50, Vector2i(43, 25), Vector2i(51, 25)],
 	["spires/storm_ledge", 32, 24, 30, Vector2i(23, 30), Vector2i(31, 30)],
 ]
 
