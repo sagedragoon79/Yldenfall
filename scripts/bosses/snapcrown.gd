@@ -134,6 +134,12 @@ const STEM_STRIPS := 8
 const LIGHT := Vector3(-0.5, -0.66, 0.56)
 const OUTLINE := Color("0d1c12")
 const STEM_RAMP: Array[Color] = [Color("0d1c12"), Color("1e4825"), Color("2b782c"), Color("49aa36"), Color("74cd51"), Color("a1d684")]
+## The vine that strikes, from its runner to its crack, flushes blood red, the far side of green: green,
+## it was one more stem in the grass (pass 800).
+const VINE_RAMP: Array[Color] = [Color("240a14"), Color("4e1024"), Color("861a30"), Color("bc2a3a"), Color("e04a4c"), Color("f59a8c")]
+## The bed the runner lies on, over the grass: how far it stands off the surface, and its dark.
+const BED_TALL := 9.0
+const BED := Color("0d1c12")
 const ROOT_RAMP: Array[Color] = [Color("1a100f"), Color("432d23"), Color("6e5135"), Color("9c7f44"), Color("bea860")]
 const PETAL := Color("d0508a")
 const PETAL_LIGHT := Color("f8bcc4")
@@ -1004,7 +1010,7 @@ func _draw_whip(t: float) -> void:
 			var r := lerpf(13.0, 4.0, u)
 			pts.append(Vector2(s * (26.0 + cos(a) * r), -8.0 - u * 16.0 + sin(a) * r * 0.45))
 			radii.append(lerpf(3.4, 1.4, u))
-		_tube(pts, radii, STEM_RAMP, 0.16 if lit else 0.0)
+		_tube(pts, radii, VINE_RAMP, 0.16 if lit else 0.0)
 	elif state == "whip":
 		var out := whip_reach()
 		if out < _whip_len:
@@ -1024,8 +1030,8 @@ func _draw_whip(t: float) -> void:
 			var off := along.orthogonal()
 			if off.y > 0.0:
 				off = -off
-			_thorn(pts[i] + off * radii[i] * 0.7, off * 5.0 + along * 2.5, 4.0)
-		_tube(pts, radii, STEM_RAMP)
+			_thorn(pts[i] + off * radii[i] * 0.7, off * 6.0 + along * 2.5, 4.0, true)
+		_tube(pts, radii, VINE_RAMP, 0.18)
 		# The lash's head, where it strikes next: the bud burst open on its thorn.
 		var tip := _whip_point(out, 6.0)
 		if cracking():
@@ -1077,7 +1083,7 @@ func _draw_crack(s: float, base: Vector2, u: float) -> void:
 		radii.append(lerpf(5.5, 2.2, v))
 	for i in range(3, 14, 3):
 		_thorn(pts[i] + Vector2(s * radii[i] * 0.7, 0), Vector2(s * 6.0, -3.0), 4.0, true)
-	_tube(pts, radii, STEM_RAMP, 0.08)
+	_tube(pts, radii, VINE_RAMP, 0.08)
 	var top := pts[pts.size() - 1]
 	_draw_bud(top, 4, true, s > 0.0)
 	# The crack's snap: a spray of thorn-chips off the hook's top.
@@ -1096,24 +1102,27 @@ func _draw_runner(s: float, reach: float, lit: bool, grow := 1.0) -> void:
 	if reach < 4.0:
 		return
 	var lift := 0.22 if lit else 0.0
+	_draw_bed(reach)
+	# The thorns are pale at every beat, and stand up out of the grass as the tell runs on.
+	var tall := lerpf(5.0, 9.0, grow)
 	var x := 10.0
 	while x < reach - 4.0:
 		var q := _whip_point(x, 3.0)
 		var up := Vector2(-s, 0) if _whip_on_rise(x) else Vector2.UP
-		_thorn(q, up * 5.0 + up.orthogonal() * s * 1.5, 3.0, lit)
-		x += 16.0
+		_thorn(q, up * tall + up.orthogonal() * s * 2.0, 4.0, true)
+		x += 14.0
 	# The ridge, along the path: a corner where it climbs the ledge and another on top.
 	var spine := PackedVector2Array()
 	var radii := PackedFloat32Array()
 	var d := 0.0
 	while d < reach:
 		spine.append(_whip_point(d, 2.0))
-		radii.append(1.6 + 0.5 * sin(d * 0.35))
+		radii.append(2.1 + 0.5 * sin(d * 0.35))
 		d += 8.0
 	var b := _whip_point(reach, 2.0)
 	spine.append(b)
 	radii.append(1.5)
-	_tube(spine, radii, STEM_RAMP, lift)
+	_tube(spine, radii, VINE_RAMP, lift)
 	# The bud stands up on a curled shoot, the height of a man's knee at the full tell.
 	var stalk := 4.0 + grow * 14.0
 	var shoot := PackedVector2Array()
@@ -1122,5 +1131,36 @@ func _draw_runner(s: float, reach: float, lit: bool, grow := 1.0) -> void:
 		var v := i / 5.0
 		shoot.append(b + Vector2(-s * 4.0 * sin(v * PI * 0.8), -stalk * v))
 		thin.append(1.8 - 0.6 * v)
-	_tube(shoot, thin, STEM_RAMP, lift)
+	_tube(shoot, thin, VINE_RAMP, lift)
 	_draw_bud(shoot[5] + Vector2(0, -2), clampi(int(grow * 4.0), 0, 3), lit)
+
+
+## The dark the runner lies in, so its line parts from the grass and the leaves behind: two
+## steps, deepest at the surface, along each run of its path.
+func _draw_bed(reach: float) -> void:
+	for step: Vector2 in [Vector2(BED_TALL, 0.35), Vector2(BED_TALL * 0.55, 0.4)]:
+		for r in bed_rects(reach, step.x):
+			draw_rect(r, Color(BED, step.y))
+
+
+## The bed out to `reach` px along the vine's path, `tall` px off what it lies on, in local
+## space: the leaf, the ledge's face, the ledge's top.
+func bed_rects(reach: float, tall: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var corners: Array[float] = [0.0, _whip_flat, _whip_flat + _whip_rise, _whip_len]
+	for i in 3:
+		var from := corners[i]
+		var to := minf(corners[i + 1], reach)
+		if to - from < 1.0:
+			continue
+		var on_rise := _whip_on_rise((from + to) * 0.5)
+		# Each run by its own middle, so a corner's point is not taken for the run before it.
+		var a := _whip_point(from + 0.01) if i > 0 else _whip_point(from)
+		var b := _whip_point(to)
+		var r := Rect2(a, Vector2.ZERO).expand(b)
+		if on_rise:
+			r = Rect2(r.position.x - (tall if _whip_dir > 0 else 0.0), r.position.y, tall, r.size.y)
+		else:
+			r = Rect2(r.position.x, r.position.y - tall, r.size.x, tall)
+		out.append(r)
+	return out

@@ -47,10 +47,24 @@ const LANTERN_SPOTS := [Vector2(-30, 2), Vector2(-15, -14), Vector2(5, -16), Vec
 ## Hanging, the third lets out its cord by this much, into the gap under her neck: level
 ## with her head, it was one more light beside her eyes (pass 799).
 const HANG_CORD := 14.0
+## Where a lantern goes when her pose leaves nothing at its spot to hang from (standing;
+## pass 800): out on the raised legs in a sweep's tell, under her neck when she is low.
+const POSE_SPOTS := {
+	"sweep_tell": {3: Vector2(28, -24)},
+	"sweep": {2: Vector2(-2, -3)},
+	"pounce_tell": {2: Vector2(3, 3)},
+}
+## How fast a lantern swings over to where her pose holds it.
+const SWING_SPEED := 600.0
 const LANTERN_DAMAGE := 18
 const FLINCH := 0.6
 const STALK_SPEED := 62.0
 const STALK_TIME := 0.9
+## She keeps this far off him on the floor, and draws back to it at BACK_SPEED as she rears for
+## a sweep: her head is 22 px before her middle, and nearer than this he stands over her face
+## (pass 800). He is well inside the sweep still.
+const STAND_OFF := 44.0
+const BACK_SPEED := 90.0
 const SWEEP_RANGE := 70.0
 const SWEEP_TELL := 0.55
 const SWEEP_TIME := 0.3
@@ -103,9 +117,10 @@ const SEEN_PER_LANTERN := 0.16
 ## there or she is not, never a grey shape seen through (pass 798).
 const SOLID_AT := 0.5
 ## The wind-ups that gather on a point of hers, and that point in the sheet's own pixels:
-## the raised claws of a sweep or a web, her eyes for what brings the whole of her down.
+## the top of the raised legs for a sweep, over his head, where he can't stand in front of it
+## (pass 800); their claws for a web; her eyes for what brings the whole of her down.
 const GATHERS := {
-	"sweep_tell": Vector2(187, 92),
+	"sweep_tell": Vector2(121, 24),
 	"web_tell": Vector2(187, 92),
 	"pounce_tell": Vector2(141, 127),
 	"drop_tell": Vector2(141, 127),
@@ -125,12 +140,38 @@ const LAMP_CORE := Color("d8fff0")
 ## Where she will land.
 const MARK := Color("fff2b0")
 const SOUL := Color("bfe8e0")
+const IRON := Color("4a4356")
+const IRON_LIT := Color("8d86a0")
+## A lantern in half-pixels: # its line, b its iron, h the iron the light catches, and the
+## soul in it, s the dim glass, f the flame, c its heart.
+const CAGE: Array[String] = [
+	"....###....",
+	"....#h#....",
+	"...##b##...",
+	"..#hhbbb#..",
+	".#hhbbbbb#.",
+	"###########",
+	".#hsssssb#.",
+	".#hssfssb#.",
+	".#hsfcfsb#.",
+	".#hsfcfsb#.",
+	".#hfcccfb#.",
+	".#hfcccfb#.",
+	".#hsfcfsb#.",
+	".#hsssssb#.",
+	"###########",
+	".#hhbbbbb#.",
+	"..###b###..",
+	"....###....",
+]
 const WEB := Color("d8e2e6")
 
 ## The chapel's interior in pixels.
 var arena := Rect2(16, 64, 608, 256)
 var phase := 1
 var lanterns: Array[BossLantern] = []
+## Where each hangs now, as LANTERN_SPOTS has it.
+var _spots: Array[Vector2] = []
 ## Hanging from the vault (phase 2) rather than standing on the floor.
 var on_ceiling := false
 var seen := 1.0
@@ -176,6 +217,7 @@ func _ready() -> void:
 	_raise_glint(MARK_LAYER)
 	for i in LANTERNS:
 		var l := BossLantern.new()
+		_spots.append(LANTERN_SPOTS[i])
 		l.boss = self
 		l.index = i
 		lanterns.append(l)
@@ -304,11 +346,15 @@ func _think(delta: float) -> void:
 		"stalk":
 			face_player()
 			var dx := _player_dx()
-			if absf(dx) > 20.0:
+			if absf(dx) > STAND_OFF:
 				velocity.x = signf(dx) * STALK_SPEED * (1.4 if phase == 3 else 1.0)
 			if state_time >= STALK_TIME * (0.6 if phase == 3 else 1.0):
 				_choose_floor(absf(dx))
 		"sweep_tell":
+			# She rears back off him, so her face and her legs are clear of him as they rise.
+			var ahead := _player_dx() * facing
+			if ahead >= 0.0 and ahead < STAND_OFF:
+				velocity.x = -facing * minf(BACK_SPEED, (STAND_OFF - ahead) / delta)
 			if state_time >= tell(SWEEP_TELL):
 				set_state("sweep")
 				Sfx.play("slash", 0.1, 0.0)
@@ -590,15 +636,21 @@ func _player_dx() -> float:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	_place_lanterns()
+	_place_lanterns(delta)
 	if _marks != null:
 		_marks.queue_redraw()
 
 
-func _place_lanterns() -> void:
+## Hangs each lantern at its spot, or where her pose holds it: at once, or swinging over to
+## it through `delta` seconds.
+func _place_lanterns(delta := INF) -> void:
 	var t := game_time
+	var held: Dictionary = {} if on_ceiling else POSE_SPOTS.get(sheet_anim(), {})
+	# The sweep lands in a frame, and what hangs on her legs with it.
+	var swing := INF if state == "sweep" else SWING_SPEED * delta
 	for i in lanterns.size():
-		var spot: Vector2 = LANTERN_SPOTS[i]
+		_spots[i] = _spots[i].move_toward(held.get(i, LANTERN_SPOTS[i]), swing)
+		var spot := _spots[i]
 		var o := Vector2(spot.x * facing, spot.y * (-1.0 if on_ceiling else 1.0))
 		o += Vector2(sin(t * 2.0 + i) * 1.5, 6.0 * (-1.0 if on_ceiling else 1.0))
 		if on_ceiling and i == 2:
@@ -780,40 +832,55 @@ func _draw_souls(ab: Vector2, t: float, a: float) -> void:
 
 
 ## The lanterns' halos, hung behind her: over her they lay on her dark body as flat discs.
+## One soft falloff each, as every other lamp's (12.211), and no ring (pass 800).
 func _draw_halos(t: float) -> void:
 	for l in lanterns:
 		if is_instance_valid(l) and not l.dead:
-			for ring: float in [16.0, 11.0]:
-				draw_circle(l.global_position - global_position, ring, Color(LAMP, 0.09 * _flicker(l, t)))
+			SoftGlow.draw(self, l.global_position - global_position, 20.0, LAMP, 0.5 * _flicker(l, t))
 
 
 func _flicker(l: BossLantern, t: float) -> float:
 	return 0.85 + 0.15 * sin(t * 13.0 + l.index * 2.0)
 
 
+## A soul in a cage, on the half-pixel grid (pass 800): a hook, a peaked cap, bars over a
+## flame that is palest at its heart, and a foot. They were flat rectangles.
 func _draw_lanterns(t: float) -> void:
 	for l in lanterns:
 		if not is_instance_valid(l):
 			continue
 		var at := l.global_position - global_position
+		var x := roundi(at.x * 2.0) - 5
+		var y := roundi(at.y * 2.0) - 11
 		# They hang straight down from her, whichever way up she is.
-		var cord := at - Vector2(0, 8.0 + (HANG_CORD if on_ceiling and l.index == 2 else 0.0))
-		if l.dead:
-			# A shattered cage, dark, swinging on its cord.
-			_seg(cord * 2.0, at * 2.0 + Vector2(0, -6), BONE.darkened(0.4), 1.0, 1.0)
-			_px(roundi(at.x * 2.0) - 4, roundi(at.y * 2.0) - 6, 8, 8, Color(OUTLINE, 0.9), 1.0)
-			_px(roundi(at.x * 2.0) - 3, roundi(at.y * 2.0) - 5, 2, 6, BODY_LIGHT, 1.0)
-			continue
+		var cord := at - Vector2(0, 9.0 + (HANG_CORD if on_ceiling and l.index == 2 else 0.0))
+		_seg(cord * 2.0, Vector2(at.x * 2.0, y + 1), BONE.darkened(0.4 if l.dead else 0.3), 1.0, 1.0)
 		var flick := _flicker(l, t)
-		_seg(cord * 2.0, at * 2.0 + Vector2(0, -8), BONE.darkened(0.3), 1.0, 1.0)
-		var x := roundi(at.x * 2.0)
-		var y := roundi(at.y * 2.0)
-		_px(x - 5, y - 9, 10, 15, OUTLINE, 1.0)
-		_px(x - 4, y - 8, 8, 13, LAMP, flick)
-		_px(x - 2, y - 6, 4, 8, LAMP_CORE, flick)
-		_px(x - 5, y - 10, 10, 2, BONE.darkened(0.3), 1.0)
-		if l.flash > 0.0:
-			_px(x - 4, y - 8, 8, 13, Color(1, 1, 1), 0.8)
+		for row in CAGE.size():
+			for col in CAGE[row].length():
+				var c: Color
+				var a := 1.0
+				match CAGE[row][col]:
+					"#":
+						c = OUTLINE
+					"b":
+						c = IRON
+					"h":
+						c = IRON_LIT
+					"s", "f", "c":
+						# Broken, the cage is dark and there is nothing in it.
+						if l.dead:
+							continue
+						c = {"s": LAMP.darkened(0.35), "f": LAMP, "c": LAMP_CORE}[CAGE[row][col]]
+						a = flick
+						if l.flash > 0.0:
+							c = Color.WHITE
+					_:
+						continue
+				_px(x + col, y + row, 1, 1, c, a)
+		if not l.dead:
+			# What the soul lights: its own glass and bars, over the cage.
+			SoftGlow.draw(self, at + Vector2(0, 0.5), 6.0, LAMP_CORE, 0.3 * flick)
 
 
 func _draw_web() -> void:

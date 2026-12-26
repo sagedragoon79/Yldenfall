@@ -158,3 +158,28 @@ func test_the_widow_is_dark_with_bone_legs_and_lit_eyes() -> void:
 				rests += 1
 	check(faces >= 20 and rests > 0 and face / maxi(faces, 1) > rest / maxi(rests, 1) + 0.03, "her face is paler than her legs (%.2f, %.2f, %d px)" % [face / maxi(faces, 1), rest / maxi(rests, 1), faces])
 	check(FoeLight.accent_at(Gloamweaver.LAMP, "gloamweaver") == 0.0, "her lanterns are not taken for her eyes")
+
+
+## Her body is a few flat planes (pass 800, 12.222), not fine scratches on black: most dark
+## pixels match the one beside them, and more than two values show.
+func test_the_widows_body_is_planes_and_not_scratches() -> void:
+	var img := (Sheet.get_sheet("gloamweaver").tex as Texture2D).get_image()
+	for anim: String in Sheet.get_sheet("gloamweaver").animations:
+		var cell := Sheet.region("gloamweaver", anim, 0)
+		var pairs := 0
+		var jumps := 0
+		var tones := {}
+		for y in range(int(cell.position.y), int(cell.end.y)):
+			for x in range(int(cell.position.x), int(cell.end.x) - 1):
+				var a := img.get_pixel(x, y)
+				var b := img.get_pixel(x + 1, y)
+				if a.a < 0.5 or b.a < 0.5 or FoeLight.luma(a) > 0.4 or FoeLight.luma(b) > 0.4 or a.b < a.g + 0.03:
+					continue
+				pairs += 1
+				jumps += 1 if absf(FoeLight.luma(a) - FoeLight.luma(b)) > 0.045 else 0
+				tones[snappedf(FoeLight.luma(a), 0.06)] = int(tones.get(snappedf(FoeLight.luma(a), 0.06), 0)) + 1
+		check(jumps < pairs * 0.33, "%s: her body is calm (%d jumps in %d)" % [anim, jumps, pairs])
+		var broad := 0
+		for k: float in tones:
+			broad += 1 if tones[k] > pairs * 0.08 else 0
+		check(broad >= 3, "%s: and has planes (%d values)" % [anim, broad])
