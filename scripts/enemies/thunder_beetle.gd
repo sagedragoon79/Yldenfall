@@ -157,20 +157,51 @@ func _draw() -> void:
 			var sy := SPARK_Y - fposmod(t * 23.0 + k * 3.1, 4.0)
 			draw_rect(Rect2(sx, sy, 1, 2), SPARK if bright else ARC)
 	if state == "discharge" and not dead:
-		_draw_ring(t)
+		_draw_ring()
 
 
-## The discharge: a jagged ring of lightning around the shell.
-func _draw_ring(t: float) -> void:
+## How many bolts a discharge throws, how long each throw holds (s), where they leave the
+## shell (px from its centre) and how many joints a bolt has.
+const BOLTS := 11
+const THROW := 0.06
+const SHELL_OUT := 10.0
+const JOINTS := 8
+
+
+static func _roll(a: int, b: int) -> float:
+	return fposmod(sin(float(a) * 127.1 + float(b) * 311.7) * 43758.5453, 1.0)
+
+
+## The bolts of throw number `throw`, each a jagged line from the shell to the edge of the
+## ring's reach, and a fork off every other one that stops short of it (design bible 12.226). It was a closed
+## zigzag round the beetle, and the pass 803 grade took it for a debug outline.
+static func bolts(throw: int) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for i in BOLTS:
+		var a := TAU * (i + 0.7 * (_roll(throw, i) - 0.5)) / BOLTS + throw * 0.4
+		var line := PackedVector2Array()
+		for j in JOINTS:
+			var u := float(j) / (JOINTS - 1)
+			var bend := (_roll(throw * 7 + i, j) - 0.5) * 0.42 * (0.0 if j == 0 else 1.0)
+			line.append((Vector2.from_angle(a + bend) * lerpf(SHELL_OUT, RADIUS, u)).limit_length(RADIUS))
+		out.append(line)
+		if i % 2 == 0:
+			var from := line[4]
+			var side := 0.5 if _roll(throw, i + 40) > 0.5 else -0.5
+			out.append(PackedVector2Array([from, from + Vector2.from_angle(a + side) * 7.0,
+				(from + Vector2.from_angle(a + side * 0.6) * 15.0).limit_length(RADIUS)]))
+	return out
+
+
+## The discharge: lightning thrown from the shell to the ring's whole reach, thrown again every
+## `THROW` seconds, over the light it casts.
+func _draw_ring() -> void:
 	var c := center() - global_position
-	var k := clampf(state_time / DISCHARGE, 0.0, 1.0)
-	var pts := PackedVector2Array()
-	var n := 18
-	for i in n + 1:
-		var a := TAU * i / n
-		var jag := 1.0 + (0.12 if (i + int(t * 30.0)) % 2 == 0 else -0.08)
-		pts.append(c + Vector2(cos(a), sin(a)) * RADIUS * jag)
-	var col := Color(SPARK, 1.0 - k * 0.6)
-	draw_polyline(pts, Color(ARC, 0.5 * (1.0 - k)), 3.0)
-	draw_polyline(pts, col, 1.0)
-	draw_circle(c, RADIUS * 0.9, Color(ARC, 0.12 * (1.0 - k)))
+	var fade := 1.0 - 0.6 * clampf(state_time / DISCHARGE, 0.0, 1.0)
+	SoftGlow.draw(self, c, RADIUS * 1.15, ARC, 0.5 * fade)
+	for line: PackedVector2Array in ThunderBeetle.bolts(int(state_time / THROW)):
+		var at := PackedVector2Array()
+		for p: Vector2 in line:
+			at.append((c + p).round())
+		draw_polyline(at, Color(ARC, 0.6 * fade), 3.0)
+		draw_polyline(at, Color(SPARK, fade), 1.0)

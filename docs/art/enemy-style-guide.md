@@ -96,6 +96,10 @@ gets them the same way:
   and its mean saturation near 0.43, as the rest of the cast. A sheet off that key is put on it in
   code (`FoeLight.KEYS`, from `tools/art/cast_key.py`), but only by a bounded step: rerun the tool
   after importing a sheet, and redraw a sheet the step cannot reach.
+- **One lit side (bible 12.226):** a small foe needs a lit top and a dark underside that read at 1x.
+  If a sheet is painted at one even value, give its manifest entry `"planes"` and a row in
+  `FoeLight.OWN_LIGHT`, and add it to `EXEMPT` in `tools/art/cast_key.py`. Compare old and new at 1x
+  before keeping it: a sheet that is already modeled gains only speckle.
 - **No dithering** and no painted motion blur on bodies. A smear frame for a fast strike is
   allowed (bible 12.4), one frame, the body's own colours.
 - **Facing (2026-11-06):** anything that **moves** — walk, run, every attack, jumps — is a

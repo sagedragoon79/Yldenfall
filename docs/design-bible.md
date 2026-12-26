@@ -4667,6 +4667,22 @@ The rule: no diagonal of a wild ceiling runs straight for more than a tile and a
 
 Judged by eye at 1x and 4x, before and after. `tests/test_broken_soffit.gd`.
 
+### 12.226 A small foe has one lit side (pass 804)
+
+The pass 803 grade's first defect: "small foes lack presence", with the Clockwork Hound, the Hornet, the Minecart Rider and the Thunder Beetle named. Each was painted at one even value all over, with as much detail on its belly as on its back. On the sheets, the hound's top was only a quarter lighter than its underside.
+
+- **One light, up and to the left.** The importer's new `planes` option (`tools/art/autosprite_import.py`) lights a sheet from its own silhouette: the faces turned to the key light rise in two flat steps, and the underside sinks in two. A tone rises only as far as it keeps its color, so brass stays brass. No generations.
+- **Calmer inside.** Fine detail is drawn part of the way to flat. The drawn lines (joints, seams, wheels, a face), the lights and the foe's accent stay as painted. A filter over everything was tried first, and it melted the rider's face and the hound's joints.
+- **The room leaves it there.** `FoeLight`'s fill (12.89) raises darks and leaves lights, so it took the new shape away again. These four take 70% of the fill (the beetle 90%) and 30% of the mute (`FoeLight.OWN_LIGHT`), and they are off the cast's key (12.149).
+- **Not a rim light.** Nothing is drawn round or over a figure. Rim light on figures stays Sean's call (12.5).
+- **The beetle's discharge is lightning.** It was a closed one-pixel zigzag, which the grade took for a debug outline in the Fallen Bridge. It is now eleven forked bolts thrown from the shell, thrown again every 0.06 s, over the light they cast. They end where the discharge stops striking (46 px). Its damage, reach and time are unchanged.
+
+The rule: a foe under the hero's size has a lit top and a dark underside that read at 1x, before any detail does.
+
+- **Not done here.** Their sizes are unchanged: the hound and the rider already overhang their hitboxes, and a larger drawing would lie about what strikes. The Gear Bat, the Mothling, the Grub Lump, the Sap Spitter and the Rot Dwarf were tried and gained little, so they are as they were.
+
+Judged by eye at 1x, 2x and 3x, old beside new, in the kennels, the Hornet Gallery, the Rail Gallery and the Storm Ledge. `test_a_small_foe_has_one_lit_side`, `test_the_beetles_discharge_is_bolts_and_not_an_outline`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

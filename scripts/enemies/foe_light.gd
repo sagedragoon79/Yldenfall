@@ -95,17 +95,14 @@ const ACCENTS := {
 const KEYS := {
 	"blinkhop": [1.30, 1.00],  # value 0.54, saturation 0.47 as painted
 	"bog_puffcap": [1.27, 1.15],  # value 0.51, saturation 0.29 as painted
-	"clockwork_hound": [1.00, 0.80],  # value 0.39, saturation 0.55 as painted
 	"drowned_dwarf": [0.79, 1.15],  # value 0.35, saturation 0.31 as painted
 	"gear_bat": [1.27, 1.00],  # value 0.51, saturation 0.40 as painted
 	"grub_lump": [1.20, 0.80],  # value 0.49, saturation 0.57 as painted
-	"hornet": [1.30, 1.00],  # value 0.55, saturation 0.40 as painted
 	"iron_dwarf": [0.75, 1.00],  # value 0.27, saturation 0.45 as painted
 	"mothling": [1.25, 1.00],  # value 0.51, saturation 0.48 as painted
 	"rot_dwarf": [0.75, 1.15],  # value 0.30, saturation 0.22 as painted
 	"sap_spitter": [1.00, 0.80],  # value 0.38, saturation 0.62 as painted
 	"spire_sentinel": [1.30, 1.15],  # value 0.58, saturation 0.20 as painted
-	"thunder_beetle": [0.75, 0.80],  # value 0.31, saturation 0.66 as painted
 }
 
 ## The painted guardians in their rooms' light (design bible 12.217). The pass 794 grade: "a
@@ -120,6 +117,17 @@ const GUARDIANS := {
 	"gloamweaver": [1.45, 1.7, 0.5],  # on a sheet (12.220): the fill took her dark body back to the fog's grey
 }
 
+## The small foes whose sheets carry a light of their own (design bible 12.226): a lit back
+## and a dark underside, painted in by the importer's "planes". The fill raises the darks and
+## leaves the lights, so at full strength it takes that shape away again, and the mute greys
+## it. Each takes this share of the fill and of the mute, and has no key.
+const OWN_LIGHT := {
+	"clockwork_hound": [0.7, 0.3],
+	"hornet": [0.7, 0.3],
+	"minecart_rider": [0.7, 0.3],
+	"thunder_beetle": [0.9, 0.3],
+}
+
 static var _materials := {}
 
 
@@ -130,19 +138,19 @@ static var _materials := {}
 static func material_for(zone: String, foe := "") -> ShaderMaterial:
 	if not Backdrop.ZONE_HAZE.has(zone):
 		return null
-	var who := foe if ACCENTS.has(foe) or KEYS.has(foe) or GUARDIANS.has(foe) else ""
+	var who := foe if ACCENTS.has(foe) or KEYS.has(foe) or GUARDIANS.has(foe) or OWN_LIGHT.has(foe) else ""
 	var key := zone + "/" + who
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
 		var deep := deep_for(zone)
 		mat.set_shader_parameter("haze", Vector3(deep.r, deep.g, deep.b))
-		mat.set_shader_parameter("mute", MUTE)
+		mat.set_shader_parameter("mute", mute_for(who))
 		mat.set_shader_parameter("sink", SINK)
 		mat.set_shader_parameter("band_soft", BAND_SOFT)
 		mat.set_shader_parameter("floor_soft", FLOOR_SOFT)
 		var tint := fill_tint(zone)
-		mat.set_shader_parameter("fill", Vector2(FILL_GAIN, FILL_ADD))
+		mat.set_shader_parameter("fill", Vector2(FILL_GAIN, FILL_ADD) * fill_share(who))
 		mat.set_shader_parameter("fill_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("fill_band", Vector4(FILL_LO, FILL_FULL, FILL_HOLD, FILL_END))
 		if KEYS.has(who) or GUARDIANS.has(who):
@@ -194,6 +202,16 @@ static func luma(c: Color) -> float:
 	return c.r * LUMA.x + c.g * LUMA.y + c.b * LUMA.z
 
 
+## How far `foe` is muted, and how much of the fill it takes: the whole, unless its sheet
+## carries its own light (OWN_LIGHT).
+static func mute_for(foe: String) -> float:
+	return MUTE * float(OWN_LIGHT[foe][1]) if OWN_LIGHT.has(foe) else MUTE
+
+
+static func fill_share(foe: String) -> float:
+	return float(OWN_LIGHT[foe][0]) if OWN_LIGHT.has(foe) else 1.0
+
+
 ## How far a tone of luma `g` sinks toward the haze.
 static func sink_at(g: float) -> float:
 	return SINK * (1.0 - g) * (1.0 - g)
@@ -227,9 +245,9 @@ static func lit(c: Color, zone: String, foe := "") -> Color:
 	var k := keyed(c, foe)
 	var g := luma(k)
 	var grey := Color(g, g, g, c.a)
-	var muted := k.lerp(grey, MUTE)
+	var muted := k.lerp(grey, mute_for(foe))
 	var out := muted.lerp(deep_for(zone), sink_at(g))
-	var f := fill_at(g)
+	var f := fill_at(g) * fill_share(foe)
 	var tint := fill_tint(zone)
 	out = Color(minf(out.r * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.r, 1.0),
 		minf(out.g * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.g, 1.0),
