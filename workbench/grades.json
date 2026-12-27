@@ -1417,5 +1417,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.8
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 815)",
+  "overall": 6.3,
+  "note": "Pass 815 spread (seven rooms, four fight frames and a shop). 6.6 at pass 814 with a different grader and a partly different set, so read the list, not only the number. It saw the pass's first draft: the updrafts were softened after it. What works: disciplined palettes by zone, the taproot, the Drowned Warden, Polesend's lamplight, the hero found in nearly every frame. Its defects in order: rooms as boxes cut out of black; small foes sunk into the backdrop; hits without force; the Evercrown's flat, hatched backdrop; the updrafts read as water or kelp (changed since); mixed drawing styles; the Warden's seat on his pillar; Skyrend's beaded wings; dim towns and small doors; a generic interface.",
+  "areas": {
+   "Art and cohesion": 6.2,
+   "Environments": 6.3,
+   "Characters and foes": 6.4,
+   "Combat readability": 5.8,
+   "UI and menus": 6.3,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
