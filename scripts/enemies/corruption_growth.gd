@@ -15,7 +15,8 @@ const BEAT := 1.25
 const REST := 0.88
 const LIT := 1.15
 ## The shards are drawn in the foe's own light, which casts violet on them: this brings
-## them back to the Everbloom's cyan.
+## them back to the Everbloom's cyan. A foe with a cast of its own (`Enemy.corrupt_cast`)
+## has that taken off them too, so the glass is one cyan in every foe.
 const CYAN := Color(0.7, 1.3, 1.02)
 
 ## The frame the foe last drew, for the layer on its body.
@@ -67,7 +68,14 @@ static func sheets_of(on: String) -> Dictionary:
 
 ## Draws the shards for frame `f` of `clip` on the foe, under the transform it has set.
 func draw_shards(foe: CanvasItem, on: String, clip: String, f: int, a := 1.0) -> void:
-	_draw_part(foe, on, clip, f, "back", tint(a) * CYAN)
+	_draw_part(foe, on, clip, f, "back", tint(a) * glass_light(foe as Enemy))
+
+
+## What the shards are multiplied by on `foe`, under its own cast.
+static func glass_light(foe: Enemy) -> Color:
+	if foe == null:
+		return CYAN
+	return CYAN * Enemy.CORRUPT_CAST / foe.corrupt_cast
 
 
 ## The foe has drawn frame `f` of `clip` under `by`, at `a`: what lies on the body goes with it.

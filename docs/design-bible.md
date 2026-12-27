@@ -1323,7 +1323,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     backing off, and seeds give a corrupted fight a rhythm of pogo chains. The Stillstone holds seeds.
   - **Wrong gravity, as built (pass 79):** pockets of `GravityDrift` (legend `v`) where the player keeps 40% of
     their weight (`Player.gravity_scale`, gravity and top fall speed alike). A plain jump rises about 11 tiles and
-    a fall drifts down. Leave the pocket mid-flight and the true pull takes hold. They read as violet columns
+    a fall drifts down. Leave the pocket mid-flight and the true pull takes hold. They read as pale strands of rising air (12.237)
     with cyan motes rising through them. Only the player is affected. The movement numbers in section 6 are
     unchanged; the pocket scales them. The reachability checker allows a 9-tile rise from inside a pocket when
     the column is drift up to the landing.
@@ -2133,6 +2133,8 @@ Combat is untouched by construction: the motes live on the far parallax layer, b
 **Closed in pass 528 (12.25): the band was the foreground layer, not a gap in the backdrop.** The diagnosis below was wrong: nothing drawn behind the play field reached the band because the foreground's opaque ground strip lay in front of it. Kept for the record. ~~Still open — the empty band above the far layer.~~ This dresses the far sky *where the far layer draws*; it does not fill the band *above* the far layer in the very tallest rooms (the grade's "letterbox"). The far layer is 480 px tall and the parallax anchors its content to the lower view, so above it the view falls through to the clear colour. Every tested way to back that band from behind (a plain node, a canvas layer, a taller or extra sprite) is occluded or culled in this project's SubViewport/parallax setup; only a screen-space overlay *in front of* the play field reaches it, and that would risk covering high platforms and flying foes — a combat-readability call best made in a watched session, not an unattended loop pass. Parked alongside rim light on figures (12.12) and a second foreground band (12.11).
 
 ### 12.16 Drift pockets as columns of light (pass 517)
+
+**Replaced by 12.237 (pass 815):** the pockets are drawn as rising air now. What follows is the record.
 
 The independent grade (pass 503) read the Evercrown's wrong-gravity pockets (8.9, legend `v`, `GravityDrift`) as "large teal semi-transparent rectangles" that look like unstyled collision volumes — the flat `0.22` wash filled the whole cell rectangle and the only edges were two hard full-height side lines, so the pocket read as a solid glass box rather than the drift you fall up through.
 
@@ -4833,6 +4835,19 @@ The pass 812 and 813 grades: the Evercrown's foes "all wear one cyan crystal tha
 - Health, damage, drops and the Stillglass Seed are unchanged.
 
 A foe with no growth sheets takes the cast alone, so a new species in the Evercrown needs a row in `GROWTHS`; a test holds that. Judged by eye at 1x and 3x in all five rooms with foes, and in every frame of the 14 sheets. In `tests/test_enemies.gd`: `test_every_evercrown_foe_wears_its_own_glass` and the two tests after it.
+
+### 12.237 The updrafts are rising air, and the Crystal Dwarf stands off his hall (pass 815)
+
+The pass 814 grade: the Drift Well's updrafts are "flat, hard-edged purple panels with white specks and level bars, like an overlay error", and the Crystal Dwarf there is "purple on purple".
+
+- **A source.** The air leaves a broken seam of light in the floor, longest near the middle, with a low pool of light over it. A pocket that ends in open air has no seam.
+- **A body.** Strands of light wind up the pocket in four tones of the stillglass's cool blue, on the art's own grid. They are brightest at the floor and dim as they climb. Both sides tear, and spread to the pocket's whole width at the foot, so no edge is ruled and the player can still see where the pull is wrong.
+- **A head.** The strands break up into tongues of unlike height, under the pocket's top.
+- **Motes** are a third as many. Each winds up its own path with its tail under it, so a still picture shows which way it goes.
+- **The Crystal Dwarf in the Evercrown.** His magenta is that hall's own color, so there his glow is a cold pale light and corruption lifts and cools his steel (`Enemy.corrupt_cast`) where it darkens every other foe. His keyline stays near black and his glass stays the Everbloom's cyan. In Vorrhallow, a blue hall, he is unchanged.
+- The pull, the pocket's size and the dwarf's fight are unchanged.
+
+`DriftAir` draws the air through `shaders/drift_air.gdshader`, one rectangle for each pocket; `GravityDrift` draws the seam and the motes. `DriftAir.tone_at` is the shader's sum in GDScript, and a test holds the two to the same numbers. Judged by eye at 1x and 3x in the Drift Well and the Heart Gate. Tests: the `test_drift_` tests in `tests/test_movement.gd` and `test_the_crystal_dwarf_stands_off_the_evercrown` in `tests/test_foe_glow.gd`.
 
 ## 13. Asset Production Plan
 

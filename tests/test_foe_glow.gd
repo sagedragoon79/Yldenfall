@@ -173,3 +173,27 @@ func test_a_foe_is_keyed_off_its_own_light() -> void:
 	foe.take_hit(9999, Vector2(0, 1))
 	await frames(2)
 	check(not is_instance_valid(foe) or not foe.light_key_drawn(), "dead, his light and its keyline are gone")
+
+
+## Bible 12.237: in the Evercrown, whose walls are his crystal's own violet, his light is a
+## cold pale one and his steel is lifted; his glass stays the cyan every other foe's is.
+func test_the_crystal_dwarf_stands_off_the_evercrown() -> void:
+	var w := make_world({}, "evercrown/drift_well", cell_feet(4, 24))
+	await frames(4)
+	var foe: CrystalDwarf = null
+	for c in w.room.get_children():
+		if c is CrystalDwarf:
+			foe = c
+	check(foe != null, "a Crystal Dwarf stands in the Drift Well")
+	if foe == null:
+		return
+	var haze: Color = Backdrop.ZONE_HAZE["evercrown"]
+	var off := absf(fposmod(foe.glow.color.h - haze.h + 0.5, 1.0) - 0.5) * 360.0
+	check(off > 60.0, "his light is not the hall's hue (%d degrees off)" % off)
+	var steel := Color("3a4450")
+	var plain := FoeLight.luma(FoeLight.lit(steel * Enemy.CORRUPT_CAST, "evercrown"))
+	var his := FoeLight.luma(FoeLight.lit(steel * foe.self_modulate, "evercrown"))
+	check(his > plain + 0.08, "his steel is well above what the violet cast left it (%.2f to %.2f)" % [plain, his])
+	check(FoeLight.luma(Enemy.TELL_KEY * foe.self_modulate) < 0.12, "and his keyline is still near black")
+	var glass := CorruptionGrowth.glass_light(foe) * foe.self_modulate
+	check(glass.is_equal_approx(CorruptionGrowth.CYAN * Enemy.CORRUPT_CAST), "his glass is the same cyan as every foe's")
