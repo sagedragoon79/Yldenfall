@@ -1100,26 +1100,66 @@ def test_ridge_carries_the_zones_distant_lights():
         assert max(tg.c(name)[:3]) < 150, f"{z}: the light {name} is too bright for a receding ridge"
 
 
-def test_ridge_houses_stand_level_under_roofs_of_their_own():
-    # A roofline's houses stand level on the ground at their centres, so a row of
-    # them never rides the roll like waving cloth (pass 598); and each has a roof of
-    # its own (pass 617, bible 12.94): a gable, a hip, a lean-to or a tower, not one
-    # flat-topped block. (Riding the roll tilts a gable and fails the first check;
-    # restoring the blocks leaves `houses` empty and fails the second.)
-    import random
-    for z in [z for z, k in tg.RIDGE_KIND.items() if k == "roof"]:
-        houses = []
-        tg._ridge_profile("roof", random.Random(sum(ord(ch) for ch in z) + 1300), houses)
-        assert len(houses) >= 20, f"{z}: only {len(houses)} houses"
-        forms = {h["form"] for h in houses}
-        assert forms == {name for name, _ in tg.HOUSE_FORMS}, f"{z}: the town has only {sorted(forms)}"
-        for h in houses:
-            if h["form"] in ("gable", "hip"):
-                assert all(abs(h["roof"][dx] - h["roof"][-dx]) < 1e-6 for dx in h["roof"]), "a gable stands level"
-                assert max(h["roof"].values()) > h["eave"] + 2 * tg.D, "and rises above its eave"
-        far = _ridge_planes(z)["far"]
-        sloped = sum(1 for a, b in zip(far, far[1:]) if 1 <= abs(a - b) <= 3)
-        assert sloped > len(far) * 0.3, f"{z}: only {sloped} columns of the crest are a roof's slope"
+def _town_houses(seed=11, count=60):
+    rng = np.random.default_rng(seed)
+    return [tg.town.house(rng, 2000 + k) for k in range(count)]
+
+
+def test_a_town_house_is_a_solid_lit_from_the_west():
+    # Bible 12.232 (pass 810). The pass 809 grade: "the plaza's skyline is flat boxes
+    # (towers with a lit side, a shadow side, broken rooflines)". Every form of house
+    # stands in the town, and its walls are light on the west and dark on the east.
+    # (One light for both faces, `SIDE = FRONT`, fails this.)
+    houses = _town_houses()
+    assert {form for *_, form in houses} == {name for name, _ in tg.town.HOUSES}
+    for b, pad, wide, form in houses:
+        rows = slice(b.h - 40, b.h - 4)
+        wall = np.where(b.stuff[rows] == tg.town.WALL, b.tone[rows], -1)
+        west, east = wall[:, pad:pad + wide // 4], wall[:, pad + wide - wide // 5:pad + wide]
+        west, east = west[west >= 0].mean(), east[east >= 0].mean()
+        assert east > west + 0.7, f"a {form}: its west is tone {west:.1f} and its east {east:.1f}"
+
+
+def test_the_towns_roofs_are_broken_and_unlike():
+    # A row of roofs is no ruler line: over the far crest no level stretch runs long,
+    # and it climbs and falls. (A row of `long` houses of one size fails this.)
+    for layer, least in ((tg.ridge_layer("hearthroot"), 40),):
+        top = (np.array(layer)[..., 3] > 0).argmax(0)
+        run = best = 0
+        for a, b in zip(top, top[1:]):
+            run = run + 1 if a == b else 0
+            best = max(best, run)
+        assert best <= least, f"the crest runs level for {best} px"
+        assert top.max() - top.min() > 60, "the town climbs and falls"
+        assert (np.abs(np.diff(top)) > 0).mean() > 0.3, "three columns in ten of the crest are a slope or a break"
+
+
+def test_the_town_and_its_far_city_recede():
+    # Each row is darker than the one behind it, so smoke and value part them.
+    lum = lambda ramp: sum(sum(w * v for w, v in zip((0.3, 0.59, 0.11), tg.c(n))) for n in ramp[:3]) / 3
+    rows = [sum(map(lum, walls)) / len(walls) for walls in (tg.TOWN_FAR_WALLS, tg.TOWN_MID_WALLS, *tg.TOWN_NEAR_WALLS)]
+    assert all(a > b + 8 for a, b in zip(rows, rows[1:])), f"the rows stand at {[round(r) for r in rows]}"
+
+
+def test_the_towns_backdrop_is_laid_in_clusters():
+    # On the palette, with no dither and hardly a lone dot. (Blending the smoke in by
+    # alpha, or a grain of single pixels in a wall's light, fails this.)
+    solid = {v[:3] for v in tg.PAL.values()}
+    a = np.array(tg.ridge_layer("hearthroot"))
+    assert {tuple(int(v) for v in p[:3]) for p in np.unique(a[a[..., 3] > 0], axis=0)} <= solid, "a color off the palette"
+    a = a.astype(int)
+    key = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+    alike = sum((np.roll(key, (dy, dx), (0, 1)) == key).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - 1
+    on = a[..., 3] > 0
+    lone = ((alike == 0) & on).sum() / on.sum()
+    assert lone < 0.004, f"{lone:.4f} of it is lone dots"
+
+
+def test_the_shipped_town_backdrop_is_fresh():
+    from PIL import Image
+    for name, layer in (("ridge", tg.ridge_layer), ("far", tg.far_layer)):
+        shipped = Image.open(tg.BG / f"hearthroot_{name}.png").convert("RGBA")
+        assert shipped.tobytes() == layer("hearthroot").convert("RGBA").tobytes(), f"assets/bg/hearthroot_{name}.png is stale"
 
 
 def test_the_spires_stand_on_a_ridge_of_their_own():
@@ -1195,16 +1235,15 @@ def test_a_spire_has_a_form_of_its_own():
 
 
 def test_hearthroot_town_is_lit_and_roofed():
-    # The grade's "flat grey city": the far town's houses now catch the light on
-    # their west faces and wear warm tiled roofs. (The pass 597 town, every house
-    # one dark grey under grey roofs, fails both.)
+    # The grade's "flat grey city" (pass 597): the far city catches the light and wears
+    # warm tiled roofs. (Every tower one dark grey under grey roofs fails both.)
     from collections import Counter
     img = tg.hearthroot_far()
     w, h = img.size
     px = img.load()
     seen = Counter(px[x, y] for x in range(w) for y in range(h // 3, h))
-    assert seen[tg.c("bark-1")] >= 4000 and seen[tg.c("bark-2")] >= 400, "the houses wear tiled roofs"
-    assert seen[tg.c("stone-1")] >= 80000, f"the west faces are lit ({seen[tg.c('stone-1')]} px)"
+    assert seen[tg.c("bark-2")] >= 4000 and seen[tg.c("bark-3")] >= 400, "the towers wear tiled roofs"
+    assert seen[tg.c("stone-2")] >= 30000, f"the west faces are lit ({seen[tg.c('stone-2')]} px)"
 
 
 def _course_gaps(spacing, seed=7, top=0, bottom=4000):
@@ -1319,7 +1358,7 @@ def test_recessed_stones_carry_a_lit_sill():
 
 def test_flagged_backdrop_fields_use_weathered_courses():
     # Every brick/column/pier field the grade called a "regular mortar lattice"
-    # (passes 497/502/504) now draws its courses through masonry_courses (jittered,
+    # (passes 497/502/504; the town's far city is laid by `town` since pass 810) now draws its courses through masonry_courses (jittered,
     # partly worn) instead of a fixed `y % spacing` period. Reverting any one of
     # these painters to the old on-the-dot course (dropping its masonry_courses
     # call) fails this. Swept over passes 514 (tower/vorrhallow_mid/hearthroot_far)
@@ -1327,7 +1366,7 @@ def test_flagged_backdrop_fields_use_weathered_courses():
     import inspect
 
     for name in (
-        "tower_far", "tower_mid", "hearthroot_far", "vorrhallow_mid",
+        "tower_far", "tower_mid", "vorrhallow_mid",
         "vorrhallow_far", "sunken_mid",
     ):
         src = inspect.getsource(getattr(tg, name))
@@ -1487,18 +1526,13 @@ def test_shrine_courses_run_through_the_tile_seams():
     assert len(joints) > 8, "the head joints do not vary with the seed"
 
 
-def test_hearthroot_houses_vary_rooflines():
-    # The distant Hearthroot houses pick among several roof silhouettes (arch,
-    # gable, battlement, stepped) and some carry a chimney, so a row of houses stops
-    # reading as the same arch copied across (independent grade pass 515:
-    # "Hearthroot background buildings are the same two silhouettes"). (Collapsing
-    # the roofline back to the single sine arch drops these and fails this.)
+def test_hearthroot_city_varies_its_towers():
+    # The pass 515 grade: "Hearthroot background buildings are the same two silhouettes".
+    # The far city's skyline is cones, parapets, gables and broken heads.
     import inspect
-
     src = inspect.getsource(tg.hearthroot_far)
-    for style in ("gable", "battlement", "stepped"):
-        assert f'"{style}"' in src, f"hearthroot_far no longer draws a {style} roof"
-    assert "chimney" in src.lower(), "hearthroot_far no longer draws chimneys"
+    for kind in ("drum", "keep", "hall", "stump", "ruin"):
+        assert src.count(f'("{kind}"') >= 2, f"the far city has a {kind} in one row at most"
 
 
 # --- One-way plank material and support (bible 12.20, pass 521) ----------------
