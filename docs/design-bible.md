@@ -4795,7 +4795,7 @@ The pass 810 grade named the town's painted city as the standard and asked for "
 - **The nearest layer** (`tilegen.heartwood_mid`) is roots hanging in bunches, some with a glowing cap, and four roots that stand up out of the floor.
 - This replaces the fibres of 12.119, the arches of 12.118 and the Heartwood's part of 12.83 and 12.111.
 
-- **Not done here.** The amber fall is still a hard-edged slab (redrawn in pass 812, 12.234), the Taproot Vault's trunk is a flat cutout before the painted roots, and the Wellspring's far stone is flat.
+- **Not done here.** The amber fall is still a hard-edged slab (redrawn in pass 812, 12.234), the Taproot Vault's trunk is a flat cutout before the painted roots (repainted in pass 813, 12.235), and the Wellspring's far stone is flat.
 
 Judged by eye at 1x and 2x, before and after, in the Amber Falls, and at 1x in nine more of the zone's rooms. In `tools/art/test_tilegen.py`, `test_the_heartwood_stands_on_roots_of_its_own` and the tests after it.
 
@@ -4811,6 +4811,18 @@ Three grades in a row named the falls: the amber fall is "a hard-edged, saturate
 - **What it does is unchanged.** The water pushes in all of its cells and the ropes never leave them. The veil, the loose threads and the strings fall in the cells that the ropes leave open. Held water still turns paler.
 
 `FallBody` draws a fall as one rectangle with `shaders/fall.gdshader`, from sheets baked once a size. Judged by eye at 1x and 2x in the Amber Falls, the Drowned Market and the Waterfall Stair. `tests/test_falls.gd` holds the ropes, the taper, the source, the corners, the light, and that the shader and the baked sheets agree.
+
+### 12.235 The taproot is a cable of great roots (pass 813)
+
+The pass 811 and 812 grades put the Taproot Vault's trunk first: "a flat brown shape with even wavy lines and cut-out orange crescents", pasted over the painted roots. It was drawn in code, two rows at a time.
+
+- **Its form.** Five great roots (`rootwork.Limb`, 12.233) come down from the ceiling round a dark core, wind about each other and part at the foot into roots that grip the floor. Four thin ones are wound over them.
+- **One light.** The western roots are lit and mossy and the eastern ones stand in the trunk's shade, so the whole reads as one round mass. All of it is a step darker than the paint's own bark, because it stands right behind the play line, and a dark line parts it from the far wall.
+- **The bites** have depth. Teeth left scallops in the rim, the bark is torn past them, and the bitten face is pale grained heartwood, dark under the bite's roof and light on its lower lip. Sap wells along that lip and runs down the bark in threads of unlike length, and drops fall from their tips.
+- **Healed**, fresh wood has closed over each bite in an upright scar with a swollen lip, and sap runs in the furrows of every great root. Its pulse climbs from the tips to the ceiling. The sap follows each root and passes behind the ones in front of it.
+- **Light.** The sap is a source for the room's lights (12.10): faint at the bites, wide once it runs.
+
+`tools/art/taproot_paint.py` paints `assets/scenery/taproot.png`, and `Taproot` lays it down. Judged by eye at 1x and 3x, bitten and healed. The three `test_taproot_` tests in `tests/test_rooms.gd` hold the bites, the light, the foot and the sap.
 
 ## 13. Asset Production Plan
 

@@ -1322,17 +1322,84 @@ func test_sap_falls_are_told_from_pools() -> void:
 	check(not falls.has(Vector2i(2, 5)), "the pool's bottom row is not a falls")
 
 
+## The taproot's painted pictures (design bible 12.235): `i` 0 bitten, 1 healed, 2 its sap.
+func _taproot_art(i: int) -> Image:
+	return Taproot.ART.get_image().get_region(Rect2i(Taproot.cell(i)))
+
+
+## How many pixels of the root's row `h` world px over the floor are painted, on `side`.
+func _taproot_reach(art: Image, h: float, side: int) -> int:
+	var n := 0
+	for x in int(Taproot.CELL.x * 0.5):
+		if art.get_pixel(int(Taproot.CELL.x * 0.5) + side * x, int(Taproot.FLOOR_ROW - h * Taproot.DENSITY)).a > 0.0:
+			n += 1
+	return n
+
+
 func test_taproot_is_bitten_until_the_spring_returns() -> void:
 	GameState.new_game()
 	var root := Taproot.new()
 	arena.add_child(root)
-	var bite: Array = Taproot.BITES[0]
-	var h: float = bite[0]
-	var bitten := root.edges(h)
-	var whole := root.edges(h + float(bite[2]) + 6.0)
-	check(bitten.y < whole.y - 10.0, "a bite is taken out of the root (%.0f vs %.0f)" % [bitten.y, whole.y])
+	check(not root.healed(), "the root starts bitten")
+	var bitten := _taproot_art(0)
+	var whole := _taproot_art(1)
+	for bite: Array in Taproot.BITES:
+		var left := _taproot_reach(bitten, bite[0], bite[1])
+		var grown := _taproot_reach(whole, bite[0], bite[1])
+		check(left < grown - float(bite[2]) * 0.4 * Taproot.DENSITY,
+			"a bite %d px up is taken out of the root (%d px of %d left)" % [bite[0], left, grown])
 	GameState.set_flag("spring:heartwood")
-	check(root.edges(h).y > bitten.y + 10.0, "the spring heals the bite")
+	check(root.healed(), "the spring heals the bites")
+
+
+## The root is a solid with flared feet, not a flat shape: it is lit on the west and in
+## shade on the east.
+func test_taproot_is_lit_from_the_west_and_flares_at_the_foot() -> void:
+	var art := _taproot_art(1)
+	var sums := [0.0, 0.0]
+	var counts := [0, 0]
+	var tones := {}
+	for y in range(200, 480, 4):
+		for x in int(Taproot.CELL.x):
+			var at := art.get_pixel(x, y)
+			if at.a > 0.0:
+				var east := int(x >= Taproot.CELL.x * 0.5)
+				sums[east] += at.get_luminance()
+				counts[east] += 1
+				tones[at.to_html()] = true
+	var west_light: float = sums[0] / counts[0]
+	var east_light: float = sums[1] / counts[1]
+	check(west_light > east_light * 1.25, "its west is lit and its east in shade (%.3f, %.3f)" % [west_light, east_light])
+	check(tones.size() >= 8, "bark, moss and new wood have tones of their own (%d)" % tones.size())
+	var waist := _taproot_reach(art, 170.0, -1) + _taproot_reach(art, 170.0, 1)
+	var foot := _taproot_reach(art, 6.0, -1) + _taproot_reach(art, 6.0, 1)
+	check(foot > waist * 1.4, "its roots spread at the floor (%d px, %d at the waist)" % [foot, waist])
+
+
+## The sap runs in the root and nowhere else, and each falling drop leaves a painted thread.
+func test_taproot_sap_stays_on_the_root() -> void:
+	var whole := _taproot_art(1)
+	var sap := _taproot_art(2)
+	var on := 0
+	var off := 0
+	for y in range(0, int(Taproot.CELL.y), 2):
+		for x in int(Taproot.CELL.x):
+			if sap.get_pixel(x, y).a > 0.0:
+				if whole.get_pixel(x, y).a > 0.0:
+					on += 1
+				else:
+					off += 1
+	check(on > 1000 and off == 0, "the sap is all in the root (%d px in it, %d beside it)" % [on, off])
+	var bitten := _taproot_art(0)
+	for at: Vector2 in Taproot.DRIPS:
+		var cell := Vector2i(int(Taproot.CELL.x * 0.5 + at.x * Taproot.DENSITY), int(Taproot.FLOOR_ROW - at.y * Taproot.DENSITY))
+		var hung := false
+		for dy in range(-6, 3):
+			for dx in range(-2, 3):
+				var c := bitten.get_pixelv(cell + Vector2i(dx, dy))
+				hung = hung or (c.a > 0.0 and c.r > c.b * 3.0 and c.g > c.b * 2.4 and c.g > 0.4)
+		check(hung, "the drop at %s hangs from a thread of sap" % at)
+	check(Taproot.place(Taproot.FLOOR_ROW, 0.0).position.y == 0.0, "the picture's floor stands on the room's")
 
 
 ## Every sound and track the code asks for by name exists: a typo would play
