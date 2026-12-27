@@ -5126,11 +5126,13 @@ def _spire_span(rng, a, b, roll, roofs, whole):
 # that climb out of the ground, lean over and dive back in, each its own height and
 # reach, over a tangle of lesser ones. Three rows, each darker than the one behind it,
 # and the far layer shows under the crest's arches.
+# They stand right behind the play line, so their values are close together and none is
+# as dark or as crisp as a platform's edge.
 ROOT_ROWS = (  # bark and moss, lightest first
-    (("umber-3", "umber-2", "bark-1", "umber-1", "night-0"), ("moss-2", "leaf-1", "moss-1", "leaf-0", "night-0")),
-    (("bark-2", "umber-1", "bark-1", "umber-0", "night-0"), ("moss-2", "leaf-1", "moss-1", "leaf-0", "night-0")),
-    (("umber-1", "bark-1", "bark-0", "umber-0", "night-0"), ("moss-1", "moss-1", "leaf-0", "leaf-0", "night-0")),
-    (("bark-1", "bark-0", "umber-0", "night-0", "night-0"), ("moss-1", "leaf-0", "moss-0", "night-0", "night-0")))
+    (("umber-2", "umber-2", "bark-1", "umber-1", "umber-1"), ("moss-2", "moss-1", "moss-1", "umber-1", "umber-1")),
+    (("umber-1", "umber-1", "bark-1", "stone-1", "umber-0"), ("moss-1", "moss-1", "slate-1", "stone-1", "umber-0")),
+    (("bark-1", "bark-1", "bark-0", "umber-0", "umber-0"), ("slate-1", "stone-1", "leaf-0", "moss-0", "umber-0")),
+    (("bark-1", "bark-0", "umber-0", "moss-0", "night-0"), ("stone-1", "leaf-0", "moss-0", "moss-0", "night-0")))
 ROOT_REACH = {"arch": (56, 128), "low": (120, 230), "bent": (50, 96)}  # from foot to foot, px at 1x
 ROOT_RISE = {"arch": (0.4, 0.74), "low": (0.12, 0.26), "bent": (0.5, 0.95)}  # its height, as a share of its reach
 ROOT_SHAPES = ("arch", "low", "bent", "arch", "low")  # dealt in turn along a row, so no two arches of a size stand together
@@ -5171,8 +5173,8 @@ def _root_row(px, rng, ground, ramps, alpha, scale, gap, seed, moss, clear=None)
         r = row[k]
         fade = lambda y, foot=r["foot"], rise=r["rise"]: 0.7 * np.clip((y - foot + 0.5 * rise) / max(1, rise), 0, 1)
         for j, (branch, thin) in enumerate(_strands(rng, r["line"], r["ends"], 0, 1)):
-            rootwork.Limb(branch, thin, seed + 20 * k + j + 3, moss, -0.15, fade).blit(px, colors, alpha, clear)
-        rootwork.Limb(r["line"], r["ends"], seed + 20 * k, moss, 0.0, fade).blit(px, colors, alpha, clear)
+            rootwork.Limb(branch, thin, seed + 20 * k + j + 3, moss, -0.15, fade).blit(px, colors, alpha, clear, rootwork.SHADE)
+        rootwork.Limb(r["line"], r["ends"], seed + 20 * k, moss, 0.0, fade).blit(px, colors, alpha, clear, rootwork.SHADE)
     return row
 
 

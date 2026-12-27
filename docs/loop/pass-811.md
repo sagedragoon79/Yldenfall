@@ -16,6 +16,8 @@ other backdrops in the hand of the painted city, the Heartwood's plain arcs firs
 - **A root painter** (`tools/art/rootwork.py`): a round solid along a curve, lit from the upper left, with bark, knots, moss and a point.
 - **The far wall** is two planes of great roots that hang or rise, in green air.
 - **The ridge** is four rows of roots in three shapes, each row darker than the one behind it.
+- **Softened after the grade.** The independent grade of the first draft (6.4) found the ridge's roots as crisp as the platforms. Their values are
+  closer together now and their outlines are gone. The graded pictures show the first draft.
 - **The nearest layer** is hanging bunches and four roots that rise from the floor.
 - The fibres' and arches' code is gone. No play tile, collision or foe changed. No PixelLab generations.
 - Before and after: `shots/pass-811-heartwood-roots.png`, the old at the top.
@@ -24,7 +26,7 @@ other backdrops in the hand of the painted city, the Heartwood's plain arcs firs
 
 - `tools/art/test_tilegen.py`, five new: a limb is lit from the upper left, it wraps at the seam, the rows part by value, the ridge and the
   nearest layer are on the palette in clusters, and the shipped pictures are fresh. Three tests of the old roots and fibres are rewritten.
-- Mutation checks: light with no direction, one shape of root, a blunt tip, no clusters, one ramp for every row, a root the height of the
+- Mutation checks: light with no direction, one shape of root, a blunt tip, no clusters, one ramp for every row, the first draft's ramps, a root the height of the
   layer, and earth filled up to the crest each fail their test.
 
 The result of the full local suite is in the pull request.

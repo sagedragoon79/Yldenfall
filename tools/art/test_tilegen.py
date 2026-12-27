@@ -1022,6 +1022,11 @@ def test_the_heartwoods_planes_part_by_value():
     lum = lambda ramp: sum(sum(w * v for w, v in zip((0.3, 0.59, 0.11), tg.c(n))) for n in ramp[:3]) / 3
     rows = [lum(bark) for bark, _ in tg.ROOT_ROWS]
     assert all(a > b + 5 for a, b in zip(rows, rows[1:])), f"the rows stand at {[round(r) for r in rows]}"
+    # And they stay behind the play line, soft within each row. (The first ramps, from
+    # umber-3 to night-0, fail this: the pass 811 grade read those roots as platforms.)
+    for bark, _ in tg.ROOT_ROWS:
+        spread = lum(bark[:1] * 3) - lum(bark[-1:] * 3)
+        assert spread < 45, f"a row's lightest and darkest are {spread:.0f} apart"
 
 
 def test_the_heartwoods_backdrop_is_laid_in_clusters():

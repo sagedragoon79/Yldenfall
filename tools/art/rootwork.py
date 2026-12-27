@@ -102,9 +102,9 @@ class Limb:
             bed = self.on & (ny - 0.35 * np.abs(nx) + 0.9 * (grown - 0.5) < -1 + moss)
             self.stuff[crag.gather(bed.astype(int), 2, 1, 1) == 1] = MOSS
 
-    def blit(self, px, ramps, alpha, below=None):
+    def blit(self, px, ramps, alpha, below=None, rim=CLEFT):
         """Lays the limb on `px`: `ramps` are its bark and its moss, lightest first. Its
-        shade falls only on what is painted already. Nothing rises past `below`."""
+        shade, step `rim` of its bark, falls only on what is painted already. Nothing rises past `below`."""
         high, wide = px.shape[:2]
         table = np.array([[c for c in ramp] for ramp in ramps], np.uint8)
         for mask, own in ((self.round, False), (self.on, True)):
@@ -118,4 +118,4 @@ class Limb:
                 px[yy, xx, 3] = alpha
             else:
                 solid = px[yy, xx, 3] > 0
-                px[yy[solid], xx[solid], :3] = table[0, CLEFT]
+                px[yy[solid], xx[solid], :3] = table[0, rim]

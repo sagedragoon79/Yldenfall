@@ -4789,6 +4789,7 @@ The pass 810 grade named the town's painted city as the standard and asked for "
 - **The far wall** (`tilegen.heartwood_far`) is two planes of great roots, half hanging and half rising, each with strands that part from it. The farther plane is pale and close to the air. None runs the height of the layer, as in 12.119.
 - **The air** is dark overhead and at the floor, with a dim green light in the middle where the far roots stand against it.
 - **The ridge** (`tilegen.root_range`) is a crest of great roots, a second row before it and two near rows that sink into the dark. Roots have three shapes: an arch, a low one that runs along the ground, and a bent one with a free end. They are dealt in turn, because the first draft, all arches, read as a field of hoops. The far wall still shows under the crest, and fungus glows at a few feet.
+- **The ridge stays soft.** It stands right behind the play line, so each row's values are close together and its roots have no near-black outline. The first draft had both, and the pass's own grade found that it competed with the platforms.
 - **The nearest layer** (`tilegen.heartwood_mid`) is roots hanging in bunches, some with a glowing cap, and four roots that stand up out of the floor.
 - This replaces the fibres of 12.119, the arches of 12.118 and the Heartwood's part of 12.83 and 12.111.
 
