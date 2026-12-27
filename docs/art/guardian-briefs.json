@@ -1473,6 +1473,6 @@
       "levels/haar/hag_mire.room",
       "workbench/catalog/foes/hag_matriarch.png"
     ],
-    "notes": "She is still code-drawn as a placeholder (the catalog picture is flat blocks), so the look comes from the bible's words and her script's colours. The daughter's numbers come from bible 7's Marsh Hag line."
+    "notes": "She is drawn from her PixelLab sheet since pass 817 (tools/art/hag_clips.py), from the base Sean approved. The daughter's numbers come from bible 7's Marsh Hag line."
   }
 ]

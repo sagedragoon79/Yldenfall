@@ -29,6 +29,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - The Drowned Warden's wave and its mark (bible 12.230 and 12.231): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
+- The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and
+  `castgen.py`, both with `--only=hag_matriarch`.
 - The Ylden's taproot in the Taproot Vault (bible 12.235): `python3 tools/art/taproot_paint.py` (`--sheet OUT.png` to look at it).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.

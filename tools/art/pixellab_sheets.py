@@ -159,6 +159,11 @@ ENEMY_SHEETS["drowned_warden"] = {f"{c}.png": "bosses/drowned_warden/clips/" + c
     "front", "turn", "wade", "thrust", "thrust2", "wave", "raise", "undertow", "slam", "exposed", "stagger", "roar", "death",
     "death_dark", "trident")}
 NO_SLAB_CLEANING |= {"drowned_warden"}
+# The Marsh Hag Matriarch (design bible 8): the picks, and the frames the bog takes her in, are written
+# by tools/art/hag_clips.py.
+ENEMY_SHEETS["hag_matriarch"] = {f"{c}.png": "bosses/hag_matriarch/clips/" + c for c in (
+    "front", "turn", "idle", "walk", "hex", "cast_clean", "fumble", "grope", "sink", "call", "stagger", "fall")}
+NO_SLAB_CLEANING |= {"hag_matriarch"}
 # What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).
 # His breastplate is set a step back from his arms (design bible 12.230).
 PAINT = {"drowned_warden": warden_steps.stepped}
