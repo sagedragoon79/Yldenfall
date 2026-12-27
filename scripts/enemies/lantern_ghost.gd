@@ -145,7 +145,11 @@ func _draw() -> void:
 	var a := seen if not dead else 1.0
 	var over := flash_overlay(white, maxf(a, 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
+	if growth != null:
+		growth.draw_shards(self, SHEET, now[0], f, a)
 	Sheet.draw(self, SHEET, now[0], f, Color(1, 1, 1, a))
+	if growth != null:
+		growth.follow(SHEET, now[0], f, Transform2D(0.0, Vector2(facing, 1), 0.0, Vector2.ZERO), a)
 	if white:
 		Sheet.draw(self, SHEET, now[0], f, over, true)
 	if state == "windup" and EYES.has(now[0]):

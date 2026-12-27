@@ -1315,12 +1315,9 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     glassy whines).
   - **Corrupted foes, as built (pass 78):** every foe spawned in an Evercrown room is `corrupted` (a room header
     `corrupted:` overrides it either way). Corruption is one remix applied to every family rather than new
-    species: x1.5 health, double gold and experience, poison drops, a violet cast and stillglass grown out of
-    the back with red veins and a cyan eye that beat with the Everbloom's heart. **The shards lift off the foe
-    (pass 494):** they had read as flat cyan decals stamped over the silhouette (a workbench note), so each shard
-    now casts the glass's own light onto the body around it (reaching `GLOW_MARGIN` past its width) and sinks into
-    a dark socket at the skin, reading as glass grown through the foe rather than painted on
-    (`CorruptionGrowth.shards`, `test_corrupted_shards_lift_off_the_foe_silhouette`). When it dies it leaves a
+    species: x1.5 health, double gold and experience, poison drops, a violet cast and stillglass grown
+    through the body, brightening with the Everbloom's heart. (Until pass 814 every foe wore the same three
+    cyan shards, veins and eye; now each species has a growth of its own: 12.236.) When it dies it leaves a
     **Stillglass Seed**: a crystal that hangs where it died and swells for 0.7 s, then bursts in a ring (30 px,
     10 damage, unparryable). One slash or a pogo cracks it harmlessly, so pressing forward is safer than
     backing off, and seeds give a corrupted fight a rhythm of pogo chains. The Stillstone holds seeds.
@@ -4823,6 +4820,19 @@ The pass 811 and 812 grades put the Taproot Vault's trunk first: "a flat brown s
 - **Light.** The sap is a source for the room's lights (12.10): faint at the bites, wide once it runs.
 
 `tools/art/taproot_paint.py` paints `assets/scenery/taproot.png`, and `Taproot` lays it down. Judged by eye at 1x and 3x, bitten and healed. The three `test_taproot_` tests in `tests/test_rooms.gd` hold the bites, the light, the foot and the sap.
+
+### 12.236 Every Evercrown foe wears its own stillglass (pass 814)
+
+The pass 812 and 813 grades: the Evercrown's foes "all wear one cyan crystal that reads before the creature". Corruption drew the same three shards, two veins and an eye over every foe, sized to its hitbox, with a disc of light round each shard. On a small foe that covered the body.
+
+- **A growth for each species** (`GROWTHS` in `tools/art/glassgen.py`). The Shade Knight is split at the shoulder of his sword arm, the Rot Dwarf at the back of his helm and the Iron Dwarf through his back plate. The Lantern Ghost wears a crown of thorns, the Storm Harpy a comb, the Clockwork Hound a row of spines and the Leaf Mantis a sail. The Hornet's sting is glass, the Glass Slug's shell has a spire, the Thunder Beetle's wing cases are forced apart, the Seed Bomber's husk is split, and the Bog Puffcap's cap is studded. The Gear Bat has two splinters. The Crystal Dwarf is stillglass already, so the Everbloom's cyan only tips his fist.
+- **The creature reads first.** The shards stand behind the body, over its dark keyline, so their roots meet the skin. Only thin red veins and the glass's faint light on the paint near a root lie on it. The discs of light and the shared eye are gone.
+- **It moves with the body.** The painter finds the patch of body round each root again in every frame, turned if the body turns, so the glass follows a lunge, a stagger and a fall. It takes the foe's lean and squash, fades with the Lantern Ghost and breaks up with the body.
+- **The violet cast is lighter** (`Enemy.CORRUPT_CAST`), so a body keeps its values in a dark hall. The shards are drawn in the same light and brought back to cyan.
+- **Not a rim light.** The grade also asked for one on each body. That stays Sean's call (12.5).
+- Health, damage, drops and the Stillglass Seed are unchanged.
+
+A foe with no growth sheets takes the cast alone, so a new species in the Evercrown needs a row in `GROWTHS`; a test holds that. Judged by eye at 1x and 3x in all five rooms with foes, and in every frame of the 14 sheets. In `tests/test_enemies.gd`: `test_every_evercrown_foe_wears_its_own_glass` and the two tests after it.
 
 ## 13. Asset Production Plan
 

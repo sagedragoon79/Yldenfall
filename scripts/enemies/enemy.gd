@@ -211,6 +211,10 @@ const TELL_POINTS := {
 const CORRUPT_HP := 1.5
 const CORRUPT_GOLD := 2
 const CORRUPT_XP := 2
+## What a corrupted body's colours are multiplied by (12.236).
+const CORRUPT_CAST := Color(0.95, 0.84, 1.0)
+## The stillglass grown through this foe; null unless it is corrupted.
+var growth: CorruptionGrowth
 
 var hp := 0
 var dead := false
@@ -367,9 +371,11 @@ func _corrupt() -> void:
 	gold_max *= CORRUPT_GOLD
 	xp *= CORRUPT_XP
 	poison_drops = true
-	# A violet cast over the body, with the crystal and its eye drawn on top.
-	self_modulate = Color(0.86, 0.74, 1.0)
-	add_child(CorruptionGrowth.new())
+	# A violet cast over the body, light enough to leave it its values (12.236), and
+	# the glass that has grown through it.
+	self_modulate = CORRUPT_CAST
+	growth = CorruptionGrowth.new()
+	add_child(growth)
 
 
 func player() -> Player:
@@ -940,6 +946,10 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 				Sheet.draw(self, sheet, anim, f, Color(TELL_KEY, LIGHT_KEY_RIM), true)
 		_key_steps_drawn = steps
 		_light_key_drawn = light_keyed
+	if growth != null:
+		# Behind the body, over its keyline, so a shard's root meets the skin (12.236).
+		draw_set_transform_matrix(_sheet_transform(offset))
+		growth.draw_shards(self, sheet, anim, f)
 	if _tell_drawn and glint:
 		# The tell lights the weapon, not the foe: the rim only near the point.
 		_sheet_white_alpha = 0.0
@@ -984,6 +994,8 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 		_struck_edge_drawn = side
 	draw_set_transform_matrix(_sheet_transform(offset))
 	Sheet.draw(self, sheet, anim, f)
+	if growth != null:
+		growth.follow(sheet, anim, f, _sheet_transform(offset))
 	if white and not (_tell_drawn and glint):
 		Sheet.draw(self, sheet, anim, f, over, true)
 	if glint:

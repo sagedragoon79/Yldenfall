@@ -1333,23 +1333,136 @@ func test_evercrown_foes_are_corrupted_with_meteor_crystal() -> void:
 	check(not cslug.dead, "and the corrupted foes live and move (%s)" % cslug.state)
 
 
-## Pass 494 (workbench note): the cyan stillglass shards on a corrupted foe cast the
-## glass's own light onto its body and sink into a dark socket, so they read as glass
-## grown through the foe, not a flat decal stamped over its silhouette.
-func test_corrupted_shards_lift_off_the_foe_silhouette() -> void:
-	var growth := CorruptionGrowth.new()
-	var sh := growth.shards(Vector2(24, 20), 1.0, Vector2.ZERO)
-	check(sh.size() == 3, "a corrupted foe grows three back-shards (%d)" % sh.size())
-	for s in sh:
-		check(s["glow_radius"] > s["half_width"] + 0.5,
-			"the cast light reaches past the shard's own width, lifting it off the foe (r=%.1f w=%.1f)" % [s["glow_radius"], s["half_width"]])
-		check(s["glow_center"].y < s["base"].y and s["glow_center"].y > s["tip"].y,
-			"the light falls along the shard, between its base and tip")
-	check(CorruptionGrowth.GLOW_MARGIN > 0.0, "the separation margin is real")
-	check(CorruptionGrowth.GLOW_ALPHA > 0.0 and CorruptionGrowth.GLOW_ALPHA < 1.0,
-		"the cast light is translucent, not an opaque cyan patch")
-	check(CorruptionGrowth.SOCKET_ALPHA > 0.0, "a dark socket marks where the shard breaks the skin")
-	growth.free()
+## The pictures of a sheet and of the two layers of its growth: [body, back, front].
+func _glass_images(sheet: String) -> Array[Image]:
+	var out: Array[Image] = []
+	for path: String in [Sheet.DIR + sheet + ".png", CorruptionGrowth.path_of(sheet, "back"), CorruptionGrowth.path_of(sheet, "front")]:
+		var img: Image = (load(path) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		out.append(img)
+	return out
+
+
+## The sheet every foe of the Evercrown's rooms draws itself from, by its class.
+func _evercrown_sheets() -> Dictionary:
+	var out := {}
+	for file in DirAccess.get_files_at("res://levels/evercrown"):
+		if not file.ends_with(".room"):
+			continue
+		var id := "evercrown/" + file.get_basename()
+		GameState.new_game()
+		var room := Room.from_text(FileAccess.get_file_as_string(World.room_path(id)), id)
+		arena.add_child(room)
+		await frames(2)
+		for c in room.get_children():
+			if c is Enemy and (c as Enemy).growth != null:
+				out[String(c.get_script().get_global_name())] = (c as Enemy).growth.sheet
+		room.queue_free()
+		await frames(1)
+	return out
+
+
+## Bible 12.236 (pass 814): the Evercrown's foes wore one cyan crystal that read before
+## the creature did. Every species has a growth of its own now, and it leaves the body
+## to be read: the glass never covers more than a small part of it.
+func test_every_evercrown_foe_wears_its_own_glass() -> void:
+	var sheets := await _evercrown_sheets()
+	check(sheets.size() >= 12, "a dozen species or more are grown through (%d)" % sheets.size())
+	var marks := {}
+	for foe: String in sheets:
+		var sheet: String = sheets[foe]
+		if not check(sheet != "" and CorruptionGrowth.grown(sheet), "the %s has a growth of its own (%s)" % [foe, sheet]):
+			continue
+		var img := _glass_images(sheet)
+		check(img[1].get_size() == img[0].get_size() and img[2].get_size() == img[0].get_size(), "%s: laid out as the foe's sheet" % foe)
+		# On its first frame: where the glass stands beside the body, and how much there is.
+		var anim: String = "idle" if Sheet.has_anim(sheet, "idle") else ("fly" if Sheet.has_anim(sheet, "fly") else String(Sheet.get_sheet(sheet).animations.keys()[0]))
+		var r := Rect2i(Sheet.region(sheet, anim, 0))
+		var body := 0
+		var glass := 0
+		var hidden := 0
+		var sum := Vector2.ZERO
+		var middle := Vector2.ZERO
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var solid := img[0].get_pixel(x, y).a > 0.5
+				if solid:
+					body += 1
+					middle += Vector2(x, y)
+					if img[2].get_pixel(x, y).a > 0.9:
+						hidden += 1
+				elif img[1].get_pixel(x, y).a > 0.5:
+					glass += 1
+					sum += Vector2(x, y)
+		check(glass >= 20, "%s: its glass shows past the body (%d pixels)" % [foe, glass])
+		check(glass < body * 0.25, "%s: and is small beside it (%d of %d)" % [foe, glass, body])
+		check(hidden < body * 0.05, "%s: what lies on the body leaves it to be read (%d of %d)" % [foe, hidden, body])
+		marks[foe] = [(sum / maxf(glass, 1.0) - middle / maxf(body, 1.0)).round(), glass]
+	for a: String in marks:
+		for b: String in marks:
+			if a < b:
+				var far: float = (marks[a][0] as Vector2).distance_to(marks[b][0])
+				check(far >= 2.0 or absi(int(marks[a][1]) - int(marks[b][1])) >= 12, "the %s and the %s don't share a growth (%s, %s)" % [a, b, marks[a], marks[b]])
+
+
+## Bible 12.236: the glass is part of the body in every pose. In each frame the shards
+## touch the body, and nothing that lies on it hangs in the air.
+func test_the_glass_stays_on_the_body_in_every_frame() -> void:
+	var sheets := await _evercrown_sheets()
+	for foe: String in sheets:
+		var sheet: String = sheets[foe]
+		var img := _glass_images(sheet)
+		var loose: Array[String] = []
+		var bare := 0
+		var total := 0
+		for anim: String in Sheet.get_sheet(sheet).animations:
+			for f in (Sheet.get_sheet(sheet).animations[anim].frames as Array).size():
+				total += 1
+				var r := Rect2i(Sheet.region(sheet, anim, f))
+				var shard := 0
+				var under := 0
+				var off := 0
+				for y in range(r.position.y, r.end.y):
+					for x in range(r.position.x, r.end.x):
+						var solid := img[0].get_pixel(x, y).a > 0.5
+						if img[1].get_pixel(x, y).a > 0.5:
+							shard += 1
+							under += 1 if solid else 0
+						if img[2].get_pixel(x, y).a > 0.0 and not solid:
+							off += 1
+				bare += 1 if shard == 0 and anim != "death" else 0
+				if (shard > 0 and under < 3) or off > 0:
+					loose.append("%s:%d" % [anim, f])
+		check(loose.is_empty(), "%s: rooted in the body in every frame (%s)" % [foe, loose])
+		# The Storm Harpy falls out of her cell as she dies, head first, so a death is not counted.
+		check(bare == 0, "%s: and there in every living one (%d of %d without)" % [foe, bare, total])
+
+
+## Bible 12.236: the glass is drawn with the frame the foe is in, turned as the foe is,
+## fades with the Lantern Ghost, beats, and breaks up with the body.
+func test_the_glass_goes_with_the_foe() -> void:
+	var room := Room.from_text("zone: evercrown\n---\n" + "\n".join(PackedStringArray(_room_rows({Vector2i(5, 6): "s", Vector2i(14, 4): "A"}))))
+	arena.add_child(room)
+	await frames(3)
+	var slug: GlassSlug = _find(room, GlassSlug)
+	var g := slug.growth
+	check(g.sheet == slug._sheet_drawn and g.sheet != "", "it takes the foe's sheet (%s)" % g.sheet)
+	check(signf(g.xform.x.x) == signf(float(slug.facing)), "and its facing")
+	slug.facing = -slug.facing
+	slug.queue_redraw()
+	await frames(2)
+	check(signf(g.xform.x.x) == signf(float(slug.facing)), "and turns with it")
+	var ghost: LanternGhost = _find(room, LanternGhost)
+	check(is_equal_approx(ghost.growth.alpha, ghost.seen), "as faint as the ghost it grows through (%s, %s)" % [ghost.growth.alpha, ghost.seen])
+	g._t = 0.0
+	var lit := g.tint(1.0).g
+	g._t = 0.5 / CorruptionGrowth.BEAT
+	check(lit > g.tint(1.0).g, "it brightens on the beat")
+	check(slug.self_modulate.get_luminance() > 0.85, "the violet cast leaves the body its light")
+	slug.die()
+	await frames(2)
+	check(g.material == slug.material and g.material != null, "and breaks up with the body")
 
 
 ## Bible 8.9: a corrupted foe leaves a seed of crystal that tells, then bursts.
