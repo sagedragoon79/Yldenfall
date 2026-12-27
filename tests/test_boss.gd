@@ -6303,11 +6303,17 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 	check(is_equal_approx(TellMark.along(a, b, 0.5, 20.0).y, 0.0), "and stands its lift over the line's middle")
 	check(ThaneVorrund.MARK_ARC >= 12.0, "the sparks of the king's leap bow as the leap does")
 	# Every guardian that marks the ground draws it this way, and none keeps a box.
-	for who: String in ["thane_vorrund", "drowned_warden", "everbloom_avatar", "likeness", "skyrend", "gloamweaver"]:
+	for who: String in ["thane_vorrund", "everbloom_avatar", "likeness", "skyrend", "gloamweaver"]:
 		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
 		var marks := src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0)
 		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
+	# The Warden's wave is marked with its own painted foam (pass 809, bible 12.231), which
+	# test_warden_arena reads: no line, and no box of any color either.
+	var warden := FileAccess.get_file_as_string("res://scripts/bosses/drowned_warden.gd")
+	for part: String in ["_draw_marks() -> void:", "_mark_along(at: Vector2", "_mark_climb(at: Vector2"]:
+		var drawn := warden.get_slice("\nfunc " + part, 1).get_slice("\n\n\n", 0)
+		check(warden.contains("\nfunc " + part) and not drawn.contains("draw_rect(") and not drawn.contains("draw_line("), "the Warden's %s lays foam, not a bar" % part)
 	# Pass 760: the six marks pass 759 left boxed (the core's lance, the heart's burst,
 	# Durgan's stomp, the Foreman's pound, a falling rock, Gnarlmaw's plunge), each in
 	# the function that draws it.

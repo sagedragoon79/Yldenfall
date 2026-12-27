@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 CLIPS = Path("art/pixellab/bosses/drowned_warden/clips")
 MANIFEST = Path("art/autosprite/manifest.json")
@@ -26,8 +26,8 @@ ANIMS = {
     "wade": ("wade", [1, 2, 3, 4, 5, 6, 7, 8], 7, True),
     "thrust_tell": ("thrust", [1, 2, 3, 4], 12, False, {1: [158, 107, -60], 2: [141, 93, -30], 3: [134, 86, 0], 4: [134, 85, 0]}),
     "thrust": ("thrust2", [1, 2], 5, False, {1: [235, 104, 0], 2: [219, 105, 0]}),
-    "wave_tell": ("wave", [1, 2, 3, 4, 5, 6], 12, False,
-                  {1: [182, 134, -90], 2: [182, 109, -92], 3: [175, 88, -95], 4: [167, 70, -98], 5: [163, 66, -100], 6: [161, 62, -100]}),
+    "wave_tell": ("raise", [1, 2, 3, 4, 5, 6], 12, False,
+                  {1: [182, 134, -90], 2: [182, 109, -92], 3: [177, 88, -95], 4: [172, 73, -98], 5: [171, 63, -100], 6: [171, 58, -100]}),
     "wave": ("wave", [10, 11, 12], 10, False, {10: [197, 181, -25], 11: [195, 180, -20], 12: [195, 180, -18]}),
     "undertow_tell": ("undertow", [1, 4], 6, False, {1: [168, 131, -85], 4: [198, 142, -72]}),
     "undertow": ("undertow", [5, 6, 7, 8], 8, True, {5: [198, 142, -70], 6: [198, 142, -70], 7: [199, 141, -70], 8: [198, 141, -70]}),
@@ -68,6 +68,49 @@ def darken_lamp():
         dark = np.array([22, 52, 58])
         a[lit, :3] = (a[lit, :3] * k + dark * (1 - k)).astype(np.uint8)
         Image.fromarray(a).save(CLIPS / "death_dark" / f"{n:02d}.png")
+
+
+# The wave's wind-up (bible 12.231). In the clip both his fists come up before his helm and hide his
+# face, so his arms, shoulder and helm were one lump for half the tell. "raise" is cut from the
+# clip's own frames: he keeps the body of frame 2, his face clear and his near fist clenched at his
+# chest, and only the arm with the trident goes up, behind him. FAR is that arm in a frame, BODY_OUT
+# where it hung in frame 2; RAISE is {frame: (the frame its arm is from, how far that is moved,
+# how far his chest is drawn up)}, all in the clip's pixels.
+BODY = 2
+BODY_OUT = [(157, 90), (157, 107), (160, 111), (161, 120), (161, 138), (158, 143), (154, 146), (154, 152), (205, 152), (205, 90)]
+FAR = {3: [(161, 70), (161, 90), (161, 100), (156, 108), (148, 114), (148, 126), (151, 134), (151, 142), (205, 142), (205, 70)],
+       5: [(145, 45), (145, 69), (148, 72), (146, 80), (143, 88), (140, 94), (140, 97), (145, 106), (146, 126), (200, 126), (200, 45)]}
+RAISE = {3: (3, (2, 0), 0), 4: (5, (8, 7), 1), 5: (5, (8, -3), 2), 6: (5, (8, -8), 3)}
+# The row of his belly that is drawn out as his chest comes up.
+BELLY = 158
+
+
+def cut(im, poly, keep):
+    """`im` with only what is inside `poly` (keep), or without it."""
+    m = Image.new("L", im.size)
+    ImageDraw.Draw(m).polygon(poly, fill=255)
+    a = np.array(im)
+    a[(np.array(m) > 0) != keep] = 0
+    return Image.fromarray(a)
+
+
+def raise_arm():
+    (CLIPS / "raise").mkdir(exist_ok=True)
+    wave = [Image.open(CLIPS / "wave" / f"{n:02d}.png").convert("RGBA") for n in range(7)]
+    body = cut(wave[BODY], BODY_OUT, False)
+    for n in range(7):
+        im = wave[n]
+        if n in RAISE:
+            src, (dx, dy), up = RAISE[n]
+            im = Image.new("RGBA", body.size)
+            im.alpha_composite(cut(wave[src], FAR[src], True).transform(im.size, Image.AFFINE, (1, 0, -dx, 0, 1, -dy)))
+            chest = Image.new("RGBA", body.size)
+            chest.paste(body.crop((0, BELLY, body.width, body.height)), (0, BELLY))
+            for y in range(up):
+                chest.paste(body.crop((0, BELLY, body.width, BELLY + 1)), (0, BELLY - 1 - y))
+            chest.paste(body.crop((0, up, body.width, BELLY)), (0, 0))
+            im.alpha_composite(chest)
+        im.save(CLIPS / "raise" / f"{n:02d}.png")
 
 
 def entry():
@@ -111,6 +154,7 @@ def contact(path):
 
 if __name__ == "__main__":
     darken_lamp()
+    raise_arm()
     if "--sheet" in sys.argv:
         contact(sys.argv[sys.argv.index("--sheet") + 1])
     # The manifest is laid out by hand, so his entry is written as text, first in it: Thane
