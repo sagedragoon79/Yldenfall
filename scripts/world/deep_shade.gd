@@ -25,10 +25,12 @@ extends Node2D
 ## What the deep holds (design bible 12.123, pass 647): the deepest mass is not
 ## left a flat near-black. The pass 645 grade read the grub burrows' upper mass
 ## as "dead voids". Over the full shade each zone's buried matter shows faintly:
-## roots in the woods and the marsh, crystal veins in the two crystal halls,
-## broken bedding seams in the stone zones. Each stroke is a few tiles long and
-## drawn in 2-pixel blocks, a dark body with a dim lit edge, only where the shade
-## is at or near full, so the lit rock round a room is never touched.
+## roots in the woods and the marsh, seams of glass in the two crystal halls,
+## broken bedding in the stone zones. They are pieces painted at the hero's grain
+## (`tools/art/deepgen.py`, assets/tiles/<zone>_deep.png; bible 12.229, pass 807;
+## they were strokes of 2-pixel blocks, four times as coarse as he is), stamped a
+## tile at a time and faded by the shade's field, so they show only where the shade
+## is at or near full and the lit rock round a room is never touched.
 
 const TILE := 16
 ## Near-black with the same faint cool bias as `EdgeShade`.
@@ -61,11 +63,16 @@ var _field: PackedFloat32Array
 var _rects: Array = []
 var _zone := ""
 var _seed := 0
-## The deep's forms, built once per setup: [Rect2, Color] pairs, drawn over the shade.
+## The deep's forms, built once per setup and drawn over the shade: one quad for each
+## tile a piece shows in, [where, in world px; which texels; the most its corners show].
 var _motif: Array = []
+var _motif_tex: Texture2D
+var _points := PackedVector2Array()
+var _uvs := PackedVector2Array()
+var _fades := PackedColorArray()
 ## Whether the ground under a floor stops at the floor shade's full darkness (pass 681).
 var _floors := false
-## Each form's bounds, for tests.
+## The box each piece is stamped in.
 var _strokes: Array[Rect2] = []
 
 ## The forms each zone's deep mass holds.
@@ -74,24 +81,11 @@ const MOTIF := {
 	"evercrown": "veins", "vorrhallow": "veins",
 	"tower": "strata", "trials": "strata", "hearthroot": "strata", "spires": "strata", "sunken": "strata",
 }
-## A form's dark body and its dim lit edge, by zone (master palette, tools/art/palette.py).
-const MOTIF_COLORS := {
-	"heartwood": [Color8(0x48, 0x20, 0x1e), Color8(0x78, 0x3c, 0x2b)],
-	"boughs": [Color8(0x48, 0x20, 0x1e), Color8(0x78, 0x3c, 0x2b)],
-	"haar": [Color8(0x2f, 0x39, 0x2d), Color8(0x4f, 0x5c, 0x47)],
-	"evercrown": [Color8(0x42, 0x1e, 0x48), Color8(0xa7, 0x36, 0xaa)],
-	"vorrhallow": [Color8(0x1e, 0x31, 0x48), Color8(0x36, 0x77, 0xaa)],
-	"tower": [Color8(0x2f, 0x2c, 0x3a), Color8(0x4a, 0x46, 0x5d)],
-	"trials": [Color8(0x2f, 0x2c, 0x3a), Color8(0x4a, 0x46, 0x5d)],
-	"hearthroot": [Color8(0x48, 0x20, 0x1e), Color8(0x78, 0x3c, 0x2b)],
-	"spires": [Color8(0x50, 0x16, 0x23), Color8(0x86, 0x1d, 0x25)],
-	"sunken": [Color8(0x1e, 0x31, 0x48), Color8(0x2b, 0x52, 0x78)],
-}
+## The sheet's pieces, and one piece's cell in world px, by kind (`deepgen.CELL`).
+const FORMS := 5
+const CELLS := {"roots": Vector2i(96, 224), "veins": Vector2i(144, 128), "strata": Vector2i(176, 48)}
 ## A form is drawn only where the shade's field is at least this (full is 1).
 const MOTIF_FROM := 0.8
-## The body's and the lit edge's opacity where the field is full.
-const MOTIF_BODY_A := 0.62
-const MOTIF_LIT_A := 0.55
 ## Deep cells per form.
 const MOTIF_CELLS := 6
 ## The most forms one room builds: the rooms with the most deep mass (the
@@ -99,8 +93,6 @@ const MOTIF_CELLS := 6
 const MOTIF_MAX := 60
 ## Roots hang one to so many columns of deep mass.
 const ROOT_SPACING := 3
-## A form's length, world px.
-const MOTIF_LEN := Vector2(56.0, 150.0)
 
 
 ## Reads the room's solid cells (`solids`) over the `size` tile grid. When
@@ -377,29 +369,27 @@ func rect_count() -> int:
 	return _rects.size()
 
 
-## The bounds of each form the deep holds.
+## The box of each piece the deep holds.
 func motif_strokes() -> Array[Rect2]:
 	return _strokes
 
 
-## The form's colour drawn at world pixel `px` (for tests): transparent where none is.
-func motif_at_pixel(px: Vector2) -> Color:
-	var out := Color(0, 0, 0, 0)
-	for r: Array in _motif:
-		if (r[0] as Rect2).has_point(px):
-			out = r[1]
-	return out
-
-
-## Every block the forms fill: [Rect2, Color] pairs.
+## Every tile the forms show in: [Rect2 in world px, Rect2 in texels, fade] each.
 func motif_blocks() -> Array:
 	return _motif
 
 
-## The deep's forms: strokes walked from deep cells in GRAIN-pixel blocks.
+static func motif_path(zone: String) -> String:
+	return TilesetFactory.TILES_DIR + zone + "_deep.png"
+
+
+## The deep's forms: painted pieces stamped over the deep cells.
 func _build_motif() -> void:
 	_motif.clear()
 	_strokes.clear()
+	_points.clear()
+	_uvs.clear()
+	_fades.clear()
 	var kind: String = MOTIF.get(_zone, "")
 	if kind == "":
 		return
@@ -413,10 +403,14 @@ func _build_motif() -> void:
 				deep.append(cell)
 	if deep.is_empty():
 		return
+	_motif_tex = load(motif_path(_zone))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_seed, _size, deep.size()])
-	var cols: Array = MOTIF_COLORS[_zone]
-	var seen := {}
+	var box := CELLS[kind] as Vector2i
+	# The pieces are dealt out in turn from a place of the room's own, so two alike
+	# never stand side by side.
+	var piece := rng.randi_range(0, FORMS - 1)
+	var corners := {}
 	if kind == "roots":
 		# Roots hang from the top of the deep mass, one every ROOT_SPACING tiles
 		# across it, each set a little off its slot, so they never cross in a tangle.
@@ -429,97 +423,67 @@ func _build_motif() -> void:
 		var slots := clampi(xs.size() / ROOT_SPACING, 1, MOTIF_MAX)
 		for i in slots:
 			var x: int = xs[mini(xs.size() - 1, int((i + rng.randf_range(0.1, 0.9)) * xs.size() / slots))]
-			var start := Vector2((x + rng.randf()) * TILE, int(tops[x]) * TILE)
-			_walk(kind, start, PI / 2.0 + rng.randf_range(-0.35, 0.35), rng.randf_range(MOTIF_LEN.x, MOTIF_LEN.y) * 1.4, rng, cols, seen, true)
+			_stamp(Vector2i(x * TILE + rng.randi_range(0, TILE) - box.x / 2, int(tops[x]) * TILE), box, (piece + i * 2) % FORMS, corners)
 		return
 	# Veins a third as many as the roots; seams half as many (they run long, and
 	# the stone halls hold the most deep mass, so this keeps the load lean).
 	var count := clampi(deep.size() / (MOTIF_CELLS * (3 if kind == "veins" else 2)), 1, MOTIF_MAX)
 	for i in count:
-		var start := (Vector2(deep[rng.randi_range(0, deep.size() - 1)]) + Vector2(rng.randf(), rng.randf())) * TILE
-		_walk(kind, start, -1.0, rng.randf_range(MOTIF_LEN.x, MOTIF_LEN.y), rng, cols, seen, true)
-
-
-## One stroke from `start`. Roots fall and wander and may fork; veins zigzag and
-## bead; strata run near level and break.
-func _walk(kind: String, start: Vector2, heading: float, length: float, rng: RandomNumberGenerator,
-		cols: Array, seen: Dictionary, may_fork: bool) -> void:
-	var a := heading
-	if a < 0.0:
-		match kind:
-			"roots":
-				a = PI / 2.0 + rng.randf_range(-1.1, 1.1)
-			"veins":
-				a = rng.randf_range(0.0, TAU)
-			_:
-				a = (0.0 if rng.randf() < 0.5 else PI) + rng.randf_range(-0.18, 0.18)
-	var p := start
-	var bounds := Rect2(p, Vector2.ZERO)
-	var steps := int(length / GRAIN)
-	var fork_at := -1
-	if may_fork and kind == "roots" and rng.randf() < 0.45:
-		fork_at = rng.randi_range(steps / 3, steps * 2 / 3)
-	var gap := 0
-	var turn := 1.0 if rng.randf() < 0.5 else -1.0
-	for n in steps:
-		match kind:
-			"roots":
-				a += rng.randf_range(-0.1, 0.1)
-				a = lerpf(a, PI / 2.0, 0.05)
-			"veins":
-				# A vein runs straight and turns sharp, like a crack along a facet.
-				# Turns alternate, so it zigzags instead of curling.
-				if n % 18 == 17:
-					turn = -turn
-					a += turn * rng.randf_range(0.4, 0.8)
-			_:
-				a += rng.randf_range(-0.08, 0.08)
-				if gap <= 0 and rng.randf() < 0.03:
-					gap = rng.randi_range(3, 8)
-		p += Vector2.from_angle(a) * GRAIN
-		if gap > 0:
-			gap -= 1
+		var at := deep[rng.randi_range(0, deep.size() - 1)] * TILE + Vector2i(rng.randi_range(0, TILE), rng.randi_range(0, TILE)) - box / 2
+		# One piece never lies over the heart of another.
+		var heart := Rect2(at, box).grow_individual(-box.x * 0.2, -box.y * 0.2, -box.x * 0.2, -box.y * 0.2)
+		if _strokes.any(func(r: Rect2) -> bool: return r.intersects(heart)):
 			continue
-		# A root tapers from a 6-pixel trunk to a 2-pixel tip.
-		var w := 2
-		if kind == "roots":
-			w = 6 if n < steps * 0.3 else (4 if n < steps * 0.65 else 2)
-		var beaded := kind == "veins" and n % 15 == 7
-		_block(p, w, cols[1] if beaded else cols[0], MOTIF_LIT_A if beaded else MOTIF_BODY_A, seen)
-		if not beaded:
-			# The lit edge: above a root or a seam, beside a vein.
-			var lit := Vector2(-GRAIN, 0) if kind == "veins" else Vector2(0, -GRAIN)
-			_block(p + lit, GRAIN, cols[1], MOTIF_LIT_A * 0.6, seen)
-			if w > GRAIN * 2:
-				_block(p + lit + Vector2(GRAIN, 0), GRAIN, cols[1], MOTIF_LIT_A * 0.6, seen)
-		bounds = bounds.expand(p)
-		if n == fork_at:
-			_walk(kind, p, a + (0.7 if rng.randf() < 0.5 else -0.7), length * 0.45, rng, cols, seen, false)
-	_strokes.append(bounds)
+		_stamp(at, box, (piece + i * 2) % FORMS, corners)
 
 
-## A `w`-pixel block at `p` (snapped to the grain), faded by the shade's field, and
-## only once per block.
-func _block(p: Vector2, w: int, col: Color, alpha: float, seen: Dictionary) -> void:
-	var at := Vector2(floorf(p.x / GRAIN) * GRAIN, floorf(p.y / GRAIN) * GRAIN)
-	if at.x < 0 or at.y < 0 or at.x + w > _size.x * TILE or at.y + w > _size.y * TILE:
-		return
-	var key := Vector2i(at)
-	if seen.has(key):
-		return
-	var cell := Vector2i(floori(at.x / TILE), floori(at.y / TILE))
-	if not _solids.has(cell) or _skip.has(cell) or (not _only.is_empty() and not _only.has(cell)):
-		return
-	var v := field_at(_field, _size, (at + Vector2(w, w) * 0.5) / TILE)
-	if v < MOTIF_FROM:
-		return
-	seen[key] = true
-	var fade := clampf((v - MOTIF_FROM) / (1.0 - MOTIF_FROM), 0.0, 1.0)
-	_motif.append([Rect2(at, Vector2(w, w)), Color(col, alpha * fade)])
+## Stamps piece `piece` with its cell's corner at world pixel `at`, a tile at a time:
+## each quad is faded at its corners by the shade's field there.
+func _stamp(at: Vector2i, box: Vector2i, piece: int, corners: Dictionary) -> void:
+	var whole := Rect2i(at, box)
+	var sheet := Vector2(box.x * FORMS, box.y)
+	var shown := false
+	for cy in range(floori(float(at.y) / TILE), ceili(float(whole.end.y) / TILE)):
+		for cx in range(floori(float(at.x) / TILE), ceili(float(whole.end.x) / TILE)):
+			var cell := Vector2i(cx, cy)
+			if not _solids.has(cell) or _skip.has(cell) or (not _only.is_empty() and not _only.has(cell)):
+				continue
+			var a := _corner(cell, corners)
+			var b := _corner(cell + Vector2i(1, 0), corners)
+			var c := _corner(cell + Vector2i(1, 1), corners)
+			var d := _corner(cell + Vector2i(0, 1), corners)
+			var most := maxf(maxf(a, b), maxf(c, d))
+			if most <= 0.0:
+				continue
+			# A tile the piece fills only in part is cut to it, its fades read at the cut.
+			var full := Rect2(cell * TILE, Vector2(TILE, TILE))
+			var part := full.intersection(Rect2(whole))
+			var from := Vector2(at) - Vector2(piece * box.x, 0)
+			var fades := [a, b, c, d]
+			var ends := [part.position, Vector2(part.end.x, part.position.y), part.end, Vector2(part.position.x, part.end.y)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var p := ends[k] as Vector2
+				var u := (p - full.position) / TILE
+				_points.append(p)
+				_uvs.append((p - from) / sheet)
+				_fades.append(Color(1, 1, 1, lerpf(lerpf(fades[0], fades[1], u.x), lerpf(fades[3], fades[2], u.x), u.y)))
+			_motif.append([part, Rect2((part.position - from) * TilesetFactory.DENSITY, part.size * TilesetFactory.DENSITY), most])
+			shown = true
+	if shown:
+		_strokes.append(Rect2(whole))
+
+
+## How much of a form shows at a cell's upper left corner: none under MOTIF_FROM, all
+## where the shade is full.
+func _corner(cell: Vector2i, corners: Dictionary) -> float:
+	if not corners.has(cell):
+		corners[cell] = clampf((field_at(_field, _size, Vector2(cell)) - MOTIF_FROM) / (1.0 - MOTIF_FROM), 0.0, 1.0)
+	return corners[cell]
 
 
 func _draw() -> void:
 	for r: Array in _rects:
 		draw_rect(r[0], Color(COLOR, r[1]))
-	for r: Array in _motif:
-		draw_rect(r[0], r[1])
+	if not _points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(range(_points.size())),
+				_points, _fades, _uvs, PackedInt32Array(), PackedFloat32Array(), _motif_tex.get_rid())

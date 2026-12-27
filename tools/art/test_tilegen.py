@@ -2845,13 +2845,68 @@ def _blocks_are_whole(img, what):
                     assert px[bx + dx, by + dy] == first, f"{what}: the world pixel at {bx},{by} is split"
 
 
-def test_a_backdrop_limb_is_painted_in_whole_world_pixels():
+def _split_blocks(img):
+    """The share of the painted world pixels (2 by 2 texels) that are not one flat color:
+    0 for a picture laid in whole world pixels, twice as coarse as the hero."""
+    px = np.asarray(img.convert("RGBA")).astype(int)
+    h, w = px.shape[0] // tg.D * tg.D, px.shape[1] // tg.D * tg.D
+    cells = px[:h, :w].reshape(h // tg.D, tg.D, w // tg.D, tg.D, 4).transpose(0, 2, 1, 3, 4).reshape(h // tg.D, w // tg.D, -1, 4)
+    painted = cells[..., 3].any(axis=2)
+    split = (cells != cells[:, :, :1]).any(axis=(2, 3))
+    return (split & painted).sum() / max(1, painted.sum())
+
+
+def test_a_backdrop_limb_is_barked_at_the_heros_grain():
+    # Bible 12.229 (pass 807): in whole world pixels (12.186) a limb was twice as coarse
+    # as the hero. At his grain it must not fall back to a smooth even line, which the
+    # pass 760 grade read as vector art: it has a lit side, broken, and a ragged flank.
     from PIL import Image
     img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
-    rng = _r.Random(42)
-    tg.dead_limb(img, 300, 500, 240 * tg.D, 10 * tg.D, -0.3, "bark-2", rng)
-    assert sum(1 for p in img.getdata() if p[3]) > 2000, "the limb is painted"
-    _blocks_are_whole(img, "a limb")
+    path = tg.dead_limb(img, 300, 400, 240 * tg.D, 10 * tg.D, 0.0, "bark-2", _r.Random(42), forks=0)
+    assert _split_blocks(img) > 0.25, f"the limb is laid in coarse blocks ({_split_blocks(img):.2f})"
+    px = img.load()
+    body, lit = tg.c("bark-2"), tg.c("bark-3")
+    seen = {p for p in img.getdata() if p[3]}
+    assert seen == {body, lit}, "a limb is its bark and its lit bark"
+    up = low = 0
+    girths, broken = [], 0
+    for x, y in path[20:300]:
+        col = [yy for yy in range(int(y) - 20, int(y) + 21) if px[int(x), yy][3]]
+        girths.append(len(col))
+        up += sum(1 for yy in col if yy < y and px[int(x), yy] == lit)
+        low += sum(1 for yy in col if yy > y and px[int(x), yy] == lit)
+        broken += px[int(x), col[0]] != lit
+    assert up > 4 * max(1, low), f"the light is above ({up} up, {low} below)"
+    assert 20 < broken < 260, f"the lit side is broken into streaks ({broken} of 280)"
+    steps = sum(1 for a, b in zip(girths, girths[1:]) if a != b)
+    assert steps > 60, f"the flank steps in and out ({steps})"
+
+
+def test_the_glass_is_cut_at_the_heros_grain():
+    # 12.229: the hall's crystals were laid in whole world pixels, chunkier than Vorrund.
+    from PIL import Image
+    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
+    tg.stillglass_growth(img, 100, 200, math.pi / 2, 0.75, _r.Random(3), 30, 14, tg.MID_STILLGLASS)
+    assert _split_blocks(img) > 0.2, f"the glass is laid in coarse blocks ({_split_blocks(img):.2f})"
+
+
+def test_the_deep_forms_are_whole_pieces_at_the_heros_grain():
+    # 12.229: DeepShade walked its roots and seams in blocks of four texels.
+    import deepgen
+    from PIL import Image
+    for zone, (kind, body, lit) in deepgen.ZONES.items():
+        sheet = deepgen.sheet(zone)
+        shipped = Image.open(tg.TILES / f"{zone}_deep.png").convert("RGBA")
+        assert shipped.tobytes() == sheet.tobytes(), f"assets/tiles/{zone}_deep.png is stale: run deepgen.py"
+        assert _split_blocks(sheet) > 0.5, f"{zone}: the forms are laid in coarse blocks"
+        w, h = (n * tg.D for n in deepgen.CELL[kind])
+        assert sheet.size == (w * deepgen.FORMS, h)
+        pieces = [sheet.crop((k * w, 0, (k + 1) * w, h)) for k in range(deepgen.FORMS)]
+        assert len({p.tobytes() for p in pieces}) == deepgen.FORMS, f"{zone}: two pieces are one"
+        for k, p in enumerate(pieces):
+            a = np.asarray(p)[..., 3]
+            assert not a[:, 0].any() and not a[:, -1].any() and not a[-1].any(), f"{zone}: piece {k} is cut by its cell"
+            assert a.any() and (a > 0).mean() < 0.12, f"{zone}: piece {k} is a fill, not a stroke"
 
 
 def test_the_evercrowns_tendrils_are_painted_in_whole_world_pixels():

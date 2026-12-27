@@ -257,16 +257,29 @@ func test_the_deepest_mass_holds_its_zones_forms() -> void:
 		var shade := _deep_mass(zone)
 		var blocks := shade.motif_blocks()
 		check(not blocks.is_empty(), "%s: the deep mass holds forms" % zone)
+		var sheet := (load(DeepShade.motif_path(zone)) as Texture2D).get_image()
 		var area := 0.0
 		var outside := 0
 		for b: Array in blocks:
 			var r := b[0] as Rect2
-			area += r.get_area()
+			var texels := b[1] as Rect2
+			check(Rect2(Vector2.ZERO, sheet.get_size()).encloses(texels), "%s: a tile reads its own sheet (%s)" % [zone, texels])
+			check(texels.size == r.size * TilesetFactory.DENSITY, "%s: a piece is stamped at the hero's grain" % zone)
+			for y in range(int(texels.position.y), int(texels.end.y)):
+				for x in range(int(texels.position.x), int(texels.end.x)):
+					if sheet.get_pixel(x, y).a > 0.0:
+						area += 1.0 / (TilesetFactory.DENSITY * TilesetFactory.DENSITY)
 			if shade.level_at_pixel(r.get_center()) < DeepShade.LEVELS - 1:
 				outside += 1
 		check(outside == 0, "%s: every form lies where the shade is at or near full (%d outside)" % [zone, outside])
-		check(area / deep_area > 0.015 and area / deep_area < 0.3,
+		check(area / deep_area > 0.01 and area / deep_area < 0.3,
 				"%s: the forms are faint and sparse, not a fill (%.3f of the deep mass)" % [zone, area / deep_area])
+		# A form fades out toward the lit rock: nothing of it shows where the shade is short.
+		for i in shade._points.size():
+			var v := DeepShade.field_at(shade._field, shade._size, shade._points[i] / DeepShade.TILE)
+			if v <= DeepShade.MOTIF_FROM and shade._fades[i].a > 0.01:
+				check(false, "%s: a form shows %.2f where the shade is %.2f" % [zone, shade._fades[i].a, v])
+				break
 		var long := 0
 		for r: Rect2 in shade.motif_strokes():
 			if maxf(r.size.x, r.size.y) >= 2 * DeepShade.TILE:
@@ -276,10 +289,18 @@ func test_the_deepest_mass_holds_its_zones_forms() -> void:
 	check(roots.y > roots.x * 1.5, "roots hang downward (%s)" % roots)
 	var seams := _extent(_deep_mass("tower"))
 	check(seams.x > seams.y * 1.5, "bedding seams run level (%s)" % seams)
-	var warm := (_deep_mass("heartwood").motif_blocks()[0][1]) as Color
-	check(warm.r > warm.b, "a root is warm bark")
-	var violet := (_deep_mass("evercrown").motif_blocks()[0][1]) as Color
-	check(violet.b > violet.g and violet.r > violet.g, "an Evercrown vein is its crystal violet")
+	for zone: String in DeepShade.MOTIF:
+		var box := DeepShade.CELLS[DeepShade.MOTIF[zone]] as Vector2i
+		var tex := load(DeepShade.motif_path(zone)) as Texture2D
+		check(Vector2i(tex.get_size()) == Vector2i(box.x * DeepShade.FORMS, box.y) * TilesetFactory.DENSITY, "%s: the sheet is cut as DeepShade reads it" % zone)
+	var alike := 0
+	var stamped := _deep_mass("heartwood")
+	var last := -1
+	for b: Array in stamped.motif_blocks():
+		var piece := int((b[1] as Rect2).position.x) / (96 * TilesetFactory.DENSITY)
+		alike += 1 if piece != last else 0
+		last = piece
+	check(alike >= stamped.motif_strokes().size(), "no root stands beside its twin (%d pieces, %d changes)" % [stamped.motif_strokes().size(), alike])
 
 
 func test_the_deep_forms_are_the_rooms_own_and_only_where_meant() -> void:
@@ -288,8 +309,7 @@ func test_the_deep_forms_are_the_rooms_own_and_only_where_meant() -> void:
 	var a := _deep_mass("heartwood", 3).motif_blocks()
 	var b := _deep_mass("heartwood", 3).motif_blocks()
 	check(a.size() == b.size() and a[0][0] == b[0][0], "the same room draws the same forms each load")
-	var c := _deep_mass("heartwood", 4).motif_blocks()
-	check(a.size() != c.size() or a[0][0] != c[0][0], "another room draws its own")
+	check(_deep_mass("heartwood", 3).motif_strokes() != _deep_mass("heartwood", 4).motif_strokes(), "another room draws its own")
 	var skip := {}
 	for y in range(10, 24):
 		for x in range(0, 20):
