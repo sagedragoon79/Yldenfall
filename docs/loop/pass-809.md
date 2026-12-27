@@ -26,6 +26,9 @@ pass 808 grade: the mark that warns of the wave, and the wind-up that hides the 
   unbroken, grows, stays under 10 px and repeats nowhere; his eye is seen in every frame of the wind-up and the trident only goes up.
 - Mutation checks: a run sampled every 16 px again, the old sprite sheet, and eight equal swells each fail their test.
 
+- `test_a_guardians_mark_is_light_with_a_falloff_not_a_box` held all marks to `TellMark`'s line. The Warden's wave is its one exception now, in the test
+  and in bible 8.0: his mark is held to have no bar and no box instead.
+
 The result of the full local suite is in the pull request.
 
 ## Bible
