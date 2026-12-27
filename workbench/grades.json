@@ -1352,5 +1352,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 810)",
+  "overall": 6.3,
+  "note": "Pass 810 spread (seven rooms, four fight frames and a shop). 6.4 at pass 809 with a different grader, so read the list, not only the number. What works: the painted city in the plaza is named among the strongest frames, and as the standard for the other backdrops; also Polesend's lamplight, Vorrhallow's violet, the hero and the two guardians. Its defects in order: dead black mass and a foreground stamped at even intervals; flat, straight rooms; other backdrops still flat (the Amber Falls' arcs, the Wellspring's wall, the Roost's clouds and rocks); the amber fall and Vorrhallow's waterfall as pasted rectangles; cramped, muddled hits; weak small foes and spikes; stair-stepped arches; the Warden cut off at the waterline; scattered small props; the plain shop.",
+  "areas": {
+   "Art and cohesion": 6.2,
+   "Environments": 6.4,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.2,
+   "UI and menus": 6.3,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
