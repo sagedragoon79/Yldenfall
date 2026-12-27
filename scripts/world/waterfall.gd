@@ -15,6 +15,9 @@ const FOAM := Color("e2f3ef")
 const HELD := Color(1.5, 1.3, 1.15)
 const FROZEN := Color("b8e0f0")
 const GLYPH := Color("f0e0a0")
+## The broken stone it comes out of, and the wet edge of that.
+const MOUTH := Color("0d0f1a")
+const MOUTH_RIM := Color("2e6a7a")
 
 ## The water's cells (tiles).
 var cells := Rect2i()
@@ -38,8 +41,28 @@ var below := 0
 ## True where stone stands over the cells: the water comes out of a slot in it.
 ## In the open it comes over a lip.
 var roofed := false
+## Whether a tile of the room is stone, set by Room: where the water wets the
+## stone beside it, runs in from a floor and spreads at its foot.
+var stone := Callable()
 
+## The most tiles of floor a stream runs over to reach the lip.
+const FEED := 12
+## How far the water spreads over open floor at its foot (px).
+const RUNOFF := 30.0
+## Its light, and how far that reaches (px): foam is pale, not a lamp.
+const LIGHT := Color("5fa8b8")
+const LIGHT_REACH := 80.0
+const LIGHT_SHARE := 0.75
+
+var _sheet: FallBody
 var _under: Node2D
+var _under_sheet: FallBody
+## Tiles of floor level with the lip that feed it, to its left and right.
+var _fed := Vector2i.ZERO
+## Whether the floor at its foot is open on the left and right.
+var _open := [false, false]
+## Corners of stone it falls past: x is the side (0 or 1), y the row under the lip.
+var _corners: Array[Vector2i] = []
 
 
 func _ready() -> void:
@@ -59,13 +82,44 @@ func _ready() -> void:
 		_body.add_child(s)
 		_shapes.append(s)
 	position = Vector2(cells.position * Room.TILE)
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_read_stone()
+	var w := float(cells.size.x * Room.TILE)
+	var h := float(cells.size.y * Room.TILE)
+	_sheet = FallBody.new()
+	_sheet.show_behind_parent = true
+	_sheet.setup(FallSheet.WATER, Vector2(w, h), foot(), 0.0, roofed, BODY_ALPHA)
+	add_child(_sheet)
 	if below > 0:
 		_under = Node2D.new()
 		_under.z_index = -3  # behind the spikes
-		_under.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		_under.draw.connect(_draw_under)
 		add_child(_under)
+		_under_sheet = FallBody.new()
+		_under_sheet.show_behind_parent = true
+		_under_sheet.position.y = h
+		_under_sheet.setup(FallSheet.WATER, Vector2(w, foot() - h), foot(), h, roofed, BODY_ALPHA)
+		_under.add_child(_under_sheet)
+	add_child(FallLight.new(Vector2(w * 0.5, foot() - 10.0), LIGHT, LIGHT_REACH + w * 0.4, LIGHT_SHARE))
+
+
+## What stone stands round the fall.
+func _read_stone() -> void:
+	if not stone.is_valid():
+		return
+	var last := cells.end.y + below - 1
+	for side in 2:
+		var x := cells.position.x - 1 if side == 0 else cells.end.x
+		var step := -1 if side == 0 else 1
+		_open[side] = not stone.call(Vector2i(x, last)) and stone.call(Vector2i(x, last + 1))
+		for y in range(cells.position.y + 1, cells.end.y):
+			if stone.call(Vector2i(x, y)) and not stone.call(Vector2i(x, y - 1)):
+				_corners.append(Vector2i(side, y - cells.position.y))
+		if roofed:
+			continue
+		var fed := 0
+		while fed < FEED and stone.call(Vector2i(x + fed * step, cells.position.y)) and not stone.call(Vector2i(x + fed * step, cells.position.y - 1)):
+			fed += 1
+		_fed[side] = fed
 
 
 ## The rows (tiles) whose tops are footholds while frozen.
@@ -98,6 +152,11 @@ func _physics_process(delta: float) -> void:
 		var p := get_tree().get_first_node_in_group("player") as Player
 		if p != null and not p.dead and pixel_rect().intersects(p.body_rect()):
 			p.water_push = PUSH
+	_sheet.time = _t
+	_sheet.tint = HELD if _frozen else Color.WHITE
+	if _under_sheet != null:
+		_under_sheet.time = _t
+		_under_sheet.tint = _sheet.tint
 	queue_redraw()
 	if _under != null:
 		_under.queue_redraw()
@@ -111,9 +170,12 @@ func foot() -> float:
 func _draw() -> void:
 	var w := cells.size.x * Room.TILE
 	var h := cells.size.y * Room.TILE
-	FallSheet.draw(self, FallSheet.WATER, Rect2(0, 0, w, h), _t, HELD if _frozen else Color.WHITE, BODY_ALPHA)
 	_draw_lip(w)
+	_draw_feed(w)
+	for at in _corners:
+		_draw_corner(at, w)
 	if below == 0:
+		_draw_runoff(w, h)
 		_draw_boil(self, w, h, FOAM)
 	_draw_mist(w)
 	# Clock-glyph droplets drifting down: the sign that time holds this water.
@@ -131,49 +193,106 @@ func _draw() -> void:
 				draw_rect(Rect2(i * 4.0 + 1.0, fy + 3.0, 1.0, 1.5), Color(FOAM, 0.7))
 
 
-## Where it leaves the stone: a dark slot with the water bulging out of it, or in
-## the open a crest of foam that rolls over the edge. Uneven either way.
+## Where it leaves the stone: a broken mouth in the roof, or in the open a crest
+## of foam that rolls over the edge. Uneven either way.
 func _draw_lip(w: float) -> void:
-	if roofed:
-		draw_rect(Rect2(0, 0, w, 3), Color("0d131c"))
-		draw_rect(Rect2(0, 3, w, 5), Color("0d131c", 0.5))
-		draw_rect(Rect2(0, 8, w, 6), Color("0d131c", 0.25))
 	var x := 0.0
 	var i := 0
 	while x < w:
 		var long := minf(3.0 + floorf(FallSheet.hash01(i, 41) * 8.0), w - x)
-		var top := roundf(FallSheet.hash01(i, 42) * 4.0)
-		if not roofed:
+		if roofed:
+			# Teeth of dark stone, deepest in the middle where the roof has given way.
+			var mid := 1.0 - absf((x + long * 0.5) / w * 2.0 - 1.0)
+			var deep := roundf(3.0 + mid * 6.0 + FallSheet.hash01(i, 42) * 7.0)
+			draw_rect(Rect2(x, 0, long, deep), MOUTH)
+			draw_rect(Rect2(x, deep, long - 1.0, 1), Color(MOUTH_RIM, 0.8))
+		else:
+			var top := roundf(FallSheet.hash01(i, 42) * 4.0)
 			# The crest stands highest in the middle.
 			top = roundf(top * 0.5 - 2.0 + absf((x + long * 0.5) / w * 2.0 - 1.0) * 3.0)
-		top += roundf(0.5 + 0.5 * sin(_t * 5.0 + i * 1.7))
-		if roofed:
-			if x >= 3.0 and x + long <= w - 3.0:
-				draw_rect(Rect2(x, top + 2.0, long, 1), Color("4590a0", 0.7))
-		else:
+			top += roundf(0.5 + 0.5 * sin(_t * 5.0 + i * 1.7))
 			draw_rect(Rect2(x, top, long, 2), Color(FOAM, 0.9))
 			draw_rect(Rect2(x, top + 2.0, long - 1.0, 1.0 + FallSheet.hash01(i, 43) * 4.0), Color("84cbd6", 0.7))
 		x += long
 		i += 1
 
 
+## The shallow stream that runs over the floor to an open lip.
+func _draw_feed(w: float) -> void:
+	for side in 2:
+		var long := float(_fed[side] * Room.TILE)
+		if long <= 0.0:
+			continue
+		var out := -1.0 if side == 0 else 1.0
+		var edge := 0.0 if side == 0 else w
+		var d := 0.0
+		while d < long:
+			# It thins away from the lip, and breaks up at its far end.
+			var near := 1.0 - d / long
+			var x := edge + out * d - (4.0 if side == 0 else 0.0)
+			if near > 0.35 or FallSheet.hash01(int(d), 44) < near * 2.4:
+				draw_rect(Rect2(x, 0, 4, 2), Color(FallSheet.WATER.tones[2], 0.35 + 0.5 * near))
+				# Light runs along it toward the lip.
+				if FallSheet.hash01(int((d + _t * 70.0) / 9.0), 45) > 0.55:
+					draw_rect(Rect2(x, 0, 4, 1), Color(FallSheet.WATER.thread, 0.25 + 0.6 * near))
+			d += 4.0
+
+
+## Water breaking on a corner of stone it falls past, and running down its face.
+func _draw_corner(at: Vector2i, w: float) -> void:
+	var y := float(at.y * Room.TILE)
+	var out := -1.0 if at.x == 0 else 1.0
+	var edge := 0.0 if at.x == 0 else w
+	for i in 6:
+		var d := i * 4.0
+		var x := edge + out * d - (4.0 if at.x == 0 else 0.0)
+		var beat := 0.5 + 0.5 * sin(_t * (5.0 + i % 3) + i * 1.9 + at.x)
+		var high := roundf((1.0 - i / 6.0) * (2.0 + 3.0 * beat))
+		if high > 0.0:
+			draw_rect(Rect2(x, y - high, 4, high), Color(FallSheet.WATER.tones[3], 0.75))
+			draw_rect(Rect2(x, y - high, 3, 1), Color(FOAM, 0.9 - 0.1 * i))
+	# Drops thrown off it.
+	for i in 3:
+		var phase := fmod(_t * (1.1 + 0.2 * i) + i * 0.37 + at.x * 0.21, 1.0)
+		draw_rect(Rect2(roundf(edge + out * (3.0 + phase * (12.0 + 5.0 * i))), roundf(y - 3.0 - 40.0 * phase * (1.0 - phase)), 1, 1), Color(FOAM, 1.0 - phase))
+
+
+## What runs off over the open floor at its foot: a thin skin of water with foam
+## carried outward on it.
+func _draw_runoff(w: float, y: float) -> void:
+	for side in 2:
+		if not _open[side]:
+			continue
+		var out := -1.0 if side == 0 else 1.0
+		var edge := 0.0 if side == 0 else w
+		var d := 0.0
+		while d < RUNOFF:
+			var near := 1.0 - d / RUNOFF
+			var x := edge + out * d - (3.0 if side == 0 else 0.0)
+			var high := 1.0 + roundf(near * (2.5 + sin(_t * 4.0 + d * 0.5)))
+			draw_rect(Rect2(x, y - high, 3, high), Color(FallSheet.WATER.tones[3], 0.3 + 0.55 * near))
+			if FallSheet.hash01(int((d - _t * 26.0) / 5.0), 46 + side) > 0.5:
+				draw_rect(Rect2(x, y - high, 3, 1), Color(FOAM, 0.25 + 0.7 * near))
+			d += 3.0
+
+
 ## The water on its way through a pit's open rows, and where it lands in it.
 func _draw_under() -> void:
 	var w := float(cells.size.x * Room.TILE)
-	var h := float(cells.size.y * Room.TILE)
-	# The sheet carries on where the one above it stops.
-	FallSheet.draw(_under, FallSheet.WATER, Rect2(0, h, w, foot() - h), _t - h / FallSheet.WATER.speed, HELD if _frozen else Color.WHITE, BODY_ALPHA)
 	# Dimmer than open foam, so the spikes stand out from it.
 	_draw_boil(_under, w, foot(), Color("4590a0"))
 
 
 ## Heaving lumps of white water, shaded under and lit on top.
 func _draw_boil(on: CanvasItem, w: float, y: float, top: Color) -> void:
-	var n := maxi(4, int(w / 6.0))
+	# It heaps up past the sheet's sides where the floor is open.
+	var from := -6.0 if _open[0] else 0.0
+	var to := w + (6.0 if _open[1] else 0.0)
+	var n := maxi(4, int((to - from) / 6.0))
 	for i in n:
-		var c := FallSheet.lump(i, n, w, BOIL, _t)
-		var left := maxf(c.x, 0.0)
-		var right := minf(c.x + c.y, w)
+		var c := FallSheet.lump(i, n, to - from, BOIL, _t)
+		var left := maxf(from + c.x, from)
+		var right := minf(from + c.x + c.y, to)
 		FallSheet.blob(on, Rect2(left, y - c.z, right - left, c.z), Color("2e6a7a"))
 		FallSheet.blob(on, Rect2(left, y - c.z, right - left - 1.0, maxf(2.0, c.z * 0.55)), Color(top, 0.92))
 

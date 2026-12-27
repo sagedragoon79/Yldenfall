@@ -4406,6 +4406,8 @@ Judged at 1x and 2x in twelve rooms across the eight zones. Three tests in `tool
 
 ### 12.208 A fall is a sheet of strands, and it lands (pass 786)
 
+(Since pass 812 a fall parts, thins and lights the stone near it: 12.234. The edges, the lip and the foot listed here are how they stood until then.)
+
 The pass 785 grade said the falls "look like debug overlays": Amber Falls' honey was one flat yellow fill with dashes, with a darker box where it met its pool, and the Drowned Market's waterfall was a striped rectangle that stopped in the air above its spikes. Both now draw through one painter, `FallSheet`:
 
 | | Water | Honey |
@@ -4793,9 +4795,22 @@ The pass 810 grade named the town's painted city as the standard and asked for "
 - **The nearest layer** (`tilegen.heartwood_mid`) is roots hanging in bunches, some with a glowing cap, and four roots that stand up out of the floor.
 - This replaces the fibres of 12.119, the arches of 12.118 and the Heartwood's part of 12.83 and 12.111.
 
-- **Not done here.** The amber fall is still a hard-edged slab, the Taproot Vault's trunk is a flat cutout before the painted roots, and the Wellspring's far stone is flat.
+- **Not done here.** The amber fall is still a hard-edged slab (redrawn in pass 812, 12.234), the Taproot Vault's trunk is a flat cutout before the painted roots, and the Wellspring's far stone is flat.
 
 Judged by eye at 1x and 2x, before and after, in the Amber Falls, and at 1x in nine more of the zone's rooms. In `tools/art/test_tilegen.py`, `test_the_heartwood_stands_on_roots_of_its_own` and the tests after it.
+
+### 12.234 A fall has a source, a shape and a foot (pass 812)
+
+Three grades in a row named the falls: the amber fall is "a hard-edged, saturated slab" and the Drowned Market's waterfall "a straight-sided box". 12.208 gave them strands, but each still filled its cells from side to side, top to bottom.
+
+- **A fall runs in ropes** (`FallSheet.span`). Water leaves the stone in two to five of unequal size, each at a height of its own. They widen and join on the way down, and a thin veil hangs between them. Honey is one rope that leaves its split at full width, thins to about half of it and spreads again into its heap, with two strings beside it that end in drops.
+- **It is round.** Strands are drawn out to a point at both ends, so a wide one is not a brick. Each rope is lit from the upper left and in shade on its right, with a lit rim and a dark one, all in the liquid's own six tones. The notches in its edge fall with the water.
+- **The source.** Under a roof the water comes out of a broken mouth and its first rows are in shadow. Over an open lip a shallow stream runs in along the floor, up to 12 tiles of it, and the whole width spills before it gathers. The amber fall used to start as a box of pool in the roof: sap that runs down a split into a stream of the same width is part of the stream now (`SapPool.find_falls`).
+- **The foot.** Water churns lighter near the bottom, heaps up past its sides and runs off over open floor. It breaks in foam on any corner of stone it falls past, as at the market's pit.
+- **Light on the stone.** Each fall is a source for the room's lights (`FallLight`, 12.10): cool and pale at a waterfall's foot, amber where honey lands.
+- **What it does is unchanged.** The water pushes in all of its cells and the ropes never leave them. The veil and the strings show the cells that the ropes leave open. Held water still turns paler.
+
+`FallBody` draws a fall as one rectangle with `shaders/fall.gdshader`, from sheets baked once a size. Judged by eye at 1x and 2x in the Amber Falls, the Drowned Market and the Waterfall Stair. `tests/test_falls.gd` holds the ropes, the taper, the source, the corners, the light, and that the shader and the baked sheets agree.
 
 ## 13. Asset Production Plan
 
