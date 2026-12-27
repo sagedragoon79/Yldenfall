@@ -4735,6 +4735,21 @@ The rule: anything in the world is drawn at the hero's grain, two texels to a wo
 
 Judged by eye at 1x and 3x, before and after, in twelve rooms of seven zones. `tests/test_deep_shade.gd`, and in `tools/art/test_tilegen.py` the three tests from `test_a_backdrop_limb_is_barked_at_the_heros_grain` on.
 
+### 12.230 The Drowned Warden stands in his water, and his wave is one surge (pass 808)
+
+The first defect of the pass 807 grade: he "stands with one foot on his pillar and one leg in the water", his torso, arms and helm "merge into one lump", and his wave is "a row of identical white curls on flat lines".
+
+- **His legs go down into the deep** (`DrownedWarden.LOST_BY`, `deep_water` in `foe_light.gdshader`). He wades with his feet 26 px under the surface over a pool far deeper than that, so they showed whole, standing on nothing beside an island. He fades out over the first 22 px under the surface now. Foam breaks round his legs and rings go out from them (`_draw_lap`), only over open water. Stalking under the surface he is a shape and bubbles, his only sign, and those are drawn whole.
+- **His breast is set back from his arms** (`tools/art/warden_steps.py`). His plate, shoulder and arms were painted at one value. As his strips are packed, the breastplate drops a step darker and cooler, and a second step in the shade under the near arm. His outline, bronze, stone, eyes and lamp are as painted, and the raw clips are not touched.
+- **The wave is painted** (`tools/art/wavegen.py`, `assets/vfx/tidal_wave.png`): a long back, a crest, a hollow face and a thrown lip, with torn foam, in eight frames at the hero's grain. The crest and face fill the box that hits. Only a low tail trails it, and only the lip and spray reach past its front.
+- **It is laid down in columns** (`TidalWave._draw`), each on the water or stone it has just run over, so it climbs a step unbroken. Its back rises out of the water from where it was raised.
+
+The rule: a body that wades is lost before its feet are seen, unless the bed it stands on is drawn. What an effect draws at full height is what hits.
+
+- **Not done here.** The hanging plank still crosses his helm where he wades behind it.
+
+No timing, reach or damage changed. Judged by eye at 1x and 2x in the Wellspring. `tests/test_warden_arena.gd`, the five tests from `test_the_waves_picture_is_the_box_that_hits` on.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

@@ -19,9 +19,19 @@ const WIDTH := 28.0
 const CLIMB_MAX := 96.0
 const CLIMB_SPEED := 600.0
 const DAMAGE := 16
-const FOAM := Color("e8fff8")
-const WATER := Color("5ac8d0")
-const DEEP := Color("1f6a78")
+## The water under its back, the sheet's own.
+const DEEP := Color("185262")
+
+## Its sheet: FRAMES cells in a row, DENSITY art pixels to a world pixel, its foot at FOOT.
+const SHEET: Texture2D = preload("res://assets/vfx/tidal_wave.png")
+const CELL := Vector2(232, 112)
+const FOOT := Vector2(160, 100)
+const DENSITY := 2.0
+const FRAMES := 8
+const FPS := 14.0
+## The width of a column it is laid down in, and the run over which its back rises (world px).
+const COLUMN := 2.0
+const GROWS_OVER := 26.0
 
 var dir := 1.0
 ## The run of the surface it can cross, in x (room pixels).
@@ -31,6 +41,11 @@ var _hit := false
 var _t := 0.0
 ## The water's surface: where it was raised.
 var _surface := INF
+## Its animation's own clock, which a stopped time holds.
+var _anim := 0.0
+## Where it was raised (x), and the way its foot has come, as far back as its tail reaches.
+var _from := 0.0
+var _trail := PackedVector2Array()
 
 
 func _ready() -> void:
@@ -46,15 +61,20 @@ func _physics_process(delta: float) -> void:
 	if TimeStop.active():
 		queue_redraw()
 		return
-	global_position.x += dir * speed * delta
+	_anim += delta
 	if _surface == INF:
 		_surface = global_position.y
+		_from = global_position.x
+	global_position.x += dir * speed * delta
 	var foot := _ground()
 	if foot == INF:
 		# A wall: it breaks there.
 		queue_free()
 		return
 	global_position.y = move_toward(global_position.y, foot, CLIMB_SPEED * delta)
+	_trail.append(global_position)
+	if (global_position.x - _trail[0].x) * dir > FOOT.x / DENSITY + 8.0:
+		_trail.remove_at(0)
 	# It rises out of the water over its first tenth of a second.
 	if not _hit and _t > 0.1:
 		var p := get_tree().get_first_node_in_group("player") as Player
@@ -68,27 +88,74 @@ func _physics_process(delta: float) -> void:
 
 ## The top of whatever stands in the water under it: the surface, a step or a ledge. INF at a wall.
 func _ground() -> float:
+	return ground_at(global_position.x)
+
+
+func ground_at(x: float) -> float:
 	var room := get_parent() as Room
 	if room == null:
 		return _surface
 	var y := _surface
-	while room.is_solid_at(Vector2(global_position.x, y - 1.0)):
+	while room.is_solid_at(Vector2(x, y - 1.0)):
 		y -= Room.TILE
 		if y < _surface - CLIMB_MAX:
 			return INF
 	return y
 
 
+## The frame of the sheet showing.
+func frame() -> int:
+	return int(_anim * FPS) % FRAMES
+
+
+## Where the water stood in the column `behind` px back from its foot as it passed (room y).
+func foot_behind(behind: float) -> float:
+	if behind <= 0.0 or _trail.is_empty():
+		return global_position.y
+	var x := global_position.x - dir * behind
+	for i in range(_trail.size() - 1, -1, -1):
+		var a := _trail[i]
+		if (a.x - x) * dir <= 0.0:
+			var b := _trail[i + 1] if i + 1 < _trail.size() else global_position
+			return a.y if is_equal_approx(a.x, b.x) else lerpf(a.y, b.y, clampf((x - a.x) / (b.x - a.x), 0.0, 1.0))
+	return _trail[0].y
+
+
+## How much of its height the column `behind` px back stands at: the back is drawn up out of
+## the water from where the wave was raised, and never reaches back past that.
+func grown_behind(behind: float) -> float:
+	var ran := absf(global_position.x - _from)
+	return smoothstep(0.0, 1.0, clampf((ran + WIDTH * 0.5 - behind) / GROWS_OVER, 0.0, 1.0))
+
+
+## One painted surge (assets/vfx/tidal_wave.png, tools/art/wavegen.py; design bible 12.230),
+## laid down in columns: the crest stands on its foot, and each column of the back on the
+## water, the step or the ledge it has just run over, so it pours over an edge unbroken.
 func _draw() -> void:
 	var rise := minf(1.0, _t / 0.1)
-	var h := HEIGHT * rise
-	# A curling crest leaning the way it runs, foam on its lip and spray behind.
-	var pts := PackedVector2Array([
-		Vector2(-WIDTH * 0.9 * dir, 4), Vector2(-WIDTH * 0.5 * dir, -h * 0.55), Vector2(-WIDTH * 0.05 * dir, -h),
-		Vector2(WIDTH * 0.35 * dir, -h * 0.9), Vector2(WIDTH * 0.5 * dir, -h * 0.55), Vector2(WIDTH * 0.25 * dir, 4)])
-	draw_colored_polygon(pts, Color(WATER, 0.85))
-	draw_colored_polygon(PackedVector2Array([pts[0], pts[1], Vector2(-WIDTH * 0.2 * dir, -h * 0.4), Vector2(0, 4)]), Color(DEEP, 0.8))
-	draw_polyline(PackedVector2Array([pts[1], pts[2], pts[3], pts[4]]), FOAM, 2.0)
-	for i in 5:
-		var k := fmod(_t * 3.0 + i * 0.2, 1.0)
-		draw_rect(Rect2(-dir * (WIDTH * 0.6 + k * 26.0), -h * (1.0 - k) - 4.0, 2, 2), Color(FOAM, 1.0 - k))
+	var cell := Rect2(frame() * CELL.x, 0.0, COLUMN * DENSITY, CELL.y)
+	var x := 0.0
+	while x < CELL.x / DENSITY:
+		var ahead := x + COLUMN * 0.5 - FOOT.x / DENSITY
+		var k := rise * grown_behind(-ahead)
+		if k > 0.0:
+			var foot := roundf(foot_behind(-ahead) - global_position.y)
+			var left := ahead * dir - COLUMN * 0.5
+			# Falling back off an edge, the water under it reaches down to the pool.
+			var under := _under(global_position.x + ahead * dir) - global_position.y
+			if ahead < WIDTH * 0.5 and under > foot + 1.0:
+				draw_rect(Rect2(left, foot, COLUMN, under - foot), DEEP)
+			cell.position.x = frame() * CELL.x + x * DENSITY
+			var up := FOOT.y / DENSITY * k
+			var down := (CELL.y - FOOT.y) / DENSITY
+			# Mirrored by its width, so a wave running left is the same wave.
+			draw_texture_rect_region(SHEET, Rect2(left, foot - up, COLUMN * dir, up), Rect2(cell.position, Vector2(cell.size.x, FOOT.y)))
+			draw_texture_rect_region(SHEET, Rect2(left, foot, COLUMN * dir, down),
+				Rect2(cell.position + Vector2(0.0, FOOT.y), Vector2(cell.size.x, CELL.y - FOOT.y)))
+		x += COLUMN
+
+
+## The top of the water or the stone at `x`, as `_ground` reads it; the surface at a wall.
+func _under(x: float) -> float:
+	var y := ground_at(x)
+	return _surface if y == INF else y

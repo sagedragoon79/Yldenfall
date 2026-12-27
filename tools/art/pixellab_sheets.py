@@ -7,12 +7,15 @@ Each strip is one row of 256 px cells, frames in order. The manifest entry point
 the strip folder (relative to art/autosprite/, so "../pixellab/sheets/hero_base") and picks
 frames from the strips as usual.
 
-Usage: python3 tools/art/pixellab_sheets.py      rebuilds every strip in SHEETS
+Usage: python3 tools/art/pixellab_sheets.py [--only=drowned_warden,...]      rebuilds every strip in SHEETS, or the named sheets'
 """
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image
+
+import warden_steps
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "art" / "pixellab"
@@ -156,6 +159,9 @@ ENEMY_SHEETS["drowned_warden"] = {f"{c}.png": "bosses/drowned_warden/clips/" + c
     "front", "turn", "wade", "thrust", "thrust2", "wave", "undertow", "slam", "exposed", "stagger", "roar", "death",
     "death_dark", "trident")}
 NO_SLAB_CLEANING |= {"drowned_warden"}
+# What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).
+# His breastplate is set a step back from his arms (design bible 12.230).
+PAINT = {"drowned_warden": warden_steps.stepped}
 
 # The 128 px hero (one body, design bible 5.6 and 12.1): body-only clips with empty hands, made with
 # skeleton-v3 on the neutral PixelLab state (3a665ec6), 176 px frames. The game draws the sword and
@@ -251,25 +257,32 @@ def clear_flat(im):
                     px[q] = (0, 0, 0, 0)
 
 
-def pack(paths, slabs=True):
+def pack(paths, slabs=True, paint=None):
     strip = Image.new("RGBA", (CELL * len(paths), CELL))
     for i, p in enumerate(paths):
         im = Image.open(p).convert("RGBA")
         if is_cleaned(p):
-            # Sean cleaned it by hand; composite it as-is, no slab or flat pass.
+            # Sean cleaned it by hand: no slab or flat pass, only the paint its whole sheet wears.
+            if paint:
+                im = paint(im, (p.parent.name, int(p.stem)))
             strip.alpha_composite(im, (i * CELL + (CELL - im.width) // 2, CELL - im.height))
             continue
         if slabs:
             clear_slabs(im)
         if p.parent.relative_to(SOURCES).as_posix() in FLAT_SLABS:
             clear_flat(im)
+        if paint:
+            im = paint(im, (p.parent.name, int(p.stem)))
         # PixelLab clips are 256 px canvases; a smaller one is centred on the cell's floor.
         strip.alpha_composite(im, (i * CELL + (CELL - im.width) // 2, CELL - im.height))
     return strip
 
 
 def main():
+    only = [n for a in sys.argv[1:] if a.startswith("--only=") for n in a[7:].split(",")]
     for sheet, strips in [*SHEETS.items(), *ENEMY_SHEETS.items()]:
+        if only and sheet not in only:
+            continue
         dest = OUT / sheet
         dest.mkdir(parents=True, exist_ok=True)
         for name, folder in strips.items():
@@ -277,7 +290,7 @@ def main():
             if not paths:
                 print(f"{sheet}/{name}: no frames in art/pixellab/{folder}, skipped")
                 continue
-            pack(paths, sheet not in NO_SLAB_CLEANING).save(dest / name)
+            pack(paths, sheet not in NO_SLAB_CLEANING, PAINT.get(sheet)).save(dest / name)
             print(f"{sheet}/{name}: {len(paths)} frames")
 
 

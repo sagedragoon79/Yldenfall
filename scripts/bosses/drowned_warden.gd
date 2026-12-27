@@ -95,6 +95,13 @@ const DYING_TIME := 2.0
 ## How far its feet stand below the surface while it wades, and while it lurks.
 const WADE_DEPTH := 26.0
 const LURK_DEPTH := 120.0
+## How far under the surface his legs are lost in the deep water (design bible 12.230): short
+## of his feet while he wades, so no foot is seen standing on nothing or beside an island.
+const LOST_BY := 22.0
+## The water broken round him where he stands in it: how far to either side, and the layer it is
+## drawn on, over the islands' faces and the pool's crest.
+const LAP_HALF := 29.0
+const LAP_LAYER := 2
 const SPEEDS := [1.0, 0.88, 0.75]
 ## Where the thrust is measured from, his fist at shoulder height, before facing.
 const HAND := Vector2(27.5, -77.5)
@@ -155,6 +162,7 @@ var _wave_to := 0.0
 ## reads the room no more while the tell is up (pass 734).
 var _wave_pts := PackedVector2Array()
 var _marks: Node2D = null
+var _lap: Node2D = null
 var _rng := RandomNumberGenerator.new()
 
 
@@ -184,6 +192,14 @@ func _ready() -> void:
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+	_lap = Node2D.new()
+	_lap.z_index = LAP_LAYER - z_index
+	_lap.draw.connect(_draw_lap)
+	add_child(_lap)
+	if _rest_material != null:
+		# His own copy: it holds this pool's surface.
+		_rest_material = _rest_material.duplicate() as ShaderMaterial
+		material = _rest_material
 
 
 ## Starts the fight: it rises out of the deep water.
@@ -700,8 +716,51 @@ func rears() -> bool:
 	return false
 
 
+## Whether his lower half is lost in the deep water now. Stalking under it he is only a shape
+## and bubbles, which are his sign and are drawn whole.
+func wades() -> bool:
+	return not submerged() or state == "dive"
+
+
+## How much of him is seen `under` px below the surface, as foe_light.gdshader has it.
+static func seen_under(under: float) -> float:
+	var k := clampf(1.0 - maxf(floorf(under / 2.0) * 2.0, 0.0) / LOST_BY, 0.0, 1.0)
+	return k * k
+
+
+## The water breaks round him: short runs of foam along the surface either side of his legs,
+## and rings going out from them. Only on open water, never across an island's top.
+func _draw_lap() -> void:
+	if state in ["dormant", "geyser", "exposed"] or not wades() or global_position.y - surface_y > LURK_DEPTH * 0.5:
+		return
+	var room := get_parent() as Room
+	var t := state_time if state == "dying" else Time.get_ticks_msec() * 0.001
+	var top := surface_y - global_position.y
+	var x := -LAP_HALF
+	while x < LAP_HALF:
+		var at := global_position.x + x
+		var off := absf(x) / LAP_HALF
+		if room == null or not room.is_solid_at(Vector2(at, surface_y + 4.0)):
+			var lift := roundf(1.5 * sin(x * 0.35 + t * 3.0) + 1.5 * (1.0 - off))
+			if sin(x * 0.9 - t * 2.2) > off * 1.4 - 0.9:
+				_lap.draw_rect(Rect2(x, top - 1.0 - lift, 2.0, 2.0), Color(LAMP_CORE, 0.85 - 0.45 * off))
+			_lap.draw_rect(Rect2(x, top + 1.0 - lift, 2.0, 2.0), Color(LAMP, 0.4 * (1.0 - off)))
+		x += 2.0
+	for i in 2:
+		var k := fposmod(t * 0.45 + i * 0.5, 1.0)
+		var reach := roundf(LAP_HALF * (0.8 + 0.7 * k))
+		for side: float in [-1.0, 1.0]:
+			var from := side * reach - 4.0
+			if room == null or not (room.is_solid_at(Vector2(global_position.x + from, surface_y + 4.0))
+					or room.is_solid_at(Vector2(global_position.x + from + 8.0, surface_y + 4.0))):
+				_lap.draw_rect(Rect2(from, top + 2.0 + 3.0 * k, 8.0, 1.0), Color(LAMP, 0.55 * (1.0 - k)))
+
+
 func _draw() -> void:
 	var t := Time.get_ticks_msec() * 0.001
+	_lap.queue_redraw()
+	if _rest_material != null:
+		_rest_material.set_shader_parameter("deep_water", Vector2(surface_y, LOST_BY if wades() else 0.0))
 	# Going under he is seen to sink, and is lost in the deep water over the last of it.
 	self_modulate.a = clampf((DIVE_TIME - state_time) / (DIVE_TIME * 0.4), 0.0, 1.0) if state == "dive" else 1.0
 	if submerged() and state != "dive":

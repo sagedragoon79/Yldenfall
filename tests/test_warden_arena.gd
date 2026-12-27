@@ -14,6 +14,9 @@ extends TestSuite
 ## blow in the third phase: it sets 0.25 s before in every phase, along a drawn line.
 
 const HP := 9999
+## [clip, frame, a patch of his breast, a patch of his shoulder], in the cell's own pixels.
+const BREAST_AND_ARM := [["wade", 0, Vector2(110, 156), Vector2(78, 104)], ["thrust", 0, Vector2(103, 154), Vector2(68, 90)],
+	["exposed", 0, Vector2(110, 136), Vector2(72, 98)]]
 const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone", "severance"]
 
 func _until(cond: Callable, max_frames: int) -> bool:
@@ -644,3 +647,136 @@ func test_the_wardens_tell_gathers_on_his_trident_or_his_lamp() -> void:
 	b.set_state("geyser")
 	await frames(2)
 	check(b.glint_drawn() == 0.0, "the geyser borrows the slam's pose, and warns of nothing")
+
+
+# --- Pass 808 (bible 12.230): he stands in the water, and his wave is one surge -------------
+
+func _wave_sheet() -> Image:
+	var img := TidalWave.SHEET.get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+## The crest and the face fill the box that hits, nothing solid stands past its front but the
+## lip, and what trails behind it is too low to be taken for the blow.
+func test_the_waves_picture_is_the_box_that_hits() -> void:
+	var img := _wave_sheet()
+	var d := TidalWave.DENSITY
+	check(img.get_size() == Vector2i(int(TidalWave.CELL.x) * TidalWave.FRAMES, int(TidalWave.CELL.y)), "a cell a frame (%s)" % img.get_size())
+	for f in TidalWave.FRAMES:
+		var tops := {}
+		for ahead: float in [-60.0, -40.0, -TidalWave.WIDTH * 0.5, 0.0, 8.0, TidalWave.WIDTH * 0.5 + 6.0]:
+			var x := f * int(TidalWave.CELL.x) + int(TidalWave.FOOT.x + ahead * d)
+			tops[ahead] = 0.0
+			# From the surface up, spray left out: solid paint two pixels deep.
+			for y in int(TidalWave.FOOT.y) - 1:
+				if img.get_pixel(x, y).a > 0.9 and img.get_pixel(x, y + 4).a > 0.9:
+					tops[ahead] = (TidalWave.FOOT.y - y) / d
+					break
+		check(absf(tops[0.0] - TidalWave.HEIGHT) < 4.0, "frame %d: its crest is as high as the box (%s)" % [f, tops[0.0]])
+		check(tops[8.0] > TidalWave.HEIGHT * 0.8, "frame %d: and the lip hangs over its front (%s)" % [f, tops[8.0]])
+		check(tops[-14.0] > TidalWave.HEIGHT * 0.6, "frame %d: its back fills the box (%s)" % [f, tops[-14.0]])
+		check(tops[-40.0] < TidalWave.HEIGHT * 0.4 and tops[-60.0] < TidalWave.HEIGHT * 0.25, "frame %d: its tail is low (%s)" % [f, tops])
+		check(tops[20.0] == 0.0, "frame %d: nothing solid stands past its reach (%s)" % [f, tops[20.0]])
+
+
+## One continuous surge: from the tail to the lip no column of a frame is bare, and no two
+## frames are the same picture.
+func test_the_wave_is_one_unbroken_surge() -> void:
+	var img := _wave_sheet()
+	var seen := {}
+	for f in TidalWave.FRAMES:
+		var cell := img.get_region(Rect2i(f * int(TidalWave.CELL.x), 0, int(TidalWave.CELL.x), int(TidalWave.CELL.y)))
+		seen[cell.get_data().hex_encode().md5_text()] = true
+		var bare := 0
+		for x in range(int(TidalWave.FOOT.x) - 140, int(TidalWave.FOOT.x) + 26):
+			var any := false
+			for y in int(TidalWave.FOOT.y):
+				any = any or cell.get_pixel(x, y).a > 0.9
+			bare += 0 if any else 1
+		check(bare == 0, "frame %d: unbroken from tail to lip (%d bare columns)" % [f, bare])
+	check(seen.size() == TidalWave.FRAMES, "every frame is its own (%d)" % seen.size())
+
+
+## Its back lies on what it has run over: the water while the crest is up on the ledge, the
+## same whichever way it runs, and it never reaches back past where it was raised.
+func test_the_waves_back_lies_on_what_it_ran_over() -> void:
+	for dir: float in [-1.0, 1.0]:
+		var s := await _world()
+		var b: DrownedWarden = s[1]
+		var p: Player = s[0].player
+		b.set_physics_process(false)
+		p.teleport(cell_feet(28, 5))
+		var t := _wave(s[0], b, 480.0, dir)
+		await frames(2)
+		check(t.grown_behind(60.0) == 0.0, "just raised, it has no tail behind where it rose")
+		var climbed := false
+		for i in 200:
+			p.teleport(cell_feet(28, 5))
+			await frames(1)
+			if not is_instance_valid(t):
+				break
+			if t.global_position.y < b.surface_y - 20.0 and not climbed:
+				climbed = true
+				check(is_equal_approx(t.foot_behind(0.0), t.global_position.y), "its crest stands on its foot")
+				check(absf(t.foot_behind(40.0) - b.surface_y) < 0.5, "running %s: up on the step, its back is still on the water (%s, %s)" % [dir, t.foot_behind(40.0), b.surface_y])
+				var last := t.global_position.y
+				for back in range(0, 60, 2):
+					var y := t.foot_behind(back)
+					check(y >= last - 0.01, "and it slopes down unbroken")
+					last = y
+		check(climbed, "running %s it climbs the step" % dir)
+
+
+## His feet are lost in the deep water: nobody sees a foot on nothing beside an island. Stalking
+## under it his shape and bubbles are his only sign, and they are drawn whole.
+func test_the_wardens_feet_are_lost_in_deep_water() -> void:
+	check(DrownedWarden.seen_under(-10.0) == 1.0 and DrownedWarden.seen_under(0.0) == 1.0, "over the water he is whole")
+	check(DrownedWarden.seen_under(8.0) > 0.2, "his legs are seen going down into it")
+	check(DrownedWarden.seen_under(DrownedWarden.WADE_DEPTH - 4.0) == 0.0, "and his feet are not")
+	var s := await _world()
+	var b: DrownedWarden = s[1]
+	b.set_physics_process(false)
+	var shared := FoeLight.material_for("sunken", "drowned_warden")
+	check(b.material != shared, "the pool's surface is held by a material of his own")
+	for state: String in ["wade", "thrust_tell", "dive"]:
+		b.set_state(state)
+		b.queue_redraw()
+		await frames(2)
+		var got: Vector2 = (b.material as ShaderMaterial).get_shader_parameter("deep_water")
+		check(got == Vector2(b.surface_y, DrownedWarden.LOST_BY), "%s: lost from this pool's surface down (%s)" % [state, got])
+	for state: String in ["stalk", "geyser_tell"]:
+		b.set_state(state)
+		b.queue_redraw()
+		await frames(2)
+		check(((b.material as ShaderMaterial).get_shader_parameter("deep_water") as Vector2).y == 0.0, "%s: his sign under the water is whole" % state)
+	var plain: Variant = shared.get_shader_parameter("deep_water")
+	check(plain == null or (plain as Vector2).y == 0.0, "no one else's paint is lost")
+
+
+## His breast is a step darker than the arm and the shoulder in front of it.
+func test_the_wardens_breast_is_a_step_behind_his_arms() -> void:
+	var sheet := Sheet.get_sheet(DrownedWarden.SHEET)
+	var img := (sheet.tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	for spot: Array in BREAST_AND_ARM:
+		var at := Sheet.region(DrownedWarden.SHEET, spot[0], spot[1]).position
+		var breast := _green_value(img, Rect2i(Rect2(at + spot[2], Vector2(14, 14))))
+		var arm := _green_value(img, Rect2i(Rect2(at + spot[3], Vector2(14, 14))))
+		check(breast > 0.0 and arm > 0.0, "%s: both are verdigris (%.2f, %.2f)" % [spot[0], breast, arm])
+		check(breast < arm * 0.75, "%s: his breast (%.2f) stands behind his arm (%.2f)" % [spot[0], breast, arm])
+
+
+## The mean value of the verdigris in a patch.
+func _green_value(img: Image, patch: Rect2i) -> float:
+	var sum := 0.0
+	var n := 0
+	for y in range(patch.position.y, patch.end.y):
+		for x in range(patch.position.x, patch.end.x):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5 and c.v > 0.15 and c.g > c.r + 0.02:
+				sum += c.v
+				n += 1
+	return sum / n if n > 20 else 0.0
