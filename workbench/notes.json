@@ -46,5 +46,41 @@
   "text": "There is a dark band of nearly opaque black that goes across the top and bottom of the screen,even when you travel up and down from screen to screen",
   "status": "done",
   "reply": "Fixed in pass 528 (#590). It was the foreground silhouette layer (the reeds, ferns, crystals and posts in front of the play field): its solid black ground strip was pinned to the world instead of the camera, so it sat as a strip over the floor of one-screen rooms and as a 136 px black band across every taller room, in front of the platforms there, in every zone. The foreground now follows the camera and its strip stays below the screen edge; only the thin silhouettes rise from the bottom. It now frames the bottom of every screen, mid-shaft included; if you would rather it only grow from each room's floor, leave a note."
+ },
+ {
+  "id": "2761adf9",
+  "at": "3:30 PM",
+  "ts": 1798407052.734207,
+  "kind": "Note",
+  "on": "Marsh Hag Matriarch base",
+  "tab": "media",
+  "ref": "media:hag-matriarch-base-for-approval.png",
+  "text": "Approved: the Marsh Hag Matriarch base (shots/hag-matriarch-base-for-approval.png). Go ahead and animate it. (Sean, in chat, 2026-12-27: \"marsh hag/bark knight and clockwork dog all approved\")",
+  "status": "done",
+  "reply": "Done in pass 817 (#912). She is animated from this base and in her fight. Her hitbox grew to match (38 by 70, from 26 by 44). See shots/hag-matriarch-hex.png. Her turn frames are in art/cleanup/hag_matriarch/turn if you want to clean them."
+ },
+ {
+  "id": "711a8728",
+  "at": "3:30 PM",
+  "ts": 1798407052.734207,
+  "kind": "Note",
+  "on": "Bark Knight Captain base",
+  "tab": "media",
+  "ref": "media:bark-captain-base-for-approval.png",
+  "text": "Approved: the Bark Knight Captain base (shots/bark-captain-base-for-approval.png). Go ahead and animate it. (Sean, in chat, 2026-12-27: \"marsh hag/bark knight and clockwork dog all approved\")",
+  "status": "seen",
+  "reply": ""
+ },
+ {
+  "id": "57ffcf08",
+  "at": "3:30 PM",
+  "ts": 1798407052.734207,
+  "kind": "Note",
+  "on": "Clockwork Alpha base",
+  "tab": "media",
+  "ref": "media:clockwork-alpha-base-for-approval.png",
+  "text": "Approved: the Clockwork Alpha base (shots/clockwork-alpha-base-for-approval.png). Go ahead and animate it. (Sean, in chat, 2026-12-27: \"marsh hag/bark knight and clockwork dog all approved\")",
+  "status": "seen",
+  "reply": ""
  }
 ]
