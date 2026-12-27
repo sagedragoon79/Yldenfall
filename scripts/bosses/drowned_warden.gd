@@ -731,16 +731,17 @@ static func seen_under(under: float) -> float:
 ## The water breaks round him: short runs of foam along the surface either side of his legs,
 ## and rings going out from them. Only on open water, never across an island's top.
 func _draw_lap() -> void:
-	if state in ["dormant", "geyser", "exposed"] or not wades() or global_position.y - surface_y > LURK_DEPTH * 0.5:
-		return
 	var room := get_parent() as Room
+	# Drawn alone, out of any room, he stands in no water.
+	if room == null or state in ["dormant", "geyser", "exposed"] or not wades() or global_position.y - surface_y > LURK_DEPTH * 0.5:
+		return
 	var t := state_time if state == "dying" else Time.get_ticks_msec() * 0.001
 	var top := surface_y - global_position.y
 	var x := -LAP_HALF
 	while x < LAP_HALF:
 		var at := global_position.x + x
 		var off := absf(x) / LAP_HALF
-		if room == null or not room.is_solid_at(Vector2(at, surface_y + 4.0)):
+		if not room.is_solid_at(Vector2(at, surface_y + 4.0)):
 			var lift := roundf(1.5 * sin(x * 0.35 + t * 3.0) + 1.5 * (1.0 - off))
 			if sin(x * 0.9 - t * 2.2) > off * 1.4 - 0.9:
 				_lap.draw_rect(Rect2(x, top - 1.0 - lift, 2.0, 2.0), Color(LAMP_CORE, 0.85 - 0.45 * off))
@@ -751,7 +752,7 @@ func _draw_lap() -> void:
 		var reach := roundf(LAP_HALF * (0.8 + 0.7 * k))
 		for side: float in [-1.0, 1.0]:
 			var from := side * reach - 4.0
-			if room == null or not (room.is_solid_at(Vector2(global_position.x + from, surface_y + 4.0))
+			if not (room.is_solid_at(Vector2(global_position.x + from, surface_y + 4.0))
 					or room.is_solid_at(Vector2(global_position.x + from + 8.0, surface_y + 4.0))):
 				_lap.draw_rect(Rect2(from, top + 2.0 + 3.0 * k, 8.0, 1.0), Color(LAMP, 0.55 * (1.0 - k)))
 
