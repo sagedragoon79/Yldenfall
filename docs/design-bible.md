@@ -3467,6 +3467,8 @@ Judged by eye at 1x and 3x in the fight frames of `tower/foot` (the brute) and `
 
 ### 12.123 What the deep holds (pass 647)
 
+(Since pass 807 the forms are painted pieces at the hero's grain, not strokes of 2-pixel blocks: 12.229.)
+
 The independent grade of pass 645 named "dead voids": the grub burrows' black top half. That half is the room's solid mass above the tunnel under `DeepShade` (12.38), which sinks the interior to 86% of a near-black. Far from the room's air, a whole band of the frame was one flat dark with nothing in it, as the grade of pass 550 found in `evercrown/proving_scar`, left then as a room-layout item (12.42).
 
 The darkness stays; what lies in it now shows. Over the full shade, `DeepShade` draws the zone's buried matter faintly (`DeepShade.MOTIF`, `MOTIF_COLORS`):
@@ -4120,6 +4122,8 @@ The fight, the hitbox, the beams and the veins are unchanged. Judged by eye at 1
 
 ### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761)
 
+(Since pass 807 a limb is painted at the hero's grain, with bark: 12.229. A vine and a tendril keep this rule.)
+
 The grade of pass 760 named, in its first defect, "smooth vector-like vines (the sunlit bough) and tendrils (the veins) behind crisp tiles". Three things drew them, each finer than the grain around it:
 
 - **A backdrop limb** (`dead_limb` in `tools/art/tilegen.py`: the boughs' far and mid layers, the Haar's, the Spires' far crown). It laid one texel at a time along a turning angle, a smooth hairline curve. It now sets whole world pixels (`put_block`, a `D` by `D` block), so its edge is a stair.
@@ -4716,6 +4720,20 @@ The rule: a backdrop is lit from the play field's side and built of clusters, in
 - **Not done here.** The other zones' ridges, the plaza's city first, the Hornet Gallery's and the Amber Falls' arcs after it. The clouds are still laid in two-pixel blocks.
 
 Judged by eye at 1x and 2x, before and after, in seven Spires rooms. `tests/test_spires_skyline.gd`, and in `tools/art/test_tilegen.py` the tests from `test_the_spires_rock_has_no_ruled_lines` on.
+
+### 12.229 One grain: glass, limbs and buried roots at the hero's own (pass 807)
+
+The first defect of the pass 806 grade: "mixed pixel sizes", with the Vorrhallow crystals, the hive's and the falls' roots and the foreground branches named as chunkier than the hero. He is drawn two texels to a world pixel. The crystals and the limbs were laid in whole world pixels, twice his grain, and the roots across the top of a frame in blocks of two world pixels, four times his grain.
+
+- **The roots are painted pieces** (`tools/art/deepgen.py`, `assets/tiles/<zone>_deep.png`). What the deep mass holds (12.123) was walked block by block when a room loaded. Each zone has five pieces now: forked roots with hairs and bark, seams of glass with a cluster at a turn, or a broken bed with its faults. `DeepShade` stamps them a tile at a time and fades them by its own field. Where they hang, how many there are and how faint they are did not change.
+- **The glass is cut, not laid** (`tilegen.stillglass_shard`). A shard is a prism with a shoulder and a beveled point: a lit facet with a bright edge and a flaw across it, and a shaded one with a thread of light back. Its seams, its light on the stone and its crust are at the same grain, and the crust thins to nothing at its ends. Seats, habits and sizes (12.51, 12.100) are unchanged.
+- **A limb has bark** (`tilegen.dead_limb`). This replaces 12.186 for limbs. That rule made them whole world pixels because a smooth, even line read as vector art. A lit side broken into streaks, a flank that steps in and out, knots and stubs do that work now, at the hero's grain. Every limb keeps its course.
+
+The rule: anything in the world is drawn at the hero's grain, two texels to a world pixel. A shape that looks too smooth there needs more material in it, not bigger pixels.
+
+- **Not done here.** The High Boughs' great leaves and boughs, the clouds and the Evercrown's tendrils are still whole world pixels (12.186, 12.188). Dithered shade (`DeepShade.GRAIN`) is still two world pixels.
+
+Judged by eye at 1x and 3x, before and after, in twelve rooms of seven zones. `tests/test_deep_shade.gd`, and in `tools/art/test_tilegen.py` the three tests from `test_a_backdrop_limb_is_barked_at_the_heros_grain` on.
 
 ## 13. Asset Production Plan
 

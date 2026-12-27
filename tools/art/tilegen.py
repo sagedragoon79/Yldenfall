@@ -2616,29 +2616,74 @@ def put_block(img, x, y, col):
             put(img, bx + dx, by + dy, col)
 
 
-def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0, forks=2):
+def step_up(name):
+    """The palette name one step lighter on the same ramp."""
+    ramp, n = name.rsplit("-", 1)
+    return f"{ramp}-{min(7, int(n) + 1)}"
+
+
+LIMB_KNOT = 0.012  # the chance of a knot, a texel along a limb
+
+
+def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0, forks=2, lit=None):
     """A bare, crooked limb with twigs forking off it, leaning by `bend` over its length.
     Returns the points along its middle. Seat it past the layer's edge: a limb that starts
     in open air shows its square end (design bible 12.214). `forks` is how many times a
-    twig may fork again.
+    twig may fork again. `lit` is the tone of the bark turned to the light at the upper
+    left, by default a step up from `col`.
 
-    Painted in whole world pixels (`put_block`, design bible 12.186, pass 761): a
-    limb laid a texel at a time along a turning angle was a smooth hairline curve
-    behind tiles drawn in stepped clusters, which the pass 760 grade read as
-    vector art behind pixel art.
+    Painted at the hero's own grain (design bible 12.229, pass 807). In whole world
+    pixels (12.186) it was twice as coarse as he is; before that it was a smooth even
+    curve, which read as vector art. What keeps it from that now is the bark: a lit
+    side broken into streaks, a flank that steps in and out, knots, and a stub where a
+    twig broke off.
     """
     x, y = float(x0), float(y0)
     path = []
+    lit = lit or step_up(col)
+    # The bark's own draws, so the limb's course never depends on them.
+    bark = random.Random(int(x0 * 31 + y0 * 17 + length * 7 + w))
+    flank = [0, 0]
+    streak = 0
+    knot = 0
     for t in range(length):
         ang += rng.uniform(-0.04, 0.04) + bend / length
         x += math.cos(ang)
         y += math.sin(ang)
         ww = max(1, int(w * (1 - t / length)))
         ww = max(ww, D)
-        for d in range(-ww // 2, ww - ww // 2):
-            put_block(img, x - math.sin(ang) * d, y + math.cos(ang) * d, c(col))
+        nx, ny = -math.sin(ang), math.cos(ang)
+        if nx + ny > 0:
+            nx, ny = -nx, -ny  # across the limb, toward the light
+        if ww > 2 * D and bark.random() < 0.09:
+            side = bark.randrange(2)
+            flank[side] = bark.choice((-1, 0, 0, 1))
+        if knot == 0 and ww > 3 * D and bark.random() < LIMB_KNOT:
+            knot = 2 * D + 3
+        if streak == 0 and bark.random() < 0.14:
+            streak = bark.randint(4, 16)
+        swell = 1 if knot else 0
+        knot, gap = max(0, knot - 1), streak > 0
+        streak = max(0, streak - 1)
+        near = ww / 2 + flank[0] + swell
+        far = -(ww / 2 + flank[1] + swell)
+        k = far
+        while k < near:
+            on = near - k <= max(1.0, ww * 0.22) and ww > D
+            # A streak of shade cuts the lit side, and one of light the body.
+            if ww > 3 * D and gap and near - k < ww * 0.5:
+                on = not on
+            put(img, int(x + nx * k), int(y + ny * k), c(lit if on else col))
+            k += 0.5
+        if ww > 2 * D and bark.random() < 0.006:
+            # A stub, where a twig broke off.
+            out = bark.choice((-1, 1))
+            for i in range(bark.randint(D, 3 * D)):
+                for j in range(max(1, D - i // D)):
+                    put(img, int(x + nx * out * (ww / 2 + i) + math.cos(ang) * j),
+                        int(y + ny * out * (ww / 2 + i) + math.sin(ang) * j), c(col))
         if depth < forks and t > length // 4 and rng.random() < 0.006:
-            dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1, forks=forks)
+            dead_limb(img, x, y, length // 2, max(1, ww - 1), ang + rng.choice([-0.8, 0.7]), col, rng, depth + 1, forks=forks, lit=lit)
         path.append((x, y))
     return path
 
@@ -3241,27 +3286,50 @@ STILLGLASS_SEATS = {}
 
 
 def stillglass_shard(img, rx, ry, ang, length, width, cols):
-    """One faceted shard in world pixels: rooted at rx, ry, pointing along `ang`
-    (0 is up, positive leans right), `width` across at the root and tapering to a
-    point. The facet turned to the top-left light is `cols[1]` with a rim of
-    `cols[0]`; the facet turned away is `cols[2]`."""
+    """One faceted shard: rooted at world pixel rx, ry, pointing along `ang` (0 is
+    up, positive leans right), `width` across at the root. The facet turned to the
+    top-left light is `cols[1]` with a rim of `cols[0]`; the facet turned away is
+    `cols[2]`.
+
+    Cut at the hero's own grain (design bible 12.229, pass 807), a texel at a time
+    from its planes: a prism that narrows a little to its shoulder and is beveled
+    from there to the point. It was laid in whole world pixels, twice his grain.
+    """
     ax, ay = math.sin(ang), -math.cos(ang)
     px, py = math.cos(ang), math.sin(ang)
     lit_side = -1 if (px + py) > 0 else 1
-    steps = int(length * 2)
-    for i in range(-4, steps + 1):  # starts two pixels inside the stone
-        t = i / 2
-        half = max(0.5, (1 - max(t, 0) / length) * width / 2)
-        n = int(half * 2)
-        for j in range(-n, n + 1):
-            k = j / 2
-            edge = half - abs(k) < 1.0 and half > 1.0
-            # Two facets meet on a ridge down the middle: the one turned to the
-            # light is the body colour with a bright rim, the other is in shade.
-            col = cols[1] if k * lit_side >= 0 else cols[2]
-            if edge and k * lit_side > 0:
+    texel = 1 / D
+    half0 = width / 2
+    shoulder = 0.62 * length
+    # A flaw crosses the lit facet somewhere below the shoulder.
+    flaw = (0.2 + 0.35 * hash2(int(rx * 3), int(ry * 5), int(length * 7))) * length
+    ex, ey = abs(ax) * length + abs(px) * half0 + 2, abs(ay) * length + abs(py) * half0 + 2
+    for y in range(int((ry - ey) * D), int((ry + ey) * D) + 1):
+        for x in range(int((rx - ex) * D), int((rx + ex) * D) + 1):
+            qx, qy = (x + 0.5) * texel - rx, (y + 0.5) * texel - ry
+            t = qx * ax + qy * ay
+            if not -2 <= t < length:
+                continue
+            k = (qx * px + qy * py) * lit_side  # over 0 on the side of the light
+            if t < shoulder:
+                half = half0 * (1 - 0.3 * max(t, 0) / shoulder)
+            else:
+                half = half0 * 0.7 * (length - t) / (length - shoulder)
+            half = max(half, texel * 0.75)
+            if abs(k) > half:
+                continue
+            # The ridge between the facets runs to the point from the shaded side.
+            ridge = -0.22 * half
+            bevel = t > shoulder and k > ridge + (half - ridge) * 0.45
+            if k > half - texel * 1.5 and half > texel * 2 or bevel:
                 col = cols[0]
-            block(img, int(round(rx + ax * t + px * k)), int(round(ry + ay * t + py * k)), c(col))
+            elif k >= ridge:
+                col = cols[2] if abs(t - flaw - k * 0.8) < texel * 0.6 else cols[1]
+            elif k < -half + texel and half > texel * 3 and t < shoulder:
+                col = cols[1]  # the far edge takes a little light back
+            else:
+                col = cols[2]
+            put(img, x, y, c(col))
 
 
 # Glass grows through its stone (design bible 12.115, pass 639). The pass 635 grade
@@ -3270,33 +3338,37 @@ def stillglass_shard(img, rx, ry, ang, length, width, cols):
 # glass had come from inside the column. Lit seams now run from each root back into
 # the stone, up and down the column along its courses, thinning as they go.
 VEIN_COUNT = 3
-VEIN_REACH = (18, 36)
+VEIN_REACH = (20, 38)
 
 
 def stillglass_veins(img, rx, ry, face, cols):
     """Seams of glass from a root at world pixel rx, ry on a face whose normal is
     `face`, running back into the stone: `cols` is the seam's lit body and its dark
     edge. Their own rng (seeded by the seat), so a layer's other draws keep theirs.
-    Returns the world pixels of the lit body."""
+    Walked in texels (12.229). Returns the world pixels of the lit body."""
     rng = random.Random(rx * 7919 + ry * 104729)
     nx = round(math.sin(face))  # out of the face: +1 a right face, -1 a left one
     lit = []
     for k in range(VEIN_COUNT):
-        x, y = rx - nx * (1 + k), ry + rng.randint(-2, 2)
+        x, y = (rx - nx * (1 + k)) * D, (ry + rng.randint(-2, 2)) * D
         up = -1 if k % 2 == 0 else 1
-        length = rng.randint(*VEIN_REACH)
+        length = rng.randint(*VEIN_REACH) * D
         for t in range(length):
             # Mostly along the column (its courses run down it), now and then a step
             # further into the stone; never back out of the face.
-            if rng.random() < 0.3:
+            if rng.random() < 0.15:
                 x -= nx
             else:
                 y += up
-            edge = t > length * 0.6
-            block(img, x, y, c(cols[1] if edge else cols[0]))
+            edge = t > length * 0.72
+            put(img, x, y, c(cols[1] if edge else cols[0]))
             if not edge:
-                lit.append((x, y))
-                block(img, x - nx, y, c(cols[1]))  # its shadowed side, deeper in
+                lit.append((x // D, y // D))
+                if t < length * 0.3:
+                    put(img, x - nx, y, c(cols[0]))  # broad at its root
+                    put(img, x - nx * 2, y, c(cols[1]))
+                else:
+                    put(img, x - nx, y, c(cols[1]))  # its shadowed side, deeper in
     return lit
 
 
@@ -3341,23 +3413,23 @@ def stillglass_growth(img, rx, ry, face, lean, rng, reach, width, cols, crust="c
         # now falls on the stone (only where there is stone) round the root, the near
         # tone close in, thinning out to `reach`.
         r = reach * 0.9
-        for wy in range(int(ry - r), int(ry + r) + 1):
-            for wx in range(int(rx - r), int(rx + r) + 1):
-                d = math.hypot(wx - rx, (wy - ry) * 0.8) / r
-                if d >= 1 or not (0 <= wx * D < img.width and 0 <= wy * D < img.height):
+        for y in range(int((ry - r) * D), int((ry + r) * D) + 1):
+            for x in range(int((rx - r) * D), int((rx + r) * D) + 1):
+                d = math.hypot(x / D - rx, (y / D - ry) * 0.8) / r
+                if d >= 1 or not (0 <= x < img.width and 0 <= y < img.height):
                     continue
-                here = img.getpixel((wx * D, wy * D))
+                here = img.getpixel((x, y))
                 if here[3] == 0 or here == c("night-0"):
                     continue  # open air, and the mortar courses, stay as they are
                 if stone is not None and here[:3] not in stone:
                     continue  # the sky behind a far pillar stays sky
                 # An ordered dither, so the pool reads as light and not as noise.
-                bayer = BAYER4[wy % 4][wx % 4] / 16
+                bayer = BAYER4[y % 4][x % 4] / 16
                 lit = (1 - d) ** 1.2
                 if lit > bayer + 0.5:
-                    block(img, wx, wy, c(glow[1]))
+                    put(img, x, y, c(glow[1]))
                 elif lit > bayer * 0.8:
-                    block(img, wx, wy, c(glow[0]))
+                    put(img, x, y, c(glow[0]))
     if veins:
         # Under the glass and its crust, so no seam is drawn over a shard; they
         # reach past the crust's ends.
@@ -3366,8 +3438,8 @@ def stillglass_growth(img, rx, ry, face, lean, rng, reach, width, cols, crust="c
     for _ in range(3):
         a = face + math.pi + rng.uniform(-0.9, 0.9)
         u = rng.uniform(-span, span)
-        for t in range(rng.randint(3, 7)):
-            block(img, int(round(rx + tx * u + math.sin(a) * t)), int(round(ry + ty * u - math.cos(a) * t)), c("night-0"))
+        for i in range(rng.randint(3, 7) * D):
+            put(img, int(round((rx + tx * u) * D + math.sin(a) * i)), int(round((ry + ty * u) * D - math.cos(a) * i)), c("night-0"))
     # The lesser shards first, so the leader lies over them. None leans back into
     # the stone: each stays within 1.2 rad of the face's normal.
     def shard(f, length, wide, u=None):
@@ -3415,14 +3487,22 @@ def stillglass_growth(img, rx, ry, face, lean, rng, reach, width, cols, crust="c
             bx, by = int(round(rx + tx * u + nx * out)), int(round(ry + ty * u + ny * out))
             if nx < 0:
                 bx -= cw - 1  # on a left face, the chip grows out to the left
-            for i in range(cw):
-                block(img, bx + i, by, c(chip))
-                block(img, bx + i, by + 1, c("night-0"))
+            for i in range(cw * D):
+                nick = 1 if i in (0, cw * D - 1) else 0  # its corners are knocked off
+                for j in range(nick, 2 * D - nick):
+                    put(img, bx * D + i, by * D + j, c(chip if j < D else "night-0"))
     # The crust: a ragged dark knuckle of wine glass on the face, across the roots.
-    for h in range(int(-span * 2) - 4, int(span * 2) + 5):
-        u = h / 2
-        for t in range(-1, rng.randint(2, 4)):
-            block(img, int(round(rx + tx * u + nx * t)), int(round(ry + ty * u + ny * t)), c(crust))
+    deep = [rng.randint(2, 4) for _ in range(int(-span * 2) - 4, int(span * 2) + 5)]
+    n = len(deep) * D
+    for h in range(n):
+        u = (h / D - span * 2 - 4) / 2
+        # Thickest at its middle and gone at its ends, broken a texel or two either way.
+        taper = math.sqrt(max(0.0, 1 - (2 * (h + 0.5) / n - 1) ** 2))
+        out = (deep[h // D] - 1) * D * 0.7 * taper + hash2(h // 3, rx, ry) * 3 - 1
+        for t in range(-D * 2, int(out * 2) + 1):
+            top = t == int(out * 2) and out > 1 and hash2(h // 4, ry, rx) > 0.35
+            put(img, int(round((rx + tx * u) * D + nx * t / 2)), int(round((ry + ty * u) * D + ny * t / 2)),
+                c(cols[2] if top else crust))
 
 
 # The far glass sits as deep as its pillars (design bible 12.115, pass 639). The pass
