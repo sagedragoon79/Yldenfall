@@ -1365,5 +1365,18 @@
    "UI and menus": 6.3,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 811)",
+  "overall": 6.4,
+  "note": "Pass 811 spread (seven rooms, four fight frames and a shop). 6.3 at pass 810 with a different grader and a partly different set, so read the list, not only the number. It shows the pass's first draft: the grader found the new roots as crisp as the platforms, and they were softened before the merge, after this grade. What works: the Drowned Warden, Vorrhallow and the painted city, and the painted roots are held up as a standard for the Boughs. Its defects in order: rooms as rectangles cut into black; the roots competing with play (softened since); the Boughs' flat conifers and a tone seam; hits without force; Skyrend drawn unlike his world, with an unclear tell; the Evercrown climb's like platforms; Polesend's row of people in the dark; the shop's portrait and panel; small foes and hazards lost in the scenery; the repeated green trestles.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.4,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.5,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
