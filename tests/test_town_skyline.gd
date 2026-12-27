@@ -3,7 +3,8 @@ extends TestSuite
 ## independent grades after passes 610 and 615 read Hearthroot's ridge as gridded
 ## windows on flat one-value silhouettes: every house was a flat-topped block set with
 ## one lattice of windows. A house now has a pitched roof, a wall tone of its own and a
-## few windows of its own.
+## few windows of its own. Since pass 810 (12.232) it is painted: three rows of solid
+## houses, each with a lit face and one in shade.
 
 const RIDGE := "res://assets/bg/hearthroot_ridge.png"
 ## The old lattice: a window every 16 px along a wall and every 24 px down it.
@@ -14,12 +15,13 @@ func _image() -> Image:
 	return (load(RIDGE) as Texture2D).get_image()
 
 
-## A lit window's pixel: warm and bright against the ridge's cold stone.
+## A lit window's pixel: the panes' gold, which has far less blue in it than a red roof
+## tile (the roofs are tiled since pass 810, bible 12.232).
 func _warm(img: Image, x: int, y: int) -> bool:
 	if y < 0:
 		return false
 	var p := img.get_pixel(posmod(x, img.get_width()), y)
-	return p.a > 0.0 and p.r > 0.43 and p.r > p.b * 1.6
+	return p.a > 0.0 and p.r > 0.43 and p.r > p.b * 4.0
 
 
 func test_the_roofline_is_pitched() -> void:

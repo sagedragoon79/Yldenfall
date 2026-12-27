@@ -34,6 +34,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crag  # noqa: E402
 import palette  # noqa: E402
+import town  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TILES = ROOT / "assets" / "tiles"
@@ -2262,83 +2263,102 @@ def heartwood_mid():
     return img
 
 
+# The town's far city is painted (design bible 12.232, pass 810). The pass 809 grade
+# read it as "flat boxes": towers of one brick wall each, lit by a ruled strip, in the
+# same row. It is two planes of great towers now, each lit as a solid (`town`), with
+# smoke lying between them and the glow of the hearths behind.
+# A plane's colors, lightest first: its walls, its roofs, a lit pane and a dark one.
+CITY_PANE = ("night-0",) * 5
+CITY_FAR = (("umber-2", "stone-2", "umber-1", "stone-1", "stone-1"), ("bark-2", "bark-2", "bark-1", "bark-1", "umber-1"),
+            ("gold-3", "gold-3", "gold-2", "gold-2", "gold-2"), ("stone-0",) * 5)
+CITY_NEAR = (("stone-3", "stone-2", "stone-1", "night-1", "night-0"), ("bark-3", "bark-2", "bark-1", "umber-1", "bark-0"),
+             ("gold-4", "gold-4", "gold-3", "gold-3", "gold-3"), CITY_PANE)
+CITY_SKY = ("night-0", "bark-0", "umber-0", "ember-0", "bark-1")   # from the dark overhead down to the hearths' glow
+CITY_SMOKE = (("umber-1", "bark-1"), ("umber-1", "stone-1"))      # lying on the far towers, and on the near ones
+
+
+def _colors(ramps):
+    return [[c(n)[:3] for n in ramp] for ramp in ramps]
+
+
+def _luma(px):
+    return px[..., 0] * 0.3 + px[..., 1] * 0.59 + px[..., 2] * 0.11
+
+
+def _smoke_lies(px, line, thick, seed, ramp, lift=1.0):
+    """Smoke lying along `line` (a canvas row per column): it takes the darks first and
+    the lit stone last, so a wall sinks into it and is never cut across by a flat band.
+    `ramp` is its colors, thickest first."""
+    y = np.arange(BG_H)[:, None]
+    body = 0.6 * crag.noise(BG_W, BG_H, 80 * D, 14 * D, seed) + 0.4 * crag.noise(BG_W, BG_H, 26 * D, 6 * D, seed + 1)
+    dense = np.clip(1 - np.abs(y - line[None]) / thick, 0, 1) ** 0.7 * (0.45 + 1.1 * body) * lift
+    lum, on = _luma(px), px[..., 3] > 0
+    for name, least in zip(reversed(ramp), np.linspace(0.3, 0.62, len(ramp))):
+        # The smoke's own value: what is darker is lost in it, what is lighter shows.
+        own = _luma(np.array(c(name)[:3])[None, None].astype(float))[0, 0]
+        lost = on & (dense > least) & (lum < own + 26 * (dense - least))
+        # A lit edge goes with the wall it stood on: it never hangs in the smoke alone.
+        lost = crag.gather(lost.astype(int), 2, 2, 2) == 1
+        px[lost & on, :3] = c(name)[:3]
+
+
+def _city_towers(px, rng, foot, ramps, rows, seed, lit_share):
+    """A row of the far city's great towers across `px`, their feet on row `foot`.
+    `rows` are (kind, center, width, height) in shares of the layer's width and px."""
+    colors = _colors(ramps)
+    for k, (kind, at, wide, tall) in enumerate(rows):
+        wide, tall = wide * D, tall * D
+        if kind == "drum":
+            b, _ = town.round_tower(rng, wide, tall, int(wide * 0.95), seed + k, lit_share, (6, 14), 58, 8, 9 * D)
+        elif kind == "stump":
+            b, _ = town.round_tower(rng, wide, tall, 0, seed + k, lit_share, (6, 14), 58, 8, 9 * D)
+        elif kind == "hall":
+            b, _ = town.gable(rng, int(wide * 0.45), int(wide * 0.55), tall, int(wide * 0.42), seed + k, lit_share, (6, 14), 54, 8)
+        else:
+            b, _ = town.keep(rng, int(wide * 0.62), int(wide * 0.38), tall, seed + k, lit_share, (6, 14), 56, 8, kind == "keep", 11)
+        b.blit(px, int(at * BG_W) - b.w // 2, foot, colors, 255)
+
+
+def _city_bridge(px, west, east, deck, foot, ramps, seed):
+    """A high street between two towers: a parapet over arches, dark under each."""
+    ramp = _colors(ramps)[0]
+    block, joint = crag.walling(BG_W, BG_H, 4 * D, seed)
+    span = 27 * D
+    for x in range(west, east):
+        u = ((x - west) % span + 0.5 - span / 2) / (span / 2 - 3 * D)
+        arch = deck + 9 * D + int((1 - math.sqrt(max(0.0, 1 - u * u))) * 16 * D) if abs(u) < 1 else foot
+        for y in range(deck, min(arch, foot)):
+            tone = 1 if y < deck + 2 else 3 if deck + 4 * D <= y < deck + 5 * D or y >= arch - 3 else 2
+            if tone == 2 and block[y, x % BG_W] > 0.68:
+                tone = 1
+            elif tone == 2 and joint[y, x % BG_W] and block[y, x % BG_W] < 0.4:
+                tone = 3
+            px[y, x % BG_W] = ramp[tone] + (255,)
+
+
 def hearthroot_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
-    gradient(img, "night-0", "night-1")
-    rng = random.Random(3)
-    # Distant houses carved into the roots, with lit windows.
-    x = 0
-    while x < BG_W:
-        w = rng.randrange(40, 80) * D
-        h = rng.randrange(80, 200) * D
-        top = BG_H - 120 * D - h
-        cs = masonry_courses(top, BG_H, 300 + (x % 97), 22)
-        for yy in range(top, BG_H):
-            for xx in range(x, min(x + w, BG_W)):
-                # Each house is lit on its west face and falls into shadow at its
-                # east edge (pass 598): the grade read the town as one flat grey.
-                lit = (xx - x) < w // 3
-                if (xx - x) < 2 * D:
-                    col = "stone-2"
-                elif x + w - xx <= 2 * D:
-                    col = "night-0"
-                elif lit:
-                    col = masonry_shade(xx, yy, 3, "night-1", "stone-1", "stone-2")
-                else:
-                    col = masonry_shade(xx, yy, 3, "night-0", "night-1", "stone-2")
-                # Weathered courses of stone: jittered rows, still broken horizontally.
-                if (xx - x) > 2 * D and yy in cs and hash2(xx // 12, yy, 3) > 0.4:
-                    col = "night-1" if lit else "night-0"
-                img.putpixel((xx, yy), c(col))
-        # Roofline: one of several silhouettes per house, so a row of distant
-        # houses stops reading as the same arch copied across (independent grade,
-        # pass 515: "Hearthroot background buildings are the same two silhouettes").
-        style = rng.choice(("arch", "gable", "battlement", "stepped", "arch"))
-        # A battlement is stone; every other roof is tiled, a dark warm red-brown.
-        crest, roof = ("stone-2", "night-1") if style == "battlement" else ("bark-2", "bark-1")
-        peak = rng.randrange(10, 22) * D
-        for xx in range(x, min(x + w, BG_W)):
-            k = (xx - x) / max(w - 1, 1)
-            if style == "arch":
-                rise = int(math.sin(k * math.pi) * peak)
-            elif style == "gable":
-                rise = int((1 - abs(2 * k - 1)) * peak)  # a triangular peak
-            elif style == "stepped":
-                step = int(abs(2 * k - 1) * 4)  # 0 at centre, up to 4 steps out
-                rise = max(0, peak - step * (peak // 5 + 1))
-            else:  # battlement: a flat parapet with square merlons
-                rise = peak // 2 if ((xx - x) // (5 * D)) % 2 == 0 else peak // 2 - 4 * D
-                rise = max(0, rise)
-            for yy in range(top - rise, top):
-                img.putpixel((xx, yy), c(crest if yy - (top - rise) < 2 else roof))
-        # A chimney on some houses, a little smoke-dark stack above the roof.
-        if rng.random() < 0.4:
-            cx = x + rng.randrange(6, max(7, w // D - 6)) * D
-            ch = rng.randrange(6, 14) * D
-            for yy in range(top - peak - ch, top - peak // 2):
-                for xx in range(cx, min(cx + 4 * D, BG_W)):
-                    img.putpixel((xx, yy), c("stone-1" if yy < top - peak - ch + 2 else "night-1"))
-        wstride = rng.randrange(14, 22) * D
-        for wy in range(top + 14 * D, BG_H - 140 * D, 26 * D):
-            for wx in range(x + 8 * D, x + w - 12 * D, wstride):
-                if rng.random() < 0.22:
-                    ww, wh = 6 * D, 9 * D
-                    for yy in range(wy, wy + wh):
-                        for xx in range(wx, wx + ww):
-                            if xx >= BG_W:
-                                continue
-                            col = "gold-4" if yy < wy + 3 else "gold-3"
-                            # A cross of mullions and a dark sill.
-                            if xx == wx + ww // 2 or yy == wy + wh // 2:
-                                col = "bark-1"
-                            if yy == wy + wh - 1:
-                                col = "stone-1"
-                            img.putpixel((xx, yy), c(col))
-                    # Rounded window top.
-                    for xx in range(wx + 2, wx + ww - 2):
-                        put(img, xx, wy - 1, c("gold-3"))
-        x += w + rng.randrange(6, 24) * D
-    far_motes(img, rng, ["gold-3", "ember-2", "gold-4"], glows=6)
+    rng = np.random.default_rng(810)
+    # The sky: dark overhead, warm toward the city's hearths, in torn bands of smoke.
+    n = len(CITY_SKY)
+    drift = 0.6 * crag.noise(BG_W, BG_H, 120 * D, 16 * D, 811) + 0.4 * crag.noise(BG_W, BG_H, 34 * D, 6 * D, 812)
+    level = (np.arange(BG_H)[:, None] / (BG_H * 0.62)) ** 1.5 * (n - 1) + 1.5 * (drift - 0.5)
+    sky = crag.gather(np.clip(np.round(level), 0, n - 1).astype(int), n, 1, 2)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    _lay(px, np.ones((BG_H, BG_W), bool), sky, CITY_SKY, 255)
+    foot = BG_H
+    _city_towers(px, rng, foot, CITY_FAR, (
+        ("drum", 0.02, 30, 262), ("hall", 0.13, 52, 190), ("keep", 0.27, 36, 284), ("drum", 0.40, 24, 236),
+        ("stump", 0.52, 40, 250), ("hall", 0.63, 56, 206), ("drum", 0.75, 34, 312), ("ruin", 0.88, 44, 232)), 820, 0.3)
+    smoke = lambda y, wave, seed: y + wave * (crag.noise(BG_W, 1, 90 * D, 8, seed)[0] - 0.5)
+    _smoke_lies(px, smoke(BG_H * 0.86, 50 * D, 830), 190 * D, 831, CITY_SMOKE[0])
+    _city_bridge(px, int(0.20 * BG_W), int(0.33 * BG_W), int(BG_H * 0.56), BG_H, CITY_NEAR, 832)
+    _city_bridge(px, int(0.70 * BG_W), int(0.83 * BG_W), int(BG_H * 0.52), BG_H, CITY_NEAR, 833)
+    _city_towers(px, rng, foot, CITY_NEAR, (
+        ("keep", 0.075, 66, 214), ("drum", 0.19, 46, 252), ("ruin", 0.345, 60, 224), ("hall", 0.46, 70, 160),
+        ("drum", 0.575, 58, 230), ("keep", 0.69, 52, 268), ("stump", 0.835, 50, 246), ("hall", 0.945, 60, 176)), 840, 0.42)
+    _smoke_lies(px, smoke(BG_H * 0.98, 40 * D, 834), 190 * D, 835, CITY_SMOKE[1])
+    img = Image.fromarray(px, "RGBA")
+    far_motes(img, random.Random(3), ["gold-3", "ember-2", "gold-4"], glows=6)
     return img
 
 
@@ -4992,52 +5012,6 @@ def _jag(teeth, cx, half, peak, rng):
         teeth[(cx + dx) % BG_W] = max(teeth[(cx + dx) % BG_W], v)
 
 
-# The town's houses (design bible 12.94, pass 617). Until then every house was a
-# flat-topped block set with one lattice of windows, and two grades read the row as
-# gridded tower blocks. A house now has a roof of its own: a gable, a hipped roof, a
-# lean-to, or a narrow tower under a point or a notched crown, and some carry a chimney.
-HOUSE_FORMS = (("gable", 0.46), ("hip", 0.2), ("lean", 0.14), ("tower", 0.2))
-
-
-def _house(rng, cx, ground):
-    """One house of the town's roofline, standing level at `ground`: its form, its
-    wall top (`eave`), and its roof height per column offset (`roof`, no chimney)."""
-    r, form = rng.random(), "tower"
-    for name, share in HOUSE_FORMS:
-        if r < share:
-            form = name
-            break
-        r -= share
-    if form == "tower":
-        half, wall = rng.randint(4, 6) * D, rng.randint(34, 50) * D
-    else:
-        half, wall = rng.randint(7, 14) * D, rng.randint(14, 34) * D
-    roof = {}
-    pointed = rng.random() < 0.5
-    pitch = half * rng.uniform(0.55, 0.95)
-    west = rng.random() < 0.5
-    for dx in range(-half - D, half + D + 1):
-        t = 1.0 - abs(dx) / (half + D)
-        if form == "gable":
-            v = wall + pitch * t
-        elif form == "hip":
-            v = wall + min(pitch * 0.6, (half + D - abs(dx)) * 1.0)
-        elif form == "lean":
-            v = wall + pitch * 0.7 * ((dx + half + D) if west else (half + D - dx)) / (2 * (half + D))
-        elif pointed:
-            v = wall + (half + D - abs(dx)) * 1.7
-        else:
-            if abs(dx) > half:
-                continue
-            v = wall - (2 * D if (dx + half) // (2 * D) % 2 else 0)
-        roof[dx] = ground + v
-    chimney = None
-    if form in ("gable", "hip") and rng.random() < 0.5:
-        at = rng.choice((-1, 1)) * rng.randint(half // 3, half * 2 // 3)
-        chimney = (at, roof[at] + rng.randint(4, 6) * D)
-    return {"cx": cx, "half": half, "form": form, "eave": ground + wall, "roof": roof, "chimney": chimney}
-
-
 # The Spires' ruined towers (design bible 12.98, pass 622). Until then every spire
 # was one pole 6 to 12 px wide under a point or a notched crown, in one tone, and the
 # pass 615 grade read the storm ledge's skyline as a flat one-value silhouette (in the
@@ -5306,21 +5280,6 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
                 houses.append(spire)
             last = spire
             x += rng.randint(24, 46) * D
-        else:  # roof
-            # A house stands level (pass 598) at its centre's ground, not riding the
-            # roll, so a row of houses never reads as waving cloth.
-            house = _house(rng, x, roll[x % BG_W])
-            for dx, v in house["roof"].items():
-                i = (x + dx) % BG_W
-                roofs[i] = max(roofs[i] or 0.0, v)
-            if house["chimney"]:
-                at, top = house["chimney"]
-                for dx in range(at, at + 2 * D):
-                    i = (x + dx) % BG_W
-                    roofs[i] = max(roofs[i] or 0.0, top)
-            if houses is not None:
-                houses.append(house)
-            x += rng.randint(14, 28) * D
     return [max(roll[i], roofs[i]) if roofs[i] is not None else roll[i] + teeth[i] for i in range(BG_W)]
 
 
@@ -5410,136 +5369,6 @@ def _ridge_plane(img, h, base, body, rim, body_a, faces=True, sky=0):
                 _over(img, x, y, rim, RIDGE_FACE_A * (top + depth - y) // depth)
         put(img, x, top, c(rim, RIDGE_RIM_A))
 
-
-TOWN_WALL = ((None, 0), ("seam", 56), ("rim", 30), ("seam", 28))  # a house's own wall tone
-TOWN_ROOF_A = (40, 124)        # a roof's west slope (lit, the rim) and its east slope (the seam)
-TOWN_FLOOR = 11 * D            # a storey's height
-TOWN_WINDOW_SHARE = 0.62       # the share of storeys that show a window at all
-TOWN_LIT_SHARE = 0.36          # and of windows that are lit
-TOWN_GLOW_A = 46               # a lit window's glow on the wall round it
-
-
-def _town_window(img, x, y, w, h, name, alpha, arched=False):
-    for yy in range(h):
-        for xx in range(w):
-            if arched and yy < D and (xx < D or xx >= w - D):
-                continue
-            _over(img, x + xx, y + yy, name, alpha)
-
-
-# What a wall is built of (design bible 12.203, pass 780): the ramp it takes in place of
-# the ridge's own, and how many steps up. On the master palette a wall tone of 28 parts in
-# 255 rounds away, and the whole row would be one color again (12.94, 12.98).
-TOWN_STONE = (("stone", 0), ("slate", 0), ("umber", 0), ("ash", 0), ("stone", 1))
-
-
-def _made_of(img, columns, top, foot, stone):
-    """Notes that `columns` of `img`, from top(x) down to foot(x), are built of `stone`;
-    ridge_layer lays it once the layer is on the palette."""
-    img.info.setdefault("stone", []).extend((x, max(0, top(x)), min(BG_H, foot(x)), stone) for x in columns)
-
-
-def _lay_stone(out, notes):
-    """Moves each noted stretch of a posterized ridge from its stone ramp to its own."""
-    names = {v[:3]: n for n, v in PAL.items()}
-    px = out.load()
-    swap = {}
-    for x, y0, y1, (ramp, up) in notes:
-        for y in range(y0, y1):
-            p = px[x, y]
-            key = (p[:3], ramp, up)
-            if key not in swap:
-                was, i = names[p[:3]].rsplit("-", 1)
-                # Its darkest step is a shadow or a slit: that stays the ridge's.
-                swap[key] = PAL[f"{ramp}-{int(i) + up}"][:3] if was == "stone" and int(i) >= 1 else p[:3]
-            px[x, y] = swap[key] + (p[3],)
-    return out
-
-
-def _town_detail(img, houses, far_h, far_tops, near_tops, rim, seam, light):
-    """The town's far plane (design bible 12.94): each house has a wall tone of its
-    own, a roof lit on its west slope and dark on its east, a lit west wall and a
-    shadowed east one, and a few windows of its own: no lattice runs through the row."""
-    # A column belongs to the house whose roof is the crest there.
-    owner = [None] * BG_W
-    for k, hs in enumerate(houses):
-        for dx, v in hs["roof"].items():
-            i = (hs["cx"] + dx) % BG_W
-            if abs(v - far_h[i]) < 0.5:
-                owner[i] = k
-    for k, hs in enumerate(houses):
-        cols = [dx for dx in sorted(hs["roof"]) if owner[(hs["cx"] + dx) % BG_W] == k]
-        if len(cols) < 4 * D:
-            continue
-        eave_y = RIDGE_BASE - int(round(hs["eave"]))
-        peak_dx = max(cols, key=lambda dx: hs["roof"][dx])
-        tone, tone_a = TOWN_WALL[int(hash2(hs["cx"] // D, k, 71) * len(TOWN_WALL)) % len(TOWN_WALL)]
-        tone = {"seam": seam, "rim": rim, None: None}[tone]
-        _made_of(img, ((hs["cx"] + dx) % BG_W for dx in cols), lambda x: far_tops[x], lambda x: near_tops[x] - 10 * D,
-                 TOWN_STONE[int(hash2(hs["cx"] // D, k, 173) * len(TOWN_STONE)) % len(TOWN_STONE)])
-        lean_west = hs["roof"][cols[0]] < hs["roof"][cols[-1]]
-        for n, dx in enumerate(cols):
-            x = (hs["cx"] + dx) % BG_W
-            foot = near_tops[x] - 10 * D
-            # The roof, from the crest down to the eave.
-            lit_side = lean_west if hs["form"] == "lean" else dx < peak_dx
-            for y in range(far_tops[x] + 1, min(eave_y, foot)):
-                _over(img, x, y, rim if lit_side else seam, TOWN_ROOF_A[0 if lit_side else 1])
-            if abs(dx) <= hs["half"] and eave_y > far_tops[x]:
-                _over(img, x, eave_y, seam, 150)   # the eave's shadow line
-            # The wall under it.
-            for y in range(max(eave_y + 1, far_tops[x] + 1), foot):
-                if tone:
-                    _over(img, x, y, tone, tone_a)
-                if n < 2 * D:
-                    _over(img, x, y, rim, 64 - n * 8)          # the west wall, lit
-                elif n >= len(cols) - D:
-                    _over(img, x, y, seam, 150)                # the east edge, in shadow
-        # Windows: a house's own few, storey by storey, never on a shared lattice.
-        x0, x1 = hs["cx"] + cols[0] + 3 * D, hs["cx"] + cols[-1] - 3 * D
-        foot = min(near_tops[(hs["cx"] + dx) % BG_W] for dx in cols) - 14 * D
-        if hs["form"] == "tower":
-            for n in range(2):
-                wy = eave_y + (5 + n * 13) * D + int(hash2(k, n, 73) * 3) * D
-                if wy + 4 * D < foot and hash2(k, n, 79) > 0.3:
-                    lit = light and hash2(k, n, 83) > 0.55
-                    _town_window(img, hs["cx"] - D // 2, wy, D, 4 * D, light if lit else seam, 230 if lit else 170)
-            continue
-        if hs["form"] == "gable" and hash2(k, 5, 89) > 0.6 and peak_dx in cols:
-            # A small attic light under the peak.
-            ay = RIDGE_BASE - int(round(hs["roof"][peak_dx])) + max(4 * D, int((hs["roof"][peak_dx] - hs["eave"]) * 0.45))
-            if ay + 2 * D < eave_y:
-                _town_window(img, hs["cx"] + peak_dx - D, ay, 2 * D, 2 * D, seam, 190)
-        if hash2(k, 6, 97) > 0.55 and eave_y + TOWN_FLOOR < foot:
-            # A jetty: the upper storey's beam across the wall.
-            for x in range(x0 - 2 * D, x1 + 2 * D + 1):
-                _over(img, x, eave_y + TOWN_FLOOR, seam, 96)
-        floor = 0
-        wy = eave_y + 3 * D
-        while wy + 5 * D < foot and x1 - x0 >= 4 * D:
-            floor += 1
-            if hash2(k, floor, 101) < TOWN_WINDOW_SHARE:
-                span = x1 - x0 - 3 * D
-                wx = x0 + int(hash2(k, floor, 103) * (span // D + 1)) * D
-                wyy = wy + int(hash2(k, floor, 107) * 3) * D
-                kind = hash2(k, floor, 109)
-                lit = light and hash2(k, floor, 113) < TOWN_LIT_SHARE
-                name, alpha = (light, 230) if lit else (seam, 170)
-                if kind < 0.55:
-                    boxes = [(wx, wyy, 2 * D, 3 * D, False)]
-                elif kind < 0.8:
-                    boxes = [(wx, wyy, D, 3 * D, False), (wx + 2 * D, wyy, D, 3 * D, False)]
-                else:
-                    boxes = [(wx, wyy, 3 * D, 4 * D, True)]
-                if lit:
-                    # Its glow on the wall round it.
-                    gx0, gx1 = boxes[0][0] - D, boxes[-1][0] + boxes[-1][2] + D
-                    for yy in range(wyy - D, wyy + boxes[0][3] + D):
-                        for xx in range(gx0, gx1):
-                            _over(img, xx, yy, light, TOWN_GLOW_A)
-                for bx, by, bw, bh, arched in boxes:
-                    _town_window(img, bx, by, bw, bh, name, alpha, arched)
-            wy += TOWN_FLOOR
 
 
 # The Spires' ridge is painted (design bible 12.228, pass 806). The pass 805 grade read
@@ -5720,6 +5549,85 @@ def _span(px, span, far, seed):
             px[y, i] = c(name, RIDGE_A)
 
 
+# The town's ridge is painted (design bible 12.232, pass 810): three rows of houses,
+# each a solid with a lit face, a face in shade and a roof of its own (`town`), and
+# smoke lying between the rows. Each row is darker than the one behind it.
+# A house's walls are one of these; its roof, a lit pane and a dark one follow.
+TOWN_FAR_WALLS = (("stone-3", "stone-2", "stone-1", "night-1", "stone-0"), ("umber-3", "umber-2", "umber-1", "stone-1", "umber-0"),
+                  ("ash-3", "ash-2", "ash-1", "stone-1", "ash-0"), ("slate-3", "slate-2", "slate-1", "night-1", "slate-0"))
+TOWN_FAR_ROOFS = (("bark-2", "bark-2", "bark-1", "umber-1", "bark-0"), ("slate-2", "slate-1", "slate-1", "stone-0", "slate-0"),
+                  ("umber-3", "umber-2", "umber-1", "umber-0", "umber-0"))
+TOWN_MID_WALLS = (("stone-2", "stone-1", "night-1", "stone-0", "night-0"), ("umber-2", "umber-1", "stone-1", "umber-0", "umber-0"),
+                  ("ash-2", "ash-1", "stone-1", "ash-0", "ash-0"))
+TOWN_MID_ROOFS = (("bark-2", "bark-1", "umber-0", "bark-0", "bark-0"), ("stone-2", "slate-1", "slate-0", "slate-0", "night-0"))
+TOWN_NEAR_WALLS = (  # and for each of the two near rows
+    (("stone-1", "stone-1", "stone-0", "night-0", "night-0"), ("umber-1", "umber-1", "umber-0", "night-0", "night-0")),
+    (("ash-0", "stone-0", "night-0", "night-0", "night-0"), ("umber-0", "slate-0", "night-0", "night-0", "night-0")))
+TOWN_NEAR_ROOFS = (
+    (("umber-1", "bark-0", "umber-0", "night-0", "night-0"), ("stone-1", "stone-0", "slate-0", "night-0", "night-0")),
+    (("umber-0", "umber-0", "bark-0", "night-0", "night-0"), ("ash-0", "slate-0", "stone-0", "night-0", "night-0")))
+TOWN_NEAR_DROPS = (48 * D, 118 * D)   # the near rows' resting y, below the near crest's
+TOWN_SMOKE = (("umber-1", "stone-1"), ("stone-1", "umber-0"))
+TOWN_MID_DROP = 34 * D         # the middle row's resting y, below RIDGE_BASE
+TOWN_ROLL = 0.8                # how much of the ridge's roll the streets climb
+
+
+def _town_row(px, rng, streets, walls, roofs, alpha, scale, step, seed, lit_share, light, clear=None, shut=0.0):
+    """A row of houses along `streets` (the row each column's houses stand their eaves
+    from), the farther ones first. `step` is the gap between two, in shares of a
+    house's width: under 1 they stand into each other. `clear` is a row for each
+    column that no roof may rise past. Returns the houses, west to east."""
+    row, x = [], 0
+    while x < BG_W - 10 * D:
+        b, pad, wide, form = town.house(rng, seed + len(row), scale, lit_share)
+        row.append({"form": form, "b": b, "pad": pad, "x": x, "wide": wide,
+                    "wall": walls[int(rng.integers(len(walls)))], "roof": roofs[int(rng.integers(len(roofs)))]})
+        x += int(wide * rng.uniform(*step))
+    pane = ((light,) * 5, (walls[0][4],) * 5)
+    for h in sorted(row, key=lambda h: rng.random()):
+        b, mid = h["b"], (h["x"] + h["wide"] // 2) % BG_W
+        foot = int(streets[mid])
+        if clear is not None:
+            foot = max(foot, int(clear[np.arange(h["x"], h["x"] + b.w) % BG_W].max()) + b.h)
+        h["foot"] = foot
+        b.blit(px, h["x"] - h["pad"], foot, _colors((h["wall"], h["roof"]) + pane), alpha)
+    return row
+
+
+def town_range(zone):
+    """The town's ridge layer: two rows of houses on a hill with smoke at their feet,
+    and a dark near row, opaque from its roofs to the layer's foot."""
+    seed = sum(ord(ch) for ch in zone)
+    rng = np.random.default_rng(seed + 1300)
+    light = RIDGE_LIGHT[zone]
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    hill = np.array(_ridge_roll(random.Random(seed + 1300))) * TOWN_ROLL
+    # Each house stands on the hill, and its walls run down behind the row before it.
+    _town_row(px, rng, RIDGE_BASE + 26 * D - hill, TOWN_FAR_WALLS, TOWN_FAR_ROOFS, RIDGE_A, 1.0, (0.66, 0.98), 1000, 0.34, light)
+    crest = (px[..., 3] > 0).argmax(0)
+    for x in range(BG_W):
+        # No sky shows under a house: the smoke of the lower town lies there.
+        low = BG_H - 1 - int((px[::-1, x, 3] > 0).argmax())
+        px[low:, x] = c(TOWN_SMOKE[1][0], RIDGE_A)
+    _smoke_lies(px, RIDGE_BASE + 40 * D - hill, 74 * D, seed + 30, TOWN_SMOKE[0])
+    lanes = RIDGE_BASE + TOWN_MID_DROP + 34 * D - 0.6 * hill
+    _town_row(px, rng, lanes, TOWN_MID_WALLS, TOWN_MID_ROOFS, RIDGE_A, 0.9, (0.8, 1.35), 1100, 0.3, light, crest + 10 * D)
+    base = RIDGE_BASE + RIDGE_NEAR_DROP
+    near = np.array(_ridge_roll(random.Random(seed + 2600))) * RIDGE_NEAR_SCALE
+    _smoke_lies(px, base - near, 62 * D, seed + 70, TOWN_SMOKE[1])
+    # The near rows: the lower town, each row sinking into the dark of its street.
+    y = np.arange(BG_H)[:, None]
+    for k, drop in enumerate(TOWN_NEAR_DROPS):
+        street = base + drop - near * (1 - 0.6 * k)
+        px[y >= street[None] - 30 * D] = c("night-0")
+        _town_row(px, rng, street, TOWN_NEAR_WALLS[k], TOWN_NEAR_ROOFS[k], 255, 1.05 + 0.2 * k, (0.8, 1.05), 1200 + 100 * k,
+                  0.12, light, crest + 26 * D)
+        torn = crag.noise(BG_W, BG_H, 12 * D, 10 * D, seed + 80 + k)
+        dark = (px[..., 3] == 255) & ((y - street[None]) / (46 * D) + 1.1 * torn > 0.55)
+        px[crag.gather(dark.astype(int), 2, 1, 1) == 1] = c("night-0")
+    return Image.fromarray(px, "RGBA")
+
+
 def _fir_tree(img, cx, foot, half, peak, tiers, rim, seam, fill_a, below):
     """One tiered fir standing on canvas row `foot` at column `cx`: its west flank lit,
     its east flank shaded, and with `fill_a` its body laid in the seam first (a tree of
@@ -5787,9 +5695,6 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, houses=None, ground=None):
     seam = _ridge_shade(body)
     light = RIDGE_LIGHT.get(zone)
     far_tops = [RIDGE_BASE - int(round(v)) for v in far_h]
-    if kind == "roof":
-        _town_detail(img, houses or [], far_h, far_tops, near_tops, rim, seam, light)
-        return
     if kind == "root":
         _root_detail(img, houses or [], ground, far_tops, near_tops, rim, seam, light, rng)
         return
@@ -5925,17 +5830,19 @@ def ridge(zone):
     zone's far crest filled from the horizon down, over a transparent sky, so
     Backdrop can recede it into the haze between the far and mid layers. Its
     body (12.83) is two planes, the near one under a band of valley mist, with
-    lit west faces and the zone's distant detail. The Spires' is painted (12.228)."""
+    lit west faces and the zone's distant detail. The Spires' and the town's are
+    painted (12.228, 12.232)."""
     if RIDGE_KIND[zone] == "spire":
         return spire_range(zone)
+    if RIDGE_KIND[zone] == "roof":
+        return town_range(zone)
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
     houses, ground = [], []
     h = _ridge_profile(RIDGE_KIND[zone], rng, houses, ground)
-    faces = RIDGE_KIND[zone] != "roof"  # a roofline lights its walls, not its slopes
     formed = RIDGE_KIND[zone] in RIDGE_FORMED
-    _ridge_plane(img, h, RIDGE_BASE, body, rim, RIDGE_A, faces, RIDGE_SKY_A[0] if formed else 0)
+    _ridge_plane(img, h, RIDGE_BASE, body, rim, RIDGE_A, True, RIDGE_SKY_A[0] if formed else 0)
     # The nearer crest, of the same material and lower, and its own seed.
     near_rng = random.Random(sum(ord(ch) for ch in zone) + 2600)
     near = [v * RIDGE_NEAR_SCALE for v in _ridge_profile(RIDGE_KIND[zone], near_rng)]
@@ -5956,7 +5863,7 @@ def ridge(zone):
     # in its own fill and showed nothing.
     near_body = _ridge_shade(body)
     near_rim = rim if near_body == body else body
-    _ridge_plane(img, near, near_base, near_body, near_rim, 255, faces, RIDGE_SKY_A[1] if formed else 0)
+    _ridge_plane(img, near, near_base, near_body, near_rim, 255, True, RIDGE_SKY_A[1] if formed else 0)
     if RIDGE_KIND[zone] == "shard":
         _near_crystal(img, near_tops, near_base, near_rim, "night-0", RIDGE_LIGHT.get(zone), near_rng)
     return img
@@ -6080,10 +5987,9 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] == "spire":
+    if RIDGE_KIND[zone] in ("spire", "roof"):
         return img  # painted on the palette, step by step
-    out = posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
-    return _lay_stone(out.copy(), img.info.get("stone", ()))
+    return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 
 
 BACKGROUNDS = {

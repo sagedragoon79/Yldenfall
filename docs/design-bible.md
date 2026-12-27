@@ -3065,6 +3065,8 @@ Judged by eye at 1x and 2x in the arms shop (every row, with a Kite Shield worn 
 
 ### 12.94 The town's skyline is a row of houses (pass 617)
 
+(Since pass 810 the houses are painted as solids: 12.232. The forms, tones and constants listed here are how they stood until then.)
+
 The pass 610 grade: "the plaza skyline's gridded windows". The pass 615 grade: "the far skylines are flat one-value silhouettes (plaza, storm ledge)". Hearthroot's ridge (12.12, 12.83) was a row of flat-topped blocks, each set with one lattice of windows (a window every 8 px along and every 12 px down, at 1x), and it read as modern tower blocks behind a hearth town.
 
 - **A roof of its own** (`tilegen._house`, `HOUSE_FORMS`). Each house is a gable (nearly half of them), a hipped roof, a lean-to, or a narrow tower under a point or a notched crown; half of the gables and hips carry a chimney. A house still stands level at its centre's ground (pass 598) and the row wraps at the seam. Houses stand 14 to 28 px apart, a little closer than the blocks did.
@@ -4761,6 +4763,21 @@ The first defects of the pass 808 grade: the mark for his wave was "a row of ide
 The rule: a mark that says where something will run is one unbroken thing on the surface it will run over. A wind-up never covers the face of the one who makes it.
 
 No timing, reach or damage changed. Judged by eye at 1x and 2x, both ways across the Wellspring. `tests/test_warden_arena.gd`, the three tests from `test_the_waves_mark_is_one_run_on_what_it_will_climb` on.
+
+### 12.232 The town's city is painted (pass 810)
+
+The first defect of the pass 809 grade: "the backdrops are a flatter style than what stands before them: the plaza's skyline is flat boxes". The far city was a row of single brick walls with a ruled strip of light down each. The ridge was a row of flat fronts, and a black cutout stood in front of it.
+
+- **A building is a solid** (`tools/art/town.py`), seen a little from its west: a face to the light, a face in shade, and a roof with a slope of its own. A wall is plaster, and its stones show only where it is bare. Roofs are tiled in broken courses and sag a little.
+- **Houses have five shapes**: a gable to the light, a long roof to the light, a round tower under a cone, a keep with a parapet on corbels, and a keep broken off. No house is a copy of another.
+- **The far city is two rows of great towers** (`tilegen.hearthroot_far`), with high streets on arches between them and the glow of the hearths behind.
+- **The town is four rows** (`tilegen.town_range`): two on the hill and two of the lower town, which sink into the dark of their streets. Each row is darker than the one behind it.
+- **Smoke takes the darks first** (`tilegen._smoke_lies`). The lit stone goes last, so a wall sinks into smoke and is not crossed by a flat band. The first draft used the Spires' cloud banks (12.228), which read as streaks over the walls.
+- This replaces the houses of 12.94, the far houses and mist of 12.83, and the town's stones of 12.203 (`_house`, `_town_detail`, `TOWN_STONE`). Windows stay few and off any lattice, as in 12.94.
+
+- **Not done here.** The great roots overhead (`hearthroot_mid`) are still flat. So are the Heartwood's arcs and the Wellspring's far stone.
+
+Judged by eye at 1x and 2x, before and after, in the plaza, and at 1x in the market, both gates and the King's Hall. `tests/test_town_skyline.gd`, and in `tools/art/test_tilegen.py` the tests from `test_a_town_house_is_a_solid_lit_from_the_west` on.
 
 ## 13. Asset Production Plan
 
