@@ -1,23 +1,31 @@
 class_name Taproot
 extends Node2D
-## The Ylden's taproot (Taproot Vault, a Heartwood landmark): a vast
-## root running from the ceiling into the floor, gnawed half through by
+## The Ylden's taproot (Taproot Vault, a Heartwood landmark): a cable of great
+## roots running from the ceiling into the floor, gnawed half through by
 ## Gnarlmaw, oozing sap from the bites. Once the Heartwood Spring is restored
-## the sap in it runs again: amber veins pulse up the root and the bites close
-## over with fresh wood. Scenery only. The origin is the bottom center.
+## the sap in it runs again: amber climbs its furrows and fresh wood closes over
+## the bites. Scenery only. The origin is the bottom center. Painted by
+## `tools/art/taproot_paint.py` (design bible 12.235).
 
-const HEIGHT := 336.0
-const HALF_WIDTH := 52.0
-const BARK := Color("48201e")
-const BARK_LIGHT := Color("783c2b")
-const BARK_DARK := Color("2c1418")
-const HEART := Color("cd8c51")
-const HEART_DARK := Color("aa6336")
-const SAP := Color("e0902a")
-const LIT := Color("f0c02e")
-const OUTLINE := Color("120f19")
-## Bites on the root: (height above the floor, side, radius).
+const ART: Texture2D = preload("res://assets/scenery/taproot.png")
+## One picture in the sheet, in its own pixels: bitten, healed, and the sap in it.
+const CELL := Vector2(560, 688)
+## Canvas pixels to a world pixel.
+const DENSITY := 2.0
+## The floor's row in a picture; what is below it stands behind the floor.
+const FLOOR_ROW := 672.0
+## Bites on the root: (height above the floor, side, radius). The painter's BITES agree.
 const BITES := [[210.0, 1, 26.0], [128.0, -1, 20.0], [70.0, 1, 16.0]]
+## Where a drop of sap gathers, by bite: the tip of a painted thread, across from the
+## middle and up from the floor.
+const DRIPS := [Vector2(38.5, 133), Vector2(-38.5, 84), Vector2(51, 26)]
+const DRIP_FALL := 60.0
+const SAP := Color("e0902a")
+const SAP_LIT := Color("f0c02e")
+## The sap is drawn in bands this tall (picture pixels), each at its own point of the pulse.
+const BAND := 8.0
+## Its light in the room (RoomLight): faint at the bites, wide once the sap runs.
+const GLOW := Color("e0902a")
 
 var healed_flag := "spring:heartwood"
 var _t := 0.0
@@ -25,6 +33,11 @@ var _t := 0.0
 
 func _ready() -> void:
 	z_index = -2
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if healed():
+		add_child(FallLight.new(Vector2(0, -80), GLOW, 130.0, 0.6))
+	else:
+		add_child(FallLight.new(Vector2(36, -200), GLOW, 60.0, 0.4))
 
 
 func healed() -> bool:
@@ -36,84 +49,36 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## The root's edges at height `h` above the floor: [left, right] in pixels.
-func edges(h: float) -> Vector2:
-	# Wider where it meets the floor, with a slow organic wobble.
-	var flare := maxf(0.0, 40.0 - h) * 0.9
-	var w := HALF_WIDTH + flare + sin(h * 0.031) * 4.0
-	var shift := sin(h * 0.012 + 1.0) * 6.0
-	var l := -w + shift
-	var r := w + shift
-	if not healed():
-		for b: Array in BITES:
-			var dy := h - float(b[0])
-			var rad: float = b[2]
-			if absf(dy) < rad:
-				var depth := sqrt(rad * rad - dy * dy)
-				if int(b[1]) > 0:
-					r -= depth
-				else:
-					l += depth
-	return Vector2(roundf(l), roundf(r))
+## Where picture `i` of the sheet is, from its row `y` down for `tall` rows.
+static func cell(i: int, y := 0.0, tall := CELL.y) -> Rect2:
+	return Rect2(i * CELL.x, y, CELL.x, tall)
+
+
+## Where the picture's rows stand in the world.
+static func place(y := 0.0, tall := CELL.y) -> Rect2:
+	return Rect2(-CELL.x * 0.5 / DENSITY, (y - FLOOR_ROW) / DENSITY, CELL.x / DENSITY, tall / DENSITY)
+
+
+## How bright the sap is at row `y`: the pulse climbs from the tips to the ceiling.
+func pulse(y: float) -> float:
+	var wave := 0.5 + 0.5 * sin(y * 0.02 + _t * 3.0)
+	return 0.3 + 0.7 * wave * wave
 
 
 func _draw() -> void:
-	var y := 0.0
-	while y < HEIGHT:
-		var e := edges(y)
-		var row := -y - 2.0
-		draw_rect(Rect2(e.x - 1, row, e.y - e.x + 2, 2), OUTLINE)
-		draw_rect(Rect2(e.x, row, e.y - e.x, 2), BARK)
-		draw_rect(Rect2(e.x, row, 3, 2), BARK_LIGHT)
-		draw_rect(Rect2(e.y - 4, row, 3, 2), BARK_DARK)
-		# Grooves running down the bark.
-		for g in 5:
-			var gx := lerpf(e.x + 8, e.y - 8, (g + 0.5) / 5.0) + sin(y * 0.05 + g * 1.7) * 3.0
-			draw_rect(Rect2(roundf(gx), row, 2, 2), BARK_DARK)
-		y += 2.0
 	if healed():
-		_draw_veins()
-	else:
-		_draw_bites()
-
-
-## The bitten faces show pale heartwood, with sap seeping and dripping.
-func _draw_bites() -> void:
-	for b: Array in BITES:
-		var h: float = b[0]
-		var side: int = b[1]
-		var rad: float = b[2]
-		var y := -rad
-		while y <= rad:
-			var hy := h + y
-			var e := edges(hy)
-			var x := e.y if side > 0 else e.x
-			var w := 5.0
-			draw_rect(Rect2(x - w if side > 0 else x, -hy - 2, w, 2), HEART)
-			draw_rect(Rect2(x - 2 if side > 0 else x, -hy - 2, 2, 2), HEART_DARK)
-			y += 2.0
-		# Tooth marks.
-		for i in 3:
-			var ty := h - rad * 0.5 + i * rad * 0.5
-			var e := edges(ty)
-			var tx := e.y - 7 if side > 0 else e.x + 5
-			draw_rect(Rect2(tx, -ty - 1, 2, 3), HEART_DARK)
-		# A drip of sap gathering and falling from the bottom of the bite.
-		var phase := fmod(_t * 0.5 + h * 0.01, 1.0)
-		var e0 := edges(h - rad + 2.0)
-		var dx := (e0.y - 3.0) if side > 0 else (e0.x + 1.0)
-		var drop_y := -(h - rad) + phase * phase * 60.0
-		draw_rect(Rect2(dx, -(h - rad) - 2, 3, 4), SAP)
-		draw_rect(Rect2(dx, drop_y, 2, 3), Color(SAP, 1.0 - phase))
-
-
-## After the spring: amber light climbing the grooves.
-func _draw_veins() -> void:
-	for g in 5:
+		draw_texture_rect_region(ART, place(), cell(1))
 		var y := 0.0
-		while y < HEIGHT:
-			var e := edges(y)
-			var gx := lerpf(e.x + 8, e.y - 8, (g + 0.5) / 5.0) + sin(y * 0.05 + g * 1.7) * 3.0
-			var pulse := 0.5 + 0.5 * sin(y * 0.04 - _t * 3.0 + g)
-			draw_rect(Rect2(roundf(gx), -y - 2, 2, 2), Color(LIT, 0.25 + 0.6 * pulse * pulse))
-			y += 2.0
+		while y < CELL.y:
+			draw_texture_rect_region(ART, place(y, BAND), cell(2, y, BAND), Color(1, 1, 1, pulse(y)))
+			y += BAND
+		return
+	draw_texture_rect_region(ART, place(), cell(0))
+	for i in DRIPS.size():
+		var phase := fmod(_t * 0.5 + i * 0.37, 1.0)
+		var at: Vector2 = Vector2(DRIPS[i].x, -DRIPS[i].y)
+		var fall := maxf(0.0, phase - 0.4) / 0.6
+		var y := at.y + minf(DRIP_FALL, -at.y) * fall * fall
+		var fade := 1.0 - fall * fall
+		draw_rect(Rect2(at.x - 1.0, roundf(y * DENSITY) / DENSITY, 2.0, 3.0), Color(SAP, fade))
+		draw_rect(Rect2(at.x - 1.0, roundf(y * DENSITY) / DENSITY + 0.5, 0.5, 1.0), Color(SAP_LIT, fade))
