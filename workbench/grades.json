@@ -1391,5 +1391,18 @@
    "UI and menus": 6.0,
    "Atmosphere and lighting": 6.6
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 813)",
+  "overall": 6.6,
+  "note": "Pass 813 spread (eight rooms, four fight frames and a shop). 6.1 at pass 812 with a different grader and a partly different set, so read the list, not only the number. What works: the Drowned Warden's tell, the taproot and the amber fall as landmarks, the tilted crucible, Polesend's lamplight and the shop's clear order. Its defects in order: rooms built as boxes; mixed rendering styles; small foes lost in the scenery; hits without force; Skyrend assembled from parts; one cyan crystal on every Evercrown foe; dead space with evenly spaced ferns; backdrops as strong as the platforms; the market's fall and the Warden's waterline; the minimap and the shop's portrait.",
+  "areas": {
+   "Art and cohesion": 6.4,
+   "Environments": 6.7,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.2,
+   "UI and menus": 7.0,
+   "Atmosphere and lighting": 7.0
+  }
  }
 ]
