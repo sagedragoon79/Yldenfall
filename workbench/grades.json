@@ -1339,5 +1339,18 @@
    "UI and menus": 6.6,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 809)",
+  "overall": 6.4,
+  "note": "Pass 809 spread (seven rooms, four fight frames and a shop). 6.2 at pass 808 with a different grader and a partly different set, so read the list, not only the number. What works: the hero, zone color identity, the painted cottages, the HUD. The wave's mark, and the Warden's hidden face, are off the list. Its defects in order: flat corridor staging between straight bands of floor and ceiling; backdrops in a flatter style than the foreground (the plaza's skyline first); Skyrend's stiff, assembled wings with a rope behind them; the Warden cut off at the waist beside the stone block; small, muddled hits; foes that match the props behind them; tile repetition; floating props and the hard-edged amber fall; stamped foreground silhouettes; the sparse shop panel.",
+  "areas": {
+   "Art and cohesion": 6.4,
+   "Environments": 6.2,
+   "Characters and foes": 6.8,
+   "Combat readability": 6.0,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
