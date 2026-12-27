@@ -1313,5 +1313,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 26, 2026 (pass 807)",
+  "overall": 6.3,
+  "note": "Pass 807 spread (the same twelve subjects as pass 806). 6.4 at pass 806 and a different grader, so read the list, not only the number. What works: zones with distinct palettes; a hero who reads in every room; Skyrend, the Warden, the hive and Polesend's lit village as the strongest images; a clean shop panel. Mixed pixel sizes, first at pass 806, are off the list for rooms and foes; only the shop's enlarged item art is still chunkier. Its defects in order: the Warden's footing and merged forms; small foes lost under the hit; stair-stepped vaults; dead black mass; the plaza's flat city; Skyrend's ambiguous tell; the Warden's stamped wave; the Spires' muddy, busy distance; noisy bark; the hard-edged honey fall; repeated trestles and crystals that look pasted on; the shop's empty middle.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.4,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.0,
+   "UI and menus": 6.9,
+   "Atmosphere and lighting": 6.5
+  }
  }
 ]
