@@ -26,6 +26,8 @@ run finished it.
   what it ran over, both ways; the Warden's feet are lost while his sign under the water is whole; his breast is a step behind his arms.
 - Mutation checks: a tail that ignores the ground, a fade left on while he stalks, a fade too deep, a sheet out of place on its box,
   and the old sprite sheet each fail their test.
+- `test_the_hospital_cures_poison_through_the_buttons` failed once in the suite. The flask pops at a random speed, and at the hardest
+  one toward the hero he ran by before it could be taken. The test waits for it to land now; the game is unchanged.
 
 The result of the full local suite is in the pull request.
 
