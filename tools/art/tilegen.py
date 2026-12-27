@@ -34,6 +34,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crag  # noqa: E402
 import palette  # noqa: E402
+import rootwork  # noqa: E402
 import town  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -2153,113 +2154,143 @@ def far_motes(img, rng, cols, glows=5):
 FAR_RUN_MAX = 0.8  # the longest a far column may run, as a share of the layer's height
 
 
-FIBRE_RUNS_OUT = 0.9  # how far along a fibre starts to run out to its tip
+# The Heartwood's hollow is painted (design bible 12.233, pass 811). The pass 810 grade
+# read its fibres and arcs as flat cutouts. Every root and trunk is a round solid now,
+# lit from the upper left, with bark that runs along it and moss on its back
+# (`rootwork`), in planes that part by value and by the green air between them.
+# A plane's colors, lightest first: its bark, then its moss.
+HOLLOW_AIR = ("night-0", "moss-0", "umber-0", "stone-1", "slate-1", "moss-1")   # from the dark overhead down to the lit middle
+HOLLOW_DIM = ("moss-1", "stone-1", "moss-0")                         # and on into the dark of the floor
+HOLLOW_FAR = (("moss-2", "slate-2", "ash-1", "slate-1", "slate-1"), ("moss-2", "moss-2", "moss-1", "slate-1", "slate-1"))
+HOLLOW_NEAR = (("umber-3", "bark-2", "bark-1", "umber-0", "night-0"), ("moss-3", "moss-2", "leaf-1", "leaf-0", "night-0"))
+HOLLOW_SMOKE = ("moss-1", "slate-1")
+# The great roots of the far wall, as shares of the layer: each a line from its thick
+# end to its tip, and its half-widths along it (px at 1x).
+HOLLOW_FAR_LIMBS = (
+    (((0.04, 1.02), (0.06, 0.74), (0.03, 0.48), (0.10, 0.22)), (24, 15, 12, 0.6)),
+    (((0.20, -0.04), (0.22, 0.20), (0.17, 0.42), (0.21, 0.70)), (20, 15, 10, 0.6)),
+    (((0.37, 1.02), (0.35, 0.80), (0.39, 0.56), (0.34, 0.30), (0.37, 0.16)), (30, 19, 14, 9, 0.6)),
+    (((0.52, -0.04), (0.50, 0.18), (0.54, 0.38), (0.51, 0.62)), (16, 13, 9, 0.6)),
+    (((0.66, 1.02), (0.67, 0.76), (0.63, 0.52), (0.68, 0.26)), (27, 17, 12, 0.6)),
+    (((0.80, -0.04), (0.79, 0.24), (0.84, 0.46), (0.81, 0.72)), (24, 16, 11, 0.6)),
+    (((0.93, 1.02), (0.91, 0.78), (0.94, 0.58), (0.90, 0.38)), (20, 13, 9, 0.6)))
+HOLLOW_NEAR_LIMBS = (
+    (((0.10, -0.05), (0.13, 0.14), (0.24, 0.30), (0.27, 0.50), (0.24, 0.70)), (40, 30, 21, 14, 0.6)),
+    (((0.45, 1.05), (0.47, 0.84), (0.42, 0.62), (0.47, 0.42), (0.57, 0.30)), (46, 27, 19, 13, 0.6)),
+    (((0.71, -0.05), (0.69, 0.16), (0.74, 0.34), (0.72, 0.56), (0.76, 0.71)), (34, 26, 18, 11, 0.6)),
+    (((0.97, 1.05), (0.93, 0.86), (0.98, 0.64), (1.05, 0.48), (1.04, 0.33)), (44, 27, 19, 13, 0.6)))
+HOLLOW_FORK = (0.3, 0.62)   # where along a great root its strands part from it
 
 
-def _fibre(img, x0, y0, down, length, w, lean, col, seed, depth=0):
-    """One fibre of the great tree, far off: from x0, y0 it runs `length` rows down
-    (or up), leaning `lean` px a row and curving, from `w` wide to a tip; a streaked
-    grain runs along it and its lit side is to the west. Some fibres fork."""
-    grain = "night-0" if col == "bark-1" else "bark-0"
-    fork = int(length * (0.4 + 0.25 * hash2(seed, 3, 77))) if depth == 0 and hash2(seed, 4, 77) > 0.4 else None
-    for t in range(length):
-        y = y0 + (t if down else -t)
-        k = t / length
-        ww = max(3 * D, int(w * (1 - 0.75 * k ** 1.3)))
-        cx = x0 + lean * t + math.sin(t * 0.012 + seed) * 4 * D
-        if k > FIBRE_RUNS_OUT:
-            # It tears away to a splinter: its end was cut off square (12.214).
-            ww = max(1, int(ww * (1 - k) / (1 - FIBRE_RUNS_OUT)))
-        left = int(cx - ww / 2)
-        for dx in range(ww):
-            if hash2(dx // 2, y // 9, seed) > 0.08:
-                put(img, left + dx, y, c(col))
-        for g in range(3, ww - 2, 7):
-            if hash2(g, y // 40, seed + 50) > 0.45:
-                put(img, left + g, y, c(grain))
-        if ww > 4 * D:
-            put(img, left, y, c("bark-2" if col == "bark-1" else "bark-1"))
-        if t == fork:
-            # A strand parts from the fibre and leans away on its own.
-            _fibre(img, cx, y, down, int((length - t) * 0.8), max(4 * D, int(ww * 0.55)),
-                   -lean * 1.6 + (0.15 if lean <= 0 else -0.15), col, seed + 31, depth + 1)
+def _strands(rng, line, girths, seed, count):
+    """The lesser roots that part from a great one: each leaves along its way, bends
+    off to its own side and runs out to a tip. Points and half-widths, canvas px."""
+    path, run, way = rootwork.curve(line)
+    out = []
+    for k in range(count):
+        at = rng.uniform(*HOLLOW_FORK)
+        i = int(at * (len(path) - 1))
+        wide = float(np.interp(at, np.linspace(0, 1, len(girths)), girths)) * rng.uniform(0.42, 0.6)
+        turn = (1 if k % 2 else -1) * rng.uniform(0.5, 0.95)
+        reach = run[-1] * rng.uniform(0.3, 0.5)
+        points, x, y, ang = [tuple(path[i])], path[i][0], path[i][1], math.atan2(way[i][1], way[i][0])
+        for step in range(3):
+            ang += turn * (1.0, -0.25, -0.55)[step]
+            x, y = x + math.cos(ang) * reach / 3, y + math.sin(ang) * reach / 3
+            points.append((x, y))
+        out.append((points, (wide, wide * 0.7, wide * 0.42, 0.6)))
+    return out
+
+
+def _hollow_limbs(px, rows, ramps, seed, moss, strands):
+    """One plane of the hollow's great roots, each with its strands behind it."""
+    rng = random.Random(seed)
+    colors = _colors(ramps)
+    for k, (line, wide) in enumerate(rows):
+        points = [(x * BG_W, y * BG_H) for x, y in line]
+        wide = [w * D for w in wide]
+        for j, (branch, thin) in enumerate(_strands(rng, points, wide, seed, strands)):
+            rootwork.Limb(branch, thin, seed + 40 * k + j + 5, moss, -0.12).blit(px, colors, 255)
+        rootwork.Limb(points, wide, seed + 40 * k, moss).blit(px, colors, 255)
+
+
+def _hollow_air():
+    """The hollow's air: dark overhead and at the floor, a green light in the middle,
+    in torn banks."""
+    ramp = HOLLOW_AIR + HOLLOW_DIM[1:]
+    n = len(ramp)
+    drift = (0.5 * crag.noise(BG_W, BG_H, 90 * D, 40 * D, 911) + 0.3 * crag.noise(BG_W, BG_H, 26 * D, 13 * D, 912)
+             + 0.2 * crag.noise(BG_W, BG_H, 8 * D, 5 * D, 913))
+    level = np.interp(np.arange(BG_H) / BG_H, (0, 0.1, 0.42, 0.62, 1), (0, 0.6, 5, 5, n - 1))[:, None] + 3.4 * (drift - 0.5)
+    tones = crag.gather(np.clip(np.round(level), 0, n - 1).astype(int), n, 2, 2)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    _lay(px, np.ones((BG_H, BG_W), bool), tones, ramp, 255)
+    return px
 
 
 def heartwood_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
-    gradient(img, "night-0", "bark-0")
-    rng = random.Random(5)
-    # Great fibres of the trunk's heartwood, far away (bible 12.119): half hang from
-    # the hollow's roof and half rise from its floor, none runs the whole height, and
-    # each leans its own way, so the far wall reads as a braid and not as a row of
-    # trunks.
-    for i in range(22):
-        down = i % 2 == 0
-        x0 = rng.randrange(BG_W)
-        w = rng.randrange(16, 36) * D
-        length = rng.randrange(int(BG_H * 0.44), int(BG_H * 0.74))
-        lean = rng.uniform(0.12, 0.4) * rng.choice([-1, 1])
-        col = "bark-1" if i % 3 else "night-1"
-        _fibre(img, x0, 0 if down else BG_H - 1, down, length, w, lean, col, i)
+    px = _hollow_air()
+    _hollow_limbs(px, HOLLOW_FAR_LIMBS, HOLLOW_FAR, 920, 0.25, 2)
+    lies = lambda y, wave, seed: y + wave * (crag.noise(BG_W, 1, 90 * D, 8, seed)[0] - 0.5)
+    _smoke_lies(px, lies(BG_H * 0.6, 60 * D, 930), 110 * D, 931, HOLLOW_SMOKE, 0.8)
+    _hollow_limbs(px, HOLLOW_NEAR_LIMBS, HOLLOW_NEAR, 960, 0.5, 2)
+    img = Image.fromarray(px, "RGBA")
     # Faint glowing spores, a few of them larger and haloed.
-    for k in range(240):
-        x, y = rng.randrange(BG_W), rng.randrange(BG_H)
-        col = rng.choice(["sky-4", "gold-3", "sky-3"])
-        if k % 12 == 0:
-            glow_dot(img, x, y, col, "sky-1", 0)
-        else:
-            put(img, x, y, c(col))
-    far_motes(img, rng, ["sky-3", "gold-3", "sky-4"], glows=5)
+    far_motes(img, random.Random(5), ["sky-3", "gold-3", "sky-4"], glows=8)
     return img
 
 
+# The nearest plane: hanging roots and broken stumps, in the dark of the hollow.
+HOLLOW_FRONT = (("bark-2", "bark-1", "umber-0", "bark-0", "night-0"), ("moss-2", "leaf-1", "leaf-0", "leaf-0", "night-0"))
+
+
+def _glow_cap(img, x, y):
+    """A glowing fungus cap at the tip of a hanging root."""
+    for dy in range(4):
+        half = 5 - dy
+        for dx in range(-half, half + 1):
+            put(img, x + dx, y + 3 - dy, c("sky-5" if dy else "sky-4"))
+    put(img, x - 2, y + 1, c("sky-7"))
+    put(img, x - 1, y + 1, c("sky-6"))
+    for dx in range(-5, 6, 2):
+        put(img, x + dx, y + 4, c("sky-2"))
+
+
 def heartwood_mid():
-    img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
     rng = random.Random(9)
-    # Hanging roots from the top, rooted columns from the bottom.
-    for i in range(18):
-        x0 = rng.randrange(BG_W)
-        length = rng.randrange(60, 260) * D
-        w = rng.choice([2, 3, 3, 4]) * D
-        tip_x = x0
-        for y in range(length):
-            sway = int(math.sin(y * 0.025 + i * 1.7) * 5 * D)
-            taper = max(1, int(w * (1 - y / length) + 0.5))
-            for dx in range(taper):
-                col = "bark-2" if dx == 0 else ("night-1" if dx == taper - 1 and taper > 2 else "bark-1")
-                put(img, x0 + sway + dx, y, c(col))
-            tip_x = x0 + sway
-            # Thin rootlets curling off the main root.
-            if y > 20 and hash2(i, y, 7) > 0.985:
-                d = 1 if hash2(i, y, 8) > 0.5 else -1
-                for k in range(rng.randrange(10, 26)):
-                    put(img, x0 + sway + (taper if d > 0 else -1) + d * k, y + k * k // 14, c("bark-1"))
-        # A glowing fungus cap at some root tips.
-        if i % 3 == 0:
-            for dy in range(4):
-                half = 5 - dy
-                for dx in range(-half, half + 1):
-                    put(img, tip_x + dx, length + 3 - dy, c("sky-5" if dy else "sky-4"))
-            put(img, tip_x - 2, length + 1, c("sky-7"))
-            put(img, tip_x - 1, length + 1, c("sky-6"))
-            for dx in range(-5, 6, 2):
-                put(img, tip_x + dx, length + 4, c("sky-2"))
-    for i in range(7):
-        x0 = rng.randrange(BG_W)
-        w = rng.randrange(18, 40) * D
-        h = rng.randrange(80, 200) * D
-        for y in range(BG_H - h, BG_H):
-            k = (y - (BG_H - h)) / h
-            ww = int(w * (0.5 + 0.5 * k))
-            for dx in range(-ww // 2, ww // 2):
-                edge = ww // 2 - abs(dx)
-                col = "night-1" if edge <= 4 else "bark-1"
-                # Bark ridges running up the column.
-                if edge > 4 and (dx + ww) % 9 == 0 and hash2(dx, y // 14, i) > 0.3:
-                    col = "night-1"
-                if edge == 5 and dx < 0:
-                    col = "bark-2"
-                put(img, x0 + dx, y, c(col))
+    colors = _colors(HOLLOW_FRONT)
+    caps = []
+    # Roots hang in loose bunches, a stout one with thin ones round it.
+    for i in range(6):
+        x0 = (i + rng.uniform(0.15, 0.85)) * BG_W / 6
+        for k in range(rng.randint(2, 4)):
+            stout = k == 0
+            x = x0 + (0 if stout else rng.uniform(-42, 42) * D)
+            length = rng.uniform(150, 270) * D if stout else rng.uniform(60, 190) * D
+            wide = rng.uniform(5, 8) * D if stout else rng.uniform(1.6, 3) * D
+            points = [(x, -20)]
+            for step in range(1, 5):
+                points.append((x + rng.uniform(-10, 10) * D * step / 2, -20 + length * step / 4))
+            if stout:
+                for branch, thin in _strands(rng, points, (wide, wide * 0.8, wide * 0.5, 1.2), 0, 2):
+                    rootwork.Limb(branch, thin, 1000 + 10 * i + len(branch), 0, -0.1).blit(px, colors, 255)
+            rootwork.Limb(points, (wide, wide * 0.8, wide * 0.5, 1.2), 1100 + 10 * i + k, 0.3 if stout else 0).blit(px, colors, 255)
+            if not stout and k == 1:
+                caps.append((int(points[-1][0]), int(points[-1][1])))
+    # Great roots stand up out of the floor, bend over and break off or run out.
+    for i in range(4):
+        x = (i + rng.uniform(0.2, 0.8)) * BG_W / 4
+        tall, lean = rng.uniform(100, 190) * D, rng.choice((-1, 1)) * rng.uniform(16, 44) * D
+        wide = rng.uniform(15, 24) * D
+        points = [(x, BG_H + 30), (x + lean * 0.1, BG_H - tall * 0.4), (x + lean * 0.5, BG_H - tall * 0.8), (x + lean * 1.4, BG_H - tall)]
+        for j, side in enumerate((-1, 1)):
+            foot = [(x + side * wide * 0.2, BG_H - tall * 0.38), (x + side * wide * 1.3, BG_H - tall * 0.16), (x + side * wide * 2.6, BG_H + 24)]
+            rootwork.Limb(foot, (wide * 0.4, wide * 0.42, wide * 0.3), 1200 + 10 * i + j, 0.4, -0.15).blit(px, colors, 255)
+        rootwork.Limb(points, (wide * 1.2, wide * 0.8, wide * 0.5, 2), 1300 + i, 0.4).blit(px, colors, 255)
+    img = Image.fromarray(px, "RGBA")
+    for x, y in caps:
+        _glow_cap(img, x, y)
     return img
 
 
@@ -5091,139 +5122,100 @@ def _spire_span(rng, a, b, roll, roofs, whole):
     return {"form": "span", "deck": deck, "under": under, "solid": solid, "whole": whole}
 
 
-# The Heartwood's roots (bible 12.118, pass 642). The pass 640 grade saw "the same pine
-# band" behind five areas: the Heartwood, a hollow under one great tree, stood on the
-# High Boughs' firs. It now stands on a row of great roots, each arching out of the
-# ground and back in, broad at its buttressed feet and thin at its crown. The root is
-# darker than the plane and the far haze shows through the arch under it, with
-# rootlets hanging into it and fungus glowing at its feet; two inner rows of smaller
-# roots stand lower in the plane, each darker than the last.
-ROOT_HALF = (24, 52)    # an arch's half-width to each foot, px at 1x (each side its own)
-ROOT_PEAK = (18, 44)    # its crown's height above the ground
-ROOT_THICK = (4, 7)     # the root's thickness at the crown; its feet flare to more than twice that
-ROOT_STEP = (30, 56)    # from one arch to the next, so neighbours cross at the feet
-ROOT_FLARE = 1.6        # how much thicker a root grows toward its feet
-ROOT_BODY_A = (70, 120, 160)  # a root's body, the seam over the plane: the crest row, then the inner rows
-ROOT_ROW_DROP = (22 * D, 44 * D)  # the inner rows: how far below the ground line they stand
-ROOT_ROW_SCALE = 0.7    # their size, as a share of a crest root's
-ROOT_HAZE_A = 44        # the far haze in the arch under a root, in the rim
-ROOT_LIT_A = 90         # the west half of a root's back catches the light
-ROOTLET_A = 110         # the rootlets hanging into the arch, in the seam
-ROOT_SEE_A = 48         # the plane's alpha in the arch under a crest root: the far layer shows through
+# The Heartwood's roots (bible 12.118, painted since 12.233, pass 811): great roots
+# that climb out of the ground, lean over and dive back in, each its own height and
+# reach, over a tangle of lesser ones. Three rows, each darker than the one behind it,
+# and the far layer shows under the crest's arches.
+ROOT_ROWS = (  # bark and moss, lightest first
+    (("umber-3", "umber-2", "bark-1", "umber-1", "night-0"), ("moss-2", "leaf-1", "moss-1", "leaf-0", "night-0")),
+    (("bark-2", "umber-1", "bark-1", "umber-0", "night-0"), ("moss-2", "leaf-1", "moss-1", "leaf-0", "night-0")),
+    (("umber-1", "bark-1", "bark-0", "umber-0", "night-0"), ("moss-1", "moss-1", "leaf-0", "leaf-0", "night-0")),
+    (("bark-1", "bark-0", "umber-0", "night-0", "night-0"), ("moss-1", "leaf-0", "moss-0", "night-0", "night-0")))
+ROOT_REACH = {"arch": (56, 128), "low": (120, 230), "bent": (50, 96)}  # from foot to foot, px at 1x
+ROOT_RISE = {"arch": (0.4, 0.74), "low": (0.12, 0.26), "bent": (0.5, 0.95)}  # its height, as a share of its reach
+ROOT_SHAPES = ("arch", "low", "bent", "arch", "low")  # dealt in turn along a row, so no two arches of a size stand together
+ROOT_HIGH = 74          # and the highest a crown stands over its feet
+ROOT_WIDE = (6, 13)     # its half-width at the crown; its feet are up to twice that
+ROOT_NEAR_DROPS = (30 * D, 100 * D)  # the near rows' resting y, below the near crest's
+ROOT_FUNGUS = 9         # clusters of glowing fungus at the feet of the crest's roots
 
 
-def _root_crown(r, dx):
-    """A root arch's back, px above the ground at `dx` from its crown (-1 past its feet)."""
-    half = r["west"] if dx < 0 else r["east"]
-    k = abs(dx) / half
-    if k > 1:
-        return -1.0
-    return r["peak"] * (1 - k * k) ** 0.55 + r["knots"].get(dx, 0.0)
+def _root_line(rng, shape, x, foot, reach, rise):
+    """One great root from its west foot at `x`, or, half the time, its east: an arch
+    goes up steeply, over a crown to one side of its middle and down in a long slope;
+    a low one runs along the ground in two swells; a bent one leans up to a torn end."""
+    crown = rng.uniform(0.24, 0.42)
+    line = {"arch": [(0, -0.5), (0.05, 0.42), (crown, 1), (crown + 0.3, 0.72), (0.9, 0.22), (1.06, -0.5)],
+            "low": [(0, -0.9), (0.14, 0.8), (0.34, 0.55), (0.6, 1), (0.84, 0.5), (1.02, -0.9)],
+            "bent": [(0, -0.5), (0.06, 0.2), (0.2, 0.55), (0.46, 0.82), (0.74, 0.95), (1, 0.84)]}[shape]
+    if rng.random() < 0.5:
+        line = [(1 - u, v) for u, v in line]
+    return [(x + u * reach, foot - (v + rng.uniform(-0.06, 0.06)) * rise) for u, v in line]
 
 
-def _root_under(r, dx):
-    """The underside of the arch at `dx`: the crown less the root's thickness, which
-    flares toward the feet (a buttress), never under the ground."""
-    half = r["west"] if dx < 0 else r["east"]
-    k = abs(dx) / half
-    return max(0.0, _root_crown(r, dx) - r["thick"] * (1 + ROOT_FLARE * k * k))
+def _root_row(px, rng, ground, ramps, alpha, scale, gap, seed, moss, clear=None):
+    """A row of great roots on `ground` (the row each column's feet stand on), the
+    farther ones first; no crown rises past `clear`. Returns them, west to east."""
+    colors, row, x = _colors(ramps), [], 0
+    while x < BG_W - 24 * D:
+        shape = ROOT_SHAPES[len(row) % len(ROOT_SHAPES)]
+        reach = rng.uniform(*ROOT_REACH[shape]) * D * scale
+        rise = min(reach * rng.uniform(*ROOT_RISE[shape]), ROOT_HIGH * D * scale)
+        wide = min(rng.uniform(*ROOT_WIDE) * D * scale, reach * 0.14)
+        foot = float(ground[int(x + reach / 2) % BG_W])
+        line = _root_line(rng, shape, x, foot, reach, rise)
+        ends = [wide * k for k in ((2.0, 1.6, 1.1, 0.8, 0.45, 0.06) if shape == "bent" else (2.0, 1.5, 1.0, 0.95, 1.2, 1.8))]
+        row.append({"shape": shape, "x": x, "reach": reach, "rise": rise, "foot": foot, "wide": wide, "line": line, "ends": ends})
+        x += reach * rng.uniform(*gap)
+    for k in sorted(range(len(row)), key=lambda k: rng.random()):
+        r = row[k]
+        fade = lambda y, foot=r["foot"], rise=r["rise"]: 0.7 * np.clip((y - foot + 0.5 * rise) / max(1, rise), 0, 1)
+        for j, (branch, thin) in enumerate(_strands(rng, r["line"], r["ends"], 0, 1)):
+            rootwork.Limb(branch, thin, seed + 20 * k + j + 3, moss, -0.15, fade).blit(px, colors, alpha, clear)
+        rootwork.Limb(r["line"], r["ends"], seed + 20 * k, moss, 0.0, fade).blit(px, colors, alpha, clear)
+    return row
 
 
-def _root_make(cx, rng, scale=1.0):
-    r = {"form": "root", "x": cx, "west": int(rng.randint(*ROOT_HALF) * D * scale),
-         "east": int(rng.randint(*ROOT_HALF) * D * scale), "peak": int(rng.randint(*ROOT_PEAK) * D * scale),
-         "thick": max(2 * D, int(rng.randint(*ROOT_THICK) * D * scale)), "knots": {}}
-    for _ in range(rng.randint(0, 2)):
-        at, w, hgt = rng.randint(-r["west"] // 2, r["east"] // 2), rng.randint(3, 5) * D, rng.randint(1, 2) * D
-        for o in range(-w, w + 1):
-            r["knots"][at + o] = max(r["knots"].get(at + o, 0.0), hgt * (1 - (o / w) ** 2))
-    return r
-
-
-def _root_arch(teeth, cx, rng):
-    """A great root arching from the ground to its crown at `cx` and back, into `teeth`
-    (indices wrap); each side has its own reach, so it leans, and a knot or two swells
-    its back."""
-    r = _root_make(cx, rng)
-    for dx in range(-r["west"], r["east"] + 1):
-        v = _root_crown(r, dx)
-        if v >= 0:
-            i = (cx + dx) % BG_W
-            teeth[i] = max(teeth[i], v)
-    return r
-
-
-def _root_paint(img, r, foot, far_tops, near_tops, rim, seam, body_a, rng):
-    """One root standing on canvas row `foot`: its body in the seam, its west back lit,
-    the far haze in the arch under it, rootlets hanging into the arch."""
-    for dx in range(-r["west"], r["east"] + 1):
-        v = _root_crown(r, dx)
-        if v < 0:
-            continue
-        x = (r["x"] + dx) % BG_W
-        top, under = foot - int(round(v)), foot - int(round(_root_under(r, dx)))
-        lo = min(foot, near_tops[x] - 2 * D, BG_H)
-        for y in range(max(top, far_tops[x] + 1, 0), lo):
-            if not img.getpixel((x, y))[3]:
-                continue
-            if y > under:
-                _over(img, x, y, rim, ROOT_HAZE_A)
-                continue
-            _over(img, x, y, seam, body_a)
-            if dx < 0 and y < top + max(D, (under - top) // 2):
-                _over(img, x, y, rim, ROOT_LIT_A)
-        if far_tops[x] < top < lo and img.getpixel((x, top))[3]:
-            _over(img, x, top, rim if dx < 0 else seam, 170)
-        if under < lo and hash2(x // D, r["x"], 78) > 0.94:
-            for y in range(under + 1, min(lo, under + 1 + rng.randint(3, 9) * D)):
-                _over(img, x, y, seam, ROOTLET_A)
-
-
-def _root_detail(img, roots, ground, far_tops, near_tops, rim, seam, light, rng):
-    """The roots in the far plane (12.118): the crest's roots, then two inner rows of
-    smaller ones lower and darker, and fungus glowing at a foot or two. Only inside
-    the plane, under its crest and above the valley mist."""
-    rows = [[(r, RIDGE_BASE - int(round(ground[r["x"] % BG_W]))) for r in roots]]
-    for drop in ROOT_ROW_DROP:
-        row, x = [], rng.randint(0, 20) * D
-        while x < BG_W:
-            row.append((_root_make(x, rng, ROOT_ROW_SCALE), RIDGE_BASE - int(round(ground[x % BG_W])) + drop))
-            x += int(rng.randint(*ROOT_STEP) * D * ROOT_ROW_SCALE)
-        rows.append(row)
-    # Under a crest root's arch the plane thins, so the far layer shows through it,
-    # except where another root's body crosses the arch.
-    body, hollow = [set() for _ in range(BG_W)], [set() for _ in range(BG_W)]
-    for r, foot in rows[0]:
-        for dx in range(-r["west"], r["east"] + 1):
-            v = _root_crown(r, dx)
-            if v < 0:
-                continue
-            x = (r["x"] + dx) % BG_W
-            top, under = foot - int(round(v)), foot - int(round(_root_under(r, dx)))
-            body[x].update(range(top, under + 1))
-            hollow[x].update(range(under + 1, foot))
-    for x in range(BG_W):
-        for y in hollow[x] - body[x]:
-            if far_tops[x] < y < near_tops[x] - 2 * D and 0 <= y < BG_H:
-                p = img.getpixel((x, y))
-                if p[3]:
-                    img.putpixel((x, y), p[:3] + (min(p[3], ROOT_SEE_A),))
-    for k, row in enumerate(rows):
-        for r, foot in row:
-            _root_paint(img, r, foot, far_tops, near_tops, rim, seam, ROOT_BODY_A[k], rng)
-    if not light:
-        return
-    for r, foot in rows[0]:
-        for side in (-1, 1):
-            if rng.random() < 0.4:
-                continue
-            half = r["west"] if side < 0 else r["east"]
-            fx = r["x"] + side * int(half * rng.uniform(0.5, 0.75))
-            fy = foot - D
-            if far_tops[fx % BG_W] + 6 * D < fy < near_tops[fx % BG_W] - 2 * D:
-                for xx in range(fx - D, fx + 2 * D):
-                    _over(img, xx, fy, light, 230)
-                    _over(img, xx, fy - D, light, 230)
+def root_range(zone):
+    """The Heartwood's ridge layer: a crest of great roots with the far wall under
+    their arches, a second row before it, and two near rows sinking into the dark."""
+    seed = sum(ord(ch) for ch in zone)
+    rng = random.Random(seed + 1300)
+    light = RIDGE_LIGHT[zone]
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    y = np.arange(BG_H)[:, None]
+    hill = np.array(_ridge_roll(random.Random(seed + 1300)))
+    ground = RIDGE_BASE + 12 * D - hill
+    # The ground: earth in torn clusters, darker as it goes down.
+    earth = np.round(ground + 10 * D * (crag.noise(BG_W, 1, 22 * D, 8, seed + 3)[0] - 0.5)).astype(int)
+    lit = crag.rock_light(BG_W, BG_H, 22 * D, seed + 4) - np.clip((y - earth[None]) / (70 * D), 0, 1.2) + 0.1
+    tones = crag.gather(crag.cut(lit, (1.0, 0.35, -0.3)), 4, 1, 2)
+    _lay(px, y >= earth[None], tones, ("umber-2", "umber-1", "bark-1", "umber-0"), RIDGE_A)
+    crest = _root_row(px, rng, ground, ROOT_ROWS[0], RIDGE_A, 1.0, (0.42, 0.8), 2000, 0.55)
+    top = (px[..., 3] > 0).argmax(0)
+    _smoke_lies(px, ground + 16 * D, 40 * D, seed + 30, HOLLOW_SMOKE)
+    _root_row(px, rng, ground + 34 * D, ROOT_ROWS[1], RIDGE_A, 0.8, (0.5, 0.95), 2300, 0.5, top + 8 * D)
+    # Fungus glowing in clusters where a root goes into the ground.
+    img = Image.fromarray(px, "RGBA")
+    for r in rng.sample(crest, min(len(crest), ROOT_FUNGUS)):
+        fx, fy = r["line"][rng.choice((1, 4))]
+        for k in range(rng.randint(2, 4)):
+            x, at, half = int(fx + rng.uniform(-9, 9) * D), int(fy + k * 4 * D), rng.randint(2, 4)
+            for dx in range(-half, half + 1):
+                for dy in range(0 if abs(dx) < half else 1, 2):
+                    if 0 <= at + dy < BG_H and img.getpixel(((x + dx) % BG_W, at + dy))[3]:
+                        put(img, x + dx, at + dy, c(light, RIDGE_A))
+    px = np.array(img)
+    base = RIDGE_BASE + RIDGE_NEAR_DROP
+    near = np.array(_ridge_roll(random.Random(seed + 2600))) * RIDGE_NEAR_SCALE
+    _smoke_lies(px, base - near, 44 * D, seed + 70, HOLLOW_SMOKE)
+    for k, drop in enumerate(ROOT_NEAR_DROPS):
+        floor = base + drop - near * (1 - 0.3 * k)
+        torn = floor + 14 * D * (crag.noise(BG_W, 1, 18 * D, 8, seed + 80 + k)[0] - 0.5)
+        px[y >= torn[None]] = c("night-0")
+        _root_row(px, rng, floor + 6 * D, ROOT_ROWS[min(k + 2, 3)], 255, 1.15 + 0.25 * k, (0.5, 0.85), 2600 + 300 * k,
+                  0.45, top + 26 * D)
+    return Image.fromarray(px, "RGBA")
 
 
 def _ridge_profile(kind, rng, houses=None, ground=None):
@@ -5250,12 +5242,6 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
             if houses is not None:
                 houses.append({"form": "fir", "x": x, "half": half, "peak": peak, "tiers": tiers})
             x += rng.randint(10, 20) * D
-        elif kind == "root":
-            # A great root arching out of the ground and back in (pass 642, 12.118).
-            root = _root_arch(teeth, x, rng)
-            if houses is not None:
-                houses.append(root)
-            x += rng.randint(*ROOT_STEP) * D
         elif kind == "shard":
             _tri(teeth, x, rng.randint(4, 9) * D, rng.randint(26, 54) * D, lean=rng.randint(-4, 4) * D)
             x += rng.randint(12, 24) * D
@@ -5299,7 +5285,7 @@ RIDGE_FACE_A = 96
 # woods, mounds and crags as one-value cutouts: past the thin lit faces each plane was
 # a single colour. Now the upper slopes catch the sky and fade, each east face falls
 # into shadow, and the woods are rows of trees, each lit on its west flank.
-RIDGE_FORMED = ("fir", "mound", "shard", "crag", "root")
+RIDGE_FORMED = ("fir", "mound", "shard", "crag")
 RIDGE_SKY = 26 * D             # how far the sky's light reaches below a crest
 RIDGE_SKY_A = (78, 46)         # its alpha at the crest, on the far plane and the near one
 RIDGE_SHADE = 8 * D            # how far an east face's shadow reaches below its crest
@@ -5695,9 +5681,6 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, houses=None, ground=None):
     seam = _ridge_shade(body)
     light = RIDGE_LIGHT.get(zone)
     far_tops = [RIDGE_BASE - int(round(v)) for v in far_h]
-    if kind == "root":
-        _root_detail(img, houses or [], ground, far_tops, near_tops, rim, seam, light, rng)
-        return
     if kind == "fir":
         _fir_detail(img, houses or [], ground, far_tops, rim, seam, rng)
     elif kind in RIDGE_FORMED:
@@ -5830,12 +5813,14 @@ def ridge(zone):
     zone's far crest filled from the horizon down, over a transparent sky, so
     Backdrop can recede it into the haze between the far and mid layers. Its
     body (12.83) is two planes, the near one under a band of valley mist, with
-    lit west faces and the zone's distant detail. The Spires' and the town's are
-    painted (12.228, 12.232)."""
+    lit west faces and the zone's distant detail. The Spires', the town's and the
+    Heartwood's are painted (12.228, 12.232, 12.233)."""
     if RIDGE_KIND[zone] == "spire":
         return spire_range(zone)
     if RIDGE_KIND[zone] == "roof":
         return town_range(zone)
+    if RIDGE_KIND[zone] == "root":
+        return root_range(zone)
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
@@ -5987,7 +5972,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("spire", "roof"):
+    if RIDGE_KIND[zone] in ("spire", "roof", "root"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

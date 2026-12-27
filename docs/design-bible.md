@@ -3386,6 +3386,8 @@ The swimmer wavers with the water by a pixel at most; the eels' tells are unchan
 
 ### 12.118 The Heartwood stands on roots of its own (pass 642)
 
+(Since pass 811 the roots are painted as solids: 12.233. The shapes and constants listed here are how they stood until then.)
+
 The pass 640 grade: "the same pine band and trunk columns behind five areas". The Heartwood, a hollow under one great tree, shared the High Boughs' distant ridge of firs (12.12, 12.111), so a band of pines stood behind both, and in the Heartwood they made no sense under a roof of roots.
 
 The Heartwood's ridge (`RIDGE_KIND` "root", `tools/art/tilegen.py`) is now a row of great roots:
@@ -3405,7 +3407,7 @@ The rest of the pass 640 grade's first item: the far layers of the Heartwood, Vo
 
 No far column now runs from the top of its layer to the bottom (`FAR_RUN_MAX`, 0.8 of the height, in `tools/art/tilegen.py`):
 
-- **The Heartwood** (`heartwood_far`, `_fibre`). Half the great fibres hang from the hollow's roof and half rise from its floor, each 0.4 to 0.7 of the layer long, leaning its own way and curving, narrowing to a quarter of its width at its end, lit on its west edge. One in two forks partway, the strand leaning away on its own. Hanging and rising fibres cross, so the far wall reads as a braid.
+- **The Heartwood** (`heartwood_far`; `_fibre` until pass 811, painted roots since: 12.233). Half the great fibres hang from the hollow's roof and half rise from its floor, each 0.4 to 0.7 of the layer long, leaning its own way and curving, narrowing to a quarter of its width at its end, lit on its west edge. One in two forks partway, the strand leaning away on its own. Hanging and rising fibres cross, so the far wall reads as a braid.
 - **The Tower** (`tower_far`). The far shafts stand in three storeys, each on a gallery floor (a lit lip over a dark slab, with a railing). Each storey's five shafts sit half a bay over from the storey under it, and each shaft's head steps out in corbels under the floor above it. The slit windows and gears stay.
 - **Vorrhallow** (`vorrhallow_far`). The pillars rise out of the water to capitals at one spring line, with round voussoir arches between them; the vault above is lost in the dark. Two pillars are broken off lower, with jagged tops and no capital, and the arches beside them have fallen, leaving a stub on the standing side. The stillglass is seated on the pillars below their tops.
 
@@ -4775,9 +4777,24 @@ The first defect of the pass 809 grade: "the backdrops are a flatter style than 
 - **Smoke takes the darks first** (`tilegen._smoke_lies`). The lit stone goes last, so a wall sinks into smoke and is not crossed by a flat band. The first draft used the Spires' cloud banks (12.228), which read as streaks over the walls.
 - This replaces the houses of 12.94, the far houses and mist of 12.83, and the town's stones of 12.203 (`_house`, `_town_detail`, `TOWN_STONE`). Windows stay few and off any lattice, as in 12.94.
 
-- **Not done here.** The great roots overhead (`hearthroot_mid`) are still flat. So are the Heartwood's arcs and the Wellspring's far stone.
+- **Not done here.** The great roots overhead (`hearthroot_mid`) are still flat. So are the Heartwood's arcs (painted in pass 811, 12.233) and the Wellspring's far stone.
 
 Judged by eye at 1x and 2x, before and after, in the plaza, and at 1x in the market, both gates and the King's Hall. `tests/test_town_skyline.gd`, and in `tools/art/test_tilegen.py` the tests from `test_a_town_house_is_a_solid_lit_from_the_west` on.
+
+### 12.233 The Heartwood's hollow is painted (pass 811)
+
+The pass 810 grade named the town's painted city as the standard and asked for "the Heartwood's plain arcs" next. The far wall was striped fibres in two flat colors, the ridge was thin arcs in one brown over a flat dark band, and four flat posts stood in front.
+
+- **A limb is a round solid** (`tools/art/rootwork.py`) along a curve. It is lit from the upper left wherever it turns: an upright root is light on its west, a lying one on its back. Its bark runs along it in plates and broken furrows, it swells at knots, and it tapers to a point. Moss grows on what faces up. It lays a thin shade on what it crosses, so a tangle stays legible.
+- **The far wall** (`tilegen.heartwood_far`) is two planes of great roots, half hanging and half rising, each with strands that part from it. The farther plane is pale and close to the air. None runs the height of the layer, as in 12.119.
+- **The air** is dark overhead and at the floor, with a dim green light in the middle where the far roots stand against it.
+- **The ridge** (`tilegen.root_range`) is a crest of great roots, a second row before it and two near rows that sink into the dark. Roots have three shapes: an arch, a low one that runs along the ground, and a bent one with a free end. They are dealt in turn, because the first draft, all arches, read as a field of hoops. The far wall still shows under the crest, and fungus glows at a few feet.
+- **The nearest layer** (`tilegen.heartwood_mid`) is roots hanging in bunches, some with a glowing cap, and four roots that stand up out of the floor.
+- This replaces the fibres of 12.119, the arches of 12.118 and the Heartwood's part of 12.83 and 12.111.
+
+- **Not done here.** The amber fall is still a hard-edged slab, the Taproot Vault's trunk is a flat cutout before the painted roots, and the Wellspring's far stone is flat.
+
+Judged by eye at 1x and 2x, before and after, in the Amber Falls, and at 1x in nine more of the zone's rooms. In `tools/art/test_tilegen.py`, `test_the_heartwood_stands_on_roots_of_its_own` and the tests after it.
 
 ## 13. Asset Production Plan
 

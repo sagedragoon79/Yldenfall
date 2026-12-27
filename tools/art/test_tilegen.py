@@ -964,37 +964,112 @@ def test_a_fir_on_the_crest_is_tiered():
     assert tg.RIDGE_KIND["boughs"] == "fir"
 
 
-def test_the_heartwood_stands_on_roots_of_its_own():
-    # The pass 640 grade saw "the same pine band" behind five areas: the Heartwood
-    # stood on the High Boughs' firs. Its ridge is a row of great roots (bible 12.118,
-    # pass 642): each arches out of the ground and back in, thicker at its feet than its
-    # crown, the far layer shows through the arch under a crest root, and two inner
-    # rows of roots stand lower in the plane. (Giving it the firs back fails the first
-    # check; a root without its flare, the second; a filled arch, the third.)
+def _great_roots(px=None, ground=None, gap=(0.42, 0.8)):
+    """The crest's row of great roots, laid on an empty layer."""
     import random
+    px = np.zeros((tg.BG_H, tg.BG_W, 4), np.uint8) if px is None else px
+    ground = np.full(tg.BG_W, float(tg.RIDGE_BASE)) if ground is None else ground
+    return tg._root_row(px, random.Random(7), ground, tg.ROOT_ROWS[0], 255, 1.0, gap, 2000, 0.5), px
+
+
+def test_the_heartwood_stands_on_roots_of_its_own():
+    # Bible 12.118 (pass 642) and 12.233 (pass 811). The pass 810 grade read the row of
+    # arches as "plain arcs". A row holds roots of three shapes now, thicker at the feet
+    # than the crown, with the far layer showing under the crest. (One shape in
+    # ROOT_SHAPES fails the first check, a root of one width the second, ground drawn up
+    # to the crest the last.)
     assert tg.RIDGE_KIND["heartwood"] == "root" != tg.RIDGE_KIND["boughs"], "the Heartwood has a ridge of its own"
-    roots = []
-    tg._ridge_profile("root", random.Random(sum(ord(ch) for ch in "heartwood") + 1300), roots)
-    assert len(roots) >= 12, f"only {len(roots)} roots on the crest"
+    roots, _ = _great_roots()
+    assert {r["shape"] for r in roots} == {"arch", "low", "bent"}, "every shape stands in the row"
     for r in roots:
-        crown = r["peak"] - tg._root_under(r, 0)
-        feet = [tg._root_crown(r, dx) - tg._root_under(r, dx) for dx in (-r["west"] * 3 // 4, r["east"] * 3 // 4)]
-        assert min(feet) > crown * 1.5, f"a root's feet ({feet}) flare from its crown ({crown})"
-        assert tg._root_under(r, 0) > 0, "and arch over open ground"
-    assert len({(r["west"], r["east"]) for r in roots}) > len(roots) // 2, "the roots lean their own ways"
-    img = tg.ridge("heartwood")
-    a = img.getchannel("A").load()
-    thin = sum(1 for x in range(0, tg.BG_W, 2) if any(0 < a[x, y] < tg.RIDGE_A // 2 for y in range(tg.RIDGE_BASE - 60 * tg.D, tg.RIDGE_BASE + 30 * tg.D)))
-    assert thin > tg.BG_W // 2 * 0.4, f"the far layer shows through the arches in only {thin} columns"
+        assert r["ends"][0] > r["ends"][2] * 1.5, "a root flares toward its foot"
+    aspect = [r["rise"] / r["reach"] for r in roots]
+    assert max(aspect) > 3 * min(aspect), f"the roots are of unlike height for their reach ({min(aspect):.2f} to {max(aspect):.2f})"
+    a = np.array(tg.ridge("heartwood"))[..., 3]
+    top = (a > 0).argmax(0)
+    open_under = sum(1 for x in range(tg.BG_W) if (a[top[x]:tg.RIDGE_BASE + 40 * tg.D, x] == 0).any())
+    assert open_under > tg.BG_W * 0.2, f"the far layer shows under the crest in only {open_under} columns"
+
+
+def test_a_limb_is_a_solid_lit_from_the_upper_left():
+    # Upright, it is light on the west and dark on the east; lying, light on its back and
+    # dark on its belly. (A light with no way to it, SUN = (0, 0, 1), fails this.)
+    up = tg.rootwork.Limb([(100, 300), (100, 200), (100, 100)], (24, 24, 24), 3)
+    flat = tg.rootwork.Limb([(100, 100), (200, 100), (300, 100)], (24, 24, 24), 3)
+    for limb, turn in ((up, False), (flat, True)):
+        tone, on = (limb.tone.T, limb.on.T) if turn else (limb.tone, limb.on)
+        lit, shade = [], []
+        for row, there in zip(tone[40:-40], on[40:-40]):
+            line = row[there]
+            lit.append(line[:len(line) // 3].mean())
+            shade.append(line[-len(line) // 3:].mean())
+        assert np.mean(shade) > np.mean(lit) + 1, f"lit side at tone {np.mean(lit):.1f}, shaded at {np.mean(shade):.1f}"
+
+
+def test_a_limb_wraps_at_the_seam():
+    # The layers repeat sideways: a limb over the seam goes on at the other side.
+    ramps = tg._colors(tg.HOLLOW_NEAR)
+    px, moved = (np.zeros((tg.BG_H, tg.BG_W, 4), np.uint8) for _ in range(2))
+    line = [(-60, 200), (0, 260), (60, 200)]
+    tg.rootwork.Limb(line, (12, 12, 12), 5).blit(px, ramps, 255)
+    tg.rootwork.Limb([(x + 300, y) for x, y in line], (12, 12, 12), 5).blit(moved, ramps, 255)
+    assert (np.roll(px, 300, 1) == moved).all(), "the same limb, whole, on both sides of the seam"
+    assert px[:, 0, 3].any() and px[:, -1, 3].any()
+
+
+def test_the_heartwoods_planes_part_by_value():
+    # The near rows sink: each row of roots is darker than the one behind it.
+    lum = lambda ramp: sum(sum(w * v for w, v in zip((0.3, 0.59, 0.11), tg.c(n))) for n in ramp[:3]) / 3
+    rows = [lum(bark) for bark, _ in tg.ROOT_ROWS]
+    assert all(a > b + 5 for a, b in zip(rows, rows[1:])), f"the rows stand at {[round(r) for r in rows]}"
+
+
+def test_the_heartwoods_backdrop_is_laid_in_clusters():
+    # On the palette, with no dither and hardly a lone dot. (Bark of single px, or no
+    # `gather`, fails this.)
+    solid = {v[:3] for v in tg.PAL.values()}
+    # (The hanging roots of the mid run out to one px, so it has a few more.)
+    for name, img, most in (("ridge", tg.ridge_layer("heartwood"), 0.004), ("mid", tg.mid_layer("heartwood"), 0.01)):
+        a = np.array(img).astype(int)
+        on = a[..., 3] > 0
+        assert {tuple(int(v) for v in p[:3]) for p in np.unique(a[on], axis=0)} <= solid, f"{name}: a color off the palette"
+        key = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]
+        alike = sum((np.roll(key, (dy, dx), (0, 1)) == key).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - 1
+        lone = ((alike == 0) & on).sum() / on.sum()
+        assert lone < most, f"{name}: {lone:.4f} of it is lone dots"
+
+
+def test_the_shipped_heartwood_backdrop_is_fresh():
+    from PIL import Image
+    for name, layer in (("ridge", tg.ridge_layer), ("far", tg.far_layer), ("mid", tg.mid_layer)):
+        shipped = Image.open(tg.BG / f"heartwood_{name}.png").convert("RGBA")
+        assert shipped.tobytes() == layer("heartwood").convert("RGBA").tobytes(), f"assets/bg/heartwood_{name}.png is stale"
+
+
+def _far_sky(top, bottom):
+    """A far layer's bare sky: the painted air of the Heartwood's hollow, or a gradient."""
+    from PIL import Image
+    if top is None:
+        return Image.fromarray(tg._hollow_air(), "RGBA")
+    sky = Image.new("RGBA", (tg.BG_W, tg.BG_H))
+    tg.gradient(sky, top, bottom)
+    return sky
+
+
+def _hollow_roots():
+    """The far roots of the Heartwood over its bare air, with no smoke or motes."""
+    from PIL import Image
+    px = tg._hollow_air()
+    tg._hollow_limbs(px, tg.HOLLOW_FAR_LIMBS, tg.HOLLOW_FAR, 920, 0.25, 2)
+    tg._hollow_limbs(px, tg.HOLLOW_NEAR_LIMBS, tg.HOLLOW_NEAR, 960, 0.5, 2)
+    return Image.fromarray(px, "RGBA")
 
 
 def _far_column_run(img, top, bottom):
     """The longest vertical run, as a share of the layer's height, of anything drawn
-    over a far layer's sky (the `gradient` from `top` to `bottom`) in one column of
+    over a far layer's sky (`_far_sky`) in one column of
     pixels, bridging gaps of up to 12 world px (mortar courses, a grain's breaks)."""
-    from PIL import Image
-    sky = Image.new("RGBA", (tg.BG_W, tg.BG_H))
-    tg.gradient(sky, top, bottom)
+    sky = _far_sky(top, bottom)
     a, b = img.load(), sky.load()
     longest = 0
     for x in range(0, tg.BG_W, 2):
@@ -1018,17 +1093,15 @@ def test_no_far_column_runs_the_height_of_its_layer():
     # 643): the fibres hang or rise, lean and end; the shafts stand in storeys set
     # between each other; the pillars stop at capitals under arches, over the dark.
     # (Running any of them the full height again fails here.)
-    for painter, top, bottom in ((tg.heartwood_far, "night-0", "bark-0"), (tg.tower_far, "night-0", "ember-0"),
+    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0"),
                                  (tg.vorrhallow_far, "night-0", "sky-1")):
         run = _far_column_run(painter(), top, bottom)
         assert run <= tg.FAR_RUN_MAX, f"{painter.__name__}: a column runs {run:.2f} of the layer's height"
     # And the far layers still have their columns: something stands in most of the
     # width of each, so the fix is not an empty sky.
-    for painter, top, bottom in ((tg.heartwood_far, "night-0", "bark-0"), (tg.tower_far, "night-0", "ember-0"),
+    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0"),
                                  (tg.vorrhallow_far, "night-0", "sky-1")):
-        from PIL import Image
-        sky = Image.new("RGBA", (tg.BG_W, tg.BG_H))
-        tg.gradient(sky, top, bottom)
+        sky = _far_sky(top, bottom)
         a, b = painter().load(), sky.load()
         y = int(tg.BG_H * 0.55)
         stood = sum(1 for x in range(0, tg.BG_W, 2) if any(a[x, yy] != b[x, yy] for yy in range(y - 4, y + 4)))
@@ -3064,12 +3137,14 @@ def test_every_bough_of_a_near_layer_grows_in_from_an_edge():
 
 
 def test_a_far_fibre_runs_out_to_a_point():
-    img = tg.Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
-    tg._fibre(img, 600, 0, True, 500, 30 * tg.D, 0.2, "bark-1", 4, depth=1)
-    px = img.load()
-    wide = lambda y: sum(1 for x in range(tg.BG_W) if px[x, y][3])
-    assert wide(100) > 40, "it is a great fibre"
-    assert wide(496) <= 3, f"its tip is {wide(496)} px wide"
+    # Bible 12.214: the far fibres' ends were cut off square. A limb painted since 12.233
+    # tapers to its tip. (A tip of 6 px in the test's girths fails this.)
+    limb = tg.rootwork.Limb([(100, 0), (110, 150), (90, 300)], (20, 14, 0.6), 4)
+    widths = limb.on.sum(1)[np.nonzero(limb.on.any(1))[0]]
+    assert widths[-1] <= 4, f"its tip is {widths[-1]} px wide"
+    assert widths[-40] > widths[-12] > widths[-3], "and it narrows all the way to it"
+    for line, wide in tg.HOLLOW_FAR_LIMBS + tg.HOLLOW_NEAR_LIMBS:
+        assert wide[-1] < 1, "every great root of the far wall runs out to a point"
 
 
 # --- Posterized backdrops (design bible 12.203, pass 780) ----------------------
