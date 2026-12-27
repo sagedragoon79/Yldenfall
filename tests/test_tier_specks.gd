@@ -160,13 +160,25 @@ func test_vorrhallows_field_tiles_are_one_value_a_tier() -> void:
 			check(share < 0.3, "the upper course of %s tile %s is not worn, %.2f of it is darker" % [name, tile, share])
 
 
+## How far a cell is from open air, ring by ring, to the seven tiles past which every cell is
+## in the deepest tier however far the lit rock swells (bible 12.238).
+func _searched(room: Room, cell: Vector2i) -> int:
+	for r in range(1, 7):
+		for dy in range(-r, r + 1):
+			for dx: int in (range(-r, r + 1) if absi(dy) == r else [-r, r]):
+				var n := cell + Vector2i(dx, dy)
+				if room._inside(n) and (not room._solid_look.has(n) or room._slope_cells.has(n)):
+					return r
+	return 7
+
+
 ## Pass 798: the tiers come from one sweep over the room, not a search round each cell.
 func test_the_swept_tiers_are_the_searched_ones() -> void:
 	for id: String in ROOMS + ["evercrown/proving_scar"]:
 		var room := Room.from_file("res://levels/%s.room" % id, id)
 		var raw := {}
 		for c: Vector2i in room._solid_look:
-			raw[c] = room._raw_depth(c)
+			raw[c] = room._tier_at(_searched(room, c), c)
 		room._tiers = {}
 		room._depth(Vector2i.ZERO)
 		check(room._tiers == TilesetFactory.settle_tiers(raw), "%s: every cell keeps its tier" % id)

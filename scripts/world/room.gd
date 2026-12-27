@@ -863,6 +863,18 @@ func _build_fill() -> void:
 			if looks_solid(c):
 				look[y * w + x] = 2 if _slope_cells.has(c) else 1
 	var edges := TilesetFactory.has_edges(zone)
+	# Each cell's tier where the lit rock reaches unevenly (design bible 12.238).
+	var tier := PackedByteArray()
+	if zone in DeepShade.UNEVEN:
+		var mass := {}
+		for i in look.size():
+			if look[i] == 1:
+				mass[Vector2i(i % w, i / w)] = true
+		var far := DeepShade.distance_field(mass, Vector2i(w, h))
+		tier.resize(far.size())
+		for i in far.size():
+			tier[i] = _tier_at(far[i], Vector2i(i % w, i / w) - pad) if look[i] == 1 else 0
+	var blends := not tier.is_empty() and TilesetFactory.has_blends(zone)
 	for y in range(-fill_margin.y, size_tiles.y + fill_margin.y):
 		for x in range(-fill_margin.x, size_tiles.x + fill_margin.x):
 			var cell := Vector2i(x, y)
@@ -874,7 +886,13 @@ func _build_fill() -> void:
 				var o: Vector2i = d[0]
 				if look[i + o.y * w + o.x] != 0:
 					m |= int(d[1])
-			_fill.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ground(m, cell, _fill_depth(look, w, i), edges))
+			var depth := tier[i] if not tier.is_empty() else _fill_depth(look, w, i)
+			var blend := false
+			if blends and depth > 1:
+				# As in the room (12.99): a tier ends stone by stone, not on the grid.
+				for n: int in [i - 1, i + 1, i - w, i + w]:
+					blend = blend or (tier[n] > 0 and tier[n] < depth)
+			_fill.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ground(m, cell, depth, edges, blend))
 
 
 ## The inside of a laid-stone zone's walls, over the room's ground, the fill past its edges
@@ -923,17 +941,23 @@ func _setup_deep_shade() -> void:
 	_padded_secrets = skip
 	_padded_size = size_tiles + m * 2
 	_deep_shade.position = -Vector2(m * TILE)
+	_deep_shade.origin = -m
+	_deep_shade.uneven = zone in DeepShade.UNEVEN
+	_deep_shade.foot = size_tiles.y
 	_deep_shade.setup(solids, size_tiles + m * 2, {}, skip, zone, hash(id), true)
 	if _cover_deep != null:
 		# The same ground, so the cover and the rock beside it are one mass (12.209).
 		_cover_deep.position = _deep_shade.position / secrets.scale
+		_cover_deep.origin = -m
+		_cover_deep.uneven = _deep_shade.uneven
+		_cover_deep.foot = size_tiles.y
 		_cover_deep.setup(solids, size_tiles + m * 2, skip, {}, zone, hash(id), true)
 
 
 ## Shades the ground under the floors, and the ground a secret's cover hides.
 func _shade_floors() -> void:
-	if StoneWall.stands_in(zone):
-		# Over the fill as well, on the deep shade's own grid (design bible 12.227).
+	if zone in DeepShade.UNEVEN:
+		# Over the fill as well, on the deep shade's own grid (design bible 12.227, 12.238).
 		_floor_shade.feet = true
 		_floor_shade.position = _deep_shade.position
 		_floor_shade.setup(_padded_solids, _padded_size, _padded_secrets, _deep_shade.field())
@@ -981,13 +1005,21 @@ func _depth(cell: Vector2i) -> int:
 		var raw := {}
 		var far := DeepShade.distance_field(_deep_solids(), size_tiles)
 		for c: Vector2i in _solid_look:
-			raw[c] = clampi(far[c.y * size_tiles.x + c.x], 1, 3) if _inside(c) else _raw_depth(c)
+			raw[c] = _tier_at(far[c.y * size_tiles.x + c.x], c) if _inside(c) else _raw_depth(c)
 		_tiers = TilesetFactory.settle_tiers(raw)
 	# Not `_tiers.get(cell, _raw_depth(cell))`: that works the fallback out on
 	# every call, and a blend asks for five cells' depths (design bible 12.99).
 	if _tiers.has(cell):
 		return int(_tiers[cell])
 	return _raw_depth(cell)
+
+
+## The tier (1 to 3) of a ground cell `far` tiles from open air. The lit tiers reach
+## unevenly into the wall, as the deep shade does (design bible 12.238).
+func _tier_at(far: int, cell: Vector2i) -> int:
+	if zone in DeepShade.UNEVEN:
+		return clampi(roundi(DeepShade.drawn_depth(far, cell, hash(id), size_tiles.y)), 1, 3)
+	return clampi(far, 1, 3)
 
 
 ## How far a ground cell is from open air, in tiles (1 to 3).

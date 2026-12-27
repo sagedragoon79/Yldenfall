@@ -4849,6 +4849,22 @@ The pass 814 grade: the Drift Well's updrafts are "flat, hard-edged purple panel
 
 `DriftAir` draws the air through `shaders/drift_air.gdshader`, one rectangle for each pocket; `GravityDrift` draws the seam and the motes. `DriftAir.tone_at` is the shader's sum in GDScript, and a test holds the two to the same numbers. Judged by eye at 1x and 3x in the Drift Well and the Heart Gate. Tests: the `test_drift_` tests in `tests/test_movement.gd` and `test_the_crystal_dwarf_stands_off_the_evercrown` in `tests/test_foe_glow.gd`.
 
+### 12.238 A room is no picture frame (pass 816)
+
+The first defect of five grades running: "rooms are boxes cut out of black with borders of one width and ruler-straight lines". The last of it had two causes. Every tone of a wall followed its edge at one distance, so each room had a lit border the same width all round. And three of the rooms the grades named were still rectangles.
+
+- **The lit rock reaches unevenly into the dark** (`DeepShade.drawn_depth`). In the eight wild zones it swells past its old edge by up to 4.5 tiles and draws back again, on a slow noise 17 tiles across, the room's own. The tile tiers (12.95) and the deep shade (12.38) follow the same swells. The two tiles at the edge are as they were, and a swell is never brighter than the second tone, so the edge still reads first.
+- **The rock past the room's edge blends as the room's does** (12.99). A tone there used to end in squares.
+- **No shade ends at the room's edge.** The floor's shade (12.157) runs on past it in every wild zone, as 12.227 had it do in laid stone. Over a ceiling, the rock past the top is never lighter than the shaded mass under it (12.102).
+- **Ground at the top of a cliff is a wall.** A floor twelve rows or more over the one beside it takes no floor's shade (`FloorShade.without_cliffs`). A door high in a wall had a dark slab with a ruled edge under its sill.
+- **Three rooms are vaults.** The Heart Gate has a low mouth, a high vault and a lower one over the altar, and its guard stands on a knoll. The Drift Well has a vault over its shrine, a cut corner over the way in, and ledges thick where they join the wall. In the Taproot Vault, roots close over both corners and come down low over the way out. Every door, pickup, drift pocket and shrine is where it was.
+
+The rule: in the wild, no wall's lit border keeps one width for the length of a room, and a room of one screen has cut corners and a roof at several heights.
+
+- **Not done here.** Hearthroot, the Trials and the gym keep an even edge. The Windloft, the Hag's Mire and the Heart Stair are still rectangles. Floors are still lit to one depth, since that band is the footing the player reads.
+
+Judged by eye at 1x in sixteen rooms of the eight zones. `tests/test_uneven_rock.gd`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
