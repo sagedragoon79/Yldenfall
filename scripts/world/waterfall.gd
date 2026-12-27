@@ -15,9 +15,8 @@ const FOAM := Color("e2f3ef")
 const HELD := Color(1.5, 1.3, 1.15)
 const FROZEN := Color("b8e0f0")
 const GLYPH := Color("f0e0a0")
-## The broken stone it comes out of, and the wet edge of that.
+## The broken stone it comes out of.
 const MOUTH := Color("0d0f1a")
-const MOUTH_RIM := Color("2e6a7a")
 
 ## The water's cells (tiles).
 var cells := Rect2i()
@@ -177,7 +176,10 @@ func _draw() -> void:
 	if below == 0:
 		_draw_runoff(w, h)
 		_draw_boil(self, w, h, FOAM)
-	_draw_mist(w)
+	_draw_mist(w, foot())
+	# Out of a pit the mist drifts up over the floor on both sides.
+	if not _corners.is_empty():
+		_draw_mist(w, float(_corners[0].y * Room.TILE), 34.0, true)
 	# Clock-glyph droplets drifting down: the sign that time holds this water.
 	for j in 3:
 		var gy := fmod(_t * 40.0 + j * h / 3.0, h)
@@ -203,9 +205,8 @@ func _draw_lip(w: float) -> void:
 		if roofed:
 			# Teeth of dark stone, deepest in the middle where the roof has given way.
 			var mid := 1.0 - absf((x + long * 0.5) / w * 2.0 - 1.0)
-			var deep := roundf(3.0 + mid * 6.0 + FallSheet.hash01(i, 42) * 7.0)
+			var deep := roundf(4.0 + 9.0 * sqrt(mid) + FallSheet.hash01(i, 42) * 3.0)
 			draw_rect(Rect2(x, 0, long, deep), MOUTH)
-			draw_rect(Rect2(x, deep, long - 1.0, 1), Color(MOUTH_RIM, 0.8))
 		else:
 			var top := roundf(FallSheet.hash01(i, 42) * 4.0)
 			# The crest stands highest in the middle.
@@ -298,9 +299,7 @@ func _draw_boil(on: CanvasItem, w: float, y: float, top: Color) -> void:
 
 
 ## Mist climbing off the foot in flat steps, and spray thrown out of it on arcs.
-func _draw_mist(w: float) -> void:
-	var y := foot()
-	var out := 10.0
+func _draw_mist(w: float, y: float, out := 10.0, beside := false) -> void:
 	for layer in 3:
 		var x := -out
 		while x < w + out:
@@ -309,9 +308,11 @@ func _draw_mist(w: float) -> void:
 			var high := MIST_HIGH * (1.0 - layer * 0.28) * (1.0 - past)
 			high *= 0.72 + 0.28 * sin(x * 0.19 + layer * 2.0 + _t * (0.7 + layer * 0.3))
 			high = roundf(high)
-			if high > 0.0:
+			if high > 0.0 and not (beside and x > -4.0 and x < w):
 				draw_rect(Rect2(x, y - high, 4, high), Color(FOAM, 0.06))
 			x += 4.0
+	if beside:
+		return
 	for i in int(w / SPRAY_EVERY):
 		var phase := fmod(_t * (0.9 + 0.2 * (i % 4)) + FallSheet.hash01(i, 51), 1.0)
 		var x := FallSheet.hash01(i, 52) * w + (phase - 0.5) * 16.0 * (1.0 if i % 2 == 0 else -1.0)

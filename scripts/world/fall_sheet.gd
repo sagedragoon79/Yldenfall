@@ -40,8 +40,8 @@ const HONEY := {
 	"id": "honey",
 	"tones": [Color("542512"), Color("8d4e16"), Color("a8691a"), Color("cb8d16")],
 	"thread": Color("d9a52a"), "foam": Color("edce6e"),
-	"edge": 11, "knots": [4, 9], "smooth": true, "strand": Vector2i(3, 9), "run": Vector2i(40, 110),
-	"light": 0.42, "dark": 0.08, "veil": 0.0, "churn": 0,
+	"edge": 11, "knots": [4, 9], "smooth": true, "strand": Vector2i(3, 9), "run": Vector2i(90, 155),
+	"light": 0.62, "dark": 0.05, "veil": 0.0, "churn": 0,
 	"speed": 22.0, "thread_speed": [30.0, 41.0],
 }
 
@@ -126,6 +126,12 @@ static func _water_span(i: int, n: int, width: int, rows: int, roofed: bool, y: 
 	share *= 0.88 + 0.3 * _bend(80 + i, y, 46)
 	var mid := (left + right) * 0.5 + (_bend(90 + i, y, 70) - 0.5) * slot * 0.4 * (1.0 - 0.5 * spread)
 	var half := (right - left) * 0.5 * share
+	# The outer ropes hang in from the sides of the cells, now more, now less.
+	var in_from := 12.0 if roofed else 12.0 * smoothstep(0.0, 44.0, y)
+	if i == 0:
+		mid += in_from * _bend(110, y, 64)
+	elif i == n - 1:
+		mid -= in_from * _bend(111, y, 82)
 	return Vector2(roundf(maxf(0.0, mid - half)), roundf(minf(width, mid + half)))
 
 
@@ -146,7 +152,7 @@ static func _slot(i: int, n: int) -> float:
 static func _honey_span(i: int, width: int, rows: int, y: int) -> Vector2:
 	if i == 0:
 		var share := lerpf(0.98, 0.72, smoothstep(0.0, minf(rows * 0.3, 130.0), y))
-		share = lerpf(share, 0.54, smoothstep(rows * 0.25, rows * 0.9, y))
+		share = lerpf(share, 0.42, smoothstep(rows * 0.25, rows * 0.9, y))
 		share = lerpf(share, 0.86, smoothstep(rows - 40.0, rows, y))
 		share += 0.08 * (_bend(101, y, 58) - 0.5)
 		var mid := width * (0.5 + 0.07 * (_bend(102, y, 96) - 0.5))
@@ -232,7 +238,7 @@ static func _strand(img: Image, x: int, y: int, w: int, long: int, c: Color) -> 
 	for j in w:
 		# The longest column stands off the middle, a different one each strand.
 		var off := absi(j - int(w * hash01(x, 16)))
-		var short := mini(off * 3 if w > 3 else 0, long / 2 - 1)
+		var short := mini(off * 7 if w > 3 else 0, long / 2 - 1)
 		_run(img, x + j, y + short, 1, long - short * 2, c)
 
 

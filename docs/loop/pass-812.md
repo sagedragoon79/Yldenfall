@@ -18,6 +18,9 @@ fall as a hard-edged slab and the Drowned Market's waterfall as a straight-sided
 - **Round**: each rope is lit from the upper left. A shader (`shaders/fall.gdshader`) puts the baked sheets together in the liquid's six tones.
 - **Source and foot**: a broken mouth or a feeding stream, foam on the corners it falls past, water running off over open floor.
 - **Light**: every fall is a source for the room's lights.
+- **Changed after the grade.** The independent grade of the first draft (6.1, a different grader) still read the honey as a wooden post and the
+  market's fall as straight-sided. Honey has a bright core and clear edges now and thins more, the outer ropes of water hang in from the sides,
+  the mouth is an arch, and mist lies over the pit's edges. The graded pictures show the first draft.
 - Pushing, freezing and slowing are unchanged, and the ropes stay in the fall's cells. No PixelLab generations.
 - Before and after: `shots/pass-812-falls.png`, the old at the top.
 
