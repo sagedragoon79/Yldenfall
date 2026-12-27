@@ -511,7 +511,8 @@ func build(text: String) -> void:
 
 	if not _sap_cells.is_empty():
 		_sap_pool()
-		_sap_node.falls = SapPool.find_falls(_sap_cells, func(c: Vector2i) -> bool: return _solid_look.has(c))
+		_sap_node.stone = func(c: Vector2i) -> bool: return _solid_look.has(c)
+		_sap_node.falls = SapPool.find_falls(_sap_cells, _sap_node.stone)
 
 	# A boss rush's arenas hold only their boss: no one stands in the fight.
 	for spec: String in ([] if BossRush.active() else lists.get("npc", [])):
@@ -1281,6 +1282,7 @@ func _place_falls() -> void:
 		var fall := Waterfall.new()
 		fall.cells = box
 		fall.roofed = _solid_look.has(box.position + Vector2i.UP)
+		fall.stone = func(c: Vector2i) -> bool: return _solid_look.has(c)
 		# On down through a pit's spikes to its floor.
 		while fall.below < 3 and _open_row(box, box.end.y + fall.below):
 			fall.below += 1

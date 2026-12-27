@@ -23,8 +23,19 @@ var falls := {}:
 	set(value):
 		falls = value
 		streams = stream_blocks(value)
+		_pour_streams()
 ## The falls as whole streams (tiles), one rectangle each.
 var streams: Array[Rect2i] = []
+## Whether a tile of the room is stone, set by Room before the falls: a stream
+## under stone comes out of a split in it.
+var stone := Callable()
+## The split's dark, and the light a stream throws where it lands (12.234).
+const SPLIT := Color("170d0a")
+const LIGHT := Color("d98a2b")
+const LIGHT_REACH := 96.0
+const LIGHT_SHARE := 0.8
+
+var _bodies: Array[FallBody] = []
 
 ## Tile -> true.
 var cells := {}
@@ -34,11 +45,34 @@ var _t := 0.0
 
 func _ready() -> void:
 	z_index = 2
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+## One falling body a stream, under the pools, and its light where it lands.
+func _pour_streams() -> void:
+	for n in get_children():
+		n.queue_free()
+	_bodies.clear()
+	for s in streams:
+		var size := Vector2(s.size * Room.TILE)
+		var body := FallBody.new()
+		body.show_behind_parent = true
+		body.position = Vector2(s.position * Room.TILE)
+		body.setup(FallSheet.HONEY, size, size.y, 0.0, _split(s), STREAM_ALPHA)
+		add_child(body)
+		_bodies.append(body)
+		if cells.has(Vector2i(s.position.x, s.end.y)):
+			add_child(FallLight.new(body.position + Vector2(size.x * 0.5, size.y - 6.0), LIGHT, LIGHT_REACH, LIGHT_SHARE))
+
+
+## True for a stream that comes out from under stone.
+func _split(s: Rect2i) -> bool:
+	return stone.is_valid() and stone.call(s.position + Vector2i.UP)
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	for body in _bodies:
+		body.time = _t
 	queue_redraw()
 
 
@@ -60,7 +94,24 @@ static func find_falls(sap: Dictionary, solid: Callable) -> Dictionary:
 		var open_r: bool = not solid.call(r + Vector2i.RIGHT)
 		if open_l or open_r:
 			out[c] = true
+	# What runs down a split in the stone into a stream as wide is the same stream.
+	for c: Vector2i in out.keys():
+		var up := c + Vector2i.UP
+		while sap.has(up) and not out.has(up) and _same_run(sap, up):
+			out[up] = true
+			up += Vector2i.UP
 	return out
+
+
+## True if the sap at `c` reaches no farther to either side than the sap under it.
+static func _same_run(sap: Dictionary, c: Vector2i) -> bool:
+	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+		var x := c
+		while sap.has(x) or sap.has(x + Vector2i.DOWN):
+			if sap.has(x) != sap.has(x + Vector2i.DOWN):
+				return false
+			x += step
+	return true
 
 
 ## `cells` as upright rectangles: runs across a row, joined to the same run above.
@@ -121,10 +172,32 @@ func _draw() -> void:
 		_draw_stream(s)
 
 
+## The split a stream comes out of: broken bark, deepest at its middle, with
+## honey beading along its edge.
+func _draw_split(r: Rect2) -> void:
+	var x := -6.0
+	var i := 0
+	while x < r.size.x + 6.0:
+		var long := 3.0 + floorf(FallSheet.hash01(i, 61) * 5.0)
+		var mid := 1.0 - absf((x + long * 0.5) / r.size.x * 2.0 - 1.0)
+		var deep := roundf(2.0 + maxf(mid, 0.0) * 4.0 + FallSheet.hash01(i, 62) * 6.0)
+		draw_rect(Rect2(r.position + Vector2(x, 0), Vector2(long, deep)), SPLIT)
+		if i % 2 == 0:
+			# A bead swells on the point, and lets go.
+			var phase := fmod(_t * 0.13 + FallSheet.hash01(i, 63), 1.0)
+			var hang := roundf(1.0 + phase * 4.0)
+			draw_rect(Rect2(r.position + Vector2(x + 1.0, deep), Vector2(1, hang)), SAP_TONES[2])
+			draw_rect(Rect2(r.position + Vector2(x, deep + hang - 1.0), Vector2(3, 2)), SAP_TONES[2])
+			draw_rect(Rect2(r.position + Vector2(x, deep + hang - 1.0), Vector2(1, 1)), SURFACE)
+		x += long
+		i += 1
+
+
 ## A stream, and the heap it folds into where it lands in a pool.
 func _draw_stream(s: Rect2i) -> void:
 	var r := Rect2(Vector2(s.position * Room.TILE), Vector2(s.size * Room.TILE))
-	FallSheet.draw(self, FallSheet.HONEY, r, _t, Color.WHITE, STREAM_ALPHA)
+	if _split(s):
+		_draw_split(r)
 	if not cells.has(Vector2i(s.position.x, s.end.y)):
 		return
 	# A rounded heap, lit on its crown and creased where one fold lies on the last.
