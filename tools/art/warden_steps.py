@@ -31,10 +31,11 @@ PLATE_MIN = 60
 # broken contour joins the two (the helm's nape, the near bracer). BACK: points on plates of the
 # breast and the back that the near arm cuts off from the lamp, or in a frame where it covers the lamp.
 NAPE = [(0, 0), (255, 0), (255, 96), (0, 96)]
-FRONT = {("wave", 2): [NAPE, [(99, 104), (131, 104), (131, 160), (99, 160)]],
-         ("wave", 3): [NAPE, [(98, 108), (122, 88), (149, 117), (122, 141), (108, 132)]],
+# "raise", the wave's wind-up, keeps one body from its second frame on (warden_clips.raise_arm).
+RAISED = [("raise", n) for n in range(2, 7)]
+FRONT = {**{f: [NAPE, [(99, 101), (131, 101), (131, 160), (99, 160)]] for f in RAISED},
          ("wave", 10): [NAPE], ("wave", 11): [NAPE], ("wave", 12): [NAPE]}
-BACK = {("wave", 2): [(132, 160), (100, 160)], ("wave", 10): [(82, 144), (146, 134)], ("wave", 11): [(82, 144), (146, 134)],
+BACK = {**{f: [(132, 162), (100, 162)] for f in RAISED}, ("wave", 10): [(82, 144), (146, 134)], ("wave", 11): [(82, 144), (146, 134)],
         ("wave", 12): [(80, 144), (145, 134)], ("wade", 3): [(76, 152)], ("wade", 4): [(80, 152), (154, 162)],
         ("wade", 5): [(82, 152), (154, 162)], ("wade", 6): [(76, 152)]}
 

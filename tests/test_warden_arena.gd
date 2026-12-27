@@ -780,3 +780,102 @@ func _green_value(img: Image, patch: Rect2i) -> float:
 				sum += c.v
 				n += 1
 	return sum / n if n > 20 else 0.0
+
+
+## The mark for the wave is one run (pass 809): from where the wave is raised to the wall it breaks
+## on, its stretches meet end to end, and each lies on the very water or stone the wave runs over.
+func test_the_waves_mark_is_one_run_on_what_it_will_climb() -> void:
+	for to: Vector2i in [Vector2i(2, 14), Vector2i(45, 14)]:
+		var s := await _world()
+		var b: DrownedWarden = s[1]
+		var room: Room = s[0].room
+		b.set_physics_process(false)
+		(s[0].player as Player).teleport(cell_feet(to.x, to.y))
+		await frames(2)
+		b.global_position.x = 27.0 * Room.TILE + 5.0
+		b.set_state("wave_tell")
+		b._measure_wave()
+		var runs := b._wave_runs
+		var run := b.wave_run()
+		var dir := float(run[1])
+		check(runs.size() >= 3, "it lies on the pool, a step and a ledge (%s)" % [runs])
+		check_near(runs[0].x, float(run[0]), 0.01, "it starts where the wave is raised")
+		check_near(runs[-1].y, float(run[2]), 0.01, "and ends where the wave breaks")
+		check(b.wave_top(runs[-1].y + dir) == INF or runs[-1].y <= Room.TILE or runs[-1].y >= (room.size_tiles.x - 1) * Room.TILE, "which is a wall (%s)" % runs[-1])
+		for i in runs.size():
+			var r := runs[i]
+			check((r.y - r.x) * dir > 0.0, "stretch %d runs the wave's way" % i)
+			if i > 0:
+				check(r.x == runs[i - 1].y and r.z != runs[i - 1].z, "stretch %d starts on the face of the step, where the last one ends (%s)" % [i, r])
+			var x := r.x + dir
+			while (x - r.y) * dir < 0.0:
+				if not is_equal_approx(b.wave_top(x), r.z):
+					check(false, "stretch %d hangs over nothing at %s (%s, %s)" % [i, x, r.z, b.wave_top(x)])
+					break
+				x += dir
+
+
+## Its foam is unbroken, no two of its swells are alike, and it swells through the tell but stays
+## low enough to see the hero's feet over.
+func test_the_waves_mark_is_unbroken_foam_that_grows() -> void:
+	var img := DrownedWarden.MARK_ALONG.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var tall := img.get_height() / DrownedWarden.MARK_GROWS
+	var surface := int(DrownedWarden.MARK_FOOT * 2.0)
+	var last := 0.0
+	for g in DrownedWarden.MARK_GROWS:
+		var tops: Array[int] = []
+		var bare := 0
+		var sum := 0.0
+		for x in img.get_width():
+			var h := 0
+			while h < surface and img.get_pixel(x, g * tall + surface - 1 - h).a > 0.9:
+				h += 1
+			tops.append(h)
+			sum += h
+			bare += 1 if h < 2 else 0
+		check(bare == 0, "row %d: water in every column (%d bare)" % [g, bare])
+		check(sum / tops.size() > last, "row %d stands higher than the last (%.2f, %.2f)" % [g, sum / tops.size(), last])
+		check(tops.max() <= 20, "row %d stays under 10 px (%d)" % [g, tops.max()])
+		last = sum / tops.size()
+		if g == DrownedWarden.MARK_GROWS - 1:
+			# No stretch is a stamp of another: laid over itself at any other place it differs.
+			var least := INF
+			for by in range(12, tops.size() - 11):
+				var off := 0.0
+				for x in tops.size():
+					off += absf(tops[x] - tops[(x + by) % tops.size()])
+				least = minf(least, off / tops.size())
+			check(least > 1.0, "its swells are not one curl repeated (%.2f)" % least)
+	var climb := DrownedWarden.MARK_CLIMB.get_image()
+	if climb.is_compressed():
+		climb.decompress()
+	var wide := climb.get_width() / DrownedWarden.MARK_GROWS
+	for g in DrownedWarden.MARK_GROWS:
+		var bare := 0
+		for y in climb.get_height():
+			bare += 0 if climb.get_pixel((g + 1) * wide - 1, y).a > 0.9 else 1
+		check(bare == 0, "row %d: it holds to the stone's face all the way up (%d bare)" % [g, bare])
+
+
+## Raising the wave his face stays clear, with his eye lit in every frame, and the fist with the
+## trident only goes up (pass 809: both his fists came up in front of his helm).
+func test_the_wardens_face_is_clear_as_he_raises_the_wave() -> void:
+	var s := Sheet.get_sheet(DrownedWarden.SHEET)
+	var img := (s.tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var origin: Vector2 = s.origin
+	var fist := INF
+	for f in 6:
+		var at := Sheet.region(DrownedWarden.SHEET, "wave_tell", f).position + origin
+		var eye := 0
+		for y in range(-190, -160):
+			for x in range(0, 40):
+				var c := img.get_pixel(int(at.x) + x, int(at.y) + y)
+				eye += 1 if c.a > 0.9 and c.b > 0.8 and c.g > 0.75 and c.r < 0.5 else 0
+		check(eye >= 20, "frame %d: his eye is seen (%d px)" % [f, eye])
+		var hand: Array = Sheet.info(DrownedWarden.SHEET, "wave_tell", f).hand
+		check(float(hand[1]) < fist, "frame %d: the trident is higher than before (%s)" % [f, hand[1]])
+		fist = float(hand[1])

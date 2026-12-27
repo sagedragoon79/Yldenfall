@@ -16,9 +16,9 @@ extends Enemy
 ##   (pass 751), so a hero under the water is under the blow. Parry it and it
 ##   reels, open to every blow; without a shield, back out of its reach, jump
 ##   the line, or - from the water - dive under it.
-## - Wave (out of the trident's reach, and every few attacks): it raises both
-##   arms and the water churns (tell). The run is set at the tell's first frame
-##   and lies on the water as a line of the spring's light, rising onto every
+## - Wave (out of the trident's reach, and every few attacks): it raises the
+##   trident and the water churns (tell). The run is set at the tell's first frame
+##   and lies on the water as one low run of its foam, going up onto every
 ##   step, island and ledge it will climb and ending in a post at the wall it
 ##   breaks on; then the wave runs that line. Jump it from stone, or dive under
 ##   it from the water. In the third phase a second wave follows from the far
@@ -59,10 +59,20 @@ const THRUST_REACH := 150.0
 const THRUST_DEPTH := TidalWave.DEPTH
 const THRUST_DAMAGE := 18
 const WAVE_TELL := 0.7
-## How far along the run the mark is sampled (one tile, Room.TILE: the grid the wave
-## climbs by), and the layer it is drawn on: over the water (TidalWave is 2) and over the
-## islands, under the UI (pass 734).
-const WAVE_MARK_STEP := 16.0
+## The wave's mark (tools/art/wavegen.py): a strip along the ground, its surface MARK_FOOT world
+## px down a row, and one up a step's face, each in MARK_GROWS steps of growth; how fast the foam
+## streams (px/s), and its tint between the tell's pulses.
+const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
+const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
+const MARK_GROWS := 8
+const MARK_FOOT := 10.5
+const MARK_FLOW := 90.0
+## The run's first px, over which it comes up, and how far a climb laps over a step's edge.
+const MARK_FADE := 14.0
+const MARK_LAP := 2.0
+const MARK_DIM := Color(0.78, 0.94, 0.96)
+## The layer it is drawn on: over the water (TidalWave is 2) and over the islands, under the
+## UI (pass 734).
 const MARK_LAYER := 5
 const DIVE_TIME := 0.5
 const STALK_SPEED := 220.0
@@ -158,9 +168,9 @@ var _waves := 0
 var _wave_dir := 0.0
 var _wave_from := 0.0
 var _wave_to := 0.0
-## The run's foot, sampled once a tile when it is set: the mark is drawn from these and
-## reads the room no more while the tell is up (pass 734).
-var _wave_pts := PackedVector2Array()
+## The run in level stretches, (start, end, top) in the order the wave takes them: the mark is
+## drawn from these and reads the room no more while the tell is up (pass 734).
+var _wave_runs: Array[Vector3] = []
 var _marks: Node2D = null
 var _lap: Node2D = null
 var _rng := RandomNumberGenerator.new()
@@ -326,18 +336,19 @@ func _measure_wave() -> void:
 	var room := get_parent() as Room
 	var wide: float = float(room.size_tiles.x) * float(Room.TILE) if room != null else lane.y + 200.0
 	var edge: float = wide - float(Room.TILE) if _wave_dir > 0.0 else float(Room.TILE)
-	_wave_pts = PackedVector2Array()
-	var foot := wave_top(x)
-	if foot != INF:
-		_wave_pts.append(Vector2(x, foot))
-	while (x - edge) * _wave_dir < 0.0:
-		var next := x + _wave_dir * WAVE_MARK_STEP
-		var top := wave_top(next)
-		if top == INF:
-			break
+	_wave_runs = []
+	var foot := wave_top(x + _wave_dir)
+	# A tile column at a time, from one column's edge to the next, so a stretch ends on the
+	# very face of the step it meets and the last one on the wall.
+	while foot != INF and (x - edge) * _wave_dir < 0.0:
+		var next := (floorf(x / Room.TILE) + 1.0) * Room.TILE if _wave_dir > 0.0 else (ceilf(x / Room.TILE) - 1.0) * Room.TILE
+		if not _wave_runs.is_empty() and _wave_runs[-1].z == foot:
+			_wave_runs[-1].y = next
+		else:
+			_wave_runs.append(Vector3(x, next, foot))
 		x = next
-		_wave_pts.append(Vector2(x, top))
-	_wave_to = clampf(x, float(Room.TILE), wide - float(Room.TILE))
+		foot = wave_top(x + _wave_dir)
+	_wave_to = x
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -871,42 +882,62 @@ func _draw_lurking(t: float) -> void:
 		draw_rect(Rect2(sin(t * 4.0 + i) * 8.0 - 2.0, -60.0 - y, 2, 2), Color(LAMP_CORE, 0.6))
 
 
-## The run the wave will take, drawn from the tell's first frame (pass 734, as the
-## Likeness's heavy and Gloamweaver's landing are): a line of the spring's light lying on
-## the water from its own feet to the stone it breaks on, stepping up onto every island,
-## step and ledge it will climb, each stretch on a dark bed so the bright water does not
-## swallow it, with a post where it breaks and beads running out along it from its raised
-## arms. The node is not mirrored by facing, so this draws in room pixels.
+## The run the wave will take, drawn from the tell's first frame (pass 734): one low run of
+## the wave's own foam (tools/art/wavegen.py, design bible 12.231), streaming along the water
+## from his feet to the stone the wave breaks on. It lies on the top of every step it will
+## climb and goes up the face between, unbroken, and swells as the wave gathers. The node is
+## not mirrored by facing, so this draws in room pixels.
 func _draw_marks() -> void:
-	if wave_run().is_empty() or _wave_pts.size() < 2:
+	if wave_run().is_empty() or _wave_runs.is_empty():
 		return
-	var cv := _marks
 	var k := clampf(state_time / maxf(0.01, tell(WAVE_TELL)), 0.0, 1.0)
-	# The line keeps the spring's own cyan rather than going white, which read as the
-	# limestone edging the ledges already wear; but it is laid on at full value and 3 px
-	# deep in a black bed, because at half light over the lit pool it could not be seen
-	# at 1x at all. The posts and the beads running along it carry the pulse.
-	var c := LAMP
-	var lit := LAMP_CORE if telegraph_pulse() else LAMP
-	# Each stretch is the spring's light lying on the water or the stone at the height the
-	# wave runs at over it. Where that height changes, a blade of the same light climbs the
-	# stone's face and thins as it goes: the line that stood there was read as the ledge's
-	# outline (pass 759).
-	for i in _wave_pts.size() - 1:
-		var a: Vector2 = _wave_pts[i] - global_position
-		var b: Vector2 = _wave_pts[i + 1] - global_position
-		TellMark.ground(cv, minf(a.x, b.x), b.y - 2.0, absf(b.x - a.x), c, k)
-		if a.y != b.y:
-			TellMark.flare(cv, b.x - 1.0, maxf(a.y, b.y) - 2.0, absf(b.y - a.y) + 4.0, c, k)
+	var row := mini(int(k * MARK_GROWS), MARK_GROWS - 1)
+	var lit := Color.WHITE if telegraph_pulse() else MARK_DIM
+	var flow := snappedf(state_time * MARK_FLOW, TellStuff.ART)
+	var at := TellStuff.on_grid(_marks, -global_position)
+	for i in _wave_runs.size():
+		var r := _wave_runs[i]
+		_mark_along(at, r, row, flow, lit)
+		if i > 0:
+			_mark_climb(at, r.x, _wave_runs[i - 1].z, r.z, row, flow, lit)
 	# The water thrown up on the stone it breaks on.
-	var post: Vector2 = _wave_pts[_wave_pts.size() - 1] - global_position
-	var runs := signf(_wave_pts[_wave_pts.size() - 1].x - _wave_pts[0].x)
-	TellStuff.end(cv, TellStuff.WATER, post.x, post.y - 2.0, TellStuff.END_TALL, -runs, lit, k)
-	# Crests running out along the line from the arms it has raised, every other tile.
-	var flow := fposmod(state_time * 2.0, 1.0)
-	var i := 0
-	while i < _wave_pts.size() - 1:
-		var at: Vector2 = _wave_pts[i].lerp(_wave_pts[i + 1], flow) - global_position
-		var foot := TellStuff.on_grid(cv, at + Vector2(0, -3.0))
-		TellMark.paint(cv, TellStuff.stood_parts(TellStuff.WAVE_BIG, foot.x, foot.y, lit, TellStuff.grown(k), runs < 0.0))
-		i += 2
+	var last := _wave_runs[-1]
+	TellStuff.end(_marks, TellStuff.WATER, at.x + last.y, at.y + last.z, TellStuff.END_TALL, -_wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
+
+
+## One stretch of the foam, `r` its (start, end, top), cut from a strip that repeats every
+## 128 px of the run and is counted from where the wave is raised, so stretches join.
+func _mark_along(at: Vector2, r: Vector3, row: int, flow: float, lit: Color) -> void:
+	var size := Vector2(MARK_ALONG.get_width(), MARK_ALONG.get_height() / float(MARK_GROWS)) * TellStuff.ART
+	var s := absf(r.x - _wave_from)
+	var to := absf(r.y - _wave_from)
+	while s < to:
+		var u := fposmod(s - flow, size.x)
+		var n := minf(to - s, size.x - u)
+		var ink := lit
+		if s < MARK_FADE:
+			# It comes up out of the water he stands in.
+			n = minf(n, 1.0)
+			ink.a *= (s + 1.0) / MARK_FADE
+		var x := _wave_from + _wave_dir * s
+		var dest := Rect2(at.x + minf(x, x + _wave_dir * n), at.y + r.z - MARK_FOOT, n * _wave_dir, size.y)
+		_marks.draw_texture_rect_region(MARK_ALONG, dest, Rect2(Vector2(u, row * size.y) / TellStuff.ART, Vector2(n, size.y) / TellStuff.ART), ink)
+		s += n
+
+
+## The foam on a step's face at `x`, from the top it leaves to the one it comes to: on the
+## face's open side, streaming the way the water goes.
+func _mark_climb(at: Vector2, x: float, from: float, to: float, row: int, flow: float, lit: Color) -> void:
+	var size := Vector2(MARK_CLIMB.get_width() / float(MARK_GROWS), MARK_CLIMB.get_height()) * TellStuff.ART
+	var up := to < from
+	# The stone is ahead of a climb and behind a fall; the cell has it at its right.
+	var stone := _wave_dir if up else -_wave_dir
+	# It laps over the edge, into the run along the top.
+	var y := minf(from, to) - MARK_LAP
+	var foot := maxf(from, to)
+	while y < foot:
+		var v := fposmod(y + (flow if up else -flow), size.y)
+		var n := minf(foot - y, size.y - v)
+		var dest := Rect2(at.x + (x - size.x if stone > 0.0 else x), at.y + y, size.x * stone, n)
+		_marks.draw_texture_rect_region(MARK_CLIMB, dest, Rect2(Vector2(row * size.x, v) / TellStuff.ART, Vector2(size.x, n) / TellStuff.ART), lit)
+		y += n

@@ -156,7 +156,7 @@ NO_SLAB_CLEANING |= {"meteor_slug"}
 # The Drowned Warden (design bible 8.10): the picks and the fist's marks are written by
 # tools/art/warden_clips.py. The slab cleaner would eat the grey of his stone.
 ENEMY_SHEETS["drowned_warden"] = {f"{c}.png": "bosses/drowned_warden/clips/" + c for c in (
-    "front", "turn", "wade", "thrust", "thrust2", "wave", "undertow", "slam", "exposed", "stagger", "roar", "death",
+    "front", "turn", "wade", "thrust", "thrust2", "wave", "raise", "undertow", "slam", "exposed", "stagger", "roar", "death",
     "death_dark", "trident")}
 NO_SLAB_CLEANING |= {"drowned_warden"}
 # What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).

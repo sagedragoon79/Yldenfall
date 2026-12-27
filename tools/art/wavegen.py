@@ -7,6 +7,9 @@ that leaves the lip. It runs to the right; the game mirrors it.
 The game's hit box (TidalWave: 28 wide, 40 tall) is what the crest and the face fill: only the low
 back trails behind it, and only the lip and loose spray reach past its front.
 
+It also paints the wave's mark (bible 12.231), the low run of foam that shows where the wave will go:
+wave_mark.png lies along the water and the stone, wave_mark_climb.png goes up the face of a step.
+
 Run from the repository's root: python3 tools/art/wavegen.py [--sheet OUT.png]   (3x, to look at)"""
 import sys
 
@@ -14,6 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 OUT = "assets/vfx/tidal_wave.png"
+MARK, CLIMB = "assets/vfx/wave_mark.png", "assets/vfx/wave_mark_climb.png"
 D = 2                      # art pixels to a world pixel
 FRAMES = 8
 CELL = (232, 112)          # art pixels
@@ -154,8 +158,113 @@ def sheet():
     return strip
 
 
+# The mark: a row for each step it grows by, repeating along its length. On the ground a row is
+# MARK_LONG by MARK_TALL with the surface MARK_FOOT down it; the climb's cells stand side by side, the
+# stone's face at their right.
+GROWS = 8
+# How far a swell's top is thrown forward, in art pixels for a height in world pixels to the 1.5.
+LEAN = 0.3
+MARK_LONG, MARK_TALL, MARK_FOOT = 256, 26, 21
+CLIMB_WIDE, CLIMB_LONG = 14, 128
+# Its swells: (where the crest stands along the row, how long its back is, how tall of 1). None alike.
+CRESTS = [(34, 44, 1.0), (66, 22, 0.5), (128, 50, 0.78), (150, 16, 0.42), (206, 40, 0.92), (240, 20, 0.6)]
+
+
+def water(depth, streak):
+    """The wave's own water, light at its skin and dark in its body (depth in world pixels)."""
+    tone = depth + (streak - 0.5) * 1.8
+    rgb = np.zeros(depth.shape + (3,))
+    rgb[:] = MID
+    rgb[tone < 4.2] = WATER
+    rgb[tone < 2.0] = LIGHT
+    return rgb
+
+
+def mark(g):
+    """The run along the ground, grown to step `g`: uneven swells that lean the way it goes, foam torn
+    along their tops, so no stretch of it is a stamp of the next."""
+    k = g / (GROWS - 1)
+    ys, xs = np.mgrid[0:MARK_TALL, 0:MARK_LONG]
+    Y = (MARK_FOOT - ys - 0.5) / D
+    lean = xs - np.clip(Y, 0, 9) ** 1.5 * LEAN
+    n = lambda cells, seed, row: noise(lean * cells / MARK_LONG, np.full(xs.shape, row), cells, seed)
+    swell = np.zeros(xs.shape)
+    for at, long, tall in CRESTS:
+        # Behind its crest a swell rises slowly; ahead of it, it falls off in half of that.
+        ahead = (lean - at - 3 * k + MARK_LONG / 2) % MARK_LONG - MARK_LONG / 2
+        run = np.where(ahead < 0, 1 + ahead / long, 1 - ahead / (long * 0.55))
+        run = np.clip(run, 0, 1)
+        swell = np.maximum(swell, tall * run * run * (3 - 2 * run))
+    chop = n(23, 32, 1.5 + g * 0.35)
+    top = 1.5 + 0.8 * k + swell * (1.3 + 3.4 * k) + chop * (0.6 + 1.3 * k)
+    solid = (Y < top) & (Y > 0)
+    depth = top - Y
+    streak = noise(xs * 24 / MARK_LONG, Y / 1.4 + 8, 24, 33)
+    rgb = water(depth, streak)
+    torn = n(41, 34, 1.5 + g * 0.5)
+    foam = solid & (depth < 0.5 + 2.1 * torn * (0.35 + swell))
+    rgb[foam] = FOAM
+    rgb[foam & ~np.roll(foam, -1, 0) & (Y > 1)] = FOAM_SHADE
+    alpha = np.where(solid, 255, 0)
+    # The foam a swell carries, heaped on its shoulder and tumbling down its front.
+    rng = np.random.default_rng(36)
+    heap = np.zeros_like(solid)
+    for at, long, tall in CRESTS:
+        for i in range(5 + int(7 * tall)):
+            t, size = rng.random(), rng.uniform(0.8, 1.7) * (0.5 + 0.5 * k) * (0.6 + 0.4 * tall)
+            x = at + 3 * k + long * (0.52 * t - 0.2) + 2 * np.sin(g * 0.9 + i)
+            y = top[MARK_FOOT - 1, int(x) % MARK_LONG] - 0.4 - 0.7 * t + 0.35 * np.sin(g * 1.3 + i * 2)
+            x += max(0, y) ** 1.5 * LEAN
+            dx = ((xs + 0.5 - x + MARK_LONG / 2) % MARK_LONG - MARK_LONG / 2) / D
+            heap |= (dx * dx + (Y - y) ** 2 < size * size) & (Y > 0)
+    rgb[heap] = FOAM
+    rgb[heap & ~np.roll(heap, -1, 0)] = FOAM_SHADE
+    solid |= heap
+    alpha[heap] = 255
+    # A dark seam under it, so lit water and pale stone do not swallow it, and its light in them.
+    seam = (Y < 0) & (Y > -1)
+    rgb[seam] = CONTOUR
+    alpha[seam] = 190
+    # Clots thrown off the tallest swells, falling back as it grows.
+    rng = np.random.default_rng(35)
+    for i in range(26):
+        x = int(rng.random() * MARK_LONG)
+        up = (rng.random() + k * 1.7) % 1
+        base = top[MARK_FOOT - 1, x]
+        y = int(MARK_FOOT - (base + 0.6 + 3.2 * k * np.sin(np.pi * up)) * D)
+        if base > 3.2 and 0 <= y and not solid[y, x]:
+            rgb[y, x] = FOAM
+            alpha[y, x] = 255
+    return np.dstack([rgb, alpha]).astype(np.uint8)
+
+
+def climb(g):
+    """The same water going up a step's face, grown to step `g`: a thin sheet against the stone, ragged
+    on its open side."""
+    k = g / (GROWS - 1)
+    ys, xs = np.mgrid[0:CLIMB_LONG, 0:CLIMB_WIDE]
+    off = (CLIMB_WIDE - xs - 0.5) / D
+    n = lambda cells, seed: noise(ys * cells / CLIMB_LONG, np.full(ys.shape, 1.5 + g * 0.25), cells, seed)
+    wide = 1.2 + 0.5 * k + n(9, 41) * (0.8 + 2.2 * k) + n(27, 42) * 0.9
+    solid = off < wide
+    streak = noise(ys * 10 / CLIMB_LONG, off * 1.6 + 4, 10, 43)
+    rgb = water(wide - off, streak)
+    foam = solid & ((wide - off < 0.3 + 1.1 * n(33, 44)) | (streak > 0.78))
+    rgb[foam] = FOAM
+    rgb[foam & ~np.roll(foam, -1, 1)] = FOAM_SHADE
+    return np.dstack([rgb, np.where(solid, 255, 0)]).astype(np.uint8)
+
+
+def marks():
+    return (Image.fromarray(np.vstack([mark(g) for g in range(GROWS)])),
+            Image.fromarray(np.hstack([climb(g) for g in range(GROWS)])))
+
+
 if __name__ == "__main__":
     s = sheet()
+    along, up = marks()
+    along.save(MARK)
+    up.save(CLIMB)
     s.save(OUT)
     if "--sheet" in sys.argv:
         look = Image.new("RGBA", (CELL[0] * 2, CELL[1] * 4), (40, 42, 62, 255))
