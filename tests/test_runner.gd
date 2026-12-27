@@ -18,6 +18,7 @@ const SUITES := [
 	preload("res://tests/test_boss_practice.gd"),
 	preload("res://tests/test_animation.gd"),
 	preload("res://tests/test_systems.gd"),
+	preload("res://tests/test_spiral_map.gd"),
 	preload("res://tests/test_edge_shade.gd"),
 	preload("res://tests/test_deep_shade.gd"),
 	preload("res://tests/test_uneven_rock.gd"),

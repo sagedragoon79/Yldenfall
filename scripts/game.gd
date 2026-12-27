@@ -24,7 +24,8 @@ extends Node2D
 ##   --shot-attack=N            press Attack every N frames (a sword combo, for captures)
 ##   --film=DIR                 save every frame up to --shot-frames as DIR/0000.png ... (with
 ##                              --film-every=N, every Nth), for animated captures
-##   --map                      open the map before the screenshot
+##   --map[=RIGHT,DOWN,ZOOM]    open the map before the screenshot, panned and zoomed
+##   --walked=ZONE,...          mark those zones' rooms walked ("all" for every room)
 ##   --say=NPC                  open the dialog box on that NPC's lines (data/npcs.json)
 ##   --open=shop:ID|ringreader|trials|title|skills|pause|options|controls|journey|equipment|inventory
 ##                              (title: the nearest Ringreader names your rank; pair with --xp)
@@ -868,8 +869,19 @@ func _debug_open() -> void:
 		GameState.data.charts[zone] = true
 	if _args.has("pin"):
 		GameState.toggle_pin(world.room.id, player.global_position)
+	# Rooms walked already, by zone, or "all" (a full map for a screenshot).
+	for zone: String in String(_args.get("walked", "")).split(",", false):
+		for id: String in world.catalog:
+			if zone == "all" or String(world.catalog[id].zone) == zone:
+				GameState.visit(id)
 	if _args.has("map"):
 		map_screen.toggle()
+		# --map=RIGHT,DOWN,ZOOM pans it by UI pixels and zooms it.
+		var view := String(_args["map"]).split_floats(",", false)
+		if view.size() == 3:
+			map_screen.zoom_by(view[2])
+			map_screen.pan(Vector2(view[0], view[1]))
+			map_screen.settle()
 	if _args.has("say"):
 		var npc: Dictionary = GameData.npc(_args["say"])
 		GameState.say(npc.get("name", ""), Npc.lines(npc, "lines") if npc.has("lines") else [npc.get("greeting", "")])
