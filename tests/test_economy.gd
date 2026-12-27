@@ -2146,7 +2146,15 @@ func test_the_hospital_cures_poison_through_the_buttons() -> void:
 	var box := DialogBox.new()
 	arena.add_child(box)
 	await frames(3)
-	Drop.make(w.room, cell_feet(6, 19), "poison")
+	var flask := Drop.make(w.room, cell_feet(6, 19), "poison")
+	# It pops at a random speed: at the hardest one toward him he ran by before it could be
+	# taken (pass 808), so it lies on the floor first. This is that speed.
+	flask.velocity = Vector2(-40, -200)
+	for i in 120:
+		if flask._settled:
+			break
+		await frames(1)
+	check(flask._settled, "the flask lies on the floor")
 	p.hp = 30
 	var gold := p.gold
 	Input.action_press("move_right")

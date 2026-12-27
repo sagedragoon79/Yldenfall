@@ -29,6 +29,14 @@ uniform vec4 fill_band = vec4(0.06, 0.2, 0.3, 0.7);
 uniform vec2 key = vec2(1.0);
 // The room's light cast on a painted guardian (12.217): every tone is multiplied by it.
 uniform vec3 cast = vec3(1.0);
+// Deep water a guardian wades in (12.230): x its surface (world y), y how far under it he is
+// lost, in steps of 2 px. y of 0: none.
+uniform vec2 deep_water = vec2(0.0);
+varying float world_y;
+
+void vertex() {
+	world_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+}
 
 vec3 to_hsv(vec3 c) {
 	float mx = max(c.r, max(c.g, c.b));
@@ -75,5 +83,11 @@ void fragment() {
 		vec3 lifted = from_hsv(vec3(hsv.x, hsv.y + (1.0 - hsv.y) * lift.x, hsv.z + (1.0 - hsv.z) * lift.y));
 		c = mix(c, lifted, a);
 	}
-	COLOR = vec4(c, COLOR.a);
+	float seen = 1.0;
+	if (deep_water.y > 0.0) {
+		float under = max(floor((world_y - deep_water.x) / 2.0) * 2.0, 0.0);
+		seen = clamp(1.0 - under / deep_water.y, 0.0, 1.0);
+		seen *= seen;
+	}
+	COLOR = vec4(c, COLOR.a * seen);
 }
