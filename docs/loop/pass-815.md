@@ -16,10 +16,13 @@ updrafts as "flat, hard-edged purple panels with white specks and level bars, li
 
 - **Rising air** (bible 12.237): strands in four cool tones wind up from a broken seam in the floor, tear at both sides and break up at the head.
   `DriftAir` and `shaders/drift_air.gdshader`.
-- **Motes**: a third as many, on winding paths, with tails under them.
+- **Motes**: under half as many, on winding paths, with tails under them.
 - **The Crystal Dwarf**, in the Evercrown only: a cold pale glow, and a corruption cast that lifts and cools his steel. Vorrhallow's are unchanged.
 - **Changed by eye**: the first strands were wide and grey and read as waterfalls. The dwarf was first lifted by a gamma, which also greyed his
   dark keyline, so he is lifted by a gain.
+- **Changed after the grade.** The independent grade of the first draft (6.3) read the strands as "water, hair or kelp", the loudest shapes in the
+  room, with no source. They are half as strong now, thinner and straighter, they fade over a longer head, and the light over the seam is larger.
+  The graded pictures show the first draft.
 - Nothing changes in play. No PixelLab generations.
 - Before and after: `shots/pass-815-rising-air.png`.
 

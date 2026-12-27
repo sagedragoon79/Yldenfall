@@ -4841,9 +4841,9 @@ A foe with no growth sheets takes the cast alone, so a new species in the Evercr
 The pass 814 grade: the Drift Well's updrafts are "flat, hard-edged purple panels with white specks and level bars, like an overlay error", and the Crystal Dwarf there is "purple on purple".
 
 - **A source.** The air leaves a broken seam of light in the floor, longest near the middle, with a low pool of light over it. A pocket that ends in open air has no seam.
-- **A body.** Strands of light wind up the pocket in four tones of the stillglass's cool blue, on the art's own grid. They are brightest at the floor and dim as they climb. Both sides tear, and spread to the pocket's whole width at the foot, so no edge is ruled and the player can still see where the pull is wrong.
+- **A body.** Strands of light wind up the pocket in four faint tones of the stillglass's cool blue, on the art's own grid. They stay fainter than any foe: a first draft at twice the strength read as water or kelp. They are brightest at the floor and dim as they climb. Both sides tear, and spread to the pocket's whole width at the foot, so no edge is ruled and the player can still see where the pull is wrong.
 - **A head.** The strands break up into tongues of unlike height, under the pocket's top.
-- **Motes** are a third as many. Each winds up its own path with its tail under it, so a still picture shows which way it goes.
+- **Motes** are under half as many. Each winds up its own path with its tail under it, so a still picture shows which way it goes.
 - **The Crystal Dwarf in the Evercrown.** His magenta is that hall's own color, so there his glow is a cold pale light and corruption lifts and cools his steel (`Enemy.corrupt_cast`) where it darkens every other foe. His keyline stays near black and his glass stays the Everbloom's cyan. In Vorrhallow, a blue hall, he is unchanged.
 - The pull, the pocket's size and the dwarf's fight are unchanged.
 

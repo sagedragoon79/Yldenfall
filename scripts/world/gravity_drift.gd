@@ -13,12 +13,12 @@ const MOTE := Color("a8f0ec")
 const TAIL := Color("5a9cc0")
 ## A mote to every MOTE_EVERY square px of the pocket, rising at RISE px/s or a little
 ## more on a winding path, with a tail TAIL_STEPS steps of 2 px long under it.
-const MOTE_EVERY := 1300.0
+const MOTE_EVERY := 900.0
 const RISE := 34.0
 const TAIL_STEPS := 7
 ## The seam's light over the floor: how high it stands (px), and the most of it that shows.
-const POOL := 14.0
-const POOL_A := 0.3
+const POOL := 30.0
+const POOL_A := 0.7
 
 ## The pocket's cells (tiles).
 var cells := Rect2i()
@@ -96,14 +96,16 @@ func _draw() -> void:
 ## ends in open air has none.
 func _draw_seam(w: float, h: float) -> void:
 	var room := get_parent() as Room
+	if room == null or room.is_solid_at(position + Vector2(w * 0.5, h + 2.0)):
+		# The upper half of a soft light centred on the seam (the texture FoeGlow falls off in).
+		var half := Vector2(floorf(w * 0.55), POOL)
+		draw_texture_rect_region(FoeGlow.texture_for(half), Rect2(w * 0.5 - half.x, h - POOL, half.x * 2.0, POOL),
+				Rect2(0, 0, half.x * 2.0, POOL), Color(TAIL, POOL_A * (0.9 + 0.1 * sin(_t * 2.1))))
 	for part: Array in seam(w):
 		var x: float = part[0]
 		if room != null and not room.is_solid_at(position + Vector2(x, h + 2.0)):
 			continue
 		var beat := 0.85 + 0.15 * sin(_t * 2.1 + x * 0.3)
 		var k: float = part[2] * beat
-		for step in 4:
-			var up := POOL * k * (4 - step) / 4.0
-			draw_rect(Rect2(x - 3.0 + step, h - snappedf(up, 0.5), part[1] + 6.0 - step * 2.0, snappedf(up, 0.5)), Color(TAIL, POOL_A * k / 4.0))
 		draw_rect(Rect2(x, h - 1.0, part[1], 1.0), Color(TAIL, k))
 		draw_rect(Rect2(x + 0.5, h - 1.5, maxf(part[1] - 1.0, 0.5), 1.0), Color(MOTE, k))

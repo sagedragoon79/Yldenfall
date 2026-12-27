@@ -37,13 +37,13 @@ int tone_at(vec2 a) {
 	float east = (1.0 + 26.0 * noise(vec2(seed + 9.5, slow / 46.0))) * spread;
 	float side = clamp(min(a.x - west, size.x - a.x - east) / 20.0, 0.0, 1.0);
 	// The head breaks up into tongues of unlike height.
-	float head = clamp((a.y - 64.0 * noise(vec2(a.x / 15.0 + seed, t * 0.5))) / 60.0, 0.0, 1.0);
+	float head = clamp((a.y - 64.0 * noise(vec2(a.x / 15.0 + seed, t * 0.5))) / 130.0, 0.0, 1.0);
 	float whole = side * head * clamp(0.5 + foot / 16.0, 0.0, 1.0);
-	float x = a.x + 60.0 * (noise(vec2(seed + 21.5 + a.x / 120.0, slow / 58.0)) - 0.5);
-	float k = 0.55 * noise(vec2(x / 7.0 + seed, slow / 84.0)) + 0.45 * noise(vec2(x / 3.0 + seed + 31.0, fast / 46.0));
+	float x = a.x + 32.0 * (noise(vec2(seed + 21.5 + a.x / 120.0, slow / 58.0)) - 0.5);
+	float k = 0.55 * noise(vec2(x / 5.0 + seed, slow / 84.0)) + 0.45 * noise(vec2(x / 3.0 + seed + 31.0, fast / 46.0));
 	k += (whole - 1.0) * 0.75;
 	// It is brightest at its source and dims as it climbs.
-	k += 0.05 - 0.12 * foot / size.y;
+	k += 0.07 - 0.2 * foot / size.y;
 	k += 0.16 * whole * clamp(1.0 - foot / 70.0, 0.0, 1.0);
 	return k > 0.8 ? 4 : (k > 0.68 ? 3 : (k > 0.55 ? 2 : (k > 0.24 ? 1 : 0)));
 }
