@@ -4471,7 +4471,9 @@ The pass 785 grade: "the townspeople are flat pegs". They were. All 58 were one 
 - **Their own colors.** A cloth finds its ramp by hue first (`tone`), so a white coat is no longer pink. Shop portraits take the same ramps, so a keeper and their portrait match.
 - **Alive at rest.** A breath of two seconds lifts the shoulders and leaves the boots where they are, and each person blinks at their own time.
 
-**The rule:** a person is known by their outline before their color. Give a new person a garb and something of their trade.
+- **The hero's size (Sean, 2026-12-27: "our hero is quite a bit larger than other NPCs").** He grew from 46 px to 59 on 2026-11-30, and the townspeople were drawn after that to the old 46. `BODY` in the painter is 1.25 now: a man or a woman stands 52 to 62 px beside his 59, and a dwarf 40 to 43. The figure is rasterized at its new size, not blown up, so a pixel is still a pixel. Their contact shadow, their prompt and the point where a lamp lights them moved with them.
+
+**The rule:** a person is known by their outline before their color. Give a new person a garb and something of their trade. People are measured against the hero as he stands today.
 
 - **Not done here.** They stand still: no walk and no talking gesture. The portraits are still plain heads, without the garb.
 
@@ -4483,7 +4485,7 @@ The pass 790 grade: "the towns' houses are one round-topped shed, with doors sho
 
 - **Fourteen paintings** (`tools/art/house_fronts.py`, `assets/sprites/house_<town>_<whose>`), made in PixelLab at the hero's 2x density, to the standard of Market Row's shops (13.6). A town builds in what it stands on: Amberlee in stump, root and burl; Kettleforge in riveted stone and copper; Lampwick and Polesend in wet slate, reed and driftwood; Sylvarre in living branch and leaf; Carillon in pale stone under bells.
 - **Each belongs to someone who stands by it.** Kettleforge's larder hangs hams in its window and its infirmary herbs by its door; Lampwick's keysmith has a key for a sign and its lamplighter three lanterns; Polesend's tavern has its tankard and its ferryman a boat for a roof; Carillon's armorer hangs out a shield.
-- **A door is for walking through.** No door is under 46 px, the hero's height, or shorter than anyone who lives in its town.
+- **A door is for walking through.** No door is under the hero's height, or shorter than anyone who lives in its town. **Owed since 2026-12-27:** the paintings were made to a 46 px hero, and he is 59. Twelve of the fourteen doors are too low for him or for a neighbor; `SHORT` in the test lists them until each is raised, and it takes no new house.
 - **The windows are lights.** Each pane glows by its own fire, and the largest is a light in the room: it lies on the ground and the people before it (12.211) at 0.45 of a lamp's strength, so a white coat beside it keeps its folds, and in the Haar it clears 58 px of fog, less than a lamp post's 84.
 - **Amberlee waits.** Its three houses stand boarded and dark until the Heartwood Spring runs, as before. Its third house moved from over the sap pool to beside the Ringreader, and Lampwick's third came out from under its deck.
 

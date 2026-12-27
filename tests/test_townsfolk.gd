@@ -39,6 +39,30 @@ func test_townspeople_are_drawn_as_finely_as_the_hero() -> void:
 	check(bad.is_empty(), "every person is dressed, and drawn at the hero's density (%s)" % [bad])
 
 
+## The hero grew to 59 px and the townspeople stayed at 46 (Sean, 2026-12-27). Whoever
+## carries nothing over their head stands within a head's height of him; a dwarf comes
+## to his chest and no higher than his chin.
+func test_townspeople_are_the_heros_size() -> void:
+	var hero := _stands("hero128")
+	check(hero > 55.0, "the hero's own height is read (%.1f)" % hero)
+	for id: String in GameData.table("npcs"):
+		var look: Dictionary = GameData.npc(id).look
+		if look.get("hold", "") in ["staff", "spear", "pole", "lamp_pole"]:
+			continue
+		var share := _stands("npc_" + id) / hero
+		if look.get("build", "") == "dwarf":
+			check(share > 0.62 and share < 0.8, "%s is a dwarf beside the hero (%.2f)" % [id, share])
+		else:
+			check(share > 0.85 and share < 1.08, "%s is the hero's size (%.2f)" % [id, share])
+
+
+## How tall a sheet's first idle frame stands over its feet, in world pixels.
+func _stands(sheet: String) -> float:
+	var s := Sheet.get_sheet(sheet)
+	var img := (s.tex as Texture2D).get_image().get_region(Rect2i(Sheet.region(sheet, "idle", 0)))
+	return ((s.origin as Vector2).y - img.get_used_rect().position.y) / float(s.density)
+
+
 ## The soles are on the ground line, and nothing (a spear, a staff) is cut off by the cell.
 func test_townspeople_stand_on_the_ground_in_their_cells() -> void:
 	var bad: Array[String] = []

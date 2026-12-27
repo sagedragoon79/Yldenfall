@@ -11,10 +11,10 @@ const LEAF_READ := "leaf_read"
 const OUTLINE := Color("1d1a2b")
 
 ## Half the width of a person's contact shadow (bible 12.110).
-const SHADOW_HALF := 10.0
+const SHADOW_HALF := 12.0
 
 ## Where a person catches a lamp's light, from the feet.
-const CHEST := Vector2(0, -22)
+const CHEST := Vector2(0, -28)
 ## How far the light of a lamp right beside them lifts a person's colors: a
 ## multiply on their own paint, so their outline stays dark and nothing is drawn
 ## round or over them (design bible 12.211).
@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_to_group("npc")
 	info = GameData.npc(npc_id)
 	_look = info.get("look", {})
-	prompt_height = 50.0
+	prompt_height = 64.0
 	z_index = -1
 	add_child(ContactShadow.make(SHADOW_HALF))
 
