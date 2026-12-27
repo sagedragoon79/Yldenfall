@@ -55,6 +55,8 @@ const LEVELS := DeepShade.LEVELS
 
 ## Tiles over which the shade eases in from a wall's foot.
 const FOOT := 4
+## With `feet`, ground this many rows over the floor beside it is a wall, and no floor.
+const CLIFF := 12
 
 ## Whether the shade eases off toward a wall's foot. Set before `setup`.
 var feet := false
@@ -78,7 +80,13 @@ var _rects: Array = []
 func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32Array(), cover := false) -> void:
 	_size = size
 	tops = floor_tops(solids, size, skip)
-	_beside = tops if skip.is_empty() else floor_tops(solids, size)
+	_beside = floor_tops(solids, size)
+	if feet:
+		# The shade under a door's sill high over a floor was a dark slab with a ruled edge.
+		# That is a wall, and the deep shade's (design bible 12.238).
+		_beside = without_cliffs(_beside)
+		for x in size.x:
+			tops[x] = _beside[x] if tops[x] >= 0 else -1
 	if cover:
 		for x in size.x:
 			tops[x] = _beside[x] if tops[x] < 0 else -1
@@ -86,6 +94,25 @@ func setup(solids: Dictionary, size: Vector2i, skip := {}, deep := PackedFloat32
 	_eases = _foot_eases(solids) if feet else PackedFloat32Array()
 	_rects = build_rects()
 	queue_redraw()
+
+
+## `floors` less the ground on top of a cliff: each run of columns that stands `CLIFF`
+## rows or more over the column beside it.
+static func without_cliffs(floors: PackedInt32Array) -> PackedInt32Array:
+	var out := floors.duplicate()
+	var n := floors.size()
+	var first := 0
+	while first < n:
+		var last := first
+		while last + 1 < n and (floors[last + 1] < 0) == (floors[last] < 0) and absi(floors[last + 1] - floors[last]) < CLIFF:
+			last += 1
+		var over_west := first > 0 and floors[first - 1] - floors[first] >= CLIFF
+		var over_east := last + 1 < n and floors[last + 1] - floors[last] >= CLIFF
+		if floors[first] >= 0 and (over_west or over_east):
+			for x in range(first, last + 1):
+				out[x] = -1
+		first = last + 1
+	return out
 
 
 ## A wall's foot is where a floor's column stands beside one that is ground above it too.
@@ -172,7 +199,11 @@ func deep_alpha_at_pixel(px: Vector2) -> float:
 func _edge_top(x: int, edge: int) -> float:
 	var own := tops[x]
 	var n := x + edge
-	if n < 0 or n >= _size.x or _beside[n] < 0:
+	if n < 0 or n >= _size.x:
+		# The room's outer edge has no floor beyond it. A door's sill is a wall there, one
+		# column wide: at its own top it stood as a dark strip down the frame (12.238).
+		n = clampi(x - edge, 0, _size.x - 1)
+	if _beside[n] < 0:
 		return float(own)
 	return float(maxi(own, _beside[n]))
 
@@ -247,11 +278,12 @@ func build_rects() -> Array:
 	# with the weight between them (`DeepShade.field_at`'s x half).
 	var col_from := PackedInt32Array()
 	var col_to := PackedInt32Array()
-	var col_top := PackedFloat32Array()
-	var col_ease := PackedFloat32Array()
+	# In doubles, as the rule itself is worked out: a tie between two steps falls one way.
+	var col_top := PackedFloat64Array()
+	var col_ease := PackedFloat64Array()
 	var col_west := PackedInt32Array()
 	var col_east := PackedInt32Array()
-	var col_tx := PackedFloat32Array()
+	var col_tx := PackedFloat64Array()
 	col_from.resize(blocks)
 	col_to.resize(blocks)
 	col_top.resize(blocks)

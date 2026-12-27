@@ -265,7 +265,9 @@ func _rule_at(shade: FloorShade, b: Vector2i, covered: PackedInt32Array) -> floa
 	var level := FloorShade.level_at(shade.want_at_pixel(c), b)
 	if level <= 0:
 		return 0.0
-	var deep := DeepShade.level_at(shade.deep_alpha_at_pixel(c) / DeepShade.MAX_ALPHA, b)
+	# The field itself, as the deep shade steps it: through its opacity and back, a tie fell the other way.
+	var field := 0.0 if shade._deep.is_empty() else DeepShade.field_at(shade._deep, shade._size, c / FloorShade.TILE)
+	var deep := DeepShade.level_at(field, b)
 	var a := FloorShade.eased(FloorShade.alpha_for(level), DeepShade.alpha_for(deep))
 	return a if a > 0.002 else 0.0
 

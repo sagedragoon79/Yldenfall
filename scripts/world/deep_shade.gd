@@ -47,6 +47,16 @@ const LEVELS := 5
 ## Dither block size, world px.
 const GRAIN := 2
 
+## The zones whose lit rock reaches unevenly into the dark (design bible 12.238, pass 816).
+const UNEVEN: Array[String] = ["heartwood", "boughs", "haar", "sunken", "vorrhallow", "evercrown", "spires", "tower"]
+## The most tiles the light reaches past where it did, and the width of one swell of it.
+const REACH := 4.5
+const SWELL := 17.0
+## A swell never lifts a cell past this depth: the brightest stone stays at the edge.
+const SWELL_FLOOR := 2.0
+## Rows over the room's foot in which the swells die away: the ground is the floor shade's.
+const FOOT := 5.0
+
 const _BAYER := [
 	[0, 8, 2, 10],
 	[12, 4, 14, 6],
@@ -54,6 +64,13 @@ const _BAYER := [
 	[15, 7, 13, 5],
 ]
 
+static var _swell: FastNoiseLite
+
+## The room cell at the grid's corner, and whether the lit rock reaches unevenly.
+var origin := Vector2i.ZERO
+var uneven := false
+## The row under the room's last, where the swells have died away.
+var foot := 1 << 30
 var _solids: Dictionary
 var _size: Vector2i
 var _only: Dictionary
@@ -113,7 +130,7 @@ func setup(solids: Dictionary, size: Vector2i, only := {}, skip := {}, zone := "
 
 ## Recomputes the field and the rects (after the solid cells change).
 func rebuild() -> void:
-	_field = darkness_field(_solids, _size)
+	_field = darkness_field(_solids, _size, origin, uneven, _seed, foot)
 	if _floors:
 		cap_under_floors(_field, _size, FloorShade.floor_tops(_solids, _size))
 	_rects = build_rects(_field, _size, _only, _skip)
@@ -174,16 +191,44 @@ static func distance_field(solids: Dictionary, size: Vector2i) -> PackedInt32Arr
 
 
 ## Darkness 0..1 per cell from its distance to open air.
-static func darkness_for(distance: int) -> float:
-	return clampf((float(distance) - START) / SPAN, 0.0, 1.0)
+static func darkness_for(distance: float) -> float:
+	return clampf((distance - START) / SPAN, 0.0, 1.0)
 
 
-static func darkness_field(solids: Dictionary, size: Vector2i) -> PackedFloat32Array:
+## How deep a cell `distance` tiles from open air is drawn (design bible 12.238). Every
+## tone of a wall followed its edge at one distance, so each room had a lit border of one
+## width, like a picture frame. The lit rock now swells into the dark by up to `REACH`
+## tiles and draws back again, on a slow noise. The two cells at the edge stay as they were,
+## nothing is drawn deeper than it lies, and the steps are halves, so the shade's patterns
+## repeat. `foot` is the row under the room's last: there is no swell there or below.
+static func drawn_depth(distance: int, cell: Vector2i, room_seed: int, foot: int) -> float:
+	if distance <= 2 or cell.y >= foot:
+		return float(distance)
+	if _swell == null:
+		_swell = FastNoiseLite.new()
+		_swell.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_swell.frequency = 1.0 / SWELL
+		_swell.fractal_octaves = 2
+		_swell.fractal_gain = 0.4
+	var at := cell + Vector2i(room_seed & 1023, (room_seed >> 10) & 1023)
+	var swell := smoothstep(-0.2, 0.5, _swell.get_noise_2d(at.x, at.y)) * minf(1.0, (foot - cell.y) / FOOT)
+	return maxf(SWELL_FLOOR, distance - snappedf(REACH * swell, 0.5))
+
+
+static func darkness_field(solids: Dictionary, size: Vector2i, from := Vector2i.ZERO, swells := false, room_seed := 0, foot := 1 << 30) -> PackedFloat32Array:
 	var dist := distance_field(solids, size)
 	var f := PackedFloat32Array()
 	f.resize(dist.size())
 	for i in dist.size():
-		f[i] = darkness_for(dist[i])
+		if swells and dist[i] > START:
+			var cell := from + Vector2i(i % size.x, i / size.x)
+			f[i] = darkness_for(drawn_depth(dist[i], cell, room_seed, foot))
+			if cell.y < 0:
+				# Past the room's top the soffit's shade (12.102) has ended: a swell there is no
+				# lighter than the hanging mass under it.
+				f[i] = maxf(f[i], SoffitShade.HOLD * SoffitShade.MAX_ALPHA / MAX_ALPHA)
+		else:
+			f[i] = darkness_for(dist[i])
 	return f
 
 
