@@ -1430,5 +1430,18 @@
    "UI and menus": 6.3,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 816)",
+  "overall": 6.4,
+  "note": "Pass 816 spread (eight rooms, four fight frames and a shop). 6.3 at pass 815 with a different grader and a partly different set, so read the list, not only the number. Boxes cut out of black, first in the last five lists, is not in this one. What works: a palette and a motif for each zone, the taproot, Polesend's lamplight, the plaza's roofline, the hero found in almost every frame, and the two guardians. Its defects in order: small foes lost or unrelated to each other; hits without force; tiled wall mass, with tones that step on the tile grid; Skyrend's cluttered arena; flat, geometric backdrops; weak and unlike hazards; empty interiors with no landmark; the Warden cut off at the waterline; falls and updrafts that look laid on; a plain shop.",
+  "areas": {
+   "Art and cohesion": 6.5,
+   "Environments": 6.5,
+   "Characters and foes": 6.2,
+   "Combat readability": 5.9,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
