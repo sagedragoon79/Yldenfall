@@ -82,6 +82,7 @@ const ACCENTS := {
 	"thane_vorrund": [308.0, 22.0, 0.55, 0.45, 0.6, 0.4],  # the stillglass in him
 	"gloamweaver": [38.0, 14.0, 0.72, 0.6, 0.6, 0.5],  # her eyes; her lanterns are paler, and left alone
 	"drowned_warden": [184.0, 14.0, 0.5, 0.5, 0.6, 0.4],  # the spring's light: his eyes and his chest lamp
+	"hag_matriarch": [72.0, 10.0, 0.5, 0.66, 0.6, 0.6],  # the great wisp in her staff
 }
 
 ## Each foe's key (design bible 12.149): a gamma on its painted value and a

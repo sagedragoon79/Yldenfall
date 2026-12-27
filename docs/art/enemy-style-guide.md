@@ -243,6 +243,12 @@ What worked for the hero and the Shade Knight, cheapest first:
    and draw the weapon there, behind the body, so his fingers close over it. Look at it in place with
    `python3 tools/art/warden_clips.py --sheet OUT.png`. For a punch or a lunge, add "his chest stays
    in view, his back never shows": without it the figure turned its back to put the arm out.
+1g. **A hit on the ground paints its own sparks (art pass 14).** Asked to "drive" a staff "hard down into the
+   ground", the generator drew a sunburst at its foot, though the prompt said no effects. Ask for the motion without
+   the blow ("brings the staff down fast and sets its foot on the ground"), say "only her body and the staff move, the
+   ground and the air around her stay empty", and pin the last frame to the base. A foe that sinks or rises needs no
+   clip of its own: move its crouch down and cut it at the ground line (`tools/art/hag_clips.py`). Mark a glowing part
+   on every frame by its color (`orb` there), so the game's light sits on it.
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it

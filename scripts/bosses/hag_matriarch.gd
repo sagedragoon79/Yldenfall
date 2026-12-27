@@ -40,24 +40,33 @@ const MARKS_PHASE2 := 5
 const MARK_GAP := 40.0
 ## Groping for her staff after a broken hex: her opening.
 const FUMBLE := 1.4
+## Reeling from a parry.
+const STAGGER := 1.2
 const SUNK := 0.6
 const RISE := 0.4
 const CAST := 0.35
 const GUARD := 0.5
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.4
-const SCALE := 3.0
 
-const OUTLINE := Color("141a12")
-const REED := Color("8a8a4a")
-const REED_DARK := Color("5a5a2e")
-const MOSS := Color("4a7a3a")
-const MOSS_LIGHT := Color("7aaa52")
-const SKIN := Color("9aa88a")
-const STAFF := Color("5a4028")
-const WISP := Color("6fd08a")
-const WISP_LIGHT := Color("c8ffd0")
-const EYE := Color("e8ff9a")
+## Her sheet (design bible 8, pass 817; tools/art/hag_clips.py). Each frame marks the wisp in her
+## staff's crook ("hand"), and the game lights it there.
+const SHEET := "hag_matriarch"
+## Her box, standing, and on her knees as she gropes for the staff.
+const STANDING := Vector2(38, 70)
+const KNEELING := Vector2(50, 46)
+## How little of her box is left as the bog closes over her.
+const SUNK_BOX := 0.2
+## How far she goes in one turn of her walk (px): her feet hold the ground.
+const STRIDE := 30.0
+## The last of her intro, in which she turns side on, and of her fumble, in which she gets up.
+const TURN_TIME := 0.22
+const STAND_TIME := 0.3
+const GLOW_STEPS := 7
+const MUD := Color("1b2417")
+const MUD_LIP := Color("55663a")
+const WISP := Color("b4dc46")
+const WISP_LIGHT := Color("eeffa8")
 
 ## The mire's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 608, 208)
@@ -67,6 +76,8 @@ var _marks: Array[MireGrasp] = []
 var _daughter: MarshHag
 var _moves := 0
 var _crowded := 0.0
+## How far through her walk she is, in turns of it: backward as she backs away.
+var _stride := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -76,7 +87,7 @@ func _init() -> void:
 	gold_min = 60
 	gold_max = 80
 	xp = 120
-	body_size = Vector2(26, 44)
+	body_size = STANDING
 	knockback = 0.0
 	launchable = false
 	state = "dormant"
@@ -87,6 +98,8 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
 	add_to_group("light")
+	# Read now, so waking her does not stop the fight to load a sheet.
+	Sheet.get_sheet(SHEET)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -134,7 +147,7 @@ func stagger() -> void:
 		return
 	_fizzle()
 	super.stagger()
-	_stagger = 1.2
+	_stagger = STAGGER
 	velocity = Vector2.ZERO
 	Sfx.play("hag_fumble", 0.1, -4.0)
 
@@ -163,7 +176,30 @@ func take_hit(damage: int, dir: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if not dead:
+		_stride += velocity.x * facing * delta / STRIDE
+		_fit_box()
 	_clamp_to_arena()
+
+
+## Her box is what is seen of her: low while she gropes, and going down with her into the bog.
+func _fit_box() -> void:
+	var size := KNEELING if state == "fumble" and not is_staggered() else STANDING
+	size.y *= lerpf(1.0, SUNK_BOX, under())
+	if size != body_size:
+		set_body_size(size)
+
+
+## How much of her the bog has, 0 to 1.
+func under() -> float:
+	match state:
+		"sink_tell":
+			return clampf(state_time / tell(SINK_TELL), 0.0, 1.0)
+		"sunk":
+			return 1.0
+		"rise":
+			return 1.0 - clampf(state_time / RISE, 0.0, 1.0)
+	return 0.0
 
 
 func _think(delta: float) -> void:
@@ -367,52 +403,96 @@ func _process(delta: float) -> void:
 		super.die()
 
 
+## What she is drawn from this frame: [animation, seconds into it].
+func pose() -> Array:
+	var t := state_time
+	if is_staggered() and state != "dying":
+		return ["stagger", maxf(0.0, STAGGER - _stagger)]
+	match state:
+		"dormant":
+			return ["turn", 0.0]
+		"intro":
+			# She cackles facing us, then turns side on, as everything that moves is.
+			if t < INTRO_TIME - TURN_TIME:
+				return ["front", t]
+			return ["turn", t - (INTRO_TIME - TURN_TIME)]
+		"hex_tell", "call_tell", "cast":
+			return [state, t]
+		"fumble":
+			var down := Sheet.length(SHEET, "fumble")
+			if t < down:
+				return ["fumble", t]
+			if t < FUMBLE - STAND_TIME:
+				return ["grope", t - down]
+			return ["fumble", maxf(0.0, (FUMBLE - t) / STAND_TIME) * (down - 0.01)]
+		"sink_tell", "sunk", "rise":
+			return ["sink", under() * (Sheet.length(SHEET, "sink") - 0.01)]
+		"dying", "dead":
+			return ["death", t]
+	if absf(velocity.x) > 1.0:
+		return ["walk", fposmod(_stride, 1.0) * Sheet.length(SHEET, "walk")]
+	return ["idle", t]
+
+
+## Where the wisp hangs in what is drawn now (world px from her feet), or INF when it is hidden.
+func wisp() -> Vector2:
+	var p := pose()
+	var info := Sheet.info(SHEET, p[0], Sheet.frame_at(SHEET, p[0], p[1]))
+	if not visible or not info.has("hand"):
+		return Vector2.INF
+	return Vector2(float(info.hand[0]) * facing, float(info.hand[1]))
+
+
+## Her spells gather on the wisp. As she sinks nothing does: the bubbles are the sign (bible 8).
+func glints_in(_sheet: String, anim: String) -> bool:
+	return state in ["hex_tell", "call_tell"] and wisp() != Vector2.INF and anim in ["hex_tell", "call_tell"]
+
+
+func glint_point(sheet: String, anim: String, frame: int) -> Vector2:
+	var s := Sheet.get_sheet(sheet)
+	var at: Array = Sheet.info(sheet, anim, frame).hand
+	return Vector2(at[0], at[1]) * float(s.density) + (s.origin as Vector2)
+
+
+## She draws herself up in the art; leaned and stretched as well she would leave her own box.
+func rears() -> bool:
+	return false
+
+
 func _draw() -> void:
 	if not visible:
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	var hot := state.ends_with("_tell") and telegraph_pulse()
-	var sink := 0
-	match state:
-		"sink_tell":
-			sink = int(state_time / SINK_TELL * 8.0)
-		"rise":
-			sink = 8 - int(state_time / RISE * 8.0)
-		"dying":
-			sink = int(state_time / DYING_TIME * 14.0)
-	var raise := 3 if state in ["hex_tell", "call_tell", "cast"] else 0
-	var by := -15 + sink
-	# The shawl of reeds: a wide bell of dry stalks over the bog.
-	_px(-9, by - 4, 18, 19 - sink, OUTLINE)
-	_px(-8, by - 3, 16, 17 - sink, REED)
-	for k in 5:
-		_px(-7 + k * 3, by, 1, 13 - sink, REED_DARK)
-	# Her face, hunched under a heap of moss.
-	_px(-1, by - 9, 8, 7, OUTLINE)
-	_px(0, by - 8, 6, 5, SKIN)
-	_px(3, by - 7, 2, 1, EYE if not hot else Color.WHITE)
-	_px(-3, by - 12, 11, 4, MOSS)
-	_px(-2, by - 13, 6, 2, MOSS_LIGHT)
-	_px(-5, by - 9, 3, 9, MOSS)
-	# The staff: a crooked willow with the great wisp in its crook.
-	var sx := 9
-	_px(sx, by - 14 - raise, 2, 29 - sink + raise, STAFF)
-	_px(sx - 1, by - 16 - raise, 4, 2, STAFF)
-	var glow := WISP_LIGHT if hot else WISP
-	draw_circle(Vector2((sx + 1) * SCALE * 0.5, (by - 19 - raise) * SCALE * 0.5), 5.0 + (2.0 if hot else 0.0), Color(glow, 0.35))
-	_px(sx - 1, by - 21 - raise, 4, 4, glow)
-	if state == "fumble":
-		# The staff lies in the mud; she gropes for it.
-		_px(4, -2, 14, 2, STAFF)
-	wash(flashing())
+	var now := pose()
+	var hot := state in ["hex_tell", "call_tell"]
+	var at := wisp()
+	if at != Vector2.INF:
+		# Its glow in the fog, falling off in steps, wider as it flares.
+		var r := 11.0 + sin(state_time * 6.0)
+		if hot:
+			r += 9.0 * clampf(state_time / 0.3, 0.0, 1.0) + (2.0 if telegraph_pulse() else 0.0)
+		draw_set_transform(Vector2.ZERO)
+		for i in GLOW_STEPS:
+			draw_circle(at, r * (1.0 - float(i) / GLOW_STEPS), Color(WISP, 0.035 if not hot else 0.06))
+	draw_sheet(SHEET, now[0], now[1], flashing() or (hot and telegraph_pulse()))
+	if at != Vector2.INF and hot:
+		# The wisp itself flares, the glint's arms standing out of it.
+		draw_set_transform(Vector2.ZERO)
+		var core := 4.0 + (1.0 if telegraph_pulse() else 0.0)
+		draw_circle(at, core + 1.0, WISP)
+		draw_circle(at, core, WISP_LIGHT)
+	if under() > 0.0 or (state == "dying" and state_time > DYING_TIME * 0.6):
+		_draw_bog()
+
+
+## The mud that closes over her: a dark lip on the ground, and bubbles coming up through it.
+func _draw_bog() -> void:
 	draw_set_transform(Vector2.ZERO)
-
-
-## Draws a rect of the design (laid out in units of 1/SCALE half-pixels),
-## snapped to the half-pixel grid so neighbouring rects still tile.
-func _px(x: int, y: int, w: int, h: int, color: Color) -> void:
-	var x0 := floorf(x * SCALE)
-	var y0 := floorf(y * SCALE)
-	var x1 := maxf(floorf((x + w) * SCALE), x0 + 1.0)
-	var y1 := maxf(floorf((y + h) * SCALE), y0 + 1.0)
-	draw_rect(Rect2(x0 * 0.5, y0 * 0.5, (x1 - x0) * 0.5, (y1 - y0) * 0.5), color)
+	for i in 9:
+		var x := -36.0 + i * 8.0
+		var up := 1.0 + absf(sin(state_time * 7.0 + i * 1.7)) * 1.5
+		draw_rect(Rect2(x, -roundf(up * 2.0) * 0.5, 8.0, 2.5), MUD)
+		draw_rect(Rect2(x + 1.0, -roundf(up * 2.0) * 0.5, 5.0, 0.5), MUD_LIP)
+	for i in 6:
+		var k := fposmod(state_time * 1.8 + i * 0.37, 1.0)
+		var size := 1.0 + float(i % 3)
+		draw_rect(Rect2(-30.0 + i * 12.0, -2.0 - roundf(k * 7.0), size, size), Color(MUD_LIP.lerp(WISP, 0.35), 1.0 - k))

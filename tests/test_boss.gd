@@ -4890,6 +4890,105 @@ func test_the_matriarch_calls_one_daughter_at_a_time() -> void:
 	check(hags.is_empty(), "and her daughter sinks with her")
 
 
+## Pass 817: every state she can be in has a clip, one tell never looks like another, and
+## the wisp the game lights is the one in the drawing.
+func test_the_matriarch_is_drawn_from_her_sheet() -> void:
+	var m := HagMatriarch.new()
+	for way: int in [1, -1]:
+		m.facing = way
+		for s: String in ["dormant", "intro", "walk", "hex_tell", "cast", "fumble", "sink_tell", "sunk", "rise", "call_tell", "dying"]:
+			m.state = s
+			for t: float in [0.0, 0.1, 0.35, 0.9, 1.3, 5.0]:
+				m.state_time = t
+				var now := m.pose()
+				check(Sheet.has_anim(HagMatriarch.SHEET, now[0]) and now[1] >= 0.0, "%s at %.2f has a clip (%s)" % [s, t, now])
+		for s: String in ["hex_tell", "call_tell"]:
+			m.state = s
+			m.state_time = 0.4
+			check(m.pose()[0] == s, "%s has a pose of its own" % s)
+			check(m.wisp() != Vector2.INF and signf(m.wisp().x) == way, "%s: the wisp is before her (%s)" % [s, m.wisp()])
+			check(m.glints_in(HagMatriarch.SHEET, s), "%s gathers on it" % s)
+	m.facing = 1
+	# The staff goes up over her for a hex, and stays planted as she calls.
+	m.state = "walk"
+	m.state_time = 0.0
+	var rest := m.wisp().y
+	m.state = "hex_tell"
+	m.state_time = Enemy.MIN_TELEGRAPH
+	check(m.wisp().y < rest - 30.0, "the staff is up before the shortest tell is out (%.0f, at rest %.0f)" % [m.wisp().y, rest])
+	m.state = "call_tell"
+	check(absf(m.wisp().y - rest) < 8.0, "she calls with the staff planted (%.0f)" % m.wisp().y)
+	# She backs away with her steps run backward.
+	m.state = "walk"
+	m.velocity.x = -HagMatriarch.WALK_SPEED
+	m._stride = -0.25
+	check(m.pose()[0] == "walk" and is_equal_approx(m.pose()[1], 0.75 * Sheet.length(HagMatriarch.SHEET, "walk")), "backing off, her walk runs backward (%s)" % [m.pose()])
+	m.velocity.x = 0.0
+	check(m.pose()[0] == "idle", "standing, she stands")
+	m.free()
+	# On the wisp's own light in the frame: the marked point is painted yellow-green.
+	var sheet := Sheet.get_sheet(HagMatriarch.SHEET)
+	var img := (sheet.tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	for anim: String in ["idle", "walk", "cast", "stagger", "grope"]:
+		var frames_in: Array = sheet.animations[anim].frames
+		for f in frames_in.size():
+			var at: Array = frames_in[f].hand
+			var px := Vector2i(Sheet.region(HagMatriarch.SHEET, anim, f).position + Vector2(at[0], at[1]) * float(sheet.density) + (sheet.origin as Vector2))
+			var c := img.get_pixelv(px)
+			check(c.g > 0.6 and c.g > c.b + 0.25, "%s %d: the wisp is where it is marked (%s)" % [anim, f, c])
+	# She stands on the ground line, as tall as her box and a little over.
+	var box := img.get_region(Rect2i(Sheet.region(HagMatriarch.SHEET, "idle", 0))).get_used_rect()
+	check(absf(box.end.y - (sheet.origin as Vector2).y) <= 3.0, "her feet are on the ground (%d)" % box.end.y)
+	var tall := box.size.y / float(sheet.density)
+	check(tall >= HagMatriarch.STANDING.y and tall <= HagMatriarch.STANDING.y + 16.0, "she is as tall as her box, and her staff (%.1f)" % tall)
+	check(FileAccess.get_file_as_string("res://docs/design-bible.md").contains("`test_the_matriarch_is_drawn_from_her_sheet`"), "bible 8 names the test")
+
+
+## Her box is what is seen of her: whole, on her knees, and going down into the bog.
+func test_the_matriarchs_box_is_what_is_seen_of_her() -> void:
+	var r := await _matriarch_world()
+	var m: HagMatriarch = r[1]
+	m.set_state("walk")
+	await frames(2)
+	check(m.body_size == HagMatriarch.STANDING, "she stands %s" % m.body_size)
+	m.set_state("fumble")
+	await frames(2)
+	check(m.body_size == HagMatriarch.KNEELING, "groping she is low (%s)" % m.body_size)
+	m.set_state("sink_tell")
+	var last := INF
+	while m.state == "sink_tell":
+		await frames(1)
+		if m.state == "sink_tell":
+			check(m.body_size.y <= last, "she only goes down (%.1f)" % m.body_size.y)
+			last = m.body_size.y
+	check(last < HagMatriarch.STANDING.y * 0.4, "nearly under as the bog closes (%.1f)" % last)
+	var stood := await _until(func() -> bool: return m.state == "walk" and m.body_size == HagMatriarch.STANDING, 120)
+	check(stood, "risen, she stands whole again")
+	check(m.is_on_floor(), "on the ground")
+
+
+func test_the_beaten_matriarch_is_seen_to_go_under() -> void:
+	var r := await _matriarch_world()
+	var m: HagMatriarch = r[1]
+	var drawn := {}
+	m.draw.connect(func() -> void:
+		if m.state == "dying":
+			var now := m.pose()
+			drawn[Sheet.frame_at(HagMatriarch.SHEET, now[0], now[1])] = now[0])
+	m.hp = 1
+	m.stagger()
+	m.take_hit(500, Vector2.RIGHT)
+	check(m.state == "dying", "beaten, she goes down")
+	for i in 600:
+		if not is_instance_valid(m) or m.state != "dying":
+			break
+		await frames(1)
+	var all: int = Sheet.get_sheet(HagMatriarch.SHEET).animations["death"].frames.size()
+	check(drawn.size() == all and drawn.values().all(func(a: String) -> bool: return a == "death"), "every frame of her fall is drawn (%d of %d)" % [drawn.size(), all])
+
+
 func test_the_matriarch_gives_mana_dew() -> void:
 	var w := make_world({}, MATRIARCH_ROOM, cell_feet(1, 16))
 	var p := w.player
