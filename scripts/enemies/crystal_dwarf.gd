@@ -51,6 +51,12 @@ const GLOW_HIGH := 9.0
 const CRYSTAL_AT := Vector2(-3, -20)
 const GLOW_REACH := Vector2(30, 28)
 
+## In the Evercrown his crystal's own magenta is the hall's, so it left him violet on violet
+## (bible 12.237): there his glow is a cold pale light, and corruption lifts
+## and cools his steel, where it darkens every other foe. His keyline is near black and stays so.
+const COLD_LIGHT := Color("a4e4f4")
+const COLD_CAST := Color(1.25, 1.42, 1.42)
+
 var _struck := false
 var _behind_time := 0.0
 var _cool := 0.0
@@ -78,12 +84,13 @@ func _init() -> void:
 	contact_damage = 14
 	body_size = Vector2(20, 28)
 	knockback = 30.0
+	corrupt_cast = COLD_CAST
 
 
 func _ready() -> void:
 	super._ready()
 	glow = FoeGlow.new()
-	glow.color = CRYSTAL_LIGHT
+	glow.color = COLD_LIGHT if FoeLight.zone_of(self) == "evercrown" else CRYSTAL_LIGHT
 	glow.reach = GLOW_REACH
 	glow.at = CRYSTAL_AT
 	add_child(glow)

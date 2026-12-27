@@ -213,6 +213,8 @@ const CORRUPT_GOLD := 2
 const CORRUPT_XP := 2
 ## What a corrupted body's colours are multiplied by (12.236).
 const CORRUPT_CAST := Color(0.95, 0.84, 1.0)
+## The cast this foe takes when it is corrupted; a foe whose own color is the hall's sets another.
+var corrupt_cast := CORRUPT_CAST
 ## The stillglass grown through this foe; null unless it is corrupted.
 var growth: CorruptionGrowth
 
@@ -373,7 +375,7 @@ func _corrupt() -> void:
 	poison_drops = true
 	# A violet cast over the body, light enough to leave it its values (12.236), and
 	# the glass that has grown through it.
-	self_modulate = CORRUPT_CAST
+	self_modulate = corrupt_cast
 	growth = CorruptionGrowth.new()
 	add_child(growth)
 

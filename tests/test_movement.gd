@@ -413,23 +413,91 @@ func test_wrong_gravity_lifts_a_jump_and_slows_a_fall() -> void:
 	check_near(start_y - min_y, q.tuning.full_jump_height, 3.0, "outside it a jump is a normal jump")
 
 
-## Bible 12.16: the drift pocket is drawn as a feathered shaft of light, not a
-## flat translucent box. Its wash profile fades to nothing at the two sides,
-## brightens toward the core, and fades in at the floor and out at the crown, so
-## it reads as a column you pass through rather than a solid glass volume.
-func test_the_drift_pocket_reads_as_a_feathered_column() -> void:
-	var w := 96.0
-	# The two sides feather away; the interior and core carry the wash.
-	check(GravityDrift.column_alpha(0.0, w) < 0.03, "the left edge feathers to nothing")
-	check(GravityDrift.column_alpha(w, w) < 0.03, "the right edge feathers to nothing")
-	check(GravityDrift.column_alpha(w * 0.5, w) > 0.5, "the interior carries the wash")
-	check(GravityDrift.column_alpha(w * 0.5, w) > GravityDrift.column_alpha(16.0, w),
-			"and the core is brighter than the interior's edge")
-	# The vertical envelope fades the shaft in at the floor and out at the crown.
-	var h := 400.0
-	check(GravityDrift.rise_alpha(0.0, h) < 0.03, "the crown fades out")
-	check(GravityDrift.rise_alpha(h, h) < 0.03, "the floor fades in")
-	check(GravityDrift.rise_alpha(h * 0.5, h) > 0.99, "the body is full")
+## Bible 12.237: the air in a drift pocket has torn sides and a ragged head, so it has no
+## ruled edge, and it still fills the pocket well enough to show where the pull is wrong.
+func test_drift_air_has_no_ruled_edge() -> void:
+	var of := Vector2(192, 400)
+	var wests := {}
+	var filled := 0
+	var rows := 0
+	for y in range(140, 396, 8):
+		var first := -1
+		var last := -1
+		for x in range(0, 192, 2):
+			if DriftAir.tone_at(Vector2(x, y) + Vector2(0.5, 0.5), of, 2.0) > 0:
+				first = x if first < 0 else first
+				last = x
+		wests[first] = true
+		filled += last - first
+		rows += 1
+	var span: int = wests.keys().max() - wests.keys().min()
+	check(wests.size() >= 6 and span >= 16, "its side tears in and out (%d places over %d px)" % [wests.size(), span])
+	check(filled / rows >= 192 * 0.7, "it fills most of the pocket (%d of 192)" % (filled / rows))
+	var tops := {}
+	for x in range(40, 152, 8):
+		for y in range(0, 200, 2):
+			if DriftAir.tone_at(Vector2(x, y) + Vector2(0.5, 0.5), of, 2.0) > 0:
+				tops[y] = true
+				break
+	check(tops.size() >= 5 and not tops.has(0), "its head breaks into tongues under the pocket's top (%s)" % [tops.keys()])
+
+
+## It climbs: a moment later the same strands stand higher. And it is brightest at the floor.
+func test_drift_air_rises_from_a_bright_foot() -> void:
+	var of := Vector2(192, 400)
+	var up := 0
+	var down := 0
+	var foot := 0
+	var crown := 0
+	for y in range(150, 340, 6):
+		for x in range(30, 162, 4):
+			var a := Vector2(x + 0.5, y + 0.5)
+			var now := DriftAir.tone_at(a, of, 1.0)
+			up += absi(now - DriftAir.tone_at(a - Vector2(0, 18), of, 1.25))
+			down += absi(now - DriftAir.tone_at(a + Vector2(0, 18), of, 1.25))
+	for x in range(30, 162, 2):
+		for k in 12:
+			foot += DriftAir.tone_at(Vector2(x + 0.5, 396.5 - k * 4), of, 1.0 + k)
+			crown += DriftAir.tone_at(Vector2(x + 0.5, 130.5 - k * 4), of, 1.0 + k)
+	check(up * 3 < down * 2, "the strands move up (%d off going up, %d going down)" % [up, down])
+	check(foot > crown * 1.3, "brightest where it leaves the floor (%d to %d)" % [foot, crown])
+
+
+## The shader and `DriftAir.tone_at` are one sum: every number in one is in the other.
+func test_drift_air_shader_and_script_agree() -> void:
+	var num := RegEx.create_from_string("\\b\\d+\\.\\d+\\b")
+	var found := []
+	for from: Array in [["res://shaders/drift_air.gdshader", "int tone_at(", "\n}"], ["res://scripts/world/drift_air.gd", "static func tone_at(", "\n\treturn 4"]]:
+		var text := FileAccess.get_file_as_string(from[0])
+		var start := text.find(from[1])
+		start = text.find("{" if from[1].begins_with("int") else ":\n", start)
+		var end := text.find("\n", text.find("k > ", start))
+		var nums := []
+		for m in num.search_all(text.substr(start, end - start)):
+			nums.append(m.get_string())
+		nums.sort()
+		found.append(nums)
+	check(found[0].size() > 30 and found[0] == found[1], "the same %d numbers" % found[0].size())
+
+
+## The motes ride up inside the pocket with their tails under them, and the seam they come
+## from is broken, not one bar.
+func test_drift_motes_rise_from_a_broken_seam() -> void:
+	var rises := true
+	var inside := true
+	for i in 20:
+		var a := GravityDrift.mote_at(i, 96.0, 4000.0, 3.0)
+		rises = rises and GravityDrift.mote_at(i, 96.0, 4000.0, 3.1).y < a.y and GravityDrift.mote_at(i, 96.0, 4000.0, 3.0, 6.0).y > a.y
+		inside = inside and a.x >= 0.0 and a.x <= 96.0
+	check(rises, "every mote climbs, its tail below it")
+	check(inside, "and stays in the pocket")
+	var parts := GravityDrift.seam(96.0)
+	var lengths := {}
+	var apart := true
+	for k in parts.size():
+		lengths[parts[k][1]] = true
+		apart = apart and parts[k][0] + parts[k][1] <= 96.0 and (k == 0 or parts[k][0] > parts[k - 1][0] + parts[k - 1][1])
+	check(parts.size() >= 5 and lengths.size() >= 4 and apart, "the seam is broken into runs of unlike length (%d)" % parts.size())
 
 
 ## A pool 10 tiles deep (rows 8-17) with a stone bank on its right whose top is
