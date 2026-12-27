@@ -36,8 +36,10 @@ starting another foe.
   an outline and a light (`FoeLight.FILL_GAIN`, bible 12.89). So paint the body's planes as mid
   tones (luma 0.2 to 0.4) and keep the line under 0.06: a body painted near black takes no
   fill and stays a smudge in a dark hall.
-- **Corruption** (the Evercrown's grown-through foes) is a code tint and a code growth
-  (`CorruptionGrowth`). Do not draw stillglass into a foe's base art unless the foe is made
+- **Corruption** (the Evercrown's grown-through foes) is a code tint and a growth
+  painted over the finished sheet (`CorruptionGrowth`, `tools/art/glassgen.py`, bible 12.236), one for
+  each species and always behind the body. A new foe there needs a row in `GROWTHS`; rerun the painter
+  when a sheet changes. Do not draw stillglass into a foe's base art unless the foe is made
   of it (Crystal Dwarf, Glass Slug).
 - **A foe made of stillglass is a light.** It carries a `FoeGlow` (bible 12.52): a stepped,
   dithered glow in its crystal's colour, drawn behind it and never on it, brighter in its tell

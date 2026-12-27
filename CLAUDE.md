@@ -30,6 +30,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Drowned Warden's wave and its mark (bible 12.230 and 12.231): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
 - The Ylden's taproot in the Taproot Vault (bible 12.235): `python3 tools/art/taproot_paint.py` (`--sheet OUT.png` to look at it).
+- The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
+  after `castgen.py` changes one of those foes' sheets.
 - What the deep mass holds, buried roots, glass seams and broken beds (bible 12.229): `python3 tools/art/deepgen.py` (`--sheet OUT.png` to look at them).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
