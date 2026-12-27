@@ -1404,5 +1404,18 @@
    "UI and menus": 7.0,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 814)",
+  "overall": 6.6,
+  "note": "Pass 814 spread (seven rooms, four fight frames and a shop). 6.6 at pass 813 with a different grader and a partly different set, so read the list, not only the number. The shared cyan crystal, sixth in the last list, is not in this one. What works: the taproot, the crucible and the layered city as focal points, and the silhouettes of the Drowned Warden and Skyrend, the Warden's trident above all. Its defects in order: foes sink into the scene, the Crystal Dwarf purple on purple; dead black mass; terrain that reads as a grid; small muddled hits; the Drift Well's falls as flat purple panels; Skyrend assembled from parts; the Warden's flat backdrop and waterline; comb-like spikes; light shafts from solid ceilings; the shop's portrait, icons and gap.",
+  "areas": {
+   "Art and cohesion": 6.8,
+   "Environments": 6.7,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.2,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
