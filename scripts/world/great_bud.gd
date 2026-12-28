@@ -21,14 +21,17 @@ const REST := 0.74
 const LIT := 1.0
 ## The light it throws on the flesh near it and on the ground under it (RoomLight).
 const REACH := 250.0
-## The air lit round the split.
-const AIR := 170.0
+## How far a glow of its light in the air reaches, and how strong it is round the split.
+const AIR := 180
 const AIR_ALPHA := 0.3
 ## The haze its light hangs in over the knoll, so whoever stands there is dark on light:
-## its middle from the origin, its reach and its strength.
+## its middle from the origin, and its strength.
 const HAZE := Vector2(0, 306)
-const HAZE_REACH := 190.0
 const HAZE_ALPHA := 0.2
+
+## The glow both are drawn with: `SoftGlow`'s falloff at one pixel to a block of its grain.
+## At its full size a glow this wide took a third of the room's load to paint.
+static var _air: ImageTexture
 
 var _t := 0.0
 
@@ -70,10 +73,23 @@ static func place() -> Rect2:
 	return Rect2(Vector2(-size.x * 0.5, -SUNK), size)
 
 
+static func air() -> ImageTexture:
+	if _air == null:
+		var wide := AIR * 2 / FoeGlow.GRAIN
+		var img := Image.create(wide, wide, false, Image.FORMAT_RGBA8)
+		for y in wide:
+			for x in wide:
+				var level := FoeGlow.level_at(x * FoeGlow.GRAIN - AIR, y * FoeGlow.GRAIN - AIR, Vector2(AIR, AIR))
+				img.set_pixel(x, y, Color(1, 1, 1, FoeGlow.level_alpha(level)))
+		_air = ImageTexture.create_from_image(img)
+	return _air
+
+
 func _draw() -> void:
 	if alight():
-		SoftGlow.draw(self, HAZE, HAZE_REACH, GLOW, HAZE_ALPHA)
-		SoftGlow.draw(self, SPLIT, AIR, GLOW, AIR_ALPHA)
+		var reach := Vector2(AIR, AIR)
+		draw_texture_rect(air(), Rect2(HAZE - reach, reach * 2.0), false, Color(GLOW, HAZE_ALPHA))
+		draw_texture_rect(air(), Rect2(SPLIT - reach, reach * 2.0), false, Color(GLOW, AIR_ALPHA))
 	draw_texture_rect_region(ART, place(), cell(0))
 	if alight():
 		draw_texture_rect_region(ART, place(), cell(1), Color(1, 1, 1, beat()))

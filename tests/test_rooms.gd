@@ -437,6 +437,17 @@ func test_the_threshold_hangs_round_the_great_bud() -> void:
 	check(buds.size() == 1, "one great bud hangs in it")
 	var bud: GreatBud = buds[0]
 	var stands := Rect2(bud.global_position + GreatBud.place().position, GreatBud.place().size)
+	# Each bat hangs where whoever walks under it wakes it.
+	var bats := 0
+	for n in room.get_children():
+		if n is GearBat:
+			var c := (n as GearBat).center()
+			var y := int(c.y / 16.0)
+			while not room.looks_solid(Vector2i(int(c.x / 16.0), y)):
+				y += 1
+			var ground := y * 16.0 if c.x > 26 * 16 else 26 * 16.0  # the west one, from the landing's edge
+			bats += int(ground - 20.0 - c.y < GearBat.WAKE_RANGE.y)
+	check(bats == 2, "both bats wake for a hero under them (%d)" % bats)
 	check(absf(stands.get_center().x - room.pixel_rect().get_center().x) < 32.0, "in the middle (%s)" % stands)
 	check(room.is_solid_at(stands.position + Vector2(stands.size.x * 0.5, 2.0)), "its stem comes out of the roof")
 	check(stands.size.y > 200.0 and stands.end.y < 26 * 16 - 64, "it is taller than four men, and a man walks under it (%s)" % stands)
@@ -472,6 +483,13 @@ func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
 		low = minf(low, bud.beat())
 		high = maxf(high, bud.beat())
 	check(low < 0.8 and high > 0.95, "it beats (%.2f to %.2f)" % [low, high])
+	var small := GreatBud.air().get_image()
+	var k := FoeGlow.GRAIN
+	var same := true
+	for at: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(-61, 30), Vector2i(99, -40), Vector2i(-150, -60)]:
+		var want := FoeGlow.level_alpha(FoeGlow.level_at(at.x, at.y, Vector2(GreatBud.AIR, GreatBud.AIR)))
+		same = same and absf(small.get_pixel((at.x + GreatBud.AIR) / k, (at.y + GreatBud.AIR) / k).a - want) < 0.01
+	check(same and small.get_width() * k == GreatBud.AIR * 2, "its glow is the soft glow, painted at a pixel to a block")
 	GameState.set_flag("cleared")
 	var dead := GreatBud.new()
 	arena.add_child(dead)

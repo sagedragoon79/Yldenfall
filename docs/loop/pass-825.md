@@ -20,8 +20,10 @@ Threshold's even pillars, its near-black mass and the foes lost in it.
 - **The vault is one shape**, and the floor rises and falls by slopes. No pillar is left.
 - **What was played is kept**: the helm's pocket, the shrine, the trench's four spikes and the seven foes. Old saves keep the helm and their rest.
 
-Changed by eye: the petals' edges came onto the palette as red, which the zone keeps for what hurts, so they are wine. A bat hung over the way in and flew
-at once; it hangs where it did, over the shrine. The haze under the bud was added for the knight.
+Changed by eye: the petals' edges came onto the palette as red, which the zone keeps for what hurts, so they are wine. The haze under the bud was added for the knight.
+
+Found by the first full run and fixed: a bat's loot stuck in the low roof, neither bat hung low enough to wake (170 px), and the bud's two glows took half
+of the room's load to paint (400 ms, now 202).
 
 PixelLab: 25 generations (subscription), one picture, kept at the first try.
 
@@ -30,6 +32,7 @@ Before and after: `shots/pass-825-threshold.png`.
 ## Tests
 
 - New: `test_the_threshold_hangs_round_the_great_bud`, `test_the_great_bud_goes_dark_with_the_everbloom`, and `test_the_shipped_great_bud_is_fresh` in `tools/art/test_tilegen.py`.
+- The first of them holds both bats within waking reach of the ground under them, and the second holds the glow to `SoftGlow`'s falloff.
 - Changed: three tests that name the helm's cell or the floor's height.
 - Mutation checks: the old room, a rest moved to the wrong column, no move for the helm, a bud with no beat and a bud that never goes dark each fail a test.
 
