@@ -37,6 +37,7 @@ func _watch(h: Hornet, n: int) -> Array[float]:
 	return seen
 
 
+## Since pass 820 (12.239) the pop holds until the blade's arc is out, 0.05 s in.
 func test_a_hit_flash_pops_white_once_then_keeps_the_foes_lines() -> void:
 	var h := _hornet()
 	await frames(2)
@@ -46,15 +47,18 @@ func test_a_hit_flash_pops_white_once_then_keeps_the_foes_lines() -> void:
 	var white := seen.filter(func(s: float) -> bool: return s > 0.0)
 	check(white.size() >= 3, "the flash is drawn for three frames or more (%s)" % [seen])
 	check(white.size() > 0 and white[0] == Enemy.SHEET_WHITE, "the frame the blow lands is the white pop")
-	check(white.count(Enemy.SHEET_WHITE) == 1, "the pop is one frame (%s)" % [seen])
-	check(white.count(Enemy.SHEET_SOFT_WHITE) == white.size() - 1, "and the rest of the flash is the pale tint")
+	var pop := white.count(Enemy.SHEET_WHITE)
+	check(pop >= 3 and pop <= 5, "the pop holds for %d frames, no more than five (%s)" % [pop, seen])
+	check(Enemy.FLASH_POP > PlayerVisual.strike_time("slash1"), "past the frame the arc opens (%.2f s)" % PlayerVisual.strike_time("slash1"))
+	check(white.slice(0, pop).all(func(s: float) -> bool: return s == Enemy.SHEET_WHITE), "in one run, with no flicker")
+	check(white.count(Enemy.SHEET_SOFT_WHITE) == white.size() - pop and pop < white.size(), "and the rest of the flash is the pale tint")
 	check(seen[-1] == 0.0, "the tint goes with the flash")
 	check(h.drawn_white() == false, "and the hornet is in its own colors again")
 
 	# A second blow inside the flash pops again.
 	h.take_hit(1, Vector2(1, 0))
-	await frames(2)
-	check(h.white_strength() == Enemy.SHEET_SOFT_WHITE, "two frames into a flash the hornet wears the tint")
+	await frames(5)
+	check(h.white_strength() == Enemy.SHEET_SOFT_WHITE, "five frames into a flash the hornet wears the tint")
 	h.take_hit(1, Vector2(1, 0))
 	await frames(1)
 	check(h.white_strength() == Enemy.SHEET_WHITE, "a second blow inside the flash pops white again")
@@ -121,9 +125,9 @@ func test_a_code_drawn_foes_wash_softens_the_same_way() -> void:
 	check(h.washed() and h.white_strength() == Enemy.FLASH_WASH, "the wash is full on the frame the blow lands")
 	check(is_equal_approx((h.material as ShaderMaterial).get_shader_parameter("amount"), Enemy.FLASH_WASH),
 		"its shader washes by FLASH_WASH")
-	await frames(1)
+	await frames(4)
 	h.wash(true)
-	check(h.washed() and h.white_strength() == Enemy.FLASH_SOFT_WASH, "and soft from the next frame")
+	check(h.washed() and h.white_strength() == Enemy.FLASH_SOFT_WASH, "and soft once the pop is over")
 	check(is_equal_approx((h.material as ShaderMaterial).get_shader_parameter("amount"), Enemy.FLASH_SOFT_WASH),
 		"its shader washes by FLASH_SOFT_WASH")
 	h.wash(false)
@@ -151,7 +155,8 @@ func test_a_code_drawn_foes_wash_softens_the_same_way() -> void:
 ## The numbers (bible 6.7): the tint leaves more than half of a foe's own
 ## contrast and is still a flash; the pop is nearly white.
 func test_the_tint_keeps_more_than_half_of_the_foes_contrast() -> void:
-	check(Enemy.FLASH_WASH >= 0.7 and Enemy.SHEET_WHITE >= 0.8, "the pop is nearly white")
+	check(Enemy.FLASH_WASH >= 0.7 and Enemy.SHEET_WHITE >= 0.45, "the pop is white")
+	check(Enemy.SHEET_WHITE <= 0.55, "and held as long as it is, it leaves a sheet foe near half of its own contrast, so you see what was struck (pass 820)")
 	check(Enemy.FLASH_SOFT_WASH <= 0.45 and Enemy.SHEET_SOFT_WHITE <= 0.45,
 		"the tint keeps more than half of the foe's own contrast")
 	check(Enemy.FLASH_SOFT_WASH >= 0.3, "a code-drawn foe has no edge, so its tint is still seen as a flash")
@@ -186,7 +191,7 @@ func test_a_struck_foe_keeps_a_dark_edge() -> void:
 	h.take_hit(1, Vector2(1, 0))
 	await frames(1)
 	check(h.hit_rim_drawn() and h.white_strength() == Enemy.SHEET_WHITE, "struck, it wears the dark rim with the white pop")
-	await frames(2)
+	await frames(4)
 	check(h.hit_rim_drawn() and h.white_strength() == Enemy.SHEET_SOFT_WHITE, "and through the pale tint")
 	var c := Enemy.HIT_RIM_COLOR
 	check(c.v <= 0.12 and Enemy.HIT_RIM >= 0.9, "the rim is near-black and nearly solid (%s, %.2f)" % [c, Enemy.HIT_RIM])
@@ -205,7 +210,7 @@ func test_a_struck_foe_keeps_its_own_colors_through_the_flash() -> void:
 	h.take_hit(1, Vector2(1, 0))
 	var pop := h.flash_overlay(true)
 	check(pop.is_equal_approx(Color(1, 1, 1, Enemy.SHEET_WHITE)), "the frame the blow lands is still the white pop")
-	await frames(2)
+	await frames(4)
 	var soft := h.flash_overlay(true)
 	check(soft.a <= 0.3 + 0.001, "after it, the overlay covers at most 30 percent (%.2f)" % soft.a)
 	check(soft.r >= soft.g and soft.g > soft.b, "in a warm cream, not white (%s)" % soft)
@@ -235,7 +240,7 @@ func test_a_struck_foe_is_lit_on_the_side_the_blow_came_from() -> void:
 	h.take_hit(1, Vector2(1, 0))
 	await frames(1)
 	check(h.struck_edge_drawn() == -1, "a blow pushing it right lights its left side (%d)" % h.struck_edge_drawn())
-	await frames(2)
+	await frames(4)
 	check(h.struck_edge_drawn() == -1 and h.white_strength() == Enemy.SHEET_SOFT_WHITE,
 		"and still through the soft phase")
 	await frames(14)

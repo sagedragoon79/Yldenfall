@@ -15,8 +15,8 @@ extends Node2D
 
 ## Chips from an ordinary blow, and from a heavy one (a finisher, a thrust: its
 ## push comes in longer than `HEAVY_AT`).
-const COUNT := 6
-const HEAVY_COUNT := 10
+const COUNT := 9
+const HEAVY_COUNT := 14
 const HEAVY_AT := 1.5
 ## Thrown within `SPREAD` radians of the blow's line, which is tipped up by `LIFT`.
 const SPREAD := 0.7
@@ -31,15 +31,15 @@ const LIFE_MAX := 0.5
 ## A chip is a splinter `LONG` world pixels long and `WIDE` across until its last
 ## `SHRINK` of life, then `SMALL` of that. It never fades: pixel art has no
 ## half-there pixels.
-const LONG := 6.0
-const WIDE := 3.0
+const LONG := 9.0
+const WIDE := 4.0
 const SMALL := 0.6
 const SHRINK := 0.35
 ## Every chip starts `AHEAD_MIN` to `AHEAD_MAX` on from the middle of the body, the
 ## way the blow leaves it, and within `SCATTER` above or below.
-const AHEAD_MIN := 6.0
-const AHEAD_MAX := 12.0
-const SCATTER := 6.0
+const AHEAD_MIN := 10.0
+const AHEAD_MAX := 22.0
+const SCATTER := 10.0
 ## A chip is lit by the blow: its tone is mixed this far toward the flash's warm cream.
 const LIT := 0.2
 const CREAM := Color(1.0, 0.92, 0.76)

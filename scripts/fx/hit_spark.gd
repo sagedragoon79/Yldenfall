@@ -5,9 +5,9 @@ extends Node2D
 ## stops the game clock it counts down on, so the frozen frame shows the impact.
 ##
 ## Two looks (pass 529, bible 6.7): the code-drawn rays below, or a PixelLab VFX-tool
-## sheet (assets/vfx/blade_spark.png, heavy_spark.png: a hot star that burns down while
-## sparks spray forward and fall, 7 frames at 24 fps; its ring, read as a clock face, was
-## taken out in pass 609 by tools/art/sparkfix.py). SHEET_SHIPPED holds
+## sheet (assets/vfx/blade_spark.png, heavy_spark.png: hot sparks that spray forward and
+## fall, 7 frames at 24 fps; tools/art/sparkfix.py took out its ring, read as a clock face,
+## in pass 609, and its star over the contact in pass 820). SHEET_SHIPPED holds
 ## the kept decision; the game option --spark-look=code|sheet forces one for a capture.
 
 ## The kept decision after the pass-529 trial (see docs/loop/pass-529.md).
@@ -51,26 +51,26 @@ const STREAK_GLOW := Color("ffe9a8")
 ## struck body covers the cut where they cross and the streak shows only where it
 ## passes beyond the silhouette. The spark itself stays on top, at the contact.
 const STREAK_Z := -1
-## The impact burst (pass 654, bible 6.7): the pass 650 grade still called the spark
-## small. The star stays small so the foe reads through it; round it, for the first
-## BURST_LIFE, BURST_RAYS thin spikes stand off the contact from BURST_INNER to
-## BURST_REACH world px (every other one shorter, BURST_SHORT of it), BURST_WIDTH at
-## the root and pointed at the tip, white in a hot rim, and pull outward as they go. They are lines with gaps between, so the struck
-## foe still shows through the burst. Scaled with the spark (the heavy one is 1.6x).
+## The impact burst (pass 654, bible 6.7; a fan since pass 820, 12.239). It was eight
+## spikes in an orange rim standing round the contact, over the foe and the hero, and the
+## grades of passes 815 to 819 read it as "a small orange star". Now the force goes the way
+## of the blow: for the first BURST_LIFE, BURST_RAYS long spikes fan out within
+## BURST_SPREAD radians of the swing, from the struck foe's middle (BURST_AHEAD past the
+## contact), BURST_INNER to BURST_REACH world px, every other one BURST_SHORT of that. They
+## are drawn on the streak's layer, under every actor, so they come out from behind the foe
+## and never cover it. Scaled with the spark (the heavy one is 1.6x).
 const BURST_LIFE := 0.1
-const BURST_RAYS := 8
-## Pass 702 (bible 12.179): the pass 700 grade read the Spires hit frame as a tangle in
-## orange and gold, and asked for a smaller burst: BURST_REACH 24 (34); the open middle stays.
-const BURST_INNER := 10.0
-const BURST_REACH := 24.0
-const BURST_SHORT := 0.62
-const BURST_WIDTH := 3.0
-## Pass 657 (bible 12.133): the pass 655 grade found the burst covered a small foe.
-## The spikes aimed into the struck foe (within BURST_INTO of the swing, by cosine)
-## are not drawn, so the burst opens round the foe and back toward the hero; and a foe
-## shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
-## BURST_FIT_MIN of it. The middle stays BURST_INNER wide whatever the foe.
-const BURST_INTO := 0.8
+const BURST_RAYS := 7
+const BURST_SPREAD := 1.05
+const BURST_AHEAD := 12.0
+const BURST_INNER := 14.0
+const BURST_REACH := 50.0
+const BURST_SHORT := 0.68
+const BURST_WIDTH := 5.0
+const BURST_CORE := Color("ffe2a0")
+const BURST_LINE := Color("120c16")
+## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
+## BURST_FIT_MIN of it (pass 657, bible 12.133).
 const BURST_FIT_FULL := 30.0
 const BURST_FIT_MIN := 0.7
 ## The impact glow (pass 695, bible 12.172): the pass 690 grade still found "a small
@@ -231,27 +231,26 @@ static func fit_for(foe_height: float) -> float:
 
 
 ## The burst's rays now, relative to the spark: [from, to, width] for each, rounded to
-## whole pixels. They open outward a little as the burst fades.
+## whole pixels. They fly outward a little as the burst fades.
 func burst_rays() -> Array:
 	var k := burst()
 	var out := []
 	if k <= 0.0:
 		return out
-	var push := (1.0 - k) * 4.0
-	var base := dir.angle() + PI / BURST_RAYS
+	var push := (1.0 - k) * 8.0
+	var root := dir * BURST_AHEAD * fit * size
 	for i in BURST_RAYS:
-		var v := Vector2.from_angle(base + TAU * i / BURST_RAYS)
-		if v.dot(dir) > BURST_INTO:
-			continue
-		var reach := maxf(BURST_REACH * fit * (1.0 if i % 2 == 0 else BURST_SHORT), BURST_INNER + 4.0)
-		var from := v * (BURST_INNER + push) * size
-		var to := v * (reach + push) * size
-		out.append([from.round(), to.round(), BURST_WIDTH if i % 2 == 0 else BURST_WIDTH - 1.0])
+		var v := dir.rotated(lerpf(-BURST_SPREAD, BURST_SPREAD, float(i) / (BURST_RAYS - 1)))
+		var reach := BURST_REACH * fit * (1.0 if i % 2 == 1 else BURST_SHORT)
+		var from := root + v * (BURST_INNER + push) * size
+		var to := root + v * (reach + push) * size
+		out.append([from.round(), to.round(), BURST_WIDTH if i % 2 == 1 else BURST_WIDTH - 2.0])
 	return out
 
 
-## The burst: each ray a spike, broad at its root by the contact and pointed at its
-## tip, white inside a hot rim one pixel wider.
+## The burst: each ray a spike, broad at its root behind the foe and pointed at its tip,
+## in pale gold inside a near-black line one pixel wide. It thins as it goes and never
+## turns see-through.
 func _draw_burst() -> void:
 	var k := burst()
 	burst_drawn = k
@@ -259,16 +258,16 @@ func _draw_burst() -> void:
 		return
 	var rays := burst_rays()
 	for r: Array in rays:
-		colored_spike(r[0], r[1], float(r[2]) * 0.5 + 1.0, 2.0, Color(RIM, k))
+		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k + 1.0, 3.0, BURST_LINE)
 	for r: Array in rays:
-		colored_spike(r[0], r[1], float(r[2]) * 0.5, 0.0, Color(CORE, k))
+		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k, 0.0, BURST_CORE)
 
 
 ## A spike from `from` to `to`, `half` wide each side at its root, its tip `over` past `to`.
 func colored_spike(from: Vector2, to: Vector2, half: float, over: float, c: Color) -> void:
 	var v := (to - from).normalized()
 	var n := Vector2(-v.y, v.x) * half
-	draw_colored_polygon(PackedVector2Array([from - v * over * 0.5 + n, to + v * over, from - v * over * 0.5 - n]), c)
+	streak_layer.draw_colored_polygon(PackedVector2Array([from - v * over * 0.5 + n, to + v * over, from - v * over * 0.5 - n]), c)
 
 
 ## The streak's axis: across the swing, tilted so its far end leans forward.
@@ -289,6 +288,7 @@ func _draw_streak() -> void:
 	bloom_drawn = burst() if not bands.is_empty() else 0.0
 	for b: Array in bands:
 		streak_layer.draw_circle(bloom_center(), float(b[0]), b[1])
+	_draw_burst()
 	var k := streak()
 	streak_drawn = k
 	if k <= 0.0:
@@ -305,7 +305,6 @@ func _draw_streak() -> void:
 
 
 func _draw() -> void:
-	_draw_burst()
 	if not _sheet.is_empty():
 		_draw_sheet()
 		return

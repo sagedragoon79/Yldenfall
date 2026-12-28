@@ -35,9 +35,15 @@ const SOFT_TINT := Color(1.0, 0.92, 0.76)
 ## shear: world pixels across per pixel up) and squashed wide (`RECOIL_SQUASH`),
 ## easing upright as the hitstun runs out. The knockback alone moved the whole
 ## body a few pixels, so a struck foe stood still in the hit frame.
-const RECOIL_LEAN := 0.3
+const RECOIL_LEAN := 0.5
 const RECOIL_SQUASH := 0.1
-const SHEET_WHITE := 0.85
+const SHEET_WHITE := 0.5
+## The white pop holds this long on the game clock (pass 820, bible 12.239), through the
+## hit-stop and up to the frame the blade's arc opens (`SlashFx.wait_for_strike`, 0.05 s in),
+## so the arc and the white foe share the frame. It was one drawn frame, over before the arc.
+const FLASH_POP := 0.06
+## A blow's whole flash, the pale tint after the pop included (0.08 until pass 820).
+const FLASH_TIME := 0.1
 ## Since pass 646 a sheet foe's soft phase is lighter still (0.3 before): the pass 645
 ## grade called the fight's contact points "mush", and the struck foe under a cream
 ## tint was a muddy, low-contrast shape. The blow now shows as a lit edge instead.
@@ -286,10 +292,10 @@ var _dissolver: Tween
 static var _wash_material: ShaderMaterial
 static var _soft_wash_material: ShaderMaterial
 static var _tell_wash_material: ShaderMaterial
-## The hit flash as it was last drawn, and the frame its white pop was drawn on
+## The hit flash as it was last drawn, and how long it was when the blow behind it landed
 ## (`_flash_is_soft`).
 var _flash_drawn := 0.0
-var _flash_pop_frame := -1
+var _flash_full := 0.0
 ## The dissolve a falling guardian ends in (`break_up`), once it has begun.
 var _break_material: ShaderMaterial
 ## Whether this foe last drew itself white without the wash: `draw_sheet` in
@@ -496,7 +502,7 @@ func take_hit(damage: int, dir: Vector2) -> void:
 		_on_blocked(dir)
 		return
 	hp -= dealt
-	_flash = 0.08
+	_flash = FLASH_TIME
 	_struck_for = STRUCK_TIME
 	# A heavy blow comes in at 1.8x (the finisher, a thrust): its number is gold.
 	# Over its head, past it along the blow (pass 686): not over the spark at its middle.
@@ -838,19 +844,18 @@ func flashing() -> bool:
 	return _flash > 0.0
 
 
-## True when a hit flash is past its pop (bible 6.7, pass 567): the frame a blow
-## lands the foe is drawn white (`FLASH_WASH`), and for the rest of the flash,
-## the hit-stop included, in a pale tint that keeps its inner lines
+## True when a hit flash is past its pop (bible 6.7, pass 567): for `FLASH_POP` from
+## the blow, and through the hit-stop, the foe is drawn white (`FLASH_WASH`), and for
+## the rest of the flash in a pale tint that keeps its inner lines
 ## (`FLASH_SOFT_WASH`). A tell's pulse is never soft. Call it once per drawing.
 func _flash_is_soft() -> bool:
 	if _flash <= 0.0:
 		_flash_drawn = 0.0
 		return false
-	var frame := Engine.get_process_frames()
 	if _flash > _flash_drawn:
-		_flash_pop_frame = frame
+		_flash_full = _flash
 	_flash_drawn = _flash
-	return frame != _flash_pop_frame
+	return _flash_full - _flash >= FLASH_POP
 
 
 ## Washes everything this foe draws white while `on` (call it from `_draw`): a

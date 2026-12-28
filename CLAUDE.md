@@ -38,6 +38,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Ylden's taproot in the Taproot Vault (bible 12.235): `python3 tools/art/taproot_paint.py` (`--sheet OUT.png` to look at it).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
+- The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.
 - What the deep mass holds, buried roots, glass seams and broken beds (bible 12.229): `python3 tools/art/deepgen.py` (`--sheet OUT.png` to look at them).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):

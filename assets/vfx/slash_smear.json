@@ -5,23 +5,23 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "sourceSize": {
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "pivot": {
-    "x": 0.19444444444444445,
+    "x": 0.13636363636363635,
     "y": 0.5
    },
    "duration": 33
@@ -29,25 +29,25 @@
   {
    "filename": "slash_smear 1.png",
    "frame": {
-    "x": 72,
+    "x": 88,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "sourceSize": {
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "pivot": {
-    "x": 0.19444444444444445,
+    "x": 0.13636363636363635,
     "y": 0.5
    },
    "duration": 33
@@ -55,52 +55,38 @@
   {
    "filename": "slash_smear 2.png",
    "frame": {
-    "x": 144,
+    "x": 176,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "sourceSize": {
-    "w": 72,
-    "h": 104
+    "w": 88,
+    "h": 96
    },
    "pivot": {
-    "x": 0.19444444444444445,
+    "x": 0.13636363636363635,
     "y": 0.5
    },
    "duration": 33
   }
  ],
  "meta": {
-  "app": "PixelLab VFX Creator",
-  "image": "yldenfall-slash-smear.png",
+  "app": "tools/art/slashgen.py",
+  "image": "slash_smear.png",
   "format": "RGBA8888",
   "size": {
-   "w": 216,
-   "h": 104
+   "w": 264,
+   "h": 96
   },
-  "scale": "1",
-  "anchor": {
-   "kind": "origin",
-   "x": 14,
-   "y": 52
-  },
-  "frameTags": [
-   {
-    "name": "yldenfall-slash-smear",
-    "from": 0,
-    "to": 2,
-    "direction": "forward"
-   }
-  ],
-  "note": "Trimmed in pass 535 to the peak, tail and crumble frames (the tool's first frame is a small tip, its last is empty)."
+  "scale": "1"
  }
 }
