@@ -340,6 +340,39 @@ func test_boughs_state_survives_a_save_round_trip() -> void:
 
 
 
+## Pass 822 (bible 12.241): the grades named the Sky Steps the worst of the "rooms
+## assembled from tiles": eight slabs of one size in a brick shaft. The room is as wide
+## as the view now, one ruin outweighs everything else in the air, the footings come in
+## several sizes, and what was found there lies where it lay.
+func test_the_sky_steps_hang_round_one_great_ruin() -> void:
+	var id := "spires/sky_steps"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 45) and here.screens == Vector2i(1, 2) and here.map == Vector2i(50, -11),
+		"as wide as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var cam := w.camera
+	var seen := Rect2(cam.exact_position - cam.visible_size() * 0.5, cam.visible_size())
+	check(w.room.pixel_rect().encloses(seen), "the frame shows nothing past the room (%s)" % seen)
+	var keel := w.room.get_node("StoneKeel") as StoneKeel
+	var masses: Array = keel.keels.map(func(k: Dictionary) -> int: return k.cells.size())
+	masses.sort()
+	check(masses.size() == 3 and masses[-1] >= masses[-2] * 4, "one ruin, four times any other island (%s cells)" % [masses])
+	var widths := {}
+	for k: Dictionary in keel.keels:
+		widths[int(k.right) - int(k.left) + 1] = true
+	for run: Vector3i in PlankSupports.runs(w.room._planks):
+		widths[run.z - run.y + 1] = true
+	check(widths.size() >= 5, "footings of five widths or more (%s)" % [widths.keys()])
+	var chest := Vector2i(-1, -1)
+	for c in w.room.get_children():
+		if c is Chest:
+			chest = Vector2i(((c as Chest).position / Room.TILE).floor())
+	check(chest.x == 6, "the purse is on its island (%s)" % chest)
+	w.queue_free()
+	await frames(1)
+
+
 ## Carillon: rest at the Broken Shrine with the Life Fruit taken and the Sky
 ## Steps chest opened; the save brings it all back, and the rooms rebuild that way.
 func test_spires_state_survives_a_save_round_trip() -> void:

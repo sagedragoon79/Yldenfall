@@ -610,20 +610,20 @@ func _try_the_wind_niche(spring: bool, k1: int, k2: int) -> bool:
 func test_the_sky_steps_exit_needs_the_stride() -> void:
 	var tries := 0
 	var reached := 0
-	for jx: float in [26.0, 27.0, 27.8]:
+	for jx: float in [46.0, 47.0, 47.8]:
 		for k1: int in range(4, 40, 4):
 			tries += 1
 			if await _try_the_sky_steps_ledge(false, jx, k1, -1):
 				reached += 1
 	check(tries >= 25 and reached == 0, "with the boots and no Stride, no jump reaches the exit ledge (%d of %d)" % [reached, tries])
-	check(await _try_the_sky_steps_ledge(true, 27.8, -1, 20), "with the Stride, a jump and a dash through the veil do")
+	check(await _try_the_sky_steps_ledge(true, 47.8, -1, 20), "with the Stride, a jump and a dash through the veil do")
 
 
 ## From the Sky Steps' top island: run east, jump at tile x `jx`, jump again
 ## `k1` frames later and dash `k2` frames later (none if negative). True if you
 ## come to stand on the exit ledge.
 func _try_the_sky_steps_ledge(stride: bool, jx: float, k1: int, k2: int) -> bool:
-	var w := make_world({}, "spires/sky_steps", cell_feet(24, 12))
+	var w := make_world({}, "spires/sky_steps", cell_feet(44, 12))
 	for e in w.room.get_children():
 		if e is Enemy:
 			e.queue_free()
@@ -646,7 +646,7 @@ func _try_the_sky_steps_ledge(stride: bool, jx: float, k1: int, k2: int) -> bool
 		elif jumped >= 0 and i == jumped + k2:
 			p.input.dash_pressed = true
 		await frames(1)
-		if p.is_on_floor() and p.global_position.y <= 10 * Room.TILE + 1 and p.global_position.x >= 34 * Room.TILE:
+		if p.is_on_floor() and p.global_position.y <= 10 * Room.TILE + 1 and p.global_position.x >= 54 * Room.TILE:
 			got = true
 	w.queue_free()
 	await frames(1)
@@ -1519,7 +1519,7 @@ func test_the_sky_steps_gap_is_crossed_with_the_buttons_at_every_game_speed() ->
 
 
 func _real_sky_steps_leap(stride: bool, speed: float) -> bool:
-	var w := make_world({}, "spires/sky_steps", cell_feet(24, 12))
+	var w := make_world({}, "spires/sky_steps", cell_feet(44, 12))
 	for e in w.room.get_children():
 		if e is Enemy:
 			e.queue_free()
@@ -1533,7 +1533,7 @@ func _real_sky_steps_leap(stride: bool, speed: float) -> bool:
 	var dash_at := roundi(20.0 / speed)
 	var got := false
 	for i in roundi(140.0 / speed):
-		if jumped < 0 and p.is_on_floor() and p.global_position.x >= 27.8 * Room.TILE:
+		if jumped < 0 and p.is_on_floor() and p.global_position.x >= 47.8 * Room.TILE:
 			Input.action_press("jump")
 			jumped = i
 		elif jumped >= 0 and i == jumped + dash_at:
@@ -1541,7 +1541,7 @@ func _real_sky_steps_leap(stride: bool, speed: float) -> bool:
 		elif jumped >= 0 and i == jumped + dash_at + 2:
 			Input.action_release("dash")
 		await frames(1)
-		if p.is_on_floor() and p.global_position.y <= 10 * Room.TILE + 1 and p.global_position.x >= 34 * Room.TILE:
+		if p.is_on_floor() and p.global_position.y <= 10 * Room.TILE + 1 and p.global_position.x >= 54 * Room.TILE:
 			got = true
 	release_for_real(["move_right", "jump", "dash"])
 	w.queue_free()

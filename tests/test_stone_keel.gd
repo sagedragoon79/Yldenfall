@@ -119,12 +119,15 @@ func test_keel_never_enters_a_solid_cell_in_any_room() -> void:
 				continue
 			var blocked: Dictionary = room._solid_look.duplicate()
 			blocked.merge(room._planks)
+			var haunches := room._haunch_cells()
 			for k: Dictionary in keel.keels:
 				checked += 1
 				var bad := 0
 				for p: Vector2i in k.pixels:
 					var world: Vector2 = k.origin + Vector2(p)
-					if blocked.has(Vector2i(int(world.x) / T, int(world.y) / T)):
+					var cell := Vector2i(int(world.x) / T, int(world.y) / T)
+					# A haunch's open half is air, and the keel starts on its slope (12.241).
+					if blocked.has(cell) and not _in_a_haunchs_air(haunches, cell, world):
 						bad += 1
 				for pb: Array in k.pebbles:
 					var r: Rect2 = pb[0]
@@ -133,6 +136,55 @@ func test_keel_never_enters_a_solid_cell_in_any_room() -> void:
 				check(bad == 0, "%s: the keel under column %d stays in open air (%d px in solid)" % [file, k.left, bad])
 			room.queue_free()
 	check(checked >= 4, "the Spires have floating stones to hang: %d" % checked)
+
+
+## Whether world point `at` in `cell` is in the open half of a haunch there.
+func _in_a_haunchs_air(haunches: Dictionary, cell: Vector2i, at: Vector2) -> bool:
+	if not haunches.has(cell):
+		return false
+	var x := int(at.x) % T
+	var y := int(at.y) % T
+	return y >= (T - x if haunches[cell] else x + 1)
+
+
+## Pass 822 (bible 12.241): an island that tapers is one rock. Rock hung a row under
+## each haunch read as loose purple slabs under every step of the Sky Steps' islands.
+## Every column of the keel starts where the stone above it ends, and no step of the
+## underside cuts it: a column's edge is outlined only where the air is beside it.
+func test_keel_a_tapering_island_hangs_on_one_rock() -> void:
+	var size := Vector2i(30, 20)
+	var solid := _box(size)
+	_block(solid, Vector2i(8, 5), Vector2i(19, 6))
+	_block(solid, Vector2i(9, 7), Vector2i(18, 7))
+	_block(solid, Vector2i(11, 8), Vector2i(16, 8))
+	var haunches := {Vector2i(8, 6): false, Vector2i(9, 7): false, Vector2i(11, 8): false,
+		Vector2i(19, 6): true, Vector2i(18, 7): true, Vector2i(16, 8): true}
+	var keels := StoneKeel.plan(solid, solid, size, 11, haunches)
+	check(keels.size() == 1, "one keel: %d" % keels.size())
+	if keels.is_empty():
+		return
+	var k: Dictionary = keels[0]
+	var tops := {}
+	var ends := {}
+	for p: Vector2i in k.pixels:
+		tops[p.x] = mini(tops.get(p.x, 1 << 30), p.y + int(k.origin.y))
+		ends[p.x] = maxi(ends.get(p.x, 0), p.y + int(k.origin.y))
+	var loose := 0
+	for px: int in tops:
+		var col: int = int(k.left) + px / T
+		var foot := Vector2i(col, k.bottoms[col])
+		var under: int = (foot.y + 1) * T
+		if haunches.has(foot):
+			under = foot.y * T + (T - px % T if haunches[foot] else px % T + 1)
+		if tops[px] != under:
+			loose += 1
+	check(loose == 0, "no column hangs clear of the stone over it (%d of %d do)" % [loose, tops.size()])
+	var cuts := 0
+	for p: Vector2i in k.pixels:
+		var y := p.y + int(k.origin.y)
+		if k.pixels[p] == StoneKeel.LINE and y < ends[p.x] and ends.get(p.x + 1, 0) >= y:
+			cuts += 1
+	check(cuts == 0, "and no outline runs down inside the rock (%d px)" % cuts)
 
 
 func test_keel_the_fallen_bridge_hangs_every_floating_stone() -> void:

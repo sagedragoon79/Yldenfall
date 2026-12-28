@@ -13,7 +13,8 @@ extends Node2D
 ##
 ## A mass floats when none of its cells touches the room's edge. The keel stays
 ## in open air: no keel pixel lies in a solid or plank cell, and it ends two
-## pixels above whatever is below. Drawn once per room load behind the tiles
+## pixels above whatever is below. Under a haunch (12.78) it starts on the
+## slope, so an island that tapers is one rock (12.241). Drawn once per room load behind the tiles
 ## (z -1, like the plank supports), so the block's own edge sits over the keel's
 ## top and actors pass in front. Collision is untouched; it is dressing only.
 
@@ -46,8 +47,8 @@ func _ready() -> void:
 	z_index = -1
 
 
-func setup(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_value: int) -> void:
-	keels = StoneKeel.plan(solid, blocked, size, seed_value)
+func setup(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_value: int, haunches := {}) -> void:
+	keels = StoneKeel.plan(solid, blocked, size, seed_value, haunches)
 	_textures.clear()
 	for k: Dictionary in keels:
 		_textures.append(StoneKeel.texture_for(k))
@@ -69,8 +70,9 @@ func _process(delta: float) -> void:
 
 
 ## The floating masses of `solid` (cells), each with its keel planned. A mass
-## floats when no cell of it lies on the room's edge.
-static func plan(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_value: int) -> Array[Dictionary]:
+## floats when no cell of it lies on the room's edge. `haunches` are the ceiling's
+## slopes (cell -> true for a west one, as `Room._haunch_cells` gives them).
+static func plan(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_value: int, haunches := {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen := {}
 	var cells: Array = solid.keys()
@@ -94,14 +96,14 @@ static func plan(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_va
 					stack.append(n)
 		if anchored:
 			continue
-		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value)
+		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value, haunches)
 		if not keel.pixels.is_empty():
 			out.append(keel)
 	return out
 
 
 ## The keel under one floating mass: which world pixels it covers and their tones.
-static func keel_for(mass: Array[Vector2i], blocked: Dictionary, size: Vector2i, seed_value: int) -> Dictionary:
+static func keel_for(mass: Array[Vector2i], blocked: Dictionary, size: Vector2i, seed_value: int, haunches := {}) -> Dictionary:
 	var left := mass[0].x
 	var right := mass[0].x
 	var bottoms := {}
@@ -111,9 +113,6 @@ static func keel_for(mass: Array[Vector2i], blocked: Dictionary, size: Vector2i,
 		bottoms[c.x] = maxi(bottoms.get(c.x, c.y), c.y)
 	var x0 := left * TILE
 	var w := (right - left + 1) * TILE
-	var top := 1 << 30
-	for col: int in bottoms:
-		top = mini(top, (bottoms[col] + 1) * TILE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, left, mass[0].y])
 	var depth := clampf(w * 0.45, DEPTH_MIN, DEPTH_MAX)
@@ -136,8 +135,12 @@ static func keel_for(mass: Array[Vector2i], blocked: Dictionary, size: Vector2i,
 			hang = mini(hang, 2)  # rounded shoulders under the block's ends
 		var col := left + int(px / TILE)
 		var y_top := (int(bottoms[col]) + 1) * TILE
+		var foot := Vector2i(col, int(bottoms[col]))
+		if haunches.has(foot):
+			# On the slope itself: rock a row under it hung as a loose slab.
+			y_top -= px % TILE if haunches[foot] else TILE - 1 - px % TILE
 		# Never into a solid or plank cell, and stop CLEAR px above it.
-		var room_px := 0
+		var room_px := (foot.y + 1) * TILE - y_top
 		var row := int(bottoms[col]) + 1
 		while row < size.y and not blocked.has(Vector2i(col, row)):
 			room_px += TILE
@@ -146,16 +149,19 @@ static func keel_for(mass: Array[Vector2i], blocked: Dictionary, size: Vector2i,
 		if hang > 0:
 			spans[px] = Vector2i(y_top, hang)
 	var pixels := {}
-	var bottom := top
+	var top := 1 << 30
+	var bottom := 0
 	for px: int in spans:
 		var s: Vector2i = spans[px]
+		top = mini(top, s.x)
 		bottom = maxi(bottom, s.x + s.y)
 	for px: int in spans:
 		var s: Vector2i = spans[px]
 		for j in s.y:
 			var p := Vector2i(px, s.x + j - top)
-			var out_r: bool = not spans.has(px + 1) or j >= spans[px + 1].y or spans[px + 1].x != s.x
-			var out_l: bool = not spans.has(px - 1) or j >= spans[px - 1].y or spans[px - 1].x != s.x
+			# An edge only where the air is: beside a deeper underside the rock runs on into it.
+			var out_r: bool = not spans.has(px + 1) or s.x + j >= spans[px + 1].x + spans[px + 1].y
+			var out_l: bool = not spans.has(px - 1) or s.x + j >= spans[px - 1].x + spans[px - 1].y
 			var out_d := j == s.y - 1
 			if out_r or out_d:
 				pixels[p] = LINE  # the selective outline: shadow side and underside
