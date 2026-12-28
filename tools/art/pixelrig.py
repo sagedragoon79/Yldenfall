@@ -104,7 +104,7 @@ class Canvas:
 
     def __init__(self, w, h, origin, scale=1):
         self.scale = scale
-        self.w, self.h = w * scale, h * scale
+        self.w, self.h = round(w * scale), round(h * scale)
         self.origin = origin
         ys, xs = np.mgrid[0:self.h, 0:self.w]
         self.gx, self.gy = (xs + 0.5) / scale, (ys + 0.5) / scale

@@ -3,8 +3,12 @@ extends TestSuite
 ## houses are one round-topped shed, with doors shorter than the villagers". Each
 ## house is its own painting now, and its door lets in whoever lives beside it.
 
-## The hero, and the least a door may be.
-const HERO := 46.0
+## The hero, and the least a door may be. It was 46 until he grew (bible 12.1).
+const HERO := 59.0
+## Painted when he was 46 px tall: their doors wait to be raised (bible 12.213). Take a
+## house off this list when its door is. Nothing new goes on it.
+const SHORT := ["amberlee_root", "amberlee_shop", "amberlee_stump", "carillon_grocer", "kettleforge_infirmary", "kettleforge_larder", "lampwick_keysmith", "lampwick_lamplighter", "lampwick_widow", "polesend_ferry", "polesend_tavern", "sylvarre_bower"]
+const OLD_HERO := 46.0
 
 
 ## Every house standing in a room: {room id: [[look, tile x]]}.
@@ -64,12 +68,16 @@ func test_house_a_door_lets_in_the_people_beside_it() -> void:
 		for h: Array in towns[id]:
 			var front := _front(h[0])
 			var door := front.door()
-			check(door.size.y >= HERO, "%s: the hero fits through the door (%.1f)" % [h[0], door.size.y])
+			var low: bool = h[0] in SHORT
+			check(door.size.y >= (OLD_HERO if low else HERO), "%s: the hero fits through the door (%.1f)" % [h[0], door.size.y])
+			var tallest := HERO
 			check(door.size.x >= 14.0 and door.end.y <= 0.0 and door.end.y >= -11.0, "%s: it is as wide as a person and opens at the street, a step up at most (%s)" % [h[0], door])
 			for npc: String in people:
-				# The lamplighter's pole and the Ringreader's staff stand over their heads.
-				if npc not in ["ringreader", "lampwick_lamplighter"]:
-					check(door.size.y >= _height(npc) - 0.5, "%s: %s fits through the door (%.1f, %.1f)" % [h[0], npc, door.size.y, _height(npc)])
+				# A pole, a spear or a staff stands over its bearer's head, and tips to go in.
+				if GameData.npc(npc).look.get("hold", "") not in ["staff", "spear", "pole", "lamp_pole"]:
+					tallest = maxf(tallest, _height(npc) - 0.5)
+					check(low or door.size.y >= _height(npc) - 0.5, "%s: %s fits through the door (%.1f, %.1f)" % [h[0], npc, door.size.y, _height(npc)])
+			check(low == (door.size.y < tallest), "%s: SHORT lists it only while its door is short (%.1f of %.1f)" % [h[0], door.size.y, tallest])
 			front.queue_free()
 
 

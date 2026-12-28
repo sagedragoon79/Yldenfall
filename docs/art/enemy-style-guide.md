@@ -53,7 +53,7 @@ World pixels; sheets are drawn at 2x (`"density": 2`), two sheet pixels per worl
 | Class | Figure height (world px) | Examples |
 |-------|--------------------------|----------|
 | Small (fliers, crawlers) | 14 to 28 | Blinkhop, Hornet, Gear Bat, Mothling, Grub Lump |
-| Standard | 30 to 48 (the hero is 46) | Rot Dwarf, Shade Knight, Bark Knight, Leaf Mantis, Marsh Hag, Storm Harpy, Spire Sentinel |
+| Standard | 30 to 48 (the hero is 59; he was 46 until 2026-11-30, and the figures below were set against that) | Rot Dwarf, Shade Knight, Bark Knight, Leaf Mantis, Marsh Hag, Storm Harpy, Spire Sentinel |
 | Large | 48 to 64 | Iron Dwarf |
 | Mini-boss | 64 to 96 | the Foreman, the Bark Captain |
 | Guardian | 80 and up; past about 120, built of parts | Durgan, Gloamweaver, the Haar Wyrm, Skyrend |

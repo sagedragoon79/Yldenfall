@@ -11,6 +11,9 @@ line, and is built from their "look":
   pose    rest, hip, clasp or hold            hold  what is in the leading hand (PROPS)
   tall    world pixels added to their height
 
+The figure is measured in body units, with a man 46 or 47 tall, and BODY makes him as
+tall as the hero (bible 12.212). Give a `look` its lengths in body units.
+
 Every part is shaded as a rounded form lit from the top left, in the steps of its
 own ramp, and cloth hangs in folds from where it is gathered.
 
@@ -27,8 +30,11 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pixelrig import OUTLINE, PAL, ROOT, SPRITES, Canvas, ik, neighbors4, shifted, write_sheet  # noqa: E402
 
+## World pixels to a body unit: the hero grew from 46 to 59 and the people with him.
+BODY = 1.25
 CELL = (56, 60)
-ORIGIN = (26, 57)
+ORIGIN = (26, 58)
+## Sheet pixels to a world pixel, the hero's density.
 SCALE = 2
 LIGHT = (-0.52, -0.58, 0.63)
 RAMPS = list(dict.fromkeys(k.split("-")[0] for k in PAL))
@@ -79,11 +85,15 @@ LINEN = ("ochre", 6)
 PAPER = ("ochre", 6)
 
 
+def sheet_cell():
+    return tuple(int(c * BODY * SCALE) for c in CELL)
+
+
 class Figure(Canvas):
     """A Canvas whose parts are lit as rounded forms."""
 
     def __init__(self):
-        super().__init__(*CELL, ORIGIN, SCALE)
+        super().__init__(*CELL, ORIGIN, SCALE * BODY)
 
     def form(self, mask, t, round_=3.0, folds=None, gain=2.3, line=True, bias=0.0):
         """Paints `mask` in ramp `t[0]` around step `t[1]`. `round_` is how far in
@@ -125,7 +135,7 @@ class Figure(Canvas):
 
     def px(self, x, y, t, step=None):
         """One sheet pixel, at sheet-pixel offsets from the ground point."""
-        X, Y = self.origin[0] * self.scale + int(x), self.origin[1] * self.scale + int(y)
+        X, Y = int(self.origin[0] * self.scale) + int(x), int(self.origin[1] * self.scale) + int(y)
         if 0 <= X < self.w and 0 <= Y < self.h:
             self.rgb[Y, X] = PAL[f"{t[0]}-{t[1] if step is None else step}"][:3]
             self.filled[Y, X] = True
@@ -447,7 +457,7 @@ def person(look, breath=0.0, blink=False):
         if "plate" in over:
             cv.form(cv.ellipse((near[0] - 0.4, near[1] + 0.3), limb + 0.9, limb + 0.7), STEEL, 1.6, gain=3.0)
         img, mask = cv.finish()
-        return img, mask, {"head": [round(head[0], 2), round(head[1], 2)]}
+        return img, mask, {"head": [round(v * BODY, 2) for v in head]}
     return render
 
 
@@ -490,29 +500,29 @@ def paint_head(cv, head, rx, ry, sh, skin, hair, robe, trim, hat, style, beard, 
     # The nose stands out of the far side of the face.
     cv.form(cv.capsule((hx + rx * 0.62, hy - 0.2), (hx + rx * 0.62 + 0.7, hy + 0.8), 0.6 if not dwarf else 0.9), lighter(skin), 0.8, line=False)
     # Features, in single sheet pixels.
-    X, Y = int(math.floor(hx * 2)), int(math.floor(hy * 2))
+    X, Y = (int(math.floor(v * cv.scale)) for v in (hx, hy))
     shade = max(1, skin[1] - 2)
     brow = hair if hair[1] < 5 else darker(hair, 2)
-    for x in (0, 1, 2, 5):
-        cv.px(X + x, Y - 3, brow, max(1, brow[1] - 1))
+    for x in (0, 1, 2, 6, 7):
+        cv.px(X + x, Y - 4, brow, max(1, brow[1] - 1))
     if blink:
-        for x in (0, 1, 2, 5):
+        for x in (0, 1, 2, 6):
             cv.px(X + x, Y - 1, skin, shade)
     else:
         cv.px(X, Y - 1, ("umber", 7))
-        cv.px(X + 1, Y - 1, ("night", 0))
-        cv.px(X + 1, Y - 2, ("night", 0))
-        cv.px(X + 5, Y - 1, ("night", 0))
-        cv.px(X + 5, Y - 2, ("night", 0))
-    cv.px(X + 3, Y + 2, skin, shade)
+        cv.px(X, Y - 2, ("umber", 7))
+        for x in (1, 6):
+            cv.px(X + x, Y - 1, ("night", 0))
+            cv.px(X + x, Y - 2, ("night", 0))
     cv.px(X + 4, Y + 2, skin, shade)
+    cv.px(X + 5, Y + 2, skin, shade)
     if look.get("old"):
         cv.px(X - 1, Y + 1, skin, skin[1] - 1)
         cv.px(X, Y + 1, skin, skin[1] - 1)
         cv.px(X + 1, Y + 3, skin, skin[1] - 1)
     if not beard:
-        for x in (2, 3, 4):
-            cv.px(X + x, Y + 4, ("ember", 3) if look.get("lips") else skin, None if look.get("lips") else shade)
+        for x in (2, 3, 4, 5):
+            cv.px(X + x, Y + 5, ("ember", 3) if look.get("lips") else skin, None if look.get("lips") else shade)
     # Beard: a dwarf's is long and full; a tall man's is close.
     if beard:
         n = 8.0 if dwarf else (5.6 if look.get("beard") == "long" else 2.6)
@@ -594,7 +604,8 @@ def frames(look):
 
 
 def write(npc_id, info):
-    write_sheet("npc_" + npc_id, CELL, ORIGIN, [("idle", frames(info.get("look", {})), rhythm(npc_id), FPS, True)],
+    world = [[v * BODY for v in p] for p in (CELL, ORIGIN)]
+    write_sheet("npc_" + npc_id, [int(v) for v in world[0]], world[1], [("idle", frames(info.get("look", {})), rhythm(npc_id), FPS, True)],
                 lambda r: r(None), density=SCALE)
 
 
@@ -604,7 +615,7 @@ def people():
 
 def contact(ids, out, k=3, cols=12):
     rows = (len(ids) + cols - 1) // cols
-    w, h = CELL[0] * SCALE, CELL[1] * SCALE
+    w, h = sheet_cell()
     im = Image.new("RGBA", (cols * w, rows * h), (74, 72, 92, 255))
     for i, n in enumerate(ids):
         im.alpha_composite(Image.open(SPRITES / f"npc_{n}.png").convert("RGBA").crop((0, 0, w, h)), (i % cols * w, i // cols * h))
