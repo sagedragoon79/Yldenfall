@@ -50,6 +50,7 @@ func setup(liquid: Dictionary, size: Vector2, high: float, from: float, roofed: 
 	_mat.set_shader_parameter("clear", liquid.id == "honey")
 	_mat.set_shader_parameter("shaded", FallSheet.SHADED if roofed else 0)
 	_mat.set_shader_parameter("churn", liquid.churn)
+	lean(0.0, 0)
 	material = _mat
 	_pour()
 
