@@ -50,7 +50,12 @@ def is_light(rgb):
 
 
 def sheet():
-    art = np.array(Image.open(SRC).convert("RGBA"))
+    return parted(Image.open(SRC))
+
+
+def parted(picture):
+    """`picture` on the master palette, cropped to its foot, in two: with no light in it, and its light alone."""
+    art = np.array(picture.convert("RGBA"))
     solid = art[..., 3] > 127
     rows, cols = np.nonzero(solid)
     mid = art.shape[1] // 2

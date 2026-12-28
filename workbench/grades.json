@@ -1586,5 +1586,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 7.2
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 828)",
+  "overall": 6.6,
+  "note": "Pass 828 spread (nine rooms, two fight frames and a shop). 6.7 at pass 827 with a different grader and a partly different set, so read the list, not only the number. What works: the Root Shrine is named strongest, then the Marsh Road and the Threshold. The Heart Stair, the weakest frame of the last grade, is no longer named weak as a room; its heart's thick outline is marked against the finer foes beside it. Weakest: the Drowned Market. Its defects in order: terrain that repeats at one size and contrast across huge masses; foes lost in the scene (the Heart Stair, the Threshold, the Smelter); Skyrend's fight without a clear threat; the Drowned Market's rectangular waterfall; platforms as placed kit pieces (the Sky Steps, the trestles); a hit small in its frame, the flash hiding the foe; the plaza's backdrop over an empty street; a plain shop; foreground silhouettes stamped along the bottom edge; mixed rendering styles.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 6.8,
+   "Characters and foes": 6.1,
+   "Combat readability": 6.2,
+   "UI and menus": 6.3,
+   "Atmosphere and lighting": 7.1
+  }
  }
 ]
