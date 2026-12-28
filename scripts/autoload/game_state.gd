@@ -46,6 +46,7 @@ const MOVED_RESTS := {
 	"tower/crown_lookout": [400.0, Vector2(0, 176)],  # pass 776: 11 rows down, no column moved
 	"vorrhallow/kings_kennels": [300.0, Vector2(0, 112)],  # pass 802: 7 rows down, onto the east terrace
 	"evercrown/threshold": [400.0, Vector2(48, 160)],  # pass 825: 3 columns east, 10 rows down, onto the hollow's floor
+	"heartwood/root_shrine": [360.0, Vector2(224, 80)],  # pass 826: 14 columns east, 5 rows down, onto the knoll
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
@@ -82,6 +83,7 @@ const MOVED_PICKUPS := {
 	"vorrhallow/meteor_rise:2,19": "vorrhallow/meteor_rise:2,20",  # pass 508
 	"vorrhallow/meteor_rise:4,19": "vorrhallow/meteor_rise:4,20",  # pass 508
 	"spires/storm_ledge:26,15": "spires/storm_ledge:35,26",  # pass 764, the room rebuilt at 60x34
+	"heartwood/root_shrine:3,11": "heartwood/root_shrine:3,17",  # pass 826, the room rebuilt at 60x34
 	"heartwood/amber_falls:31,13": "heartwood/amber_falls:41,13",  # pass 765, the room widened to 60
 	"sunken/source_hall:31,10": "sunken/source_hall:45,21",  # pass 766, the room rebuilt at 60x34
 	"hearthroot/plaza:26,13": "hearthroot/plaza:26,24",  # pass 769, the room rebuilt at 80x34

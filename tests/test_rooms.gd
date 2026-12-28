@@ -523,6 +523,103 @@ func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
 	await frames(1)
 
 
+## Pass 826 (design bible 12.245): the Root Shrine fills the view round one landmark, the
+## standing stone in its cradle of roots, which is the room's shrine. Every find, door and
+## rest it had is here.
+func test_the_root_shrine_stands_in_its_cradle() -> void:
+	var id := "heartwood/root_shrine"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34) and here.screens == Vector2i(1, 1) and here.map == Vector2i(5, 1),
+		"as large as the view, in the map cell it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var levels := {}
+	var roofs := {}
+	for x in range(1, 59):
+		var y := 0
+		while room.looks_solid(Vector2i(x, y)):
+			y += 1
+		roofs[y] = true
+		while not room.looks_solid(Vector2i(x, y)):
+			y += 1
+		if not room._slope_cells.has(Vector2i(x, y)):
+			levels[y] = true
+	check(roofs.size() >= 8, "the roof is one shape at many heights (%d)" % roofs.size())
+	check(levels.size() >= 4, "the floor stands at four heights or more (%s)" % [levels.keys()])
+	check(room._plain_slopes().size() >= 12, "and falls between them by slopes (%d)" % room._plain_slopes().size())
+	var cradles := room.get_children().filter(func(n: Node) -> bool: return n is RootCradle)
+	var shrines := room.get_children().filter(func(n: Node) -> bool: return n is SaveShrine)
+	check(cradles.size() == 1 and shrines.size() == 1, "one stone in its cradle, and one shrine")
+	var cradle: RootCradle = cradles[0]
+	var shrine: SaveShrine = shrines[0]
+	check(cradle.shrine == shrine and shrine.housed, "the stone is the shrine")
+	var stands := Rect2(cradle.global_position + RootCradle.place().position, RootCradle.place().size)
+	check(stands.size.y > 200.0, "it is taller than four men (%s)" % stands)
+	check(room.is_solid_at(stands.position + Vector2(stands.size.x * 0.5, 2.0)), "its root comes out of the roof")
+	var on_ground := true
+	for x: float in [stands.position.x + 8.0, stands.get_center().x, stands.end.x - 8.0]:
+		on_ground = on_ground and room.is_solid_at(Vector2(x, stands.end.y + 2.0)) and not room.is_solid_at(Vector2(x, stands.end.y - 2.0))
+	check(on_ground, "and meets level ground on both sides")
+	# A rest there brightens the rune.
+	var p := w.player
+	p.teleport(shrine.global_position)
+	await frames(2)
+	var before := cradle.breath()
+	var slot := GameState.slot
+	GameState.slot = 9
+	shrine.interact(p)
+	check(cradle.breath() > 0.99 and before < 0.95, "a rest lights the stone (%.2f to %.2f)" % [before, cradle.breath()])
+	check(GameState.data.save_room == id, "and saves")
+	GameState.delete_save(9)
+	GameState.slot = slot
+	# An old save: a rest at the shrine, the Mana Dew taken.
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [20 * 16 + 8.0, 20 * 16.0]  # where the shrine stood in the old room
+	old.collected[id + ":3,11"] = true
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	check(Vector2(float(now.save_pos[0]), float(now.save_pos[1])) == shrine.global_position, "an old save wakes at the stone (%s)" % [now.save_pos])
+	check(here.treasures.has(id + ":3,17") and now.collected.get(id + ":3,17", false), "and has its Mana Dew still")
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	check(again.save_pos == now.save_pos, "and is moved once")
+	w.queue_free()
+	GameState.new_game()
+	await frames(1)
+
+
+## The stone's sheet is on the master palette, and a shrine with no greater stone over it
+## still draws its own.
+func test_the_root_cradle_is_on_the_palette() -> void:
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := RootCradle.ART.get_image()
+	var off := {}
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			lit += int(x >= art.get_width() / 2)
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(lit > 800, "its light is a picture of its own (%d)" % lit)
+	var plain := SaveShrine.new()
+	arena.add_child(plain)
+	var cradle := RootCradle.new()
+	cradle.position = plain.position + Vector2(RootCradle.HOUSES * 2.0, 0)
+	arena.add_child(cradle)
+	await frames(1)
+	check(not plain.housed and cradle.shrine == null, "a shrine that stands apart keeps its own stone")
+	plain.queue_free()
+	cradle.queue_free()
+	await frames(1)
+
+
 ## Carillon: rest at the Broken Shrine with the Life Fruit taken and the Sky
 ## Steps chest opened; the save brings it all back, and the rooms rebuild that way.
 func test_spires_state_survives_a_save_round_trip() -> void:

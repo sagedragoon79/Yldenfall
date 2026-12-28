@@ -12,6 +12,8 @@ const STONE := Color("6b6380")
 const STONE_DARK := Color("4a4458")
 const STONE_LIGHT := Color("8d84a3")
 const RUNE := Color("7ee0d6")
+## Where the prompt floats on a greater stone: over its rune.
+const HOUSED_PROMPT := 84.0
 
 ## How far its glow clears the Haar's fog.
 var light_radius := 80.0
@@ -20,6 +22,8 @@ var light_radius := 80.0
 var glow_color := RUNE
 var glow_radius := 96.0
 var _glow := 0.0
+## Whether a greater stone in the room stands for this shrine and draws it (RootCradle).
+var housed := false
 
 
 func _ready() -> void:
@@ -31,6 +35,21 @@ func _ready() -> void:
 	add_to_group("light")
 	# And casts a pool of rune-light onto the stone around it (design bible 12.10).
 	add_to_group(RoomLight.GROUP)
+
+
+## A greater stone stands for this shrine: it draws the stone, and its light reaches `reach`.
+func house(reach: float) -> void:
+	housed = true
+	prompt_height = HOUSED_PROMPT
+	glow_radius = reach
+	for n in get_children():
+		if n is ContactShadow:
+			n.queue_free()
+
+
+## How fresh the last rest is: 1 as the player rests, then down to 0.
+func rest_glow() -> float:
+	return _glow
 
 
 func _process(delta: float) -> void:
@@ -72,6 +91,9 @@ func interact(p: Player) -> void:
 
 
 func _draw() -> void:
+	if housed:
+		draw_prompt()
+		return
 	var pulse := 0.5 + 0.5 * sin(t * 2.0)
 	SoftGlow.draw(self, Vector2(0, -16), 30.0, RUNE, 0.2 + pulse * 0.08 + _glow * 0.4)
 	# Base and obelisk.
