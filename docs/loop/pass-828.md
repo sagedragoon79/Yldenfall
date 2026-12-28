@@ -24,6 +24,7 @@ Changed by eye: the low way's ceiling corners were laid backwards and drew as te
 great shelf), and the trunk stopped a row short of the vault.
 
 Found by the reachability checks and fixed: the great shelf's face was six rows, with no step (a step now), and a shelf overhead shut the hop to the hung one.
+Found by the played jumps and fixed: the hop from the bank to the first step could be made in one way only (the bank is a row higher).
 
 PixelLab: 50 generations (subscription), two pictures. The first, styled on the great bud, came out as a second bud, so only its trunk is used. The retake, with no style picture, is the heart.
 
