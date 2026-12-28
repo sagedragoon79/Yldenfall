@@ -249,6 +249,13 @@ What worked for the hero and the Shade Knight, cheapest first:
    ground and the air around her stay empty", and pin the last frame to the base. A foe that sinks or rises needs no
    clip of its own: move its crouch down and cut it at the ground line (`tools/art/hag_clips.py`). Mark a glowing part
    on every frame by its color (`orb` there), so the game's light sits on it.
+1h. **A held weapon, a full walk and lost armor (art pass 15).** Asked to grip "an unseen upright pole", the generator drew
+   the pole: say "his fist stays closed and empty" and name nothing it could hold, or cut the pole off in code. A walk asked for
+   from a standing base only ever leads with one leg, even at 16 frames: take the frame with the far leg planted and the near leg
+   lifted behind, ask for the other half from there, and join the two. For armor that breaks off, don't generate a second set of
+   clips: mark each plate on the key poses, let the marks spread to the plate's own dark lines, and repaint it light for light
+   (`tools/art/bark_captain_plates.py`). In the High Boughs a brown turns green by about 17 degrees of hue: give the sheet a
+   `"recolor"` by that much and look at it in the room, not on the sheet.
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it

@@ -4683,6 +4683,156 @@ func test_the_captain_vaults_onto_you_in_his_second_phase() -> void:
 	check(c.punishable(), "planted, he is open")
 
 
+## Pass 818: every state he can be in has a clip, and in every one the lance the game turns
+## runs through the fist in the drawing, never through the floor.
+func test_the_captain_is_drawn_from_his_sheet() -> void:
+	var c := BarkCaptain.new()
+	var seen := {}
+	for way: int in [1, -1]:
+		c.facing = way
+		for s: String in ["dormant", "intro", "walk", "thrust_tell", "thrust", "rooted", "vault_tell", "vault", "planted", "recover", "dying"]:
+			for after: String in ["rooted", "planted"]:
+				c._after = after
+				c.state = s
+				for t: float in [0.0, 0.05, 0.12, 0.2, 0.3, 0.45, 0.7, 1.3]:
+					c.state_time = t
+					var now := c.pose()
+					seen[now[0]] = true
+					check(Sheet.has_anim(BarkCaptain.SHEET, now[0]) and now[1] >= 0.0, "%s at %.2f has a clip (%s)" % [s, t, now])
+					var l := c.lance()
+					if s in ["dormant", "intro"]:
+						check(l.is_empty(), "%s: the lance is in the drawing" % s)
+						continue
+					check(l.size() == 3 and absf(float(l[2])) < BarkCaptain.FOOT, "%s at %.2f: his hand is on the lance (%s)" % [s, t, l])
+					if s not in ["planted", "recover"]:
+						var foot: Vector2 = l[0] - (l[1] as Vector2) * (BarkCaptain.FOOT - float(l[2]))
+						check(maxf(foot.y, c.thorn().y) <= 3.0, "%s at %.2f: and it is above the floor (%.1f, %.1f)" % [s, t, foot.y, c.thorn().y])
+	for s: String in ["thrust_tell", "vault_tell"]:
+		c.state = s
+		c.state_time = Enemy.MIN_TELEGRAPH
+		check(c.pose()[0] == s and c.glints_in(BarkCaptain.SHEET, s), "%s has a pose of its own, and gathers on the thorn" % s)
+	c.facing = 1
+	c.state = "walk"
+	c.velocity.x = BarkCaptain.WALK_SPEED
+	c._stride = 0.25
+	check(c.pose()[0] == "walk" and is_equal_approx(c.pose()[1], 0.25 * Sheet.length(BarkCaptain.SHEET, "walk")), "his steps keep pace with the ground")
+	c.velocity.x = 0.0
+	check(c.pose()[0] == "idle", "standing, he stands")
+	c.free()
+	check(seen.size() == 10, "each move has a pose of its own (%s)" % [seen.keys()])
+	# He stands on the ground line, as tall as his box and a little over.
+	var sheet := Sheet.get_sheet(BarkCaptain.SHEET)
+	var img := (sheet.tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var box := img.get_region(Rect2i(Sheet.region(BarkCaptain.SHEET, "idle", 0))).get_used_rect()
+	check(absf(box.end.y - (sheet.origin as Vector2).y) <= 3.0, "his feet are on the ground (%d)" % box.end.y)
+	var tall := box.size.y / float(sheet.density)
+	check(tall >= BarkCaptain.STANDING.y and tall <= BarkCaptain.STANDING.y + 8.0, "he is as tall as his box (%.1f)" % tall)
+	check(FileAccess.get_file_as_string("res://docs/design-bible.md").contains("`test_the_captain_is_drawn_from_his_sheet`"), "bible 8 names the test")
+
+
+## The lance that is drawn is the lance that strikes, and the bough you stand on.
+func test_the_captains_drawn_lance_is_the_blow() -> void:
+	var c := BarkCaptain.new()
+	for way: int in [1, -1]:
+		c.facing = way
+		c.state = "rooted"
+		c.state_time = 0.3
+		var r := c.lance_rect()
+		var tip := c.thorn()
+		check(absf(tip.x - way * BarkCaptain.LANCE_TO) <= 1.0 and absf(tip.y - r.get_center().y) <= 1.0, "the thorn is where the blow ends (%s, %s)" % [tip, r])
+		var fist: Vector2 = c.lance()[0]
+		check(fist.x > BarkCaptain.LANCE_FROM and fist.x < BarkCaptain.LANCE_TO, "from his fist (%s)" % fist)
+		c.state = "vault"
+		c.state_time = 0.7
+		check(absf(c.thorn().y) <= 2.0 and c.plunge_rect().has_point(Vector2(c.thorn().x * 0.5, -1.0)), "coming down, the thorn leads (%s)" % c.thorn())
+	c.state = "thrust_tell"
+	c.state_time = 0.3
+	check(absf(c.thorn().x) < BarkCaptain.LANCE_TO * 0.7, "braced, it is drawn back (%.0f)" % c.thorn().x)
+	c.free()
+
+
+## Each plate he loses bares the heartwood under it, on the frame he is in, and it is seen in
+## every pose he fights in.
+func test_the_captains_lost_plates_show_his_heartwood() -> void:
+	var rows: Dictionary = BarkCaptain.PLATES_AT.data
+	var art := BarkCaptain.PLATES_ART.get_image()
+	if art.is_compressed():
+		art.decompress()
+	for anim: String in ["idle", "walk", "thrust_tell", "thrust", "rooted", "vault_tell", "vault", "planted", "stagger", "death"]:
+		var all: int = Sheet.get_sheet(BarkCaptain.SHEET).animations[anim].frames.size()
+		check(rows.has(anim) and (rows[anim] as Array).size() == all, "%s: every frame has its plates" % anim)
+		for f in all:
+			var bared := 0
+			for i in BarkCaptain.BARK:
+				var at: Variant = rows[anim][f][i]
+				if at != null:
+					bared += int(at[2]) * int(at[3])
+					var cell: Vector2 = Sheet.get_sheet(BarkCaptain.SHEET).cell
+					check(int(at[4]) + int(at[2]) <= cell.x and int(at[5]) + int(at[3]) <= cell.y, "%s %d: inside its cell" % [anim, f])
+			check(bared > 2500, "%s %d: bare, he is seen to be (%d px)" % [anim, f, bared])
+	# Pale where it was bark: each plate as he stands, against his own paint under it.
+	var img := (Sheet.get_sheet(BarkCaptain.SHEET).tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	for i in BarkCaptain.BARK:
+		var at: Array = rows["idle"][0][i]
+		var was := 0.0
+		var now := 0.0
+		var n := 0
+		for y in int(at[3]):
+			for x in int(at[2]):
+				var p := art.get_pixel(int(at[0]) + x, int(at[1]) + y)
+				if p.a > 0.5:
+					now += FoeLight.luma(p)
+					was += FoeLight.luma(img.get_pixelv(Vector2i(Sheet.region(BarkCaptain.SHEET, "idle", 0).position) + Vector2i(int(at[4]) + x, int(at[5]) + y)))
+					n += 1
+		check(n > 200 and now / n > was / n + 0.25, "plate %d: bark %.2f, heartwood %.2f over %d px" % [i, was / maxi(n, 1), now / maxi(n, 1), n])
+
+
+## His box is what is seen of him, and while he is stretched out or open his body does not hurt.
+func test_the_captains_box_is_what_is_seen_of_him() -> void:
+	var r := await _captain_world()
+	var c: BarkCaptain = r[1]
+	for s: Array in [["walk", BarkCaptain.STANDING, true], ["thrust_tell", BarkCaptain.LUNGING, false], ["rooted", BarkCaptain.LUNGING, false],
+			["vault_tell", BarkCaptain.CROUCHED, true], ["planted", BarkCaptain.KNEELING, false]]:
+		c.set_state(s[0])
+		await frames(2)
+		check(c.state == s[0] and c.body_size == s[1], "%s: %s" % [s[0], c.body_size])
+		check((c.contact_damage > 0) == s[2], "%s: his body %s" % [s[0], "hurts" if s[2] else "does not hurt"])
+		check(c.is_on_floor(), "%s: on the ground" % s[0])
+	c.stagger()
+	await frames(2)
+	check(c.body_size == BarkCaptain.STANDING and c.contact_damage == 0, "reeling, he stands and is harmless")
+
+
+## Bible 6.15: his thrust goes out at the height of a head, so a crouch lets it pass over.
+## Standing, it lands. His vault comes down on a crouched hero all the same.
+func test_a_crouch_ducks_the_captains_thrust_but_not_his_vault() -> void:
+	for crouched: bool in [true, false]:
+		var r := await _captain_world(Vector2i(26, 19))
+		var w: World = r[0]
+		var c: BarkCaptain = r[1]
+		var p := w.player
+		p.teleport(cell_feet(21, 19))
+		p.input.down = crouched
+		var hp := p.hp
+		await _until(func() -> bool: return c.state == "rooted", 240)
+		check(c.state == "rooted" and p.crouching == crouched, "he thrusts at a hero %s" % ("crouched" if crouched else "standing"))
+		check((p.hp == hp) == crouched, "and the lance %s (%d)" % ["passes over" if crouched else "lands", hp - p.hp])
+		if crouched:
+			check(c.lance_rect().end.y < p.global_position.y - MovementTuning.new().crouch_height, "over a crouched head")
+			c.set_state("vault")
+			c._vault_hit = false
+			c.global_position = p.global_position + Vector2(0, -40)
+			c.velocity = Vector2(0, 100)
+			await _until(func() -> bool: return c.state == "planted", 60)
+			check(p.hp < hp, "but his vault comes down on it (%d)" % (hp - p.hp))
+		w.free()
+		await frames(1)
+
+
 func test_the_captain_gives_mana_dew() -> void:
 	var w := make_world({}, CAPTAIN_ROOM, cell_feet(2, 19))
 	var p := w.player

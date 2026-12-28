@@ -603,6 +603,12 @@ func _process(_delta: float) -> void:
 			elif boss.health_fraction() <= Gloamweaver.PHASES[0]:
 				boss.phase = 2
 				boss._start_climb()
+		elif boss is BarkCaptain and boss.state == "intro" and boss.hp == BarkCaptain.MAX_HP:
+			boss.hp = roundi(BarkCaptain.MAX_HP * float(_args["boss-hp"]))
+			if boss.health_fraction() <= BarkCaptain.PHASES[0]:
+				# Below half his bark has been cut away too.
+				boss.phase = 2
+				boss.bark = 2
 		elif boss is DrownedWarden and boss.state == "intro" and boss.hp == DrownedWarden.MAX_HP:
 			boss.hp = roundi(DrownedWarden.MAX_HP * float(_args["boss-hp"]))
 			while boss.phase <= DrownedWarden.PHASES.size() and boss.health_fraction() <= DrownedWarden.PHASES[boss.phase - 1]:

@@ -1244,7 +1244,7 @@
     "reward": "Mana Dew",
     "kind": "mini-boss",
     "lore": "The first knight the Tree grew, older than Sylvarre, still keeping the watch it was grown for in the Thorn Yard east of the town. It no longer knows the wardens' faces. Squire Ithil warns that fire is the one thing his bark fears. He is optional and gives a Mana Dew (no skill point).",
-    "look": "A Bark Knight grown half again as tall, a little taller than the hero: a knight of living bark in dark and mid brown, his coat made of five overlapping plates of bark over pale cream heartwood, a crown of living green leaves on his head, and eyes that glow lime green when he braces. He carries a long lance of green bough, about seven tiles long, its point a thorn. He walks with a slow, stiff stride. Bracing, he draws the lance back with eyes lit; thrusting, he drives it straight out, then roots in place with the lance left out stiff as a branch you can stand on. In phase 2 he plants the lance and crouches, then pole-vaults high and comes down lance-first, the lance sticking in the floor. Each blow on his bark knocks off a plate, showing more pale heartwood; a plate grows back each time he pulls free.",
+    "look": "A Bark Knight grown twice as tall, 76 px to the hero's 46: a knight of living bark in dark and mid brown, his coat made of five overlapping plates of bark over pale cream heartwood, a crown of living green leaves on his head, and lime green eyes in a closed helm. He carries a long lance of green bough, about seven tiles long, its point a thorn. He walks with a slow, stiff stride. Bracing, he draws the lance back with eyes lit; thrusting, he drives it straight out, then roots in place with the lance left out stiff as a branch you can stand on. In phase 2 he plants the lance and crouches, then pole-vaults high and comes down lance-first, the lance sticking in the floor. Each blow on his bark knocks off a plate, showing more pale heartwood; a plate grows back each time he pulls free.",
     "arena_text": "The Thorn Yard is one screen (40x23 tiles) through Sylvarre's east gate: a flat yard among the High Boughs' branches, with a wooden shelf about six tiles up near each end and a long high shelf in the middle about eleven tiles up. His rooted lance is a one-way ledge in the middle of the fight: you can land on it, drop through it with Down + Jump, or pogo off it. Leaf green and sky blue, thorny boughs around the edges.",
     "phases": [
       {
@@ -1263,9 +1263,9 @@
     "attacks": [
       {
         "name": "Thrust",
-        "tell": "0.65 s (0.52 s below half): a creak, he braces with the lance drawn back and eyes lit.",
-        "effect": "He drives the lance out to 110 px for 18, parryable. Then he roots for 1.3 s with the lance left out as a one-way bough you can stand on or pogo off.",
-        "counter": "Parry it (he reels 1.4 s, open) or stay out of its line; then strike him while rooted, when blows land in full."
+        "tell": "0.65 s (0.52 s below half): a creak, he drops low with the lance drawn back, and a glint gathers on its thorn.",
+        "effect": "He drives the lance out to 110 px at the height of your head for 18, parryable. Then he roots for 1.3 s with the lance left out as a one-way bough you can stand on or pogo off.",
+        "counter": "Parry it (he reels 1.4 s, open) duck it, or stay out of its line; then strike him while rooted, when blows land in full."
       },
       {
         "name": "Vault",
@@ -1281,8 +1281,8 @@
       },
       {
         "name": "Body contact",
-        "tell": "Always on.",
-        "effect": "12 on touch.",
+        "tell": "On his feet, crouched or in the air.",
+        "effect": "12 on touch. Stretched out in the thrust, or open, his body does not hurt.",
         "counter": "Keep out of his body when he walks in."
       }
     ],
@@ -1312,7 +1312,7 @@
       "levels/boughs/thorn_yard.room",
       "workbench/catalog/foes/bark_captain.png"
     ],
-    "notes": "He is still a code-drawn placeholder (the catalog picture is flat blocks), so the look comes from bible 8 and his script's colours. Bible 8 says the lance is 'six tiles long' and the thrust reaches 110 px; at 16 px world tiles 110 px is nearly seven tiles. The vault chance (60%) and the 180 px distance trigger are from the code."
+    "notes": "He is drawn from his PixelLab sheet since pass 818 (tools/art/bark_captain_clips.py), from the base Sean approved. Bible 8 says the lance is 'six tiles long' and the thrust reaches 110 px; at 16 px world tiles 110 px is nearly seven tiles. The vault chance (60%) and the 180 px distance trigger are from the code."
   },
   {
     "id": "clockwork_alpha",

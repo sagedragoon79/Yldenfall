@@ -996,6 +996,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 		_struck_edge_drawn = side
 	draw_set_transform_matrix(_sheet_transform(offset))
 	Sheet.draw(self, sheet, anim, f)
+	_paint_over(sheet, anim, f)
 	if growth != null:
 		growth.follow(sheet, anim, f, _sheet_transform(offset))
 	if white and not (_tell_drawn and glint):
@@ -1006,6 +1007,12 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 		_draw_glint(sheet, glint_point(sheet, anim, f), _tell_drawn, offset)
 	draw_set_transform(Vector2.ZERO)
 	return f
+
+
+## Paint of a foe's own over its body's, under every flash (the Captain's struck plates). Drawn in
+## the sheet's own transform.
+func _paint_over(_sheet: String, _anim: String, _frame: int) -> void:
+	pass
 
 
 ## How far along its run from the chest to the point a tell's sheen's head is
