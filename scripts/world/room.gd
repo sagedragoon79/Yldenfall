@@ -464,7 +464,7 @@ func build(text: String) -> void:
 		var keel := StoneKeel.new()
 		keel.name = "StoneKeel"
 		add_child(keel)
-		keel.setup(_solid_look, blocked, size_tiles, id.hash())
+		keel.setup(_solid_look, blocked, size_tiles, id.hash(), _haunch_cells())
 
 	var found := Room.scan_doors(grid)
 	# A side exit is the mouth of a passage under the wall above it (design bible 12.125).
@@ -783,7 +783,7 @@ func _break_soffits(grid: Array[String], decor: Decor) -> void:
 	if zone in StoneKeel.ZONES:
 		var blocked := _solid_look.duplicate()
 		blocked.merge(_planks)
-		for keel: Dictionary in StoneKeel.plan(_solid_look, blocked, size_tiles, id.hash()):
+		for keel: Dictionary in StoneKeel.plan(_solid_look, blocked, size_tiles, id.hash(), _haunch_cells()):
 			for cell: Vector2i in keel.cells:
 				bare[cell + Vector2i.DOWN] = true
 	_broken_soffit.setup(zone, _solid_look, _haunch_cells(), _plain_slopes(), bare, _planks, size_tiles, id.hash())
