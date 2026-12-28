@@ -150,7 +150,7 @@ def main():
             return
         # The queued answer carries the new character/object/tileset id; keep it beside the images.
         save(result, out_dir)
-        (SOURCES / out_dir / "result.json").rename(SOURCES / out_dir / "queued.json")
+        (SOURCES / out_dir / "result.json").replace(SOURCES / out_dir / "queued.json")
         log(endpoint, out_dir, cost(result), "queued " + " ".join(jobs), note)
         for i, job in enumerate(jobs):
             print(f"waiting on job {job}")

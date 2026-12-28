@@ -9,13 +9,13 @@ prop: 8, 19, lamp
 npc: 11, 19, ringreader
 prop: 18, 19, house_lampwick_keysmith
 npc: 25, 19, lampwick_keymaster
-prop: 29, 19, lamp
-npc: 33, 19, lampwick_widow
-prop: 40, 19, house_lampwick_widow
+prop: 27, 19, lamp
+npc: 30, 19, lampwick_widow
+prop: 38, 19, house_lampwick_widow
 npc: 47, 19, lampwick_lamplighter
-prop: 51, 19, lamp
-npc: 57, 14, lampwick_cartographer
-prop: 64, 19, house_lampwick_lamplighter
+prop: 49, 19, lamp
+npc: 55, 14, lampwick_cartographer
+prop: 63, 19, house_lampwick_lamplighter
 prop: 70, 17, lamp
 sign: 75, 15, FEATHER HOLLOW, east. The elves' messengers roosted there before the fog.|LAMPWICK CAUSEWAY beyond, and the long way home to the Tower.
 door: 1, haar/feather_hollow, 2
@@ -35,7 +35,7 @@ door: 1, haar/feather_hollow, 2
 #..............................................................................1
 #..............................................................................1
 #..............................................................................1
-#....................................................---------.................1
+#.................................................---------....................1
 #.......................................................................########
 #.......................................................................########
 #...................................................................############

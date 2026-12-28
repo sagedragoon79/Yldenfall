@@ -48,7 +48,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
   `python3 tools/art/townsfolk.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
-  `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). The key doors and the water-clock (bible 12.214):
+  `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). A new house is painted over a blockout with `house_paint.py`, which says how. The key doors and the water-clock (bible 12.214):
   `python3 tools/art/doors_and_clock.py`. Room decor atlases:
   `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.
 - Boss practice (a development tool, design bible 11): launch with `-- --practice` for the title's Boss practice row, or
