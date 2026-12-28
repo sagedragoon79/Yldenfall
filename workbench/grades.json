@@ -1508,5 +1508,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 6.6
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 822)",
+  "overall": 6.4,
+  "note": "Pass 822 spread (six rooms, five fight frames and a shop). 6.4 at pass 821 with a different grader and a partly different set, so read the list, not only the number. What works: each zone's own palette, the Heartwood's root forest and the flooded hall, the Warden and the clockwork hound, the hero found in every frame, a clean shop panel. The Sky Steps are no longer the worst room, but their smaller decks still read as stamped. Its defects in order: rooms as tile grids (long flat floors, square corners, bark and cobbles as wallpaper); small foes sunk in the scene; the struck foe a pale blob under a cream starburst; Skyrend's backdrop as busy as the fight; alike decks and one thorn sprite in columns (Sky Steps); backdrops cruder than foregrounds; the marsh road murky and empty; the Drowned Market's waterfall a rectangle; an empty town with doorways to no building; dead black space; a plain shop; the Alpha's pounce meets the hero with no clear contact.",
+  "areas": {
+   "Art and cohesion": 6.4,
+   "Environments": 6.5,
+   "Characters and foes": 6.7,
+   "Combat readability": 5.9,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
