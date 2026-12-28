@@ -606,6 +606,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(HornetNest.new(), pos)
 		"high_seat":
 			_spawn(HighSeat.new(), pos)
+		"great_bud":
+			_spawn(GreatBud.new(), pos - Vector2(0, TILE))
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":

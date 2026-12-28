@@ -37,6 +37,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Clockwork Alpha (bible 8): `python3 tools/art/alpha_cut.py` takes the key off the base, then `alpha_clips.py` (`--sheet OUT.png` to look at them), then
   `pixellab_sheets.py` and `castgen.py`, both with `--only=clockwork_alpha`.
 - The Ylden's taproot in the Taproot Vault (bible 12.235): `python3 tools/art/taproot_paint.py` (`--sheet OUT.png` to look at it).
+- The Threshold's great bud (bible 12.244), from its PixelLab picture: `python3 tools/art/great_bud.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.

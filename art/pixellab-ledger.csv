@@ -1752,3 +1752,4 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-27,mcp animate_image_pixminimax,bosses/clockwork_alpha/clips/death,$0.00,done 1fb18e32-73ce-44e6-9e08-93b5c17fc7a1,"Clockwork Alpha clip: death. Kept, a knob it grew on its back cut by alpha_clips.py. 2 generations (subscription)"
 2026-12-27,mcp animate_image_pixminimax,bosses/clockwork_alpha/clips/front,$0.00,done 3d88cd7e-7f71-49cd-8f86-4b2a1f82cc70,"Clockwork Alpha clip: front. Kept. 1 generation (subscription)"
 2026-12-27,mcp animate_image_pixminimax,bosses/clockwork_alpha/clips/turn,$0.00,done 3b701b31-cf3e-47d1-bd9a-e1db9a283ecb,"Clockwork Alpha clip: turn. Kept. 1 generation (subscription)"
+2026-12-28,mcp create_image_pro,scenery/great_bud,$0.00,done 31a5613f-fd98-4256-804d-76165517dff1,"The Threshold's great bud, 512x512. Kept, first try. 25 generations (subscription)"
