@@ -5,9 +5,9 @@ extends TestSuite
 
 ## The hero, and the least a door may be. It was 46 until he grew (bible 12.1).
 const HERO := 59.0
-## Painted when he was 46 px tall: their doors wait to be raised (bible 12.213). Take a
-## house off this list when its door is. Nothing new goes on it.
-const SHORT := ["amberlee_root", "amberlee_shop", "amberlee_stump", "carillon_grocer", "kettleforge_infirmary", "kettleforge_larder", "lampwick_keysmith", "lampwick_lamplighter", "lampwick_widow", "polesend_ferry", "polesend_tavern", "sylvarre_bower"]
+## Kettleforge is a dwarves' town, and its doors are cut to them: a hero of 59 stoops
+## (bible 12.213). Everybody else's door lets him in upright. Nothing new goes on it.
+const SHORT := ["kettleforge_infirmary", "kettleforge_larder"]
 const OLD_HERO := 46.0
 
 

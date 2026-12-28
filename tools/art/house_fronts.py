@@ -2,8 +2,8 @@
 """Finishes and packs the towns' painted houses (pass 791, design bible 12.213).
 
 Each house is one PixelLab picture in art/pixellab/houses/<name>/base.png, at the
-hero's 2x density. This script cleans it, grows the tavern by two boards so a person
-can walk through its door, and packs it into assets/sprites/house_<name> with a
+hero's 2x density. This script cleans it, raises it so a person can walk through its
+door (RAISE; the tavern had two boards more already), and packs it into assets/sprites/house_<name> with a
 "lit" row and, for a town that waits for its people, a "dark" row: the same picture
 with its panes out and boards nailed over them.
 
@@ -16,6 +16,7 @@ Usage: python3 tools/art/house_fronts.py [--sheet OUT.png]
 import json
 import sys
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from pixellab_objects import OUT, PAD, ROOT, limit_palette
@@ -38,6 +39,22 @@ HOUSES = {
     "sylvarre_weaver": {"door": (124, 90, 160, 215), "panes": [(54, 124, 96, 167), (112, 65, 129, 81)]},
     "carillon_armorer": {"door": (41, 126, 80, 248), "panes": [(137, 138, 157, 210), (92, 87, 114, 110)]},
     "carillon_grocer": {"door": (63, 121, 107, 232), "panes": [(120, 155, 187, 198), (24, 110, 38, 152)]},
+}
+# How each house was raised to a 59 px hero (it was painted for one of 46): its wall and
+# door repeat "by" rows along the least seen line there is, one pass per number. "arch" is
+# how far down the door's curved head comes, "roof" the row the repeat stays under, and
+# "keep" boxes the things that may not be cut or doubled (panes are kept too, bar "grows").
+RAISE = {
+    "amberlee_stump": {"by": [13, 13], "arch": 22, "roof": 142, "keep": [(72, 200, 86, 216), (14, 136, 48, 198), (88, 158, 118, 194)]},
+    "amberlee_root": {"by": [15, 14], "arch": 2, "roof": 107, "keep": [(86, 155, 100, 176), (66, 125, 76, 136), (66, 192, 76, 202), (120, 116, 187, 181), (40, 117, 58, 149), (40, 150, 60, 187)]},
+    "amberlee_shop": {"by": [12, 11], "arch": 18, "roof": 82, "keep": [(152, 136, 169, 173), (162, 166, 178, 186), (36, 82, 137, 208), (90, 60, 140, 105), (0, 200, 36, 243), (68, 222, 146, 243)]},
+    "lampwick_keysmith": {"by": [12, 10], "arch": 16, "roof": 158, "keep": [(146, 184, 166, 204), (124, 154, 166, 168), (124, 222, 166, 233), (46, 145, 99, 201)]},
+    "lampwick_widow": {"by": [7, 14], "arch": 2, "roof": 100, "keep": [(100, 104, 131, 141), (126, 137, 139, 159), (34, 105, 75, 157), (162, 103, 207, 157), (150, 164, 222, 196), (0, 0, 20, 142), (234, 0, 256, 142)]},
+    "lampwick_lamplighter": {"by": [11, 11], "arch": 6, "roof": 146, "keep": [(46, 160, 76, 173), (58, 230, 76, 239), (64, 196, 78, 217)], "grows": True},
+    "polesend_tavern": {"by": [18], "arch": 2, "roof": 112, "keep": [(140, 154, 154, 177), (108, 127, 140, 137), (108, 201, 140, 212), (28, 184, 88, 234), (28, 117, 93, 164), (160, 106, 206, 161)]},
+    "polesend_ferry": {"by": [14], "arch": 2, "roof": 96, "keep": [(46, 114, 88, 126), (46, 184, 88, 197), (74, 157, 90, 178), (92, 119, 116, 182), (118, 105, 192, 162)]},
+    "sylvarre_bower": {"by": [13], "arch": 30, "roof": 140, "keep": [(112, 180, 126, 218), (62, 147, 83, 203), (138, 147, 159, 203)]},
+    "carillon_grocer": {"by": [13], "arch": 22, "roof": 118, "keep": [(58, 147, 77, 165), (58, 199, 77, 215), (86, 176, 103, 204), (108, 120, 199, 213), (15, 100, 43, 161), (198, 118, 250, 153)]},
 }
 # The tavern's two added boards: copied from the rows FROM..TO of its bare right wall.
 BOARDS = (170, 188)
@@ -108,6 +125,56 @@ def taller_tavern(im):
     return out
 
 
+def raised(im, n, spec, door, panes):
+    """The house with n more rows under its roof. Over the seam the picture is as it was, under
+    it n rows lower, so the n rows above the seam stand twice. The seam is the line across the
+    house where the two agree best. Returns the picture and where the seam runs, per column."""
+    a = np.asarray(im).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    h, w = a.shape[:2]
+    # cost[y, x]: how ill the row over a seam at y meets the row under it.
+    cost = np.full((h + 1, w), 0.0)
+    diff = np.abs(a[n:] - a[:-n]).sum(axis=2)  # diff[y]: row y + n against row y
+    cost[n:h] = diff
+    ban = np.zeros((h + 1, w), bool)
+    ban[: spec["roof"] + n] = True
+    ban[im.getbbox()[3] - 2 :] = True
+    ban[: door[1] + spec["arch"] + n, door[0] : door[2]] = True
+    ban[door[3] - 2 :, door[0] : door[2]] = True
+    for x0, y0, x1, y1 in spec["keep"] + ([] if spec.get("grows") else panes):
+        ban[max(y0 + 1, 0) : y1 + n, max(x0, 0) : x1] = True
+    cost[ban] = 1e7
+    # Between two columns the seam may jump, and pays for the wall it cuts down the side.
+    run = np.zeros((h + 2, w))
+    run[1:] = np.cumsum(np.where(cost >= 1e7, 400, cost), axis=0)
+    ys = np.arange(h + 1)
+    best, back = cost[:, 0].copy(), []
+    for x in range(1, w):
+        side = np.abs(run[ys, x][:, None] - run[ys, x][None, :]) + 6 * np.abs(ys[:, None] - ys[None, :])
+        total = side + best[None, :]
+        back.append(total.argmin(axis=1))
+        best = total.min(axis=1) + cost[:, x]
+    seam = [int(best.argmin())]
+    for b in reversed(back):
+        seam.append(int(b[seam[-1]]))
+    seam.reverse()
+    assert best.min() < 1e7, "no way across that spares what must be kept"
+    src = np.asarray(im)
+    out = np.zeros((h + n, w, 4), np.uint8)
+    for x, y in enumerate(seam):
+        out[:y, x] = src[:y, x]
+        out[y:, x] = src[y - n :, x]
+    return Image.fromarray(out), seam
+
+
+def moved(box, seam, n):
+    """Where a box went: the seam ran over it, under it, or through it."""
+    x0, y0, x1, y1 = box
+    ys = seam[max(x0, 0) : x1]
+    down = n if max(ys) <= y0 + n else 0
+    return (x0, y0 + down, x1, y1 + (n if min(ys) < y1 else 0))
+
+
 def dark(im, panes):
     """The house with nobody home: no light in the panes, and boards across them."""
     out = im.copy()
@@ -145,6 +212,12 @@ def build(name):
     if name == "polesend_tavern":
         im = taller_tavern(im)
         door = (door[0], door[1], door[2], door[3] + BOARDS[1] - BOARDS[0])
+    spec = dict(spec, **RAISE.get(name, {}))
+    for n in spec.get("by", []):
+        im, seam = raised(im, n, spec, door, panes)
+        door = moved(door, seam, n)
+        panes = [moved(p, seam, n) for p in panes]
+        spec["keep"] = [moved(k, seam, n) for k in spec["keep"]]
     left, top, right, bottom = im.getbbox()
     left, top, right = left - PAD, top - PAD, right + PAD
     rows = [("lit", im)] + ([("dark", dark(im, panes))] if spec.get("dark") else [])
