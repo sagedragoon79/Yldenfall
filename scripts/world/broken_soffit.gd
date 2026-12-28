@@ -78,6 +78,7 @@ var _tex: Texture2D
 ## Whether `_tex` is the zone's wall drawing (12.227), whose stones run on into the pieces.
 var _walled := false
 var _quads := 0
+var _grown := false
 
 
 static func breaks_in(zone: String) -> bool:
@@ -376,6 +377,7 @@ func setup(zone: String, solids: Dictionary, haunches: Dictionary, slopes: Dicti
 	_quads = 0
 	if BrokenSoffit.breaks_in(zone):
 		_walled = StoneWall.stands_in(zone)
+		_grown = zone in StoneWall.GROWN
 		_tex = load(StoneWall.path(zone)) if _walled else TilesetFactory._atlas(zone)
 		var hang := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var over := [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
@@ -427,7 +429,12 @@ func _build(first: int, bases: PackedInt32Array, depths: PackedInt32Array, laid:
 		if _walled and bases[0] != bases[n - 1]:
 			# A corbel is one with the wall behind it: the haunch's soffit runs behind it unseen.
 			up = StoneWall.SOFFIT + 2
-		_span(over, x, y - up, y, TOP)
+		if _grown:
+			# Bark hangs from the bark over it: its root thins out into the ceiling's shade.
+			up = 12
+			_span(over, x, y - up, y, TOP, 0.0)
+		else:
+			_span(over, x, y - up, y, TOP)
 		# The side that faces the key light, up and to the left (12.3).
 		var body := LIT if west < d and i > 0 and not laid else TOP
 		var half := d - maxi(2, d / 3)
@@ -441,7 +448,8 @@ func _build(first: int, bases: PackedInt32Array, depths: PackedInt32Array, laid:
 
 
 ## One column of the zone's wall, `from` to `to` in world px, at `tone` of its light (0: the outline).
-func _span(into: Array, x: int, from: int, to: int, tone: float) -> void:
+## `fade` is its opacity at the top; it is whole at its foot.
+func _span(into: Array, x: int, from: int, to: int, tone: float, fade := 1.0) -> void:
 	var color := Color(tone, tone, tone) if tone > 0.0 else LINE
 	var verts: PackedVector2Array = into[0]
 	var uvs: PackedVector2Array = into[1]
@@ -459,7 +467,7 @@ func _span(into: Array, x: int, from: int, to: int, tone: float) -> void:
 		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
 			verts.append(r.position + r.size * corner)
 			uvs.append(uv.position + uv.size * corner)
-			cols.append(color)
+			cols.append(color if fade == 1.0 else Color(color, lerpf(fade, 1.0, (r.position.y + r.size.y * corner.y - from) / (to - from))))
 		_quads += 1
 		y = stop
 	into[0] = verts

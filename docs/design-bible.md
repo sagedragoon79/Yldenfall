@@ -4725,7 +4725,7 @@ The first defect of the pass 804 grade, and near the top of the three before it:
 
 The rule: in a zone of laid stone, no joint of the wall's field may fall on a beat, and some stones are wider than two tiles.
 
-- **Not done here.** Bark, earth and crystal still scatter tiles. The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
+- **Not done here.** Bark, earth and crystal still scatter tiles (the Boughs' bark no longer: 12.243). The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
 
 Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
 
@@ -4941,6 +4941,23 @@ The grades of passes 821 and 822 named the Sunlit Bough (`boughs/sunlit_bough`) 
 **A slope's line runs down the slope.** The ground under each slope took the footing (12.47), the level trim meant for the foot of a wall, so every slope in the game was drawn as a flight of stairs under a ramp. Each code-painted atlas has a tile now for the cell under a slope (`UNDER_EAST` and `UNDER_WEST`, `paint_under_slope`), which carries the slope's own line on until it meets the level one.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-823-sunlit-bough.png`), and in the Heart Gate, the Sky Steps, Ore Bin 3 and the King's Kennels. `test_the_sunlit_bough_grows_round_one_great_limb` (`tests/test_rooms.gd`) and `test_a_slopes_trim_runs_down_the_slope` (`tests/test_edge_trim.gd`).
+
+### 12.243 The Boughs' wood is one drawing, quiet behind its edge (pass 824)
+
+The first defect of the pass 823 grade: "wall texture as bright and busy as the edge", the Boughs' bark first, with "blurry dark blotches in the walls". Pass 818's grade had said that the bark "outshouts the fight". It was one 32 px tile of small plates (12.92), at one contrast from the walking line to the heart of a limb.
+
+- **The wood is one seamless drawing** of 40 by 24 tiles (`tools/art/barkgen.py`), which `StoneWall` lays as it does masonry (12.227). Plates of bark are several tiles tall and no two are alike. Their furrows gape in one place and close in another, long grain runs down them, and it parts round a few knots.
+- **The edge is the brightest line.** The drawing's face is a step under the edge tiles' bark, and the wall falls away faster than stone does (`GROWN_TONES`). The cap, its rind and the dark line down a face are the tiles' own, as they were.
+- **The dark falls by plates** (`shaders/plate_shade.gdshader`). `DeepShade`'s field was a smooth blend in dithered steps, a smudge over quiet wood. Each plate now takes the darkness at its own middle, so the dark ends at a furrow and a patch of it is a drawn recess. Where the dark lies did not change. Ground under a floor keeps the floor's shade (12.157).
+- **Hollows** stand where the whole of one fits: a rolled lip round black, in three shapes, at least 30 tiles apart.
+- **No small bark is left behind the trim.** The drawing covers a footing, and comes up to a slope's trim in the slope's tile and the one under it, where the old plates stood as a flight of bright squares.
+- **A soffit's shade ends on no line.** It stopped at the room's edge, a ruled line that the busy tiles had hidden. In the Boughs it runs on over the fill on every side, and what hangs from a ceiling thins out into it.
+
+The rule: a wall's inside is quieter than its edge, in value and in marks, and dark in it has a drawn shape.
+
+- **Not done here.** The Heartwood and the Haar still scatter wood tiles, and the Evercrown its cells. Their soffits' shade, and stone's, still ends at the room's edge. No collision changed.
+
+Judged by eye at 1x in ten rooms of the Boughs, before and after (`shots/pass-824-boughs-bark.png`). `tests/test_bark_wall.gd`, and `test_the_shipped_bark_wall_is_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

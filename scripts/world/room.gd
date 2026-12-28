@@ -365,7 +365,7 @@ func build(text: String) -> void:
 		var under := SoffitShade.new()
 		under.name = "SoffitShade"
 		_lay_on_cover(under)
-		under.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), _secret_cells)
+		_shade_soffit(under, _secret_cells, {})
 
 	# The interior of solid mass falls off into darkness (design bible 12.38). A
 	# second shade on the secret layer fades with the fake wall.
@@ -797,7 +797,29 @@ func _land_rain() -> void:
 
 
 func _shade_soffits() -> void:
-	_soffit_shade.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), {}, _secret_cells)
+	_shade_soffit(_soffit_shade, {}, _secret_cells)
+
+
+## Lays a soffit's shade over the room. Behind bark it runs on over the fill on every side
+## (design bible 12.243): it ended at the room's edge on a ruled line, which the busy tiles had hidden.
+func _shade_soffit(shade: SoffitShade, only: Dictionary, skip: Dictionary) -> void:
+	if not zone in StoneWall.GROWN:
+		shade.setup(_solid_look, size_tiles, _haunch_cells(), _plain_slopes(), only, skip)
+		return
+	var m := fill_margin
+	var solids := {}
+	for y in range(-m.y, size_tiles.y + m.y):
+		for x in range(-m.x, size_tiles.x + m.x):
+			if looks_solid(Vector2i(x, y)):
+				solids[Vector2i(x, y) + m] = true
+	var moved: Array[Dictionary] = []
+	for from: Dictionary in [_haunch_cells(), _plain_slopes(), only, skip]:
+		var to := {}
+		for c: Vector2i in from:
+			to[c + m] = from[c]
+		moved.append(to)
+	shade.position = -Vector2(m * TILE) / (shade.get_parent() as Node2D).scale
+	shade.setup(solids, size_tiles + m * 2, moved[0], moved[1], moved[2], moved[3])
 
 
 ## Spare tiles of fill past a room the view already covers, for screen shake.

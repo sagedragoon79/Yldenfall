@@ -229,6 +229,7 @@ static func build_image(field: PackedFloat32Array, size: Vector2i, solids: Dicti
 func level_at_pixel(px: Vector2) -> int:
 	if _image == null:
 		return 0
+	px -= position
 	var b := Vector2i((px / GRAIN).floor())
 	if b.x < 0 or b.y < 0 or b.x >= _image.get_width() or b.y >= _image.get_height():
 		return 0

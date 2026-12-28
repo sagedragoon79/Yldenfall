@@ -66,6 +66,10 @@ const _BAYER := [
 
 static var _swell: FastNoiseLite
 
+const PLATE_SHADER := preload("res://shaders/plate_shade.gdshader")
+## The shade itself where it falls by plates of bark; the rects draw it elsewhere.
+var _plates: Node2D
+
 ## The room cell at the grid's corner, and whether the lit rock reaches unevenly.
 var origin := Vector2i.ZERO
 var uneven := false
@@ -130,10 +134,14 @@ func setup(solids: Dictionary, size: Vector2i, only := {}, skip := {}, zone := "
 
 ## Recomputes the field and the rects (after the solid cells change).
 func rebuild() -> void:
-	_field = darkness_field(_solids, _size, origin, uneven, _seed, foot)
+	_field = darkness_field(_solids, _size, origin, uneven, _seed, foot, not plated(_zone))
 	if _floors:
 		cap_under_floors(_field, _size, FloorShade.floor_tops(_solids, _size))
-	_rects = build_rects(_field, _size, _only, _skip)
+	if plated(_zone):
+		_rects.clear()
+		_lay_plates()
+	else:
+		_rects = build_rects(_field, _size, _only, _skip)
 	_build_motif()
 	queue_redraw()
 
@@ -215,7 +223,7 @@ static func drawn_depth(distance: int, cell: Vector2i, room_seed: int, foot: int
 	return maxf(SWELL_FLOOR, distance - snappedf(REACH * swell, 0.5))
 
 
-static func darkness_field(solids: Dictionary, size: Vector2i, from := Vector2i.ZERO, swells := false, room_seed := 0, foot := 1 << 30) -> PackedFloat32Array:
+static func darkness_field(solids: Dictionary, size: Vector2i, from := Vector2i.ZERO, swells := false, room_seed := 0, foot := 1 << 30, holds := true) -> PackedFloat32Array:
 	var dist := distance_field(solids, size)
 	var f := PackedFloat32Array()
 	f.resize(dist.size())
@@ -223,9 +231,9 @@ static func darkness_field(solids: Dictionary, size: Vector2i, from := Vector2i.
 		if swells and dist[i] > START:
 			var cell := from + Vector2i(i % size.x, i / size.x)
 			f[i] = darkness_for(drawn_depth(dist[i], cell, room_seed, foot))
-			if cell.y < 0:
+			if holds and cell.y < 0:
 				# Past the room's top the soffit's shade (12.102) has ended: a swell there is no
-				# lighter than the hanging mass under it.
+				# lighter than the hanging mass under it. (Behind bark that shade runs on up, 12.243.)
 				f[i] = maxf(f[i], SoffitShade.HOLD * SoffitShade.MAX_ALPHA / MAX_ALPHA)
 		else:
 			f[i] = darkness_for(dist[i])
@@ -401,9 +409,58 @@ static func build_rects(field: PackedFloat32Array, size: Vector2i, only := {}, s
 	return out
 
 
-## The step drawn at world pixel `px` (for tests): 0 where nothing is drawn.
+## True where the shade falls by plates of bark (design bible 12.243).
+static func plated(zone: String) -> bool:
+	return zone in StoneWall.GROWN
+
+
+static func plates_path(zone: String) -> String:
+	return TilesetFactory.TILES_DIR + zone + "_plates.png"
+
+
+## The shade as one quad under the forms: a plate of bark takes the darkness at its middle,
+## so the dark ends at a furrow. Ground held under a floor (pass 681) is the floor shade's,
+## and keeps the field as it lies.
+func _lay_plates() -> void:
+	var dark := PackedByteArray()
+	var how := PackedByteArray()
+	dark.resize(_field.size())
+	how.resize(_field.size())
+	var tops := FloorShade.floor_tops(_solids, _size) if _floors else PackedInt32Array()
+	for i in _field.size():
+		var cell := Vector2i(i % _size.x, i / _size.x)
+		dark[i] = roundi(_field[i] * 255.0)
+		if _solids.has(cell) and not _skip.has(cell) and (_only.is_empty() or _only.has(cell)):
+			how[i] = 128 if cell.x < tops.size() and tops[cell.x] >= 0 and cell.y >= tops[cell.x] else 255
+	if _plates == null:
+		_plates = Node2D.new()
+		_plates.name = "Plates"
+		_plates.show_behind_parent = true
+		var mat := ShaderMaterial.new()
+		mat.shader = PLATE_SHADER
+		mat.set_shader_parameter("plates", load(plates_path(_zone)))
+		mat.set_shader_parameter("shade", Color(COLOR, MAX_ALPHA))
+		mat.set_shader_parameter("levels", float(LEVELS))
+		mat.set_shader_parameter("tile", float(TILE))
+		_plates.material = mat
+		_plates.draw.connect(func() -> void: _plates.draw_rect(Rect2(Vector2.ZERO, Vector2(_size * TILE)), Color.WHITE))
+		add_child(_plates)
+	var on := _plates.material as ShaderMaterial
+	on.set_shader_parameter("field", ImageTexture.create_from_image(Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_R8, dark)))
+	var cells := ImageTexture.create_from_image(Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_R8, how))
+	on.set_shader_parameter("cells", cells)
+	on.set_shader_parameter("soft", cells)
+	on.set_shader_parameter("from", Vector2(origin * TILE))
+	_plates.queue_redraw()
+
+
+## The step drawn at world pixel `px` (for tests): 0 where nothing is drawn. By plates, the
+## step of the field there.
 func level_at_pixel(px: Vector2) -> int:
 	px -= position
+	if plated(_zone):
+		var cell := Vector2i((px / TILE).floor())
+		return roundi(field_at(_field, _size, px / TILE) * LEVELS) if _solids.has(cell) and not _skip.has(cell) else 0
 	for r: Array in _rects:
 		if (r[0] as Rect2).has_point(px):
 			return roundi(float(r[1]) / MAX_ALPHA * LEVELS)
