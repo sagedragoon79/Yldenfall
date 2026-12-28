@@ -4,20 +4,20 @@ map: 53, -10
 screens: 2, 1
 chest_gold: 820
 sign: 4, 17, THE DROWNED MARKET. The lower city sold its ore here, before the water came.|The great scale weighed it. Its last load was never paid for.
-sign: 73, 24, THE KING'S STAIR. The dwarves sealed it with their last stone. The stone has cracked.
+sign: 74, 24, THE KING'S STAIR. The dwarves sealed it with their last stone. The stone has cracked.
 calm: boss:thane_vorrund
 npc: 30, 25, vorrhallow_mason, boss:thane_vorrund
 npc: 17, 25, vorrhallow_cartographer, boss:thane_vorrund
 npc: 47, 21, ringreader, boss:thane_vorrund
-npc: 65, 27, vorrhallow_keymaster, boss:thane_vorrund
-npc: 71, 24, vorrhallow_houndkeeper, boss:thane_vorrund !boss:clockwork_alpha
-npc: 71, 24, vorrhallow_houndkeeper_glad, boss:thane_vorrund boss:clockwork_alpha
+npc: 66, 27, vorrhallow_keymaster, boss:thane_vorrund
+npc: 70, 24, vorrhallow_houndkeeper, boss:thane_vorrund !boss:clockwork_alpha
+npc: 70, 24, vorrhallow_houndkeeper_glad, boss:thane_vorrund boss:clockwork_alpha
 prop: 44, 21, great_scale
 deck: 38, 17, 50, 20
 prop: 49, 16, glass_key
 prop: 13, 25, lamp, boss:thane_vorrund
 prop: 51, 21, lamp, boss:thane_vorrund
-prop: 60, 27, lamp, boss:thane_vorrund
+prop: 72, 24, lamp, boss:thane_vorrund
 door: 1, vorrhallow/waterfall_stair, 2
 door: 2, vorrhallow/kings_stair, 1
 ---

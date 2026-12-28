@@ -20,7 +20,7 @@
 - **Three lamps burn once the town wakes.** A `prop:` line takes a flag, as a person's does.
 - **What was played is kept**: three foes, five people, two finds, both doors. Old saves keep the finds and wake on the dais.
 
-Changed by eye: the first layout left the bottom third dark (everything moved down four rows, and the vault over the scale is taller), the pans came out red on the bark ramp (umber and ochre now), and the Ringreader stood inside his lamp.
+Changed by eye: the first layout left the bottom third dark (everything moved down four rows, and the vault over the scale is taller), the pans came out red on the bark ramp (umber and ochre now), the Ringreader stood inside his lamp, and the lamp in the sunken court lit the slope beside it in squares (it stands by the stair now).
 
 PixelLab: 25 generations (subscription), one picture, kept at the first try.
 

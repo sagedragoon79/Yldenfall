@@ -5046,7 +5046,7 @@ The grades of passes 818 to 828 named the Drowned Market (`vorrhallow/drowned_ma
 - **The fall comes over a lip.** It runs out of the king's conduit, a low channel in the wall. The conduit is two rows high, so no one can stand in it. The fall is still a wall to anyone without the Stillstone.
 - **A stream fed from one side is thrown off its lip** (`Waterfall.crest`): its crest drops away in an arc to about a quarter of its width by the far side. This holds for every such fall, so the Waterfall Stair's three-tile falls have it too.
 - **A great fall** (six tiles wide or more) lights its banks as well as its foot, and stands in a cloud of its own mist.
-- **When the town wakes it lights its lamps.** A `prop:` line takes a flag as a person's line does, and three lamps burn once Thane Vorrund is at rest: by Sounder Hulda, on the dais and in the sunken court.
+- **When the town wakes it lights its lamps.** A `prop:` line takes a flag as a person's line does, and three lamps burn once Thane Vorrund is at rest: by Sounder Hulda, on the dais and at the Thane's Stair.
 - **What was played is here still**: all three foes, five people, both finds and both doors. Old saves keep the key and the chest, and wake on the dais.
 
 The scale is one PixelLab picture, put on the master palette and parted into bronze and light by `tools/art/great_scale.py`.
