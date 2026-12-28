@@ -523,6 +523,125 @@ func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
 	await frames(1)
 
 
+## Pass 828 (design bible 12.247): the Heart Stair fills the view and climbs round one
+## landmark, a lesser heart of the flower, from under it to over its top. Every foe and
+## door it had is here.
+func test_the_heart_stair_climbs_round_a_lesser_heart() -> void:
+	var id := "evercrown/heart_stair"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 45) and here.screens == Vector2i(1, 2) and here.map == Vector2i(63, -10),
+		"as wide as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var hearts := room.get_children().filter(func(n: Node) -> bool: return n is LesserHeart)
+	check(hearts.size() == 1, "one heart in it")
+	var heart: LesserHeart = hearts[0]
+	var stands := Rect2(heart.global_position + LesserHeart.place().position, LesserHeart.place().size)
+	check(absf(stands.get_center().x - room.pixel_rect().get_center().x) < 32.0, "in the middle (%s)" % stands)
+	check(room.is_solid_at(stands.position + Vector2(stands.size.x * 0.5, 1.0)) or room.is_solid_at(Vector2(stands.get_center().x, stands.position.y - 6.0)),
+		"its trunk comes out of the roof")
+	var rooted := true
+	for x: float in [stands.position.x + 8.0, stands.get_center().x, stands.end.x - 8.0]:
+		rooted = rooted and room.is_solid_at(Vector2(x, heart.global_position.y + 2.0)) and not room.is_solid_at(Vector2(x, heart.global_position.y - 2.0))
+	check(rooted, "and it roots in level ground")
+	# The join of the two pictures is behind the slab grown round the trunk.
+	var join := heart.global_position.y + LesserHeart.SUNK - 239.0
+	check(room.is_solid_at(Vector2(stands.get_center().x, join - 4.0)) and room.is_solid_at(Vector2(stands.get_center().x, join + 4.0)),
+		"a slab has grown round its trunk where the pictures join")
+	# Every footing: its height, and how wide it is.
+	var widths := {}
+	for y in range(5, 43):
+		var run := 0
+		for x in range(1, 60):
+			var c := Vector2i(x, y)
+			var foot := (room.looks_solid(c) or room.is_one_way_at(Vector2(x * 16 + 8, y * 16 + 2))) and not room.looks_solid(c + Vector2i.UP)
+			if foot:
+				run += 1
+			if run > 1 and (not foot or x == 59):
+				widths[run] = true
+			if not foot:
+				run = 0
+	check(widths.size() >= 6, "its footings are of six widths or more (%s)" % [widths.keys()])
+	# The climb passes under the heart, beside it on both sides, and over it.
+	var set := {"glove": true}
+	var reach := Reach.new({id: FileAccess.get_file_as_string(World.room_path(id))}, set, true)
+	var nodes := reach.reachable(Reach.key(id, 3, 39))
+	var under := false
+	var over := false
+	var sides := {}
+	var out := false
+	for k: String in nodes:
+		var u := Reach.unkey(k)
+		var at := Vector2(float(u[1]) * 16.0 + 8.0, float(u[2]) * 16.0)
+		var beneath := at.x > stands.position.x and at.x < stands.end.x
+		under = under or (beneath and at.y > stands.end.y)
+		over = over or (beneath and at.y < heart.global_position.y - 239.0)
+		if not beneath and at.y < stands.end.y:
+			sides[at.x < stands.position.x] = true
+		out = out or (int(u[1]) >= 57 and int(u[2]) == 11)
+	check(under and over and sides.size() == 2 and out, "the climb goes under it, by both its sides and over it, to the way out (%s, %s, %s, %s)" % [under, over, sides, out])
+	var foes := {}
+	for n in room.get_children():
+		if n is Enemy:
+			var kind := String((n.get_script() as Script).get_global_name())
+			foes[kind] = int(foes.get(kind, 0)) + 1
+	check(foes == {"GlassSlug": 1, "CrystalDwarf": 1, "ClockworkHound": 1, "ThunderBeetle": 1, "ShadeKnight": 2, "IronDwarf": 1, "LeafMantis": 1},
+		"the eight foes it had are here (%s)" % foes)
+	w.queue_free()
+	await frames(1)
+
+
+## The heart lights the stair on the Everbloom's beat until the flower is cut, and is on
+## the zone's colors: no red, which is for what hurts (12.48).
+func test_the_lesser_heart_stops_with_the_everbloom() -> void:
+	var heart := LesserHeart.new()
+	arena.add_child(heart)
+	await frames(2)
+	var lights := heart.get_children().filter(func(n: Node) -> bool: return n.is_in_group(RoomLight.GROUP))
+	check(heart.alight() and lights.size() == 1, "it is a light in the room")
+	var low := 9.0
+	var high := 0.0
+	for i in 60:
+		await frames(1)
+		low = minf(low, heart.beat())
+		high = maxf(high, heart.beat())
+	check(low < 0.8 and high > 0.95, "it beats (%.2f to %.2f)" % [low, high])
+	GameState.set_flag("cleared")
+	var dead := LesserHeart.new()
+	arena.add_child(dead)
+	await frames(1)
+	check(not dead.alight() and dead.get_child_count() == 0, "once the flower is cut it is still and dark")
+	GameState.new_game()
+	heart.queue_free()
+	dead.queue_free()
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := LesserHeart.ART.get_image()
+	var off := {}
+	var red := 0
+	var bright := 0
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			red += int(c.s > 0.5 and (c.h < 0.05 or c.h > 0.95) and c.v > 0.3)
+			if x < art.get_width() / 2:
+				bright += int(c.v > 0.65)
+			else:
+				lit += 1
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(red == 0, "nothing on it is red (%d)" % red)
+	check(bright == 0 and lit > 800, "its light is a picture of its own (%d, %d)" % [bright, lit])
+	await frames(1)
+
+
 ## Pass 826 (design bible 12.245): the Root Shrine fills the view round one landmark, the
 ## standing stone in its cradle of roots, which is the room's shrine. Every find, door and
 ## rest it had is here.

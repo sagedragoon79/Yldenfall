@@ -3410,5 +3410,13 @@ def test_the_shipped_scribes_punt_is_fresh():
     assert shipped.tobytes() == scribes_punt.sheet().tobytes(), "assets/scenery/scribes_punt.png is stale: run scribes_punt.py"
 
 
+def test_the_shipped_lesser_heart_is_fresh():
+    # The Heart Stair's landmark, packed from its two PixelLab pictures (bible 12.247, pass 828).
+    from PIL import Image
+    import lesser_heart
+    shipped = Image.open(lesser_heart.OUT).convert("RGBA")
+    assert shipped.tobytes() == lesser_heart.sheet().tobytes(), "assets/scenery/lesser_heart.png is stale: run lesser_heart.py"
+
+
 if __name__ == "__main__":
     main()

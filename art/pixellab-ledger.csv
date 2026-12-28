@@ -1755,3 +1755,5 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-28,mcp create_image_pro,scenery/great_bud,$0.00,done 31a5613f-fd98-4256-804d-76165517dff1,"The Threshold's great bud, 512x512. Kept, first try. 25 generations (subscription)"
 2026-12-28,mcp create_image_pro,scenery/root_cradle,$0.00,done b9c83f7e-8d15-4d15-9682-8ca6ab31e6c0,"The Root Shrine's standing stone in its roots, 448x600. Kept, first try. 25 generations (subscription)"
 2026-12-28,mcp create_image_pro,scenery/scribes_punt,$0.00,done 5d133454-aff0-49d7-bc80-88ec9181ceeb,"The Marsh Road's drowned scribe in his punt, 464x576. Kept, first try. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/lesser_heart/trunk,$0.00,done 05cfd171-cf6e-4b9b-98dd-43c21d070a56,"The Heart Stair's heart, 384x688, styled on the great bud. Its trunk kept; the heart itself came out as a second bud. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/lesser_heart/base,$0.00,done b5c5c746-048b-4cef-af5e-694b1a901641,"The Heart Stair's lesser heart, 384x688, retake with no style image. Kept. 25 generations (subscription)"

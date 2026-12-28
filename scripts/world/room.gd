@@ -620,6 +620,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(RootCradle.new(), pos)
 		"scribes_punt":
 			_spawn(ScribesPunt.new(), pos)
+		"lesser_heart":
+			_spawn(LesserHeart.new(), pos)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":
