@@ -169,6 +169,11 @@ NO_SLAB_CLEANING |= {"hag_matriarch"}
 ENEMY_SHEETS["bark_captain"] = {f"{c}.png": "bosses/bark_captain/clips/" + c for c in (
     "front", "turn", "idle", "march", "thrust_tell", "thrust", "brace", "vault", "kneel", "reel", "death", "lance")}
 NO_SLAB_CLEANING |= {"bark_captain"}
+# The Clockwork Alpha (design bible 8): the mended clips, the socket's marks and the turning key are written by
+# tools/art/alpha_clips.py and alpha_cut.py.
+ENEMY_SHEETS["clockwork_alpha"] = {f"{c}.png": "bosses/clockwork_alpha/clips/" + c for c in (
+    "front", "turn", "idle", "trot", "crouch", "spring", "land", "brace", "run", "dazed", "howl", "thrown", "spent", "key")}
+NO_SLAB_CLEANING |= {"clockwork_alpha"}
 # What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).
 # His breastplate is set a step back from his arms (design bible 12.230).
 PAINT = {"drowned_warden": warden_steps.stepped}

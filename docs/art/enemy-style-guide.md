@@ -256,6 +256,13 @@ What worked for the hero and the Shade Knight, cheapest first:
    clips: mark each plate on the key poses, let the marks spread to the plate's own dark lines, and repaint it light for light
    (`tools/art/bark_captain_plates.py`). In the High Boughs a brown turns green by about 17 degrees of hue: give the sheet a
    `"recolor"` by that much and look at it in the room, not on the sheet.
+1i. **A part that turns, and a beast on four legs (art pass 16).** A part that spins (the Clockwork Alpha's key) comes off the base before
+   any clip is made, down to its socket, and every prompt says "his back stays bare, nothing stands on it". A flat part turning on its shaft
+   needs no clip: draw each row narrower, the shaft and the neck as wide as ever (`tools/art/alpha_cut.py`). The socket is the same small patch
+   on every frame, so find it by matching the base's own pixels and set only the steep frames by hand. A trot, a gallop, a leap and a roll onto
+   the back all came from one standing base in one take each: name the pairs of legs that move together, and pin only the idle's last frame.
+   A leap is drawn in the air: stand its lowest pixel on the ground line and let the game lift it. The part of a long beast beyond its hitbox goes
+   into walls, so stop it by its nose. When a foe grows, measure the jump over it again.
 2a. **One model for every state.** Clips made from the base can drift to a second model (the Shade
    Knight's shield jumped from behind his body to in front). Pick the frame that best shows the
    foe as it fights, save it as `base/guard.png`, and make the clips from it

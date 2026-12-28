@@ -609,6 +609,10 @@ func _process(_delta: float) -> void:
 				# Below half his bark has been cut away too.
 				boss.phase = 2
 				boss.bark = 2
+		elif boss is ClockworkAlpha and boss.state == "intro" and boss.hp == ClockworkAlpha.MAX_HP:
+			boss.hp = roundi(ClockworkAlpha.MAX_HP * float(_args["boss-hp"]))
+			if boss.health_fraction() <= ClockworkAlpha.PHASES[0]:
+				boss.phase = 2
 		elif boss is DrownedWarden and boss.state == "intro" and boss.hp == DrownedWarden.MAX_HP:
 			boss.hp = roundi(DrownedWarden.MAX_HP * float(_args["boss-hp"]))
 			while boss.phase <= DrownedWarden.PHASES.size() and boss.health_fraction() <= DrownedWarden.PHASES[boss.phase - 1]:
