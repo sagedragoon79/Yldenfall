@@ -1560,5 +1560,18 @@
    "UI and menus": 6.4,
    "Atmosphere and lighting": 6.9
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 826)",
+  "overall": 6.2,
+  "note": "Pass 826 spread (eight rooms, three fight frames and a shop). 6.6 at pass 825 with a different grader and a partly different set, so read the list, not only the number. What works: the Root Shrine is named the strongest frame (the cradle frames a lit stone, the roof funnels the eye to it), each zone's own palette, the hero found in every frame, the Boughs' painted bark as the direction for all walls, the Warden's trident glint, the molten pour, the market stalls. Its defects in order: boxy layouts (the marsh road, weakest, then the Heart Stair's seven alike shelves, the Drowned Market); wall fill that repeats and fades to black by the tile (Heartwood, Haar, Evercrown); mixed rendering between the hero, the props and flat backdrops; small foes that sink in; struck foes a pale blob; the Warden's waterline and empty arena; muddy middle values and shafts that light nothing; a generic shop; a flat yellow slab in Amberlee's floor.",
+  "areas": {
+   "Art and cohesion": 6.2,
+   "Environments": 6.5,
+   "Characters and foes": 5.9,
+   "Combat readability": 6.2,
+   "UI and menus": 5.9,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
