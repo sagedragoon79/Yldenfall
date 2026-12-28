@@ -910,18 +910,17 @@ func test_the_hit_spark_plays_the_vfx_sheet() -> void:
 	check(span.x >= 40.0 and span.x <= 64.0, "the light sheet spans a hit's width in world pixels (%s)" % span)
 	check(HitSpark.DENSITY == float(GameCamera.DETAIL), "drawn at the game's detail")
 	check(is_equal_approx(light.life, 7.0 / 24.0), "it lives one run of the sheet (%s)" % light.life)
-	check(light.frame() == 0, "it opens on the flash")
-	# Pass 530: the flash is a small hot star at the blade tip, not a disc over the foe.
-	for pair: Array in [[sheet, 16.0, 120], [big, 24.0, 220]]:
-		var img := (pair[0].frames[0] as Texture2D).get_image()
-		var used := img.get_used_rect().size / HitSpark.DENSITY
-		var solid := 0
-		for y in img.get_height():
-			for x in img.get_width():
-				if img.get_pixel(x, y).a > 0.8:
-					solid += 1
-		check(maxf(used.x, used.y) <= pair[1] and solid / (HitSpark.DENSITY * HitSpark.DENSITY) <= pair[2],
-				"the opening flash stays small (%s across, %d solid world pixels)" % [used, solid / 4])
+	# Pass 820 (bible 12.239): no star over the contact point, on any frame. Five grades
+	# running named it. Nothing is lit within 6 world pixels of where the blade bites.
+	for s: Dictionary in [sheet, big]:
+		var over := 0
+		for f: Texture2D in s.frames:
+			var img := f.get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					if img.get_pixel(x, y).a > 0.0 and (Vector2(x, y) - (s.pivot as Vector2)).length() < 6.0 * HitSpark.DENSITY:
+						over += 1
+		check(over == 0, "no star stands over the contact (%d px)" % over)
 	await frames(9)
 	check(light.frame() >= 3 and light.frame() <= 4, "and throws its spray (%d)" % light.frame())
 	await frames(int(light.life * 60.0))
@@ -935,6 +934,7 @@ func test_the_hit_spark_plays_the_vfx_sheet() -> void:
 
 
 func test_the_hit_spark_is_no_clock_face() -> void:
+	# Since pass 820 the star is gone as well, so nothing is lit there at all.
 	# Pass 609: the pass 605 grade read the spark as "a clock-face lock-on marker":
 	# after its star the VFX sheet opened into a ring with ticks inside and crosshair
 	# spikes. tools/art/sparkfix.py takes them out; the star burns down and the hot
@@ -944,18 +944,8 @@ func test_the_hit_spark_is_no_clock_face() -> void:
 	for base: String in [HitSpark.SHEET, HitSpark.HEAVY_SHEET]:
 		var sheet := HitSpark.load_sheet(base)
 		var piv: Vector2 = sheet.pivot
-		var star := (sheet.frames[0] as Texture2D).get_image().get_used_rect()
-		var reach := maxf(maxf(absf(star.position.x - piv.x), absf(star.end.x - piv.x)),
-				maxf(absf(star.position.y - piv.y), absf(star.end.y - piv.y)))
 		var rings := 0
 		var behind := 0
-		var lit_star := {}
-		var first := (sheet.frames[0] as Texture2D).get_image()
-		for y in first.get_height():
-			for x in first.get_width():
-				if first.get_pixel(x, y).a > 0.0:
-					var rr := roundi((Vector2(x, y) - piv).length())
-					lit_star[rr] = lit_star.get(rr, 0) + 1
 		for i in range(1, sheet.frames.size()):
 			var img := (sheet.frames[i] as Texture2D).get_image()
 			var counts := {}
@@ -966,11 +956,11 @@ func test_the_hit_spark_is_no_clock_face() -> void:
 					var d := Vector2(x, y) - piv
 					var r := roundi(d.length())
 					counts[r] = counts.get(r, 0) + 1
-					if d.x < -4.0 and d.y < -4.0 and d.length() > reach + 1.0:
+					if d.x < -4.0 and d.y < -4.0:
 						behind += 1
 			for r: int in counts:
-				# A ring lights most of a circle beyond what the star itself lights there.
-				if r >= 8 and counts[r] - lit_star.get(r, 0) >= PI * r:
+				# A ring lights most of a circle.
+				if r >= 8 and counts[r] >= PI * r:
 					rings += 1
 		check(rings == 0, "%s: no frame draws a ring (%d)" % [base.get_file(), rings])
 		check(behind == 0, "%s: nothing lit up and behind the contact (%d px)" % [base.get_file(), behind])
@@ -986,7 +976,7 @@ func test_the_slash_smear_plays_the_vfx_sheet() -> void:
 	check(sheet.frames.size() == 3 and big.frames.size() == 3, "three frames each")
 	check(is_equal_approx(float(sheet.fps), 30.0), "at 30 fps (%s)" % sheet.fps)
 	check(SlashFx.DENSITY == float(GameCamera.DETAIL), "drawn at the game's detail")
-	for pair: Array in [[sheet, 28.0, 44.0], [big, 38.0, 56.0]]:
+	for pair: Array in [[sheet, 34.0, 44.0], [big, 44.0, 56.0]]:
 		var used := (pair[0].frames[0] as Texture2D).get_image().get_used_rect().size / SlashFx.DENSITY
 		check(used.y >= pair[1] and used.y <= pair[2], "the first frame is already a long edge (%s)" % used)
 	var room := make_room(ARENA)
@@ -1024,6 +1014,12 @@ func test_the_slash_smear_plays_the_vfx_sheet() -> void:
 	heavy.setup("side", 1, 3, true)
 	check(heavy._sheet.frames == big.frames, "the heavy finisher plays the heavy sheet")
 	heavy.free()
+	# Pass 820: a crouch's cut lies flat along the floor, no taller than twice its box.
+	var low := SlashFx.new()
+	low.setup("low", 1)
+	var flat := _smear_box(low)
+	check(flat.end.y <= 2.0 and flat.position.y >= -Player.LOW_SLASH_HEIGHT * 1.5, "the low cut hugs the floor (%s)" % flat)
+	low.free()
 	var thrust := SlashFx.new()
 	thrust.setup("thrust", 1, 0, true)
 	check(thrust._sheet.is_empty() and thrust.frame() == -1, "the thrust keeps its code streak")
@@ -1035,6 +1031,50 @@ func test_the_slash_smear_plays_the_vfx_sheet() -> void:
 	check(code._sheet.is_empty() and code.life == SlashFx.LIFE, "the code look is the fallback")
 	code.free()
 	SlashFx.trial = ""
+
+
+## Everything a smear lights over its frames, in world pixels from the hero's feet.
+func _smear_box(s: SlashFx) -> Rect2:
+	var out := Rect2()
+	for f: Texture2D in s._sheet.frames:
+		var used := Rect2(f.get_image().get_used_rect())
+		used.position -= s._sheet.pivot as Vector2
+		var r := s.placement() * used
+		out = r if out.size == Vector2.ZERO else out.merge(r)
+	return out
+
+
+## Pass 820 (bible 12.239): the smear was 9 px thick and grades 815 to 819 called hits
+## small. It is broad now, and it is honest: its edge is as far out as the blade reaches.
+func test_the_smear_is_broad_and_reaches_as_far_as_the_blade() -> void:
+	for cut: Array in [["side", 1, false], ["side", -1, false], ["side", 1, true], ["low", 1, false]]:
+		var s := SlashFx.new()
+		s.setup(cut[0], cut[1], 1, cut[2])
+		var box := _smear_box(s)
+		var edge := box.end.x if cut[1] > 0 else -box.position.x
+		var reach := Player.BODY_SIZE.x * 0.5 + 16.0 + Player.SLASH_SIZE.x * 0.5
+		check(absf(edge - reach) <= 6.0, "%s: its edge is %.1f px out, where the blade ends (%.1f)" % [cut, edge, reach])
+		s.free()
+	for base: String in [SlashFx.SHEET, SlashFx.HEAVY_SHEET]:
+		var sheet := HitSpark.load_sheet(base)
+		var img := (sheet.frames[0] as Texture2D).get_image()
+		var thick := 0
+		var white := 0
+		var steel := 0
+		for y in img.get_height():
+			var row := 0
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a == 0.0:
+					continue
+				row += 1
+				if c.v > 0.95 and c.s < 0.1:
+					white += 1
+				elif c.b > c.r + 0.1:
+					steel += 1
+			thick = maxi(thick, row)
+		check(thick / SlashFx.DENSITY >= 13.0, "%s: %.1f px across at its widest, not 9" % [base.get_file(), thick / SlashFx.DENSITY])
+		check(white > 100 and steel > 100, "in two tones, a white edge (%d) and steel behind it (%d)" % [white, steel])
 
 
 func test_the_smear_waits_for_the_blade_to_travel() -> void:

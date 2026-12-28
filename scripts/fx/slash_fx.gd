@@ -2,9 +2,10 @@ class_name SlashFx
 extends Node2D
 ## The smear arc for a sword swing or Delver's Pick down-strike. Follows the player.
 ##
-## Two looks (pass 535, bible 6.7): the code-drawn arcs below, or a PixelLab VFX-tool
-## sheet (assets/vfx/slash_smear.png, heavy_smear.png: a cream crescent whose edge whips
-## down the front of the swing and crumbles from the tail, 5 frames at 30 fps). The sheet
+## Two looks (pass 535, bible 6.7): the code-drawn arcs below, or a sheet
+## (assets/vfx/slash_smear.png, heavy_smear.png). Since pass 820 (bible 12.239) the sheet
+## is drawn by tools/art/slashgen.py: a broad crescent, pointed at both ends, white-hot on
+## its leading edge and cold steel behind it, 3 frames at 30 fps. The sheet
 ## is drawn for a side cut facing right, sweeping top to bottom; the other cuts mirror or
 ## quarter-turn it, which keeps every pixel whole. The thrust keeps its code streak.
 ## SHEET_SHIPPED holds the kept decision; --slash-look=code|sheet forces one for a capture.
@@ -17,6 +18,8 @@ const SHEET_SHIPPED := true
 static var trial := ""
 const SHEET := "res://assets/vfx/slash_smear"
 const HEAVY_SHEET := "res://assets/vfx/heavy_smear"
+## The crouch's cut (pass 820): flat along the floor, no taller than what it cuts.
+const LOW_SHEET := "res://assets/vfx/low_smear"
 ## Two sheet pixels to a world pixel (GameCamera.DETAIL), like the hit spark.
 const DENSITY := 2.0
 
@@ -26,9 +29,8 @@ const Z := 2
 ## The blade's own colour (pass 702, bible 12.179): the pass 700 grade read the Spires
 ## hit frame as a tangle of hero, arc, burst and beetle in orange and gold. The smear
 ## was the impact's cream and gold; it is now the cold light of steel, so the cut reads
-## apart from the warm burst where it lands. The sheet (drawn cream) is tinted by
-## BLADE; the code look draws in the same steel.
-const BLADE := Color("b4d2ff")
+## apart from the warm burst where it lands. The sheet is drawn in its own steel
+## (slashgen.py), and the code look in the same.
 const COLOR := Color("aac6e6")
 const EDGE := Color("e6f2ff")
 const HEAVY := Color("c4dcff")
@@ -66,8 +68,7 @@ func setup(kind: String, facing: int, combo := 1, heavy := false, size := 1.0) -
 	# Under a struck foe (Enemy.STRUCK_Z, pass 599), so the foe's flash shows whole.
 	z_index = Z
 	if kind != "thrust" and uses_sheet():
-		self_modulate = BLADE
-		_sheet = HitSpark.load_sheet(HEAVY_SHEET if heavy else SHEET)
+		_sheet = HitSpark.load_sheet(LOW_SHEET if kind == "low" else HEAVY_SHEET if heavy else SHEET)
 		life = _sheet.frames.size() / float(_sheet.fps)
 		_life = life
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -173,6 +174,9 @@ func placement() -> Transform2D:
 		"down":
 			at = Vector2(0, -6)
 			turn = PI / 2.0
+		"low":
+			at = Vector2(_facing * 6, -10)
+			flip.x = float(_facing)
 		_:
 			flip.x = float(_facing)
 	if _combo == 2:
