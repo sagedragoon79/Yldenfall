@@ -1573,5 +1573,18 @@
    "UI and menus": 5.9,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 827)",
+  "overall": 6.7,
+  "note": "Pass 827 spread (eight rooms, three fight frames and a shop). 6.2 at pass 826 with a different grader and a partly different set, so read the list, not only the number. What works: the Marsh Road, the weakest frame of the last grade, is named the strongest (the scribe in his punt tells a story without text; the warm lamp on cold fog is one clear focal point), with the Root Shrine a near second. Its defects in order: ruler-straight platforms (the Heart Stair, weakest, then the Sky Steps and the Drowned Market); rooms with no set piece (the same three); small foes that sink in; hits that clump hero, foe and arc; quiet guardian tells (Skyrend's dive, the Warden's wave); mixed rendering styles; dead mass round the rooms; flat backdrops; a lifeless plaza; a plain shop panel; props that read as placeholders (Amberlee's gold block, the fire seal, the Sky Steps' thorns); the Drowned Market's waterfall and stair-stepped ceilings.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 6.7,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.4,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 7.2
+  }
  }
 ]
