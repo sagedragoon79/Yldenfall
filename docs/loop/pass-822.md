@@ -29,6 +29,7 @@ Before and after: `shots/pass-822-sky-steps.png`.
 
 - New: `test_the_sky_steps_hang_round_one_great_ruin`, `test_keel_a_tapering_island_hangs_on_one_rock`.
 - Changed: the two tests of the last leap start 20 columns east. The keel's "stays in open air" test counts a haunch's open half as air.
+  The bank test leaves out the roof's haunches, which the Sky Steps had none of before. The bible counts 28 rooms 60 tiles wide.
 - Mutation checks: a keel that ignores the slope, the old outline, and the old room each fail a test.
 
 The result of the full local suite is in the pull request.

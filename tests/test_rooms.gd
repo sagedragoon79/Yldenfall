@@ -3448,8 +3448,10 @@ func test_a_rooms_floor_is_not_one_flat_line() -> void:
 	await frames(2)
 	var shade := steps.get_node("EdgeShade") as EdgeShade
 	var slope_cells: Array = []
+	var haunches := steps._haunch_cells()
 	for c: Vector2i in steps._slope_cells:
-		slope_cells.append(c)
+		if not haunches.has(c):  # the roof's slopes go to the shade apart (12.78)
+			slope_cells.append(c)
 	check(not slope_cells.is_empty() and slope_cells.all(func(c: Vector2i) -> bool: return shade._slopes.has(c)),
 		"the Sky Steps' bank slopes are known to the edge shade (%d)" % slope_cells.size())
 	steps.queue_free()
