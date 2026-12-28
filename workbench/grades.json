@@ -1482,5 +1482,18 @@
    "UI and menus": 6.3,
    "Atmosphere and lighting": 7.3
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 820)",
+  "overall": 6.4,
+  "note": "Pass 820 spread (six rooms, five fight frames and a shop). 6.8 at pass 819 with a different grader and a partly different set, so read the list, not only the number. What works: the hero found instantly in every zone, each zone's own palette and material, the crucible, the gears and the giant roots, the strong silhouettes of the hawk and the hound, a clean shop panel. Small hits, named by the last five grades, are gone from the list. Its defects in order: rooms as tile layouts (Sky Steps' eight alike slabs); struck foes a pale blob (fixed in this pass after the grade: the white is 0.5, from the 0.7 it saw); small foes undersized and sunk in the scene; guardians that don't state the danger (the hound's pounce, Skyrend's dive); backdrops in mixed styles; uniform wall texture; glow without a lighting scheme; a sparse town; one spike comb everywhere; trestles as placeholders; the shop's portrait; a generic HUD and heavy minimap.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.4,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.2,
+   "UI and menus": 6.9,
+   "Atmosphere and lighting": 6.7
+  }
  }
 ]
