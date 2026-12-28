@@ -1547,5 +1547,18 @@
    "UI and menus": 6.4,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 825)",
+  "overall": 6.6,
+  "note": "Pass 825 spread (eight rooms, three fight frames and a shop). 6.6 at pass 824 with a different grader and a partly different set, so read the list, not only the number. What works: the Threshold's glowing bud is named the strongest frame (focal point, scale, mood), the Thicket Road's depth and terrain, the crucible, the town skyline, Skyrend's silhouette, the hero found in every room. Its defects in order: the marsh road's one grey-olive value; the struck foe a cream blob; Skyrend's dive with no clear line; boxes in dead margins (the Root Shrine, the marsh road, the Drowned Market); small foes hard to read (ceiling bats, the Boughs' crawlers, the hounds); the Sky Steps' alike decks and thorn columns; one trestle in four zones; an empty town street; the shop's sparse panel; a heavy, opaque minimap.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 7.0,
+   "Characters and foes": 6.1,
+   "Combat readability": 5.9,
+   "UI and menus": 6.4,
+   "Atmosphere and lighting": 6.9
+  }
  }
 ]
