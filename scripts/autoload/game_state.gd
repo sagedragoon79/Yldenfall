@@ -45,6 +45,7 @@ const MOVED_RESTS := {
 	"spires/broken_shrine": [400.0, Vector2(192, 128)],  # pass 773: 12 columns east, 8 rows down, onto the shrine's stair
 	"tower/crown_lookout": [400.0, Vector2(0, 176)],  # pass 776: 11 rows down, no column moved
 	"vorrhallow/kings_kennels": [300.0, Vector2(0, 112)],  # pass 802: 7 rows down, onto the east terrace
+	"evercrown/threshold": [400.0, Vector2(48, 160)],  # pass 825: 3 columns east, 10 rows down, onto the hollow's floor
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
@@ -56,7 +57,8 @@ const MOVED_PICKUPS := {
 	"haar/feather_hollow:18,7": "haar/feather_hollow:18,6",  # pass 235
 	# Pass 508 gave every passage four tiles for the 2x hero: a lowered vault floor took
 	# its chest, its pickup and its key door down a row.
-	"evercrown/threshold:2,19": "evercrown/threshold:2,20",  # pass 508, the Elven Helm
+	"evercrown/threshold:2,19": "evercrown/threshold:2,30",  # pass 508, then 825, the Elven Helm
+	"evercrown/threshold:2,20": "evercrown/threshold:2,30",  # pass 825, the Elven Helm
 	"boughs/north_bough:2,15": "boughs/north_bough:2,16",  # pass 508
 	"boughs/north_bough:2,40": "boughs/north_bough:2,41",  # pass 508
 	"boughs/north_bough:4,40": "boughs/north_bough:4,41",  # pass 508

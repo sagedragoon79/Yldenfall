@@ -945,7 +945,7 @@ func test_the_tree_blooms_once_the_everbloom_is_dead() -> void:
 	for z: String in ["hearthroot", "heartwood", "tower", "haar", "boughs", "spires"]:
 		check(Motes.blossom_table().has(z), "%s is a living zone of the Tree: it blooms" % z)
 	check(not Motes.blossom_table().has("evercrown") and not Motes.blossom_table().has("vorrhallow"), "the Everbloom and the drowned city don't")
-	w.travel("evercrown/threshold", cell_feet(20, 19))
+	w.travel("evercrown/threshold", cell_feet(26, 25))
 	await frames(3)
 	check(w.blossom.get("_motes").is_empty(), "no blossom in the dead stillglass")
 	check(w.motes.count() == roundi(int(Motes.ZONES.evercrown[0]) * 0.2), "and its spores have settled (%d)" % w.motes.count())

@@ -409,6 +409,120 @@ func test_the_sunlit_bough_grows_round_one_great_limb() -> void:
 	await frames(1)
 
 
+## Pass 825 (design bible 12.244): the Threshold fills the view round one lit landmark, the
+## great bud, with every find, door and rest it had.
+func test_the_threshold_hangs_round_the_great_bud() -> void:
+	var id := "evercrown/threshold"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34) and here.screens == Vector2i(2, 1) and here.map == Vector2i(62, -9),
+		"as large as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var levels := {}
+	var roofs := {}
+	for x in range(1, 59):
+		var y := 0
+		while room.looks_solid(Vector2i(x, y)):
+			y += 1
+		roofs[y] = true
+		while not room.looks_solid(Vector2i(x, y)):
+			y += 1
+		if not room._slope_cells.has(Vector2i(x, y)):
+			levels[y] = true
+	check(roofs.size() >= 8, "the roof is one shape at many heights (%d)" % roofs.size())
+	check(levels.size() >= 4, "the floor stands at four heights or more (%s)" % [levels.keys()])
+	check(room._plain_slopes().size() >= 8, "and falls between them by slopes (%d)" % room._plain_slopes().size())
+	var buds := room.get_children().filter(func(n: Node) -> bool: return n is GreatBud)
+	check(buds.size() == 1, "one great bud hangs in it")
+	var bud: GreatBud = buds[0]
+	var stands := Rect2(bud.global_position + GreatBud.place().position, GreatBud.place().size)
+	# Each bat hangs where whoever walks under it wakes it.
+	var bats := 0
+	for n in room.get_children():
+		if n is GearBat:
+			var c := (n as GearBat).center()
+			var y := int(c.y / 16.0)
+			while not room.looks_solid(Vector2i(int(c.x / 16.0), y)):
+				y += 1
+			var ground := y * 16.0 if c.x > 26 * 16 else 26 * 16.0  # the west one, from the landing's edge
+			bats += int(ground - 20.0 - c.y < GearBat.WAKE_RANGE.y)
+	check(bats == 2, "both bats wake for a hero under them (%d)" % bats)
+	check(absf(stands.get_center().x - room.pixel_rect().get_center().x) < 32.0, "in the middle (%s)" % stands)
+	check(room.is_solid_at(stands.position + Vector2(stands.size.x * 0.5, 2.0)), "its stem comes out of the roof")
+	check(stands.size.y > 200.0 and stands.end.y < 26 * 16 - 64, "it is taller than four men, and a man walks under it (%s)" % stands)
+	# An old save: the helm taken, a rest at the shrine.
+	var shrines := room.get_children().filter(func(n: Node) -> bool: return n is SaveShrine)
+	var old_at := Vector2(10 * 16 + 8, 20 * 16)  # where the shrine stood in the old room
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [old_at.x, old_at.y]
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var at := Vector2(float(now.save_pos[0]), float(now.save_pos[1]))
+	check(shrines.size() == 1 and (shrines[0] as SaveShrine).global_position == at, "an old save wakes at the shrine (%s)" % at)
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	check(again.save_pos == now.save_pos, "and is moved once")
+	for cell: String in ["2,19", "2,20"]:
+		check(GameState.MOVED_PICKUPS.get("%s:%s" % [id, cell], "") == id + ":2,30", "a save that took the helm at %s has taken it still" % cell)
+	w.queue_free()
+	await frames(1)
+
+
+## The bud lights the hall on the Everbloom's beat until the flower is cut, and is on the
+## zone's colors: no red, which is for what hurts (12.48).
+func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
+	var bud := GreatBud.new()
+	arena.add_child(bud)
+	await frames(2)
+	var lights := bud.get_children().filter(func(n: Node) -> bool: return n.is_in_group(RoomLight.GROUP))
+	check(bud.alight() and lights.size() == 1, "it is a light in the room")
+	var low := 9.0
+	var high := 0.0
+	for i in 60:
+		await frames(1)
+		low = minf(low, bud.beat())
+		high = maxf(high, bud.beat())
+	check(low < 0.8 and high > 0.95, "it beats (%.2f to %.2f)" % [low, high])
+	var small := GreatBud.air().get_image()
+	var k := FoeGlow.GRAIN
+	var same := true
+	for at: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(-61, 30), Vector2i(99, -40), Vector2i(-150, -60)]:
+		var want := FoeGlow.level_alpha(FoeGlow.level_at(at.x, at.y, Vector2(GreatBud.AIR, GreatBud.AIR)))
+		same = same and absf(small.get_pixel((at.x + GreatBud.AIR) / k, (at.y + GreatBud.AIR) / k).a - want) < 0.01
+	check(same and small.get_width() * k == GreatBud.AIR * 2, "its glow is the soft glow, painted at a pixel to a block")
+	GameState.set_flag("cleared")
+	var dead := GreatBud.new()
+	arena.add_child(dead)
+	await frames(1)
+	check(not dead.alight() and dead.get_child_count() == 0, "once the flower is cut it is dark")
+	GameState.new_game()
+	bud.queue_free()
+	dead.queue_free()
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := GreatBud.ART.get_image()
+	var off := {}
+	var red := 0
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			if c.s > 0.5 and (c.h < 0.05 or c.h > 0.95) and c.v > 0.3:
+				red += 1
+			if x < art.get_width() / 2 and c.v > 0.65:
+				lit += 1
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(red == 0, "nothing on it is red (%d)" % red)
+	check(lit == 0, "the dark bud holds no light of its own (%d)" % lit)
+	await frames(1)
+
+
 ## Carillon: rest at the Broken Shrine with the Life Fruit taken and the Sky
 ## Steps chest opened; the save brings it all back, and the rooms rebuild that way.
 func test_spires_state_survives_a_save_round_trip() -> void:

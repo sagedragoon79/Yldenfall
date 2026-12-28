@@ -3386,5 +3386,13 @@ def test_the_shipped_bark_wall_is_fresh():
         assert shipped.tobytes() == made.tobytes(), f"assets/tiles/boughs_{name}.png is stale: run barkgen.py"
 
 
+def test_the_shipped_great_bud_is_fresh():
+    # The Threshold's landmark, packed from its PixelLab picture (bible 12.244, pass 825).
+    from PIL import Image
+    import great_bud
+    shipped = Image.open(great_bud.OUT).convert("RGBA")
+    assert shipped.tobytes() == great_bud.sheet().tobytes(), "assets/scenery/great_bud.png is stale: run great_bud.py"
+
+
 if __name__ == "__main__":
     main()
