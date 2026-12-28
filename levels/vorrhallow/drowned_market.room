@@ -9,7 +9,7 @@ calm: boss:thane_vorrund
 npc: 30, 25, vorrhallow_mason, boss:thane_vorrund
 npc: 17, 25, vorrhallow_cartographer, boss:thane_vorrund
 npc: 47, 21, ringreader, boss:thane_vorrund
-npc: 66, 27, vorrhallow_keymaster, boss:thane_vorrund
+npc: 62, 27, vorrhallow_keymaster, boss:thane_vorrund
 npc: 70, 24, vorrhallow_houndkeeper, boss:thane_vorrund !boss:clockwork_alpha
 npc: 70, 24, vorrhallow_houndkeeper_glad, boss:thane_vorrund boss:clockwork_alpha
 prop: 44, 21, great_scale
