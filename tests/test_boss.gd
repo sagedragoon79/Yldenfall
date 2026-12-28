@@ -4621,6 +4621,94 @@ func test_a_jump_clears_the_alphas_charge_and_its_pounce() -> void:
 		await frames(1)
 
 
+## The new dust of `kind` and the ghosts in `room`, watched each frame until `done`: [puffs' places, ghosts].
+func _watch_trail(room: Room, kind: String, done: Callable, limit: int) -> Array:
+	var seen := {}
+	var puffs: Array[Vector2] = []
+	var ghosts := 0
+	for i in limit:
+		await frames(1)
+		for c in room.get_children():
+			if seen.has(c.get_instance_id()):
+				continue
+			seen[c.get_instance_id()] = true
+			if c is Dust and (c as Dust).kind == kind:
+				puffs.append((c as Dust).global_position)
+			elif c is FoeGhost:
+				ghosts += 1
+		if done.call():
+			break
+	return [puffs, ghosts]
+
+
+## Its weight shows (pass 821, bible 12.240): its paws beat dust from the floor at a run, a leap ends
+## in a cloud under its forepaws, and it leaves its shape behind it as long as it is fast.
+func test_the_alphas_weight_shows() -> void:
+	var r := await _alpha_world(Vector2i(8, 20))
+	var w: World = r[0]
+	var a: ClockworkAlpha = r[1]
+	w.player.teleport(cell_feet(30, 13))
+	var trot := await _watch_trail(w.room, "gallop", func() -> bool: return a.state != "trot", 40)
+	check((trot[0] as Array).is_empty() and trot[1] == 0, "a trot raises nothing")
+	a.facing = 1
+	a.set_state("charge")
+	var from := a.global_position.x
+	var run := await _watch_trail(w.room, "gallop", func() -> bool: return a.state != "charge", 160)
+	var cycles := (a.global_position.x - from) / ClockworkAlpha.GALLOP
+	check((run[0] as Array).size() >= int(cycles * 4.0) - 1 and (run[0] as Array).size() <= int(cycles * 4.0) + 2, "each pair of paws beats up dust as it lands (%d in %.1f cycles)" % [(run[0] as Array).size(), cycles])
+	check((run[0] as Array).all(func(at: Vector2) -> bool: return absf(at.y - a.global_position.y) < 2.0), "on the floor")
+	check(run[1] >= 15, "and it leaves its shape behind it (%d)" % run[1])
+	await frames(int(FoeGhost.LIFE * 60.0) + 4)
+	check(not w.room.get_children().any(func(c: Node) -> bool: return c is FoeGhost), "which is soon gone")
+	# The leap: off its hind paws, down on its forepaws.
+	a.global_position = cell_feet(8, 20)
+	w.player.teleport(cell_feet(16, 13))
+	a.facing = 1
+	a.velocity = Vector2.ZERO
+	a._pounce()
+	var leap := await _watch_trail(w.room, "slam", func() -> bool: return a.state != "pounce", 90)
+	check(a.state == "skid" and (leap[0] as Array).size() == 1, "one cloud, as it lands (%d)" % (leap[0] as Array).size())
+	if not (leap[0] as Array).is_empty():
+		check(leap[0][0].x > a.global_position.x + 10.0 and absf(leap[0][0].y - a.global_position.y) < 2.0, "under its forepaws (%s, it is at %s)" % [leap[0][0], a.global_position])
+	check(leap[1] >= 5, "and its shape hangs along the leap (%d)" % leap[1])
+	var skid := await _watch_trail(w.room, "gallop", func() -> bool: return a.state != "skid", 60)
+	check((skid[0] as Array).size() >= 2, "it ploughs up the floor as it skids (%d)" % (skid[0] as Array).size())
+	# Stopped, it raises nothing, and what it left hangs with it.
+	a.global_position = cell_feet(8, 20)
+	a.set_state("charge")
+	await frames(12)
+	TimeStop.start()
+	await frames(2)
+	var held := w.room.get_children().filter(func(c: Node) -> bool: return c is FoeGhost).size()
+	await frames(20)
+	check(held > 0 and w.room.get_children().filter(func(c: Node) -> bool: return c is FoeGhost).size() == held, "in stopped time its trail neither grows nor fades (%d)" % held)
+	TimeStop.reset()
+
+
+## A cloud's clods swell and then shrink away, solid to the end.
+func test_a_great_paws_dust_swells_and_shrinks_away() -> void:
+	check(Dust.clod_size(10.0, 0.67) > Dust.clod_size(10.0, 1.0) * 1.3, "it swells")
+	check(Dust.clod_size(10.0, 0.0) < 0.01, "and shrinks to nothing")
+	var img := Dust.clod(20).get_image()
+	var soft := 0
+	for y in 20:
+		for x in 20:
+			var c := img.get_pixel(x, y)
+			soft += int(c.a > 0.0 and c.a < 1.0)
+	check(soft == 0 and img.get_pixel(10, 3).v > img.get_pixel(10, 17).v + 0.2, "a clod is solid, lit on top and dark under")
+	for side in [1, -1]:
+		var d := Dust.new()
+		d.setup("gallop", side)
+		check(d._particles.all(func(p: Array) -> bool: return (p[1] as Vector2).x * side < 0.0), "a gallop throws it back")
+		d.free()
+	var slam := Dust.new()
+	slam.setup("slam")
+	var right := slam._particles.filter(func(p: Array) -> bool: return (p[1] as Vector2).x > 0.0).size()
+	check(right * 2 == slam._particles.size(), "a landing throws it to both sides alike (%d)" % right)
+	slam.free()
+
+
+
 func test_the_alpha_gives_a_life_fruit() -> void:
 	var w := make_world({}, ALPHA_ROOM, cell_feet(8, 6))
 	var p := w.player

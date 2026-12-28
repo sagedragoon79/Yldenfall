@@ -164,6 +164,7 @@ GUARDIAN_MOMENTS = [
     ('bark-captain-thrust-tell', 'boughs/thorn_yard', 'state:thrust_tell', '16,19', '640,330', 26, ['--act=guard', '--wear=large_shield', '--act-lead=10']),
     ('bark-captain-vault', 'boughs/thorn_yard', 'state:vault', '6,19', '640,330', 38, ['--boss-hp=0.4', '--act=dash,right', '--act-lead=5']),
     ('alpha-pounce', 'vorrhallow/alpha_den', 'state:pounce', '22,20', '640,330', 9, ['--focus=boss', '--wear=large_shield', '--act=guard', '--act-lead=8']),
+    ('alpha-landing', 'vorrhallow/alpha_den', 'state:skid', '22,20', '640,330', 5, ['--focus=boss', '--act=dash,left', '--act-lead=20']),
     ('alpha-charge', 'vorrhallow/alpha_den', 'state:charge', '14,20', '640,330', 20, ['--focus=boss', '--act=jump', '--act-lead=10']),
     ('matriarch-hex-tell', 'haar/hag_mire', 'state:hex_tell', '12,16', '640,330', 30, ['--focus=boss', '--act=jump', '--act-lead=10']),
     ('likeness-heavy-tell', 'vorrhallow/evercrown_gate', 'state:heavy_tell', '26,19', '640,330', 18, ['--boss-hp=0.5', '--wear=large_shield', '--act=guard', '--act-lead=10']),

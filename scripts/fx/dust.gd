@@ -23,12 +23,18 @@ const KINDS := {
 	"sap": {"count": 9, "speed": Vector2(80, 70), "life": 0.4, "color": Color("ffb84a"), "size": 2, "rise": 260.0},
 	"bark": {"count": 14, "speed": Vector2(150, 150), "life": 0.8, "color": Color("6e4a2c"), "size": 4, "rise": 320.0},
 	"embers": {"count": 12, "speed": Vector2(110, 110), "life": 0.45, "color": Color("f8a040"), "size": 2, "rise": -60.0},
+	"gallop": {"count": 8, "speed": Vector2(190, 85), "life": 0.45, "color": Color("877d98"), "size": 9, "rise": -30.0},
+	"slam": {"count": 24, "speed": Vector2(480, 120), "life": 0.6, "color": Color("877d98"), "size": 11, "rise": -34.0},
 	"might": {"count": 2, "speed": Vector2(18, 14), "life": 0.4, "color": Color("ff5a3c"), "size": 2, "rise": -50.0},
 }
 
 ## The puffs the feet kick off the ground: they take the ground's look
 ## (pass 264), as the steps take its sound.
 const GROUND := ["run", "dash", "jump", "land"]
+## The clouds a great foe's paws beat out of the floor (12.240): round, in two tones, and they swell
+## before they shrink away.
+const CLOUDS := ["gallop", "slam"]
+const CLOUD_SHADE := 0.68
 ## Ground that kicks up something other than pale dust: marsh mud, amber sap,
 ## and spray from standing water (`Room.surface_at`).
 const GROUND_TINT := {"mud": Color("5e4c36"), "sap": Color("ffb84a"), "wade": Color("7cc4f0")}
@@ -46,6 +52,7 @@ var _particles: Array = []  # [pos, vel, life, max_life]
 var _color := Color.WHITE
 var _size := 2
 var _rise := 0.0
+static var _clods := {}
 
 
 func setup(kind_name: String, facing := 1, ground := "") -> void:
@@ -74,6 +81,12 @@ func setup(kind_name: String, facing := 1, ground := "") -> void:
 		if kind == "dash":
 			# Kicked hard back off the heel, low along the floor.
 			dir = Vector2(-randf_range(0.4, 1.0) * facing, randf_range(-1.0, 0.0))
+		if kind == "gallop":
+			# Thrown back off the paw.
+			dir = Vector2(-randf_range(0.2, 1.0) * facing, randf_range(-1.0, 0.0))
+		if kind == "slam":
+			# Out along the floor both ways, the same to each side.
+			dir = Vector2(randf_range(0.25, 1.0) * (1.0 if i % 2 == 0 else -1.0), randf_range(-1.0, 0.0))
 		if kind in ["debris", "hit", "pogo", "walljump", "splash", "parry", "guard", "coin", "sap", "bark", "embers"]:
 			dir = Vector2.from_angle(randf() * TAU)
 		if surface == "wade":
@@ -107,5 +120,39 @@ func _draw() -> void:
 		if p[2] <= 0.0:
 			continue
 		var k: float = p[2] / p[3]
+		if kind in CLOUDS:
+			_draw_clod(p[0], k)
+			continue
 		var s := maxf(1.0, round(_size * k + 0.4))
 		draw_rect(Rect2((p[0] as Vector2).round(), Vector2(s, s)), Color(_color, k))
+
+
+## How far across a cloud's clod is with `k` of its life left: it swells, then shrinks to nothing. It
+## never fades, for clods lie over each other and see-through ones showed their rims.
+static func clod_size(full: float, k: float) -> float:
+	return full * sin(PI * (0.25 + 0.75 * (1.0 - clampf(k, 0.0, 1.0))))
+
+
+## One round clod, on half pixels as the sheets are.
+func _draw_clod(at: Vector2, k: float) -> void:
+	var across := roundi(clod_size(_size, k) * 2.0)
+	if across < 1:
+		return
+	var size := Vector2(across, across) * 0.5
+	var corner := ((at - Vector2(size.x * 0.5, size.y)) * 2.0).round() * 0.5
+	draw_texture_rect(clod(across), Rect2(corner, size), false, _color)
+
+
+## A clod `across` half pixels wide, lit on top and darker under, painted once; the dust's color tints it.
+static func clod(across: int) -> ImageTexture:
+	if not _clods.has(across):
+		var img := Image.create(across, across, false, Image.FORMAT_RGBA8)
+		var r := across * 0.5
+		for y in across:
+			for x in across:
+				var off := Vector2(x + 0.5 - r, y + 0.5 - r)
+				if off.length() <= r:
+					var v := 1.0 if off.y < r * 0.1 else CLOUD_SHADE
+					img.set_pixel(x, y, Color(v, v, v))
+		_clods[across] = ImageTexture.create_from_image(img)
+	return _clods[across]
