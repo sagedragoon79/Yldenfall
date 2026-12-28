@@ -1549,6 +1549,23 @@ def paint_slope(img, ox, oy, zone, rising_east, seed):
                 img.putpixel((ox + x, oy + drop - k), out)
 
 
+def paint_under_slope(img, ox, oy, zone, rising_east, seed):
+    """The cell under a slope (design bible 12.242): the zone's field tile with the
+    rest of the slope's trim on it. The slope's own tile is sheared, so its line runs
+    off the tile's foot halfway along; a level trim here (`footing`) drew every slope
+    as a flight of stairs."""
+    paint_tile(img, ox, oy, 255, zone, seed)
+    line = Image.new("RGBA", (T, T), CLEAR)
+    if not floor_trim(line, 0, 0, seed, 0, T, zone, ZONES[zone]["ramp"]):
+        return
+    for x in range(T):
+        drop = T - 1 - x if rising_east else x
+        for y in range(T):
+            sy = y + T - drop
+            if sy < T and line.getpixel((x, sy))[3]:
+                img.putpixel((ox + x, oy + y), line.getpixel((x, sy)))
+
+
 def paint_haunch(img, ox, oy, zone, west, seed):
     """A haunch (design bible 12.78): the ceiling's slope, where a vault curves
     down into its wall. The zone's ceiling tile (soffit and all), sheared up
@@ -1946,6 +1963,9 @@ def build_tileset(zone):
         darken(img, (2 + k) * T, 6 * T, 1 if k < 2 else 2)
     paint_slope(img, 6 * T, 6 * T, zone, True, 121)
     paint_slope(img, 7 * T, 6 * T, zone, False, 122)
+    # The two slots the blobs and the variants leave empty: what stands under a slope.
+    paint_under_slope(img, 7 * T, 5 * T, zone, True, 123)
+    paint_under_slope(img, 7 * T, 7 * T, zone, False, 124)
     # Row 7: masonry variants so solid fields stop reading as a 32 px grid
     # (bible 12.8). Each is a full-solid tile painted with a fresh seed, so its
     # brick courses and pits land differently; the factory scatters them by cell

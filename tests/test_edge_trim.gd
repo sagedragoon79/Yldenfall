@@ -169,3 +169,33 @@ func test_each_grown_zone_trims_in_its_own_material() -> void:
 		var top := TilesetFactory.ground(TilesetFactory.EDGE_TOP)
 		check(img.get_pixel(foot.x * PX + PX / 2, foot.y * PX + TRIM_LIT).is_equal_approx(img.get_pixel(top.x * PX, top.y * PX + TRIM_LIT)),
 			"%s: the trim carries on under a wall's foot" % zone)
+
+
+## Pass 823 (design bible 12.242): under a slope the trim goes on down the slope. It was the
+## level trim of a wall's foot, so every slope read as stairs.
+func test_a_slopes_trim_runs_down_the_slope() -> void:
+	for zone: String in PAINTED:
+		var img := _atlas(zone)
+		var flat := TilesetFactory.ground(TilesetFactory.EDGE_TOP)
+		var lit := img.get_pixel(flat.x * PX, flat.y * PX + TRIM_LIT)
+		for east: bool in [true, false]:
+			var slope := TilesetFactory.SLOPE_EAST if east else TilesetFactory.SLOPE_WEST
+			var under := TilesetFactory.UNDER_EAST if east else TilesetFactory.UNDER_WEST
+			var on := 0
+			for x in PX:
+				var y := (PX - 1 - x if east else x) + TRIM_LIT
+				var tile := slope if y < PX else under
+				if img.get_pixel(tile.x * PX + x, tile.y * PX + y % PX).is_equal_approx(lit):
+					on += 1
+			check(on >= PX - 4, "%s: the lit line runs the whole slope (%s), got %d of %d" % [zone, "east" if east else "west", on, PX])
+	for zone: String in ["boughs", "spires", "hearthroot"]:
+		var room := make_room(["zone: " + zone, "---", "##########", "#........#", "#........#", "#P.../##\\#", "#.../#####", "##########", "##########"])
+		await frames(1)
+		for c: Array in [[Vector2i(5, 4), true], [Vector2i(4, 5), true], [Vector2i(8, 4), false]]:
+			var got := room.tiles.get_cell_atlas_coords(c[0])
+			if zone == "hearthroot":
+				check(got == TilesetFactory.ground(TilesetFactory.FULL) or got in TilesetFactory.FULL_VARIANTS, "no footing under a slope at %s in %s (%s)" % [c[0], zone, got])
+			else:
+				check(got == (TilesetFactory.UNDER_EAST if c[1] else TilesetFactory.UNDER_WEST), "the slope's own ground at %s in %s (%s)" % [c[0], zone, got])
+		room.queue_free()
+		await frames(1)
