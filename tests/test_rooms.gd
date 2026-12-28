@@ -620,6 +620,90 @@ func test_the_root_cradle_is_on_the_palette() -> void:
 	await frames(1)
 
 
+## Pass 827 (design bible 12.246): the Marsh Road fills the view round one landmark, the
+## scribe's punt in its bog oak, whose lamp burns the largest pocket out of the fog. The
+## punt is a deck the hero stands on, and every find, door and foe the road had is here.
+func test_the_marsh_road_stands_round_the_scribes_punt() -> void:
+	var id := "haar/marsh_road"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34) and here.screens == Vector2i(1, 1) and here.map == Vector2i(32, -7),
+		"as large as the view, in the map cell it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var levels := {}
+	for x in range(1, 59):
+		var y := 32
+		while room.looks_solid(Vector2i(x, y)):
+			y -= 1
+		if not room._slope_cells.has(Vector2i(x, y + 1)):
+			levels[y] = true
+	check(levels.size() >= 4, "the floor stands at four heights or more (%s)" % [levels.keys()])
+	var punts := room.get_children().filter(func(n: Node) -> bool: return n is ScribesPunt)
+	check(punts.size() == 1, "one punt in one oak")
+	var punt: ScribesPunt = punts[0]
+	var stands := Rect2(punt.global_position + ScribesPunt.place().position, ScribesPunt.place().size)
+	check(stands.size.y > 200.0, "it is taller than four men (%s)" % stands)
+	var on_ground := true
+	for x: float in [stands.position.x + 24.0, stands.get_center().x, stands.end.x - 24.0]:
+		on_ground = on_ground and room.is_solid_at(Vector2(x, punt.global_position.y + 2.0)) and not room.is_solid_at(Vector2(x, punt.global_position.y - 2.0))
+	check(on_ground, "and roots in level ground")
+	# The gunwale: a deck with no plank, rope or leg, where the picture has it.
+	var deck := punt.global_position + Vector2(0, ScribesPunt.GUNWALE)
+	var decked := true
+	var plain := true
+	for x in range(30, 40):
+		decked = decked and room.is_one_way_at(Vector2(x * 16 + 8, deck.y + 2.0))
+		plain = plain and not room._planks.has(Vector2i(x, 15)) and room.tiles.get_cell_source_id(Vector2i(x, 15)) == -1
+	check(decked and plain, "the gunwale is a deck that only the punt draws")
+	check(room._planks.has(Vector2i(26, 18)), "and the step beside it is a plank still")
+	check(room.surface_at(deck + Vector2(0, 2)) == "plank", "it sounds as wood (%s)" % room.surface_at(deck + Vector2(0, 2)))
+	var p := w.player
+	p.teleport(deck + Vector2(-8, -24))
+	await frames(40)
+	check(p.is_on_floor() and absf(p.global_position.y - deck.y) < 2.0, "the hero stands in it (%s, deck %s)" % [p.global_position, deck.y])
+	# The lamp is the road's great light, to the fog and to the room.
+	var flame := punt.global_position + ScribesPunt.FLAME
+	check(punt.lamp.global_position.distance_to(flame) < 0.1 and punt.lamp.is_in_group("light") and punt.lamp.is_in_group(RoomLight.GROUP),
+		"its lamp clears the fog and lights the room")
+	var widest := 0.0
+	for n in runner.get_tree().get_nodes_in_group("light"):
+		if n != punt.lamp and room.is_ancestor_of(n):
+			widest = maxf(widest, float(n.get("light_radius")))
+	check(punt.lamp.light_radius > widest * 1.5, "and no other light there comes near it (%.0f to %.0f)" % [punt.lamp.light_radius, widest])
+	# An old save: the scroll and the chest taken in the old room.
+	var old := GameState.fresh()
+	old.collected[id + ":21,14"] = true
+	old.collected[id + ":26,10"] = true
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	for cell: String in [":32,14", ":48,11"]:
+		check(here.treasures.has(id + cell) and now.collected.get(id + cell, false), "an old save's find is taken still (%s)" % cell)
+	w.queue_free()
+	GameState.new_game()
+	await frames(1)
+
+
+## The punt's sheet is on the master palette, and its light is a picture of its own.
+func test_the_scribes_punt_is_on_the_palette() -> void:
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := ScribesPunt.ART.get_image()
+	var off := {}
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			lit += int(x >= art.get_width() / 2)
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(lit > 800, "its light is a picture of its own (%d)" % lit)
+
+
 ## Carillon: rest at the Broken Shrine with the Life Fruit taken and the Sky
 ## Steps chest opened; the save brings it all back, and the rooms rebuild that way.
 func test_spires_state_survives_a_save_round_trip() -> void:

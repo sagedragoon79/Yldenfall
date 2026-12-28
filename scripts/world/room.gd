@@ -44,6 +44,9 @@ var doors := {}
 var _one_way := {}
 ## Cells of the room's `-` planks (not ladder tops, boardwalks or hidden planks), for `PlankSupports`.
 var _planks := {}
+## Cells of `-` that a set piece draws itself (header `deck: x0, y0, x1, y1`): no plank, and
+## no rope or leg under them. The Marsh Road's punt.
+var _decked := {}
 ## Cells of a set piece's grate (`lay_grate`).
 var _grates := {}
 var _secret_cells := {}
@@ -283,6 +286,11 @@ func build(text: String) -> void:
 		var c := spec.split(",")
 		if c.size() == 3:
 			_chest_gold[Vector2i(int(c[0]), int(c[1]))] = int(c[2])
+	var deck := String(header.get("deck", "")).split(",")
+	if deck.size() == 4:
+		for y in range(int(deck[1]), int(deck[3]) + 1):
+			for x in range(int(deck[0]), int(deck[2]) + 1):
+				_decked[Vector2i(x, y)] = true
 	# Hidden rooms: a rectangle of fake wall hides the contents until the player walks in.
 	var covers := {}
 	for spec: String in lists.get("secret", []):
@@ -610,6 +618,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(GreatBud.new(), pos - Vector2(0, TILE))
 		"root_cradle":
 			_spawn(RootCradle.new(), pos)
+		"scribes_punt":
+			_spawn(ScribesPunt.new(), pos)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":
@@ -1129,9 +1139,12 @@ func _place(ch: String, cell: Vector2i, grid: Array[String]) -> void:
 		"#", "u":
 			tiles.set_cell(cell, TilesetFactory.SOURCE_ID, _ground_tile(cell))
 		"-":
-			tiles.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
 			_one_way[cell] = true
-			_planks[cell] = true
+			if _decked.has(cell):
+				_unseen_layer().set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
+			else:
+				tiles.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
+				_planks[cell] = true
 		"\"":
 			_ladders[cell] = true
 			if cell.y == 0 or grid[cell.y - 1].substr(cell.x, 1) != "\"":
@@ -1709,15 +1722,21 @@ func ladder_top(world_pos: Vector2) -> float:
 	return float(cell.y * TILE)
 
 
-## Lays a one-way floor over the open `cells` for a set piece that draws it itself (the
-## Haar Spring's cistern grate; header `grate:`): jump up through it, Down + Jump to
-## drop, and it rings as iron underfoot. The room's grid keeps those cells open.
-func lay_grate(cells: Array[Vector2i]) -> void:
+## The layer of the one-way floors that set pieces draw themselves: it holds, and shows nothing.
+func _unseen_layer() -> TileMapLayer:
 	if grates == null:
 		grates = TilesetFactory.layer(zone)
 		grates.name = "Grates"
 		grates.modulate.a = 0.0
 		add_child(grates)
+	return grates
+
+
+## Lays a one-way floor over the open `cells` for a set piece that draws it itself (the
+## Haar Spring's cistern grate; header `grate:`): jump up through it, Down + Jump to
+## drop, and it rings as iron underfoot. The room's grid keeps those cells open.
+func lay_grate(cells: Array[Vector2i]) -> void:
+	_unseen_layer()
 	for cell in cells:
 		grates.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
 		_one_way[cell] = true

@@ -326,7 +326,7 @@ func test_fire_seal_and_dry_basin_hold_until_torrent() -> void:
 	var dry := Reach.new(_texts(), set, true)
 	var nodes := dry.reachable(dry.spot_of(START_ROOM, "P"))
 	var rooms := _rooms_reached(nodes)
-	check(rooms.has("haar/marsh_road") and dry.touchable(nodes, "haar/marsh_road", 21, 14), "the Deluge scroll can be reached without it")
+	check(rooms.has("haar/marsh_road") and dry.touchable(nodes, "haar/marsh_road", 32, 14), "the Deluge scroll can be reached without it")
 	check(not rooms.has("haar/scorched_hall"), "but the fire seal keeps the Scorched Hall shut")
 	set["torrent"] = true
 	var wet := Reach.new(_texts(), set, true)

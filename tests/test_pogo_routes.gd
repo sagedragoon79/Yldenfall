@@ -38,7 +38,7 @@ const RUNS := [
 	["boughs/thicket_road", 32, 31, 37, Vector2i(29, 30), Vector2i(39, 30)],
 	["haar/fog_cut", 21, 14, 25, Vector2i(13, 17), Vector2i(26, 17)],
 	["haar/lampwick_causeway", 21, 12, 22, Vector2i(11, 16), Vector2i(23, 16)],
-	["haar/marsh_road", 20, 9, 15, Vector2i(7, 19), Vector2i(17, 19)],
+	["haar/marsh_road", 27, 10, 16, Vector2i(8, 26), Vector2i(18, 26)],
 	["haar/polesend", 21, 15, 34, Vector2i(14, 16), Vector2i(35, 16)],
 	["heartwood/hornet_gallery", 21, 12, 20, Vector2i(11, 21), Vector2i(22, 20)],
 	["tower/bat_belfry", 19, 34, 46, Vector2i(33, 19), Vector2i(48, 18)],
