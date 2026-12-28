@@ -1521,5 +1521,18 @@
    "UI and menus": 6.6,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 823)",
+  "overall": 6.6,
+  "note": "Pass 823 spread (seven rooms, four fight frames and a shop). 6.4 at pass 822 with a different grader and a partly different set, so read the list, not only the number. What works: each zone's own color identity, the guardians' silhouettes and scale, the hero found in most rooms, a clean shop panel. Rooms as tile grids is gone from the top of the list. Its defects in order: wall texture as bright and busy as the edge (the Boughs' bark first); small foes lost (the Threshold, the King's Kennels, the Thicket Road); flat, generic backdrops; rooms with no focal point (the Threshold, the Root Shrine); hit effects that hide the struck foe; quiet guardian tells (Skyrend's dive mark, the Warden's wave); stamped decks at the Sky Steps; spikes and thorns as rows of icons; props and tiles at clashing pixel densities; an empty plaza; mechanical 45-degree slopes and blurry dark blotches in the walls; the shop states the carried count twice.",
+  "areas": {
+   "Art and cohesion": 6.6,
+   "Environments": 6.5,
+   "Characters and foes": 6.9,
+   "Combat readability": 6.3,
+   "UI and menus": 7.1,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
