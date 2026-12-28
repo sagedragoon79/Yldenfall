@@ -155,8 +155,8 @@ func test_a_code_drawn_foes_wash_softens_the_same_way() -> void:
 ## The numbers (bible 6.7): the tint leaves more than half of a foe's own
 ## contrast and is still a flash; the pop is nearly white.
 func test_the_tint_keeps_more_than_half_of_the_foes_contrast() -> void:
-	check(Enemy.FLASH_WASH >= 0.7 and Enemy.SHEET_WHITE >= 0.65, "the pop is white")
-	check(Enemy.SHEET_WHITE <= 0.75, "and held as long as it is, it lets a sheet foe's eyes and plates show (pass 820)")
+	check(Enemy.FLASH_WASH >= 0.7 and Enemy.SHEET_WHITE >= 0.45, "the pop is white")
+	check(Enemy.SHEET_WHITE <= 0.55, "and held as long as it is, it leaves a sheet foe near half of its own contrast, so you see what was struck (pass 820)")
 	check(Enemy.FLASH_SOFT_WASH <= 0.45 and Enemy.SHEET_SOFT_WHITE <= 0.45,
 		"the tint keeps more than half of the foe's own contrast")
 	check(Enemy.FLASH_SOFT_WASH >= 0.3, "a code-drawn foe has no edge, so its tint is still seen as a flash")

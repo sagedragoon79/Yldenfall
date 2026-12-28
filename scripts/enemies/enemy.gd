@@ -37,7 +37,7 @@ const SOFT_TINT := Color(1.0, 0.92, 0.76)
 ## body a few pixels, so a struck foe stood still in the hit frame.
 const RECOIL_LEAN := 0.5
 const RECOIL_SQUASH := 0.1
-const SHEET_WHITE := 0.7
+const SHEET_WHITE := 0.5
 ## The white pop holds this long on the game clock (pass 820, bible 12.239), through the
 ## hit-stop and up to the frame the blade's arc opens (`SlashFx.wait_for_strike`, 0.05 s in),
 ## so the arc and the white foe share the frame. It was one drawn frame, over before the arc.

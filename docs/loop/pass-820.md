@@ -19,11 +19,11 @@ Hit frames of seven zones, cropped to the hero and the foe.
 
 - **The arc** is drawn by `tools/art/slashgen.py`: about 13 px thick (18 heavy), two tones, a dark line. Its edge is where the blade's reach ends.
 - **The crouch's cut** has a flat arc of its own.
-- **The white flash holds 0.06 s** and the hit-stop, so the arc and the white foe share the frame. The white is lighter (0.7, from 0.85), so the foe's eyes and plates show.
+- **The white flash holds 0.06 s** and the hit-stop, so the arc and the white foe share the frame. The white is lighter (0.5, from 0.85), so you see what was struck.
 - **The star is gone.** The burst is a fan of seven pale gold spikes from behind the foe, thrown the way of the blow.
 - **The foe leans 0.5**, and nine larger chips (14 from a heavy blow) start clear of its body.
 
-Tried and changed by eye: the first draft kept the white at 0.85 and drew the fan in cream. Foe, fan and arc ran together in the Kettleforge.
+Tried and changed by eye: the first draft kept the white at 0.85 and drew the fan in cream. Foe, fan and arc ran together in the Kettleforge. At 0.7 the independent grade still read the struck foe as a blank blob, so it is 0.5.
 
 Before and after: `shots/pass-820-hits.png`. No damage, reach, knockback or hit-stop changed. No generations spent.
 
@@ -52,6 +52,11 @@ The result of the full local suite is in the pull request.
 | Audio | 5 | 99 | Unchanged. |
 | Stability and performance | 5 | 98 | Unchanged. |
 | Story and world | 5 | 99 | Unchanged. |
+
+## Grade
+
+6.4 from a new grader (6.8 at pass 819), on frames taken with the white at 0.7. Small hits are gone from its list. The struck foe as a blank shape was
+its second defect, and is fixed above; the frames were not graded again.
 
 ## Next
 
