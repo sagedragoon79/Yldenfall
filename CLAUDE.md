@@ -33,6 +33,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `castgen.py`, both with `--only=hag_matriarch`.
 - The Bark Knight Captain (bible 8): `python3 tools/art/bark_captain_cut.py`, then `bark_captain_clips.py` (`--sheet OUT.png` to look at them), then
   `pixellab_sheets.py` and `castgen.py`, both with `--only=bark_captain`, then `bark_captain_plates.py` (`--sheet OUT.png`), which bares his heartwood.
+- The Clockwork Alpha (bible 8): `python3 tools/art/alpha_cut.py` takes the key off the base, then `alpha_clips.py` (`--sheet OUT.png` to look at them), then
+  `pixellab_sheets.py` and `castgen.py`, both with `--only=clockwork_alpha`.
 - The Ylden's taproot in the Taproot Vault (bible 12.235): `python3 tools/art/taproot_paint.py` (`--sheet OUT.png` to look at it).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.

@@ -18,6 +18,8 @@ extends Enemy
 ## Its plating turns half of every blow except while it is on its back, jammed,
 ## or stopped: it is clockwork, so the Stillstone stops it dead where it stands,
 ## and a stopped Alpha takes every blow in full.
+## It is drawn from its sheet (tools/art/alpha_clips.py), with the king's key turned in the socket on
+## its back: slowly as it stands, fast in its tells, not at all once it is jammed or run down.
 
 signal defeated
 
@@ -34,8 +36,9 @@ const CHARGE_TELL := 0.7
 const HOWL_TELL := 0.8
 ## Phase 2 tells are this fraction as long.
 const FAST := 0.75
-## Its leap: the rise, and the most it covers across (px/s); it aims to land on you.
-const POUNCE := Vector2(360, -260)
+## Its leap: the most it covers across, and the rise (px/s). Long and low: a full jump over it clears it
+## (pass 819). It aims to land on you.
+const POUNCE := Vector2(400, -200)
 const BITE_DAMAGE := 18
 const CHARGE_SPEED := 300.0
 const CHARGE_SPEED_P2 := 340.0
@@ -51,19 +54,49 @@ const PLATING := 0.5
 const MAX_PUPS := 2
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.4
-## The drawing is laid out small and drawn this much larger.
-const SCALE := 3.0
 
-const OUTLINE := Color("1a120c")
-const BRASS := Color("c8913a")
-const BRASS_LIGHT := Color("f0c870")
-const BRASS_DARK := Color("7a5222")
-const STEEL := Color("8a96a0")
-const BELLY := Color("5a4a3a")
-const GEAR := Color("e0b050")
-const CROWN := Color("ffd24a")
-const EYE := Color("ff5a3a")
-const EYE_HOT := Color("ffe0a0")
+## Its sheet (design bible 8, pass 819). Each frame marks the socket on its back ("hand") and the way
+## the key stands in it ("blade"); the key is an animation of its own, a half turn long.
+const SHEET := "clockwork_alpha"
+## Its box is what is seen of its body: on its feet, crouched, in a leap, at a run, and on its back.
+## Its head, tail and key are outside it.
+const STANDING := Vector2(64, 56)
+const COILED := Vector2(72, 46)
+const LEAPING := Vector2(72, 36)
+const CHARGING := Vector2(76, 44)
+const ON_BACK := Vector2(72, 40)
+const CONTACT := 12
+## From its middle to its nose, standing, coiled, dazed, at a run and in a leap, and to its tail: it stops
+## there at a wall.
+const NOSE := {"pounce_tell": 53.0, "skid": 60.0, "charge_tell": 55.0, "charge": 62.0, "jammed": 56.0, "pounce": 66.0}
+const NOSE_STANDING := 48.0
+const TAIL := 40.0
+## How fast it backs off a wall it has turned to face (px/s).
+const BACK_OFF := 200.0
+## It trots up to here from you (px, centre to centre): nose to nose.
+const STAND_OFF := 52.0
+## Its jaws and foreclaws in a leap, as it faces right.
+const JAWS := Rect2(20, -46, 44, 34)
+## How far it goes in one turn of its trot and of its gallop (px): its paws hold the ground.
+const STRIDE := 58.0
+const GALLOP := 220.0
+## The last of its reveal, in which it turns side on, and of its time on its back, in which it rolls up.
+const TURN_TIME := 0.21
+const ROLL_TIME := 0.31
+## Turns of the key a second: standing, winding up, and at a run.
+const KEY_IDLE := 0.4
+const KEY_WOUND := 2.0
+const KEY_RUN := 1.2
+## From the key's foot to its own cell's ground line.
+const KEY_FOOT := 25.5
+## Where each tell gathers, from the middle of its feet in the sheet's pixels: its teeth, its brow, its throat.
+const GLINTS := {"pounce_tell": Vector2(80, -78), "charge_tell": Vector2(80, -88), "howl_tell": Vector2(48, -160)}
+## The cogs that jump out of its works: outline, brass, light, shadow; how far across (sheet pixels), and teeth.
+const COG_COLORS := [Color("1a120c"), Color("c8913a"), Color("f0c870"), Color("7a5222")]
+const COG_SIZE := 19
+const COG_TEETH := 8
+const COGS := 5
+const COG_GRAVITY := 700.0
 
 ## The den's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 608, 256)
@@ -72,17 +105,21 @@ var pups: Array[ClockworkHound] = []
 var _bitten := false
 var _rammed := false
 var _howls := 0
+## The key's place, in turns.
 var _key := 0.0
+## How far through its trot or its gallop it is, in turns of it.
+var _stride := 0.0
 var _rng := RandomNumberGenerator.new()
+static var _cogs: Array[ImageTexture] = []
 
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 12
+	contact_damage = CONTACT
 	gold_min = 70
 	gold_max = 90
 	xp = 140
-	body_size = Vector2(44, 30)
+	body_size = STANDING
 	knockback = 0.0
 	launchable = false
 	state = "dormant"
@@ -92,7 +129,8 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
-	# Its pack's sprite sheet, loaded now so the first hound it calls doesn't hitch the fight.
+	# Read now, so neither its waking nor the first hound it calls stops the fight to load a sheet.
+	Sheet.get_sheet(SHEET)
 	if Sheet.exists("clockwork_hound"):
 		Sheet.get_sheet("clockwork_hound")
 
@@ -168,12 +206,33 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	super._physics_process(delta)
-	_clamp_to_arena()
+	if not dead:
+		_stride += velocity.x * facing * delta / (GALLOP if state == "charge" else STRIDE)
+		_fit_box()
+	_keep_off_walls(delta)
+
+
+## Its box is what is seen of its body, and an open hound does not hurt to touch.
+func _fit_box() -> void:
+	var size := STANDING
+	if flipped():
+		size = ON_BACK
+	else:
+		match state:
+			"pounce_tell", "charge_tell", "skid", "jammed":
+				size = COILED
+			"pounce":
+				size = LEAPING
+			"charge":
+				size = CHARGING
+	contact_damage = 0 if punishable() else CONTACT
+	if size != body_size:
+		set_body_size(size)
 
 
 func _think(delta: float) -> void:
 	pups = pups.filter(func(h: ClockworkHound) -> bool: return is_instance_valid(h) and not h.dead)
-	_key += delta * (16.0 if state.ends_with("_tell") else 3.0)
+	_key += delta * key_speed()
 	if flipped():
 		velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
 		return
@@ -187,7 +246,7 @@ func _think(delta: float) -> void:
 		"trot":
 			face_player()
 			var dx := _player_dx()
-			velocity.x = signf(dx) * TROT if absf(dx) > 30.0 else 0.0
+			velocity.x = signf(dx) * TROT if absf(dx) > STAND_OFF else 0.0
 			if state_time >= TROT_TIME and is_on_floor():
 				_choose(absf(dx))
 		"pounce_tell":
@@ -213,7 +272,7 @@ func _think(delta: float) -> void:
 			velocity.x = facing * (CHARGE_SPEED_P2 if phase == 2 else CHARGE_SPEED)
 			if not _rammed and hit_player_in_rect(body_rect().grow(2.0), CHARGE_DAMAGE, false) != "":
 				_rammed = true
-			if is_on_wall() and state_time > 0.1:
+			if state_time > 0.1 and wall_ahead():
 				_jam()
 			elif state_time >= CHARGE_MAX:
 				set_state("recover")
@@ -250,7 +309,7 @@ func _pounce() -> void:
 	_bitten = false
 	var air := 2.0 * -POUNCE.y / GRAVITY
 	var dx := _player_dx()
-	var across := clampf(absf(dx) / air, 120.0, POUNCE.x)
+	var across := clampf((absf(dx) - JAWS.position.x) / air, 70.0, POUNCE.x)
 	velocity = Vector2(facing * across, POUNCE.y)
 	set_state("pounce")
 	Sfx.play("slash", 0.15, -2.0)
@@ -281,19 +340,34 @@ func _howl() -> void:
 		_dust(h.position - global_position + Vector2(0, -8), "debris")
 
 
-## Where its jaws close: ahead of the body, at head height.
+## Where its jaws close and its foreclaws come down.
 func bite_rect() -> Rect2:
-	var c := center()
-	return Rect2(c.x - 8.0 + facing * 18.0, c.y - 14.0, 24.0, 22.0)
+	var x := JAWS.position.x if facing > 0 else -JAWS.end.x
+	return Rect2(global_position + Vector2(x, JAWS.position.y), JAWS.size)
 
 
 func body_rect() -> Rect2:
 	return Rect2(global_position - Vector2(body_size.x * 0.5, body_size.y), body_size)
 
 
-func _clamp_to_arena() -> void:
-	var half := body_size.x * 0.5
-	global_position.x = clampf(global_position.x, arena.position.x + half, arena.end.x - half)
+## How far its nose is out in front of its middle.
+func nose() -> float:
+	return NOSE_STANDING if flipped() else float(NOSE.get(state, NOSE_STANDING))
+
+
+## True when its nose is at the wall it faces.
+func wall_ahead() -> bool:
+	var at := global_position.x + facing * nose()
+	return at >= arena.end.x - 1.0 if facing > 0 else at <= arena.position.x + 1.0
+
+
+## Neither its nose nor its tail goes into a wall. It runs up to one and stops; turned round beside one,
+## it backs off.
+func _keep_off_walls(delta: float) -> void:
+	var left := nose() if facing < 0 else TAIL
+	var right := nose() if facing > 0 else TAIL
+	var x := clampf(global_position.x, arena.position.x + left, arena.end.x - right)
+	global_position.x = move_toward(global_position.x, x, (BACK_OFF + absf(velocity.x)) * delta)
 
 
 func _player_dx() -> float:
@@ -327,6 +401,7 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
+	_key += delta * key_speed()
 	if int(state_time * 10.0) % 3 == 0:
 		_dust(Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-30, -4)), "debris")
 	break_up(DYING_TIME - state_time)
@@ -336,110 +411,138 @@ func _process(delta: float) -> void:
 		super.die()
 
 
+## Turns of the key a second.
+func key_speed() -> float:
+	if state in ["dying", "dead"]:
+		# It runs down with him.
+		return KEY_RUN * maxf(0.0, 1.0 - state_time / (DYING_TIME * 0.6))
+	if state == "jammed" or flipped():
+		return 0.0
+	if state.ends_with("_tell"):
+		return KEY_WOUND
+	return KEY_RUN if state in ["charge", "pounce", "howl"] else KEY_IDLE
+
+
+## What it is drawn from this frame: [animation, seconds into it].
+func pose() -> Array:
+	var t := state_time
+	if flipped() and state not in ["dying", "dead"]:
+		var down := maxf(0.0, FLIPPED - _stagger)
+		if _stagger < ROLL_TIME:
+			return ["roll_up", ROLL_TIME - _stagger]
+		var thrown := Sheet.length(SHEET, "flip")
+		return ["flip", down] if down < thrown else ["on_back", down - thrown]
+	match state:
+		"dormant":
+			return ["front", 0.0]
+		"intro":
+			# It wakes with a snarl, facing us, then turns side on, as everything that moves is.
+			if t < INTRO_TIME - TURN_TIME:
+				return ["front", t]
+			return ["turn", t - (INTRO_TIME - TURN_TIME)]
+		"pounce_tell", "pounce", "skid", "charge_tell", "jammed", "howl_tell", "howl":
+			return [state, t]
+		"charge":
+			return ["charge", fposmod(_stride, 1.0) * Sheet.length(SHEET, "charge")]
+		"dying", "dead":
+			return ["death", t]
+	if absf(velocity.x) > 1.0:
+		return ["walk", fposmod(_stride, 1.0) * Sheet.length(SHEET, "walk")]
+	return ["idle", t]
+
+
+## Where the key stands this frame, for it facing right: [socket, the way it stands]. Empty when it lies on it.
+func socket() -> Array:
+	var p := pose()
+	var info := Sheet.info(SHEET, p[0], Sheet.frame_at(SHEET, p[0], p[1]))
+	if not info.has("hand"):
+		return []
+	return [Vector2(info.hand[0], info.hand[1]), deg_to_rad(float(info.blade))]
+
+
+## Which step of its half turn the key is drawn at.
+func key_frame() -> int:
+	var steps: int = Sheet.get_sheet(SHEET).animations["key"].frames.size()
+	return int(fposmod(_key * 2.0, 1.0) * steps) % steps
+
+
+## Its tells gather on its teeth, its brow and its throat.
+func glints_in(_sheet: String, _anim: String) -> bool:
+	return GLINTS.has(state) and not flipped()
+
+
+func glint_point(sheet: String, _anim: String, _frame: int) -> Vector2:
+	return (Sheet.get_sheet(sheet).origin as Vector2) + (GLINTS[state] as Vector2)
+
+
+## Four paws on the ground don't lean back.
+func rears() -> bool:
+	return false
+
+
 func _draw() -> void:
-	var t := Time.get_ticks_msec() * 0.001
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	var still := stopped()
-	if flipped():
-		_draw_flipped(t)
-	else:
-		var crouch := 0
-		var stride := 0
-		var stretch := 0
-		var shake := 0
-		match state:
-			"pounce_tell", "charge_tell", "howl_tell":
-				crouch = mini(int(state_time / maxf(tell(POUNCE_TELL), 0.01) * 3.0) + 1, 3)
-				if state == "howl_tell":
-					crouch = 0
-			"pounce", "charge":
-				stretch = 3
-			"trot":
-				if not still:
-					stride = roundi(sin(t * 12.0) * 2.0)
-			"jammed", "dying":
-				shake = roundi(sin(t * 50.0))
-		var by := -11 + crouch
-		# Legs: four thick brass struts.
-		for leg: Array in [[-10, stride], [-6, -stride], [6, -stride], [10, stride]]:
-			var lx: int = leg[0] + (leg[1] if stretch == 0 else (-3 if leg[0] < 0 else 3))
-			_px(lx - 1 + shake, by + 6, 4, 6 - crouch, OUTLINE)
-			_px(lx + shake, by + 6, 2, 5 - crouch, STEEL)
-		# Body: a long riveted barrel.
-		_px(-14 - stretch + shake, by - 2, 29 + stretch * 2, 10, OUTLINE)
-		_px(-13 - stretch + shake, by - 1, 27 + stretch * 2, 8, BRASS)
-		_px(-13 - stretch + shake, by - 1, 27 + stretch * 2, 2, BRASS_LIGHT)
-		_px(-13 - stretch + shake, by + 5, 27 + stretch * 2, 2, BRASS_DARK)
-		for rx in [-10, -5, 0, 5, 10]:
-			_px(rx + shake, by + 2, 1, 1, BRASS_DARK)
-		# Tail: a coiled steel spring.
-		_px(-17 - stretch, by - 4, 4, 3, OUTLINE)
-		_px(-16 - stretch, by - 3, 3, 1, STEEL)
-		# Head and the king's collar: a ring of gold points behind the jaw.
-		var hx := 12 + stretch + shake
-		var hy := by - 6 + (1 if crouch > 0 else 0)
-		var gape := 2 if state in ["pounce", "howl", "howl_tell"] else 0
-		_px(hx - 2, hy - 1, 3, 9, OUTLINE)
-		for k in 3:
-			_px(hx - 2, hy + k * 3, 2, 2, CROWN)
-		_px(hx - 1, hy - 1, 13, 9, OUTLINE)
-		_px(hx, hy, 11, 5, BRASS)
-		_px(hx, hy, 11, 1, BRASS_LIGHT)
-		_px(hx + 3, hy + 5 + gape, 8, 2, BRASS_DARK)
-		if gape > 0:
-			for k in 4:
-				_px(hx + 4 + k * 2, hy + 5, 1, 1, STEEL)
-		_px(hx + 1, hy - 4, 2, 4, OUTLINE)
-		_px(hx + 5, hy - 4, 2, 4, OUTLINE)
-		var hot := state.ends_with("_tell") and telegraph_pulse()
-		_px(hx + 7, hy + 1, 2, 2, EYE_HOT if hot else EYE)
-		if state.ends_with("_tell"):
-			var k := 0.5 + 0.5 * absf(sin(state_time * 18.0))
-			_px(hx + 6, hy, 4, 4, Color(EYE, 0.35 * k))
-		if jammed():
-			# Gears spilling from the seams.
-			for i in 3:
-				var gy := by - 4 - int(fmod(state_time * 20.0 + i * 5.0, 10.0))
-				_px(-6 + i * 6, gy, 2, 2, GEAR)
-		_draw_key(-4, by - 6)
-	if still:
-		for i in 6:
-			var a := TAU * i / 6.0 + 0.4
-			_px(roundi(cos(a) * 20.0), -8 + roundi(sin(a) * 12.0), 1, 1, Color(EYE_HOT, 0.8))
-	wash(flashing())
+	var now := pose()
+	var white := flashing() or (state.ends_with("_tell") and not flipped() and telegraph_pulse())
+	var at := socket()
+	if not at.is_empty():
+		_draw_key(at)
+	draw_sheet(SHEET, now[0], now[1], white)
+	if jammed():
+		_draw_cogs()
+
+
+## The king's winding key, behind its back's own line, so its shaft goes down into the socket.
+func _draw_key(at: Array) -> void:
+	var turned := Transform2D(float(at[1]) + PI * 0.5, at[0]) * Transform2D(0.0, Vector2(0.0, KEY_FOOT))
+	var f := key_frame()
+	if not dead:
+		# Keyed off its ground as its body is (Enemy.draw_sheet).
+		for k in range(key_steps(), 0, -1):
+			for step: Vector2 in RIM_STEPS:
+				draw_set_transform_matrix(_sheet_transform(step * float(k)) * turned)
+				Sheet.draw(self, SHEET, "key", f, Color(TELL_KEY, LIGHT_KEY_RIM), true)
+	if flashing():
+		for step: Vector2 in RIM_STEPS:
+			draw_set_transform_matrix(_sheet_transform(step) * turned)
+			Sheet.draw(self, SHEET, "key", f, HIT_RIM_COLOR, true)
+	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO) * turned)
+	Sheet.draw(self, SHEET, "key", f)
+	if flashing():
+		Sheet.draw(self, SHEET, "key", f, Color(SOFT_TINT, 0.6), true)
 	draw_set_transform(Vector2.ZERO)
 
 
-## The king's winding key, as tall as the hound's back; it spins up before every attack.
-func _draw_key(x: int, y: int) -> void:
-	var turn := int(_key) % 4
-	_px(x, y + 1, 2, 4, OUTLINE)
-	_px(x, y + 2, 1, 3, STEEL)
-	var w := 10 if turn % 2 == 0 else 4
-	_px(x + 1 - w / 2 - 1, y - 3, w + 2, 5, OUTLINE)
-	_px(x + 1 - w / 2, y - 2, w, 3, GEAR)
+## Jammed: cogs jump out of its works and lie where they fall.
+func _draw_cogs() -> void:
+	for i in COGS:
+		var up := 150.0 + 37.0 * float((i * 3) % COGS)
+		var from := Vector2(facing * (6.0 - 7.0 * i), -40.0)
+		var lands := (up + sqrt(up * up + 2.0 * COG_GRAVITY * (-from.y - 4.0))) / COG_GRAVITY
+		var t := minf(state_time, lands)
+		var p := from + Vector2((float(i) - 2.0) * 34.0 * t, -up * t + 0.5 * COG_GRAVITY * t * t)
+		p = (p * 2.0).round() * 0.5
+		var step := int(state_time * 24.0 + i) % 2 if state_time < lands else i % 2
+		var size := Vector2(COG_SIZE, COG_SIZE) * 0.5
+		draw_texture_rect(cog(step), Rect2(p - (size * 0.5).floor(), size), false)
 
 
-func _draw_flipped(t: float) -> void:
-	var kick := roundi(sin(t * 20.0) * 2.0)
-	for lx in [-10, -6, 6, 10]:
-		_px(lx - 1, -18 + (kick if lx < 0 else -kick), 4, 7, OUTLINE)
-		_px(lx, -17 + (kick if lx < 0 else -kick), 2, 6, STEEL)
-	_px(-14, -11, 29, 10, OUTLINE)
-	_px(-13, -10, 27, 8, BRASS_DARK)
-	_px(-11, -11, 23, 3, BELLY)
-	for gx in [-8, -2, 4, 10]:
-		_px(gx - 1, -10, 3, 3, GEAR)
-		_px(gx, -9, 1, 1, OUTLINE)
-	_px(12, -8, 11, 6, OUTLINE)
-	_px(13, -7, 9, 4, BRASS)
-
-
-## Draws a rect of the design (laid out in units of 1/SCALE half-pixels),
-## snapped to the half-pixel grid so neighbouring rects still tile.
-func _px(x: int, y: int, w: int, h: int, color: Color) -> void:
-	var x0 := floorf(x * SCALE)
-	var y0 := floorf(y * SCALE)
-	var x1 := maxf(floorf((x + w) * SCALE), x0 + 1.0)
-	var y1 := maxf(floorf((y + h) * SCALE), y0 + 1.0)
-	draw_rect(Rect2(x0 * 0.5, y0 * 0.5, (x1 - x0) * 0.5, (y1 - y0) * 0.5), color)
+## A cog at one of the two steps of its turning, drawn once.
+static func cog(step: int) -> ImageTexture:
+	if _cogs.is_empty():
+		for k in 2:
+			var img := Image.create(COG_SIZE, COG_SIZE, false, Image.FORMAT_RGBA8)
+			for y in COG_SIZE:
+				for x in COG_SIZE:
+					var at := Vector2(x, y) - Vector2(COG_SIZE - 1, COG_SIZE - 1) * 0.5
+					var r := at.length()
+					var tooth := fposmod(at.angle() / TAU * COG_TEETH + 0.5 * k, 1.0) < 0.5
+					var rim := 8.0 if tooth else 6.0
+					if r > rim + 1.0 or r < 1.6:
+						continue
+					var shade := 0
+					if r <= rim and r >= 2.8:
+						var lit := (at.x + at.y) / maxf(r, 1.0)
+						shade = 2 if lit < -0.8 else (3 if lit > 0.8 else 1)
+					img.set_pixel(x, y, COG_COLORS[shade])
+			_cogs.append(ImageTexture.create_from_image(img))
+	return _cogs[step]

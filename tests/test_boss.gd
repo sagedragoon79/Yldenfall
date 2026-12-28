@@ -4468,6 +4468,159 @@ func test_the_alpha_winds_pups_in_its_second_phase() -> void:
 	check(pups.is_empty(), "and they run down with it")
 
 
+## Pass 819: every state it can be in has a clip, and in every one the king's key stands in the
+## socket on its back, unless it is lying on it.
+func test_the_alpha_is_drawn_from_its_sheet() -> void:
+	var a := ClockworkAlpha.new()
+	var sheet := Sheet.get_sheet(ClockworkAlpha.SHEET)
+	var img := (sheet.tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var seen := {}
+	for s: String in ["dormant", "intro", "trot", "pounce_tell", "pounce", "skid", "charge_tell", "charge", "jammed", "howl_tell", "howl", "recover", "dying"]:
+		a.state = s
+		for t: float in [0.0, 0.05, 0.12, 0.2, 0.3, 0.45, 0.7, 1.3]:
+			a.state_time = t
+			a._stride = t
+			var now := a.pose()
+			seen[now[0]] = true
+			check(Sheet.has_anim(ClockworkAlpha.SHEET, now[0]) and now[1] >= 0.0, "%s at %.2f has a clip (%s)" % [s, t, now])
+			var at := a.socket()
+			check(at.size() == 2, "%s at %.2f: the key stands on it" % [s, t])
+			if at.size() != 2:
+				continue
+			# Its back is just under the key's foot, and the air is just over it.
+			var f := Sheet.frame_at(ClockworkAlpha.SHEET, now[0], now[1])
+			var cell := Sheet.region(ClockworkAlpha.SHEET, now[0], f).position
+			var up := Vector2.from_angle(at[1])
+			var foot: Vector2 = cell + (sheet.origin as Vector2) + (at[0] as Vector2) * float(sheet.density)
+			check(img.get_pixelv(Vector2i(foot - up * 4.0)).a > 0.5 and img.get_pixelv(Vector2i(foot + up * 10.0)).a < 0.5,
+				"%s at %.2f: in the socket on its back (%s)" % [s, t, at])
+	for s: String in ["pounce_tell", "charge_tell", "howl_tell"]:
+		a.state = s
+		a.state_time = Enemy.MIN_TELEGRAPH
+		check(a.pose()[0] == s and a.glints_in(ClockworkAlpha.SHEET, s), "%s has a pose of its own, and gathers on a point" % s)
+		var f := Sheet.frame_at(ClockworkAlpha.SHEET, s, a.state_time)
+		var p := Sheet.region(ClockworkAlpha.SHEET, s, f).position + a.glint_point(ClockworkAlpha.SHEET, s, f)
+		check(img.get_pixelv(Vector2i(p)).a > 0.5, "%s: on its head, not in the air (%s)" % [s, p])
+	# Thrown on its back it lies on the key, then rolls up.
+	a.state = "skid"
+	for left: Array in [[ClockworkAlpha.FLIPPED, "flip"], [ClockworkAlpha.FLIPPED * 0.5, "on_back"], [0.1, "roll_up"]]:
+		a._stagger = left[0]
+		seen[a.pose()[0]] = true
+		check(a.pose()[0] == left[1], "%.2f s before it is up: %s" % left)
+		if left[1] == "on_back":
+			check(a.socket().is_empty(), "the key is under it")
+	a._stagger = 0.0
+	a.state = "trot"
+	a.velocity.x = ClockworkAlpha.TROT
+	a._stride = 0.25
+	check(a.pose()[0] == "walk" and is_equal_approx(a.pose()[1], 0.25 * Sheet.length(ClockworkAlpha.SHEET, "walk")), "its steps keep pace with the ground")
+	a.free()
+	check(seen.size() == 15, "each move has a pose of its own (%s)" % [seen.keys()])
+	var box := img.get_region(Rect2i(Sheet.region(ClockworkAlpha.SHEET, "idle", 0))).get_used_rect()
+	check(absf(box.end.y - (sheet.origin as Vector2).y) <= 3.0, "its paws are on the ground (%d)" % box.end.y)
+	check(FileAccess.get_file_as_string("res://docs/design-bible.md").contains("`test_the_alpha_is_drawn_from_its_sheet`"), "bible 8 names the test")
+
+
+## Its key is its tell: it spins up before a blow, stops when the spring jams, and runs down with it.
+func test_the_alphas_key_turns_with_its_spring() -> void:
+	var r := await _alpha_world()
+	var a: ClockworkAlpha = r[1]
+	var turned := {}
+	for s: String in ["trot", "pounce_tell", "charge_tell", "howl_tell", "jammed"]:
+		a.set_state(s)
+		var k := a._key
+		await frames(12)
+		turned[s] = a._key - k
+	check(turned["trot"] > 0.0 and turned["jammed"] == 0.0, "it turns as it trots, and jams with it (%s)" % turned)
+	for s: String in ["pounce_tell", "charge_tell", "howl_tell"]:
+		check(turned[s] > turned["trot"] * 3.0, "%s: it spins up (%s)" % [s, turned])
+	var steps := {}
+	for i in 24:
+		a._key = i / 48.0
+		steps[a.key_frame()] = true
+	check(steps.size() == 12, "a half turn of it is drawn in twelve steps (%d)" % steps.size())
+	a.set_state("trot")
+	TimeStop.start()
+	var held := a._key
+	await frames(10)
+	check(a._key == held, "stopped time stops the key")
+	TimeStop.reset()
+	a.state = "dying"
+	a.state_time = ClockworkAlpha.DYING_TIME * 0.7
+	check(a.key_speed() == 0.0, "and it is still before the hound is gone")
+
+
+## Its box is what is seen of its body, and an open hound does not hurt to touch.
+func test_the_alphas_box_is_what_is_seen_of_it() -> void:
+	var r := await _alpha_world()
+	var a: ClockworkAlpha = r[1]
+	for s: Array in [["trot", ClockworkAlpha.STANDING, true], ["pounce_tell", ClockworkAlpha.COILED, true], ["charge_tell", ClockworkAlpha.COILED, true],
+			["charge", ClockworkAlpha.CHARGING, true], ["howl_tell", ClockworkAlpha.STANDING, true], ["jammed", ClockworkAlpha.COILED, false]]:
+		a.set_state(s[0])
+		await frames(2)
+		check(a.state == s[0] and a.body_size == s[1], "%s: %s" % [s[0], a.body_size])
+		check((a.contact_damage > 0) == s[2], "%s: its body %s" % [s[0], "hurts" if s[2] else "does not hurt"])
+	a.stagger()
+	await frames(2)
+	check(a.body_size == ClockworkAlpha.ON_BACK and a.contact_damage == 0, "on its back it is low and harmless")
+
+
+## It is longer than its box, so its nose meets a wall, never goes into it.
+func test_the_alphas_nose_stops_at_the_wall() -> void:
+	for way: int in [1, -1]:
+		var r := await _alpha_world(Vector2i(20, 20))
+		var w: World = r[0]
+		var a: ClockworkAlpha = r[1]
+		w.player.teleport(cell_feet(5, 13))
+		a.facing = way
+		a.set_state("charge")
+		var worst := [0.0]
+		var jammed := await _until(func() -> bool:
+			var nose := a.global_position.x + way * a.nose()
+			worst[0] = maxf(worst[0], nose - a.arena.end.x if way > 0 else a.arena.position.x - nose)
+			return a.jammed(), 240)
+		var gap := absf(a.global_position.x + way * a.nose() - (a.arena.end.x if way > 0 else a.arena.position.x))
+		check(jammed and gap <= 8.0, "facing %d it jams nose to the wall (%.1f px off)" % [way, gap])
+		check(worst[0] <= 6.0, "and was never in it by more than a step (%.1f px)" % worst[0])
+		# Turned round beside a wall, it backs off until its nose is clear.
+		a.set_state("trot")
+		a.facing = way
+		a.global_position.x = a.arena.end.x - 34.0 if way > 0 else a.arena.position.x + 34.0
+		w.player.teleport(Vector2(a.arena.end.x - 10.0 if way > 0 else a.arena.position.x + 10.0, a.global_position.y))
+		await frames(20)
+		check(a.state == "trot" and not a.wall_ahead() or a.global_position.x * way <= (a.arena.end.x - 47.0 if way > 0 else -a.arena.position.x - 47.0), "turned to it, it backs off (%.0f)" % a.global_position.x)
+		w.free()
+		await frames(1)
+
+
+## It is three times the hound it was drawn as, and still fair: one full jump clears its charge and
+## its pounce, each over a span of moments, and to stand or crouch is to be bitten.
+func test_a_jump_clears_the_alphas_charge_and_its_pounce() -> void:
+	# [the move, the hound's tile, frames from its tell's start to the jump (-1 stands, -2 crouches), clears it]
+	for s: Array in [["charge", 28, 46, true], ["charge", 28, 56, true], ["charge", 28, -1, false],
+			["pounce", 24, 16, true], ["pounce", 24, 24, true], ["pounce", 24, -1, false], ["pounce", 24, -2, false]]:
+		var r := await _alpha_world(Vector2i(s[1], 20))
+		var w: World = r[0]
+		var a: ClockworkAlpha = r[1]
+		var p := w.player
+		p.teleport(cell_feet(17, 20))
+		a.facing = -1
+		a.set_state(String(s[0]) + "_tell")
+		var hp := p.hp
+		p.input.down = s[2] == -2
+		for f in 130:
+			p.input.jump_pressed = f == s[2]
+			p.input.jump_held = s[2] >= 0 and f >= s[2]
+			await frames(1)
+			if a.state in ["skid", "jammed"] or a.global_position.x < p.global_position.x - 80.0:
+				break
+		check((p.hp == hp) == s[3], "%s, jumping at frame %d: %s (%d)" % [s[0], s[2], "cleared" if s[3] else "struck", hp - p.hp])
+		w.free()
+		await frames(1)
+
+
 func test_the_alpha_gives_a_life_fruit() -> void:
 	var w := make_world({}, ALPHA_ROOM, cell_feet(8, 6))
 	var p := w.player

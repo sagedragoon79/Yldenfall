@@ -1325,7 +1325,7 @@
     "reward": "Life Fruit (no skill point)",
     "kind": "mini-boss",
     "lore": "The first of Thane Vorrund's brass hunting hounds, wound by the king's own hand and never let off the chain. It still runs on that winding in a den under the Thane's Kennels, and a Life Fruit, the king's reward for his first hound, is locked in its winding-chest.",
-    "look": "A great brass hound as big as a pony, long and low: a barrel body of riveted brass plates in warm gold, honey and dark bronze, steel joints at the legs, and a dark umber belly where gears show through. A crown collar of bright gold rings its neck, and a winding key the size of a shield stands up out of its back and turns slowly, spinning to a blur in its tells. Its eyes are hot red-orange that blaze pale gold when it winds up. It is about the hero's height at the shoulder and twice his length. It trots with a stiff clockwork gait, crouches with a ratchet before it pounces, skids on landing, and when it jams against a wall it shudders while gears spill out. Flipped on its back by a parry, its belly gears lie bare. In stopped time it freezes mid-stride or mid-leap.",
+    "look": "A great brass hound as big as a pony, long and low: a barrel body of riveted brass plates in warm gold, honey and dark bronze, steel joints at the legs, and a dark umber belly where gears show through. A crown collar of bright gold rings its neck, and a winding key the size of a shield stands up out of its back and turns slowly, spinning to a blur in its tells. Its eyes are hot red-orange that blaze pale gold when it winds up. It is about the hero's height at the shoulder and twice his length. It trots with a stiff clockwork gait, crouches with a ratchet before it pounces, skids on landing, and when it jams against a wall it shudders while gears spill out. Flipped on its back by a parry, it lies on its key, kicking. In stopped time it freezes mid-stride or mid-leap.",
     "arena_text": "Alpha's Den (57,-6, 40x23 tiles), reached down a plank-lidded shaft in the Thane's Kennels' floor. A flat dwarven stone den in Vorrhallow's look: squat dark masonry with a teal tide line, magenta stillglass forcing through the joints. A kennel grate at each end of the den is where its pups wind out. Walls at both ends are what jam its charge. A sign: 'THE FIRST HOUND. Wound by the king's hand, and never let off the chain.'",
     "phases": [
       {
@@ -1342,7 +1342,7 @@
         "name": "Pounce",
         "tell": "It crouches, its key spins up with a ratchet and its eyes blaze, 0.6 s (0.45 s in phase 2).",
         "effect": "A long low leap aimed to land on you, a bite of 18. It skids 0.55 s on landing.",
-        "counter": "Parry the bite and it flips onto its back for 1.5 s, every blow in full; or jump over it and strike during the skid (still plated)."
+        "counter": "Parry the bite and it flips onto its back for 1.5 s, every blow in full; or clear it with a full jump, a dash or a step back and strike during the skid (still plated). A crouch does not duck it."
       },
       {
         "name": "Charge",
@@ -1390,7 +1390,7 @@
       "design bible 3.2 (Vorrhallow look)",
       "workbench/catalog/catalog.json (Guardians)"
     ],
-    "notes": "Code caps the howl at three in a fight (_howls < 3) and gives it a 40% chance when fewer than two pups stand; the bible gives neither limit. The den's detailed decor isn't named in the room header, so the den look is Vorrhallow's general look (bible 3.2). Current catalog art is a placeholder."
+    "notes": "Code caps the howl at three in a fight (_howls < 3) and gives it a 40% chance when fewer than two pups stand; the bible gives neither limit. The den's detailed decor isn't named in the room header, so the den look is Vorrhallow's general look (bible 3.2). It is drawn from its PixelLab sheet since pass 819 (tools/art/alpha_clips.py), from the base Sean approved; the game turns the key (alpha_cut.py)."
   },
   {
     "id": "hag_matriarch",
