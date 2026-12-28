@@ -3402,5 +3402,13 @@ def test_the_shipped_root_cradle_is_fresh():
     assert shipped.tobytes() == root_cradle.sheet().tobytes(), "assets/scenery/root_cradle.png is stale: run root_cradle.py"
 
 
+def test_the_shipped_scribes_punt_is_fresh():
+    # The Marsh Road's landmark, packed from its PixelLab picture (bible 12.246, pass 827).
+    from PIL import Image
+    import scribes_punt
+    shipped = Image.open(scribes_punt.OUT).convert("RGBA")
+    assert shipped.tobytes() == scribes_punt.sheet().tobytes(), "assets/scenery/scribes_punt.png is stale: run scribes_punt.py"
+
+
 if __name__ == "__main__":
     main()

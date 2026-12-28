@@ -84,6 +84,8 @@ const MOVED_PICKUPS := {
 	"vorrhallow/meteor_rise:4,19": "vorrhallow/meteor_rise:4,20",  # pass 508
 	"spires/storm_ledge:26,15": "spires/storm_ledge:35,26",  # pass 764, the room rebuilt at 60x34
 	"heartwood/root_shrine:3,11": "heartwood/root_shrine:3,17",  # pass 826, the room rebuilt at 60x34
+	"haar/marsh_road:26,10": "haar/marsh_road:48,11",  # pass 827, the room rebuilt at 60x34
+	"haar/marsh_road:21,14": "haar/marsh_road:32,14",  # pass 827
 	"heartwood/amber_falls:31,13": "heartwood/amber_falls:41,13",  # pass 765, the room widened to 60
 	"sunken/source_hall:31,10": "sunken/source_hall:45,21",  # pass 766, the room rebuilt at 60x34
 	"hearthroot/plaza:26,13": "hearthroot/plaza:26,24",  # pass 769, the room rebuilt at 80x34
