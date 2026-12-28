@@ -28,6 +28,8 @@ const ARCHES := 3
 ## No two arches stand nearer than this, in cells, and of the places left one in `ARCH_ODDS` has one.
 const ARCH_APART := 15
 const ARCH_ODDS := 2
+## Hollows in bark are rarer: two in a frame at most, or the wall reads as a sieve.
+const HOLLOW_APART := 30
 ## How light the wall stands at each tier, 1 (at the edge) to 3 (deep).
 const TONES := [1.0, 0.74, 0.54]
 ## How much of the lit face shows at each tier; the rest is the calm half.
@@ -36,10 +38,17 @@ const DETAIL := [1.0, 0.55, 0.12]
 const CAP := 10
 const SOFFIT := 5
 const FACE := 2
+## Zones whose wall is grown, not laid (design bible 12.243): bark (`tools/art/barkgen.py`).
+## The drawing runs on through a footing and up to a slope's own trim, since no joint has to
+## meet the tile's, and the wall falls away faster behind the lit edge. Its hollows are holes, so they show at any depth.
+const GROWN: Array[String] = ["boughs"]
+const GROWN_TONES := [1.0, 0.7, 0.48]
 
 var _tex: Texture2D
 var _mesh: ArrayMesh
 var _quads := 0
+var _grown := false
+var _tones: Array = TONES
 ## The arches' boxes, in cells.
 var arches: Array[Rect2i] = []
 
@@ -63,6 +72,8 @@ static func on(layer: TileMapLayer, zone: String) -> StoneWall:
 		wall = StoneWall.new()
 		wall.name = "StoneWall"
 		wall._tex = load(path(zone))
+		wall._grown = zone in GROWN
+		wall._tones = GROWN_TONES if wall._grown else TONES
 		# The layer is drawn at the render density and scaled down; this is in world px.
 		wall.scale = Vector2.ONE * DENSITY
 		wall.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -84,13 +95,13 @@ static func read_tiers(layer: TileMapLayer, tiers: Dictionary) -> void:
 
 ## The part of a cell the wall covers, in world px from the cell's corner. Empty for a
 ## tile that is all edge, or that carries a footing (12.47) through its corner.
-static func inset(mask: int) -> Rect2i:
+static func inset(mask: int, grown := false) -> Rect2i:
 	var m := TilesetFactory.reduce_mask(mask)
 	var north := m & TilesetFactory.N != 0
 	var south := m & TilesetFactory.S != 0
 	if not north and not south:
 		return Rect2i()
-	if north and (m & TilesetFactory.E != 0 and m & TilesetFactory.NE == 0 or m & TilesetFactory.W != 0 and m & TilesetFactory.NW == 0):
+	if not grown and north and (m & TilesetFactory.E != 0 and m & TilesetFactory.NE == 0 or m & TilesetFactory.W != 0 and m & TilesetFactory.NW == 0):
 		return Rect2i()
 	var x0 := 0 if m & TilesetFactory.W else FACE
 	var x1 := TILE if m & TilesetFactory.E else TILE - FACE
@@ -138,11 +149,13 @@ func lay(layer: TileMapLayer, tiers: Dictionary) -> void:
 	for cell: Vector2i in layer.get_used_cells():
 		var coords := layer.get_cell_atlas_coords(cell)
 		if not insets.has(coords):
-			insets[coords] = _covers(coords, masks)
+			insets[coords] = _covers(coords, masks, _grown)
 		var r: Rect2i = insets[coords]
 		if r.size.x <= 0:
 			if TilesetFactory.is_haunch(coords):
 				_haunch(cell, coords == TilesetFactory.HAUNCH_WEST, sheet, verts, uvs, cols)
+			elif _grown and RAMPS.has(coords):
+				_ramp(cell, RAMPS[coords], sheet, verts, uvs, cols)
 			continue
 		# (Not one with open air at a corner: an arch would touch it.)
 		if r.size == Vector2i(TILE, TILE) and (coords.y >= 6 or masks[coords.y * TilesetFactory.COLUMNS + coords.x] == TilesetFactory.FULL):
@@ -161,7 +174,7 @@ func lay(layer: TileMapLayer, tiers: Dictionary) -> void:
 			for k: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
 				var u := (Vector2(r.position) + Vector2(r.size) * k) / TILE
 				var tier := lerpf(lerpf(t[0], t[1], u.x), lerpf(t[2], t[3], u.x), u.y)
-				var tone := at_tier(TONES, tier)
+				var tone := at_tier(_tones, tier)
 				verts.append(Vector2(from) + Vector2(r.size) * k)
 				uvs.append(uv + span * k + (calm if part == 0 else Vector2.ZERO))
 				cols.append(Color(tone, tone, tone, 1.0 if part == 0 else at_tier(DETAIL, tier)))
@@ -171,13 +184,13 @@ func lay(layer: TileMapLayer, tiers: Dictionary) -> void:
 	queue_redraw()
 
 
-static func _covers(coords: Vector2i, masks: Array[int]) -> Rect2i:
+static func _covers(coords: Vector2i, masks: Array[int], grown := false) -> Rect2i:
 	if not TilesetFactory.is_ground(coords):
 		return Rect2i()
 	if coords == TilesetFactory.UNDER_EAST or coords == TilesetFactory.UNDER_WEST:
 		return Rect2i()  # its trim shows, as a footing's does
 	if coords.y < 6:
-		return inset(masks[coords.y * TilesetFactory.COLUMNS + coords.x])
+		return inset(masks[coords.y * TilesetFactory.COLUMNS + coords.x], grown)
 	if coords in TilesetFactory.TOP_VARIANTS:
 		return inset(TilesetFactory.EDGE_TOP)
 	if coords in TilesetFactory.BOTTOM_VARIANTS:
@@ -187,6 +200,26 @@ static func _covers(coords: Vector2i, masks: Array[int]) -> Rect2i:
 	if coords in TilesetFactory.EAST_VARIANTS:
 		return inset(TilesetFactory.EDGE_EAST)
 	return inset(TilesetFactory.FULL)
+
+
+## What a grown wall covers of a slope's tile and of the one under it: all that lies past the
+## slope's trim, in world px from the cell's corner.
+const RAMPS := {
+	TilesetFactory.SLOPE_EAST: [Vector2(16, 10), Vector2(16, 16), Vector2(10, 16)],
+	TilesetFactory.SLOPE_WEST: [Vector2(0, 10), Vector2(6, 16), Vector2(0, 16)],
+	TilesetFactory.UNDER_EAST: [Vector2(10, 0), Vector2(16, 0), Vector2(16, 16), Vector2(0, 16), Vector2(0, 10)],
+	TilesetFactory.UNDER_WEST: [Vector2(0, 0), Vector2(6, 0), Vector2(16, 10), Vector2(16, 16), Vector2(0, 16)],
+}
+
+
+func _ramp(cell: Vector2i, points: Array, sheet: Vector2, verts: PackedVector2Array, uvs: PackedVector2Array, cols: PackedColorArray) -> void:
+	var at := Vector2(cell * TILE)
+	var uv := Vector2(spot(cell * TILE))
+	for i in range(1, points.size() - 1):
+		for p: Vector2 in [points[0], points[i], points[i + 1]]:
+			verts.append(at + p)
+			uvs.append((uv + p * DENSITY) / sheet)
+			cols.append(Color.WHITE)
 
 
 ## The solid half of a haunch, short of its soffit.
@@ -220,7 +253,7 @@ func _set_arches(whole: Dictionary, tiers: Dictionary, corners: Dictionary, shee
 				break
 		if not fits or not seen:
 			continue
-		if arches.any(func(r: Rect2i) -> bool: return Vector2(r.position - at).length() < ARCH_APART):
+		if arches.any(func(r: Rect2i) -> bool: return Vector2(r.position - at).length() < (HOLLOW_APART if _grown else ARCH_APART)):
 			continue
 		arches.append(Rect2i(at, ARCH))
 		var strip := Vector2i(posmod(TilesetFactory.scatter(at) >> 8, ARCHES) * ARCH.x, PERIOD.y * 2)
@@ -229,10 +262,10 @@ func _set_arches(whole: Dictionary, tiers: Dictionary, corners: Dictionary, shee
 				var d := Vector2i(x, y)
 				for k: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.ONE, Vector2i.ZERO, Vector2i.ONE, Vector2i.DOWN]:
 					var tier: float = corners[at + d + k]
-					var tone := at_tier(TONES, tier)
+					var tone := at_tier(_tones, tier)
 					verts.append(Vector2((at + d + k) * TILE))
 					uvs.append(Vector2((strip + d + k) * TILE * DENSITY) / sheet)
-					cols.append(Color(tone, tone, tone, at_tier(DETAIL, tier)))
+					cols.append(Color(tone, tone, tone, 1.0 if _grown else at_tier(DETAIL, tier)))
 				_quads += 1
 
 

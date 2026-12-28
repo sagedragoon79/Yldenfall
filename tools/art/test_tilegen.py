@@ -3376,5 +3376,15 @@ def test_the_shipped_lantern_layers_are_fresh():
         assert shipped.tobytes() == tg.mid_layer(zone).convert("RGBA").tobytes(), f"assets/bg/{zone}_mid.png is stale"
 
 
+
+def test_the_shipped_bark_wall_is_fresh():
+    # The High Boughs' wood as one drawing (bible 12.243, pass 824).
+    from PIL import Image
+    import barkgen
+    for name, made in zip(("wall", "plates"), barkgen.sheet()):
+        shipped = Image.open(tg.TILES / f"boughs_{name}.png").convert(made.mode)
+        assert shipped.tobytes() == made.tobytes(), f"assets/tiles/boughs_{name}.png is stale: run barkgen.py"
+
+
 if __name__ == "__main__":
     main()
