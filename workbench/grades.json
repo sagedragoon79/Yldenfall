@@ -1495,5 +1495,18 @@
    "UI and menus": 6.9,
    "Atmosphere and lighting": 6.7
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 821)",
+  "overall": 6.4,
+  "note": "Pass 821 spread (five rooms, six fight frames and a shop). 6.4 at pass 820 with a different grader and a partly different set, so read the list, not only the number. What works: the hero found instantly in nearly every room, the strong silhouettes of the clockwork hound and the Warden, each zone's own palette, the Heartwood's root backdrop, the Wellspring's lit water and the town's skyline. The Alpha's weightless landing is gone from the list; his new dust is on it, as flat mauve puffs, and his brass still looks pasted over the room. Its defects in order: rooms assembled from tiles (Sky Steps worst); the Gloamweaver's drop, a dark mass cropped by the ceiling; small foes sunk in the Evercrown's purple; dead mass round the rooms; flat, generic backdrops (spikes, hatching, speckle); the struck foe a pale blob; crude effects beside the sprites; soft shade patches like a mask on crisp masonry; the shop's portrait; the Warden's waterline; an empty town.",
+  "areas": {
+   "Art and cohesion": 6.4,
+   "Environments": 6.3,
+   "Characters and foes": 6.8,
+   "Combat readability": 6.2,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 6.6
+  }
  }
 ]
