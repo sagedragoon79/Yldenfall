@@ -336,7 +336,7 @@ func _pounce() -> void:
 ## Down again, all its brass at once.
 func _land() -> void:
 	set_state("skid")
-	Sfx.play("sentinel_slam", 0.1, -8.0)
+	Sfx.play("heavy", 0.1, -3.0)
 	Feel.add_trauma(0.25)
 	_dust(Vector2(facing * FORE, 0.0), "slam")
 

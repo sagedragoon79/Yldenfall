@@ -16,7 +16,7 @@ Eight states in Alpha's Den, before and after: `shots/pass-821-alpha.png`.
 
 - **Light**: gamma 1.4 (from 1.2), saturation 1.0 (from 1.15), and 0.45 of the room's light cast on him (from 0.25).
 - **Dust** on the four frames of the gallop where paws land, where he leaps from, and as he skids. A cloud rolls both ways where he lands, with a
-  slam and a small shake.
+  heavy blow and a small shake.
 - **A trail**: `FoeGhost`, his own dim frame and key, 0.2 s long, at a run and in a leap.
 
 Tried and changed by eye: a lower saturation (0.8) left him grey-green, with no brass. The first dust was too small and too pale. Fading clods showed

@@ -4906,7 +4906,7 @@ The grades of passes 819 and 820 read the Clockwork Alpha as "flat, saturated or
 
 - **His brass is the den's** (`FoeLight.GUARDIANS`): his paint is taken down in value and its saturation is no longer raised, and nearly twice as much of the room's light is cast on him. It is old brass now. His plates keep their planes, and his red eyes are the hottest thing on him.
 - **His paws beat dust from the floor** (`Dust` "gallop"), on the frames of the gallop where a pair of paws comes down (`ClockworkAlpha.FOOTFALLS`), thrown back the way he came. His hind paws leave a cloud where he leaps.
-- **He lands.** A low cloud rolls out both ways from under his forepaws ("slam"), the ground shakes a little, there is a blow of metal on stone, and he ploughs up the floor as he skids.
+- **He lands.** A low cloud rolls out both ways from under his forepaws ("slam"), the ground shakes a little, the blow is heard, and he ploughs up the floor as he skids.
 - **He leaves his shape behind him** (`FoeGhost`) as he runs and leaps: his own frame and the key's, dim, under every actor, gone in 0.2 s. It says how fast he is and from where he came. With the Stillstone turned, it hangs in the air with him.
 - **A clod is solid.** Dust of this size is round clods in two tones, lit on top. They swell, then shrink to nothing. They do not fade: see-through clods laid over each other showed their rims, like bubbles.
 
