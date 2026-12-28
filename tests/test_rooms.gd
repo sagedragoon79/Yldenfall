@@ -523,6 +523,129 @@ func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
 	await frames(1)
 
 
+## Pass 829 (design bible 12.248): the Drowned Market fills the view round one landmark,
+## the great scale that weighed its ore. Every foe, find, person and door it had is here.
+func test_the_drowned_market_stands_round_its_great_scale() -> void:
+	var id := "vorrhallow/drowned_market"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(80, 34) and here.screens == Vector2i(2, 1) and here.map == Vector2i(53, -10),
+		"as tall as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var levels := {}
+	for x in range(1, 79):
+		var y := 32
+		while room.looks_solid(Vector2i(x, y)):
+			y -= 1
+		if not room._slope_cells.has(Vector2i(x, y + 1)):
+			levels[y] = true
+	check(levels.size() >= 6, "the floor stands at six heights or more (%s)" % [levels.keys()])
+	var scales := room.get_children().filter(func(n: Node) -> bool: return n is GreatScale)
+	check(scales.size() == 1, "one scale")
+	var scale: GreatScale = scales[0]
+	var stands := Rect2(scale.global_position + GreatScale.place().position, GreatScale.place().size)
+	check(stands.size.y > 180.0 and stands.size.x > 220.0, "it is the largest thing there (%s)" % stands)
+	var clear := true
+	for x in range(int(stands.position.x / 16.0) + 1, int(stands.end.x / 16.0)):
+		clear = clear and not room.is_solid_at(Vector2(x * 16 + 8, stands.position.y))
+	check(clear, "and stands clear of the roof")
+	var level := true
+	for x: float in [-64.0, 0.0, 64.0]:
+		level = level and room.is_solid_at(scale.global_position + Vector2(x, 2)) and not room.is_solid_at(scale.global_position + Vector2(x, -2))
+	check(level, "on level ground")
+	# The pans: decks with no plank, where the picture has them.
+	var p := w.player
+	for pan: Vector2 in [GreatScale.LOW_PAN, GreatScale.HIGH_PAN]:
+		var at := scale.global_position + pan
+		var cell := Vector2i(int(at.x / 16.0), int(at.y / 16.0))
+		var decked := true
+		for dx in range(-2, 2):
+			decked = decked and room.is_one_way_at(Vector2((cell.x + dx) * 16 + 8, at.y + 2.0)) and not room._planks.has(cell + Vector2i(dx, 0))
+		check(decked, "the pan at %s is a deck that only the scale draws" % pan)
+		p.teleport(at + Vector2(0, -20))
+		await frames(40)
+		check(p.is_on_floor() and absf(p.global_position.y - at.y) < 2.0, "and the hero stands in it (%s)" % p.global_position)
+	check(room._planks.has(Vector2i(55, 15)), "the hung step past it is a plank still")
+	var reach := Reach.new({id: FileAccess.get_file_as_string(World.room_path(id))}, {}, true)
+	var east := reach.reachable(Reach.key(id, 30, 25))
+	check(east.has(Reach.key(id, 48, 16)) and east.has(Reach.key(id, 63, 13)) and east.has(Reach.key(id, 76, 24)),
+		"past the fall the key, the chest and the stair ask for nothing")
+	check(not reach.reachable(Reach.key(id, 3, 17)).has(Reach.key(id, 30, 25)), "and the fall is the wall it was")
+	var foes := {}
+	for n in room.get_children():
+		if n is Enemy:
+			var kind := String((n.get_script() as Script).get_global_name())
+			foes[kind] = int(foes.get(kind, 0)) + 1
+	check(foes == {"GlassSlug": 2, "CrystalDwarf": 1}, "its three foes are here (%s)" % foes)
+	var lamps := func() -> int: return w.room.get_children().filter(func(n: Node) -> bool: return n is TownLamp).size()
+	check(lamps.call() == 0, "no lamp burns while the city is drowned")
+	# An old save: the key and the chest taken, and a rest at the old Ringreader's side.
+	var old := GameState.fresh()
+	old.collected[id + ":49,12"] = true
+	old.collected[id + ":63,9"] = true
+	old.ringreaders[id] = [57.0 * 16.0 + 8.0, 272.0]
+	old.save_room = id
+	old.save_pos = [57.0 * 16.0 + 8.0, 272.0]
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	for cell: String in [":49,16", ":63,13"]:
+		check(here.treasures.has(id + cell) and now.collected.get(id + cell, false), "an old save's find is taken still (%s)" % cell)
+	for at: Array in [now.save_pos, now.ringreaders[id]]:
+		check(room.is_solid_at(Vector2(at[0], float(at[1]) + 4.0)) and not room.is_solid_at(Vector2(at[0], float(at[1]) - 4.0)), "and it wakes on the dais (%s)" % [at])
+	GameState.set_flag("boss:thane_vorrund")
+	w._enter(id)
+	await frames(2)
+	check(lamps.call() == 3, "once the town wakes three lamps are lit (%d)" % lamps.call())
+	var stood := 0
+	for n in w.room.get_children():
+		if n is Npc:
+			var feet := (n as Node2D).global_position
+			stood += int(w.room.is_solid_at(feet + Vector2(0, 4)) and not w.room.is_solid_at(feet + Vector2(0, -8)))
+	check(stood == 5, "and its five people stand on its floors (%d)" % stood)
+	w.queue_free()
+	GameState.new_game()
+	await frames(1)
+
+
+## The scale's sheet is on the master palette, and its light is a picture of its own that
+## breathes, and holds its breath with the Stillstone.
+func test_the_great_scale_breathes_its_own_light() -> void:
+	var scale := GreatScale.new()
+	arena.add_child(scale)
+	await frames(2)
+	check(scale.get_children().filter(func(n: Node) -> bool: return n.is_in_group(RoomLight.GROUP)).size() == 1, "it is a light in the room")
+	var low := 9.0
+	var high := 0.0
+	for i in 40:
+		scale._process(GreatScale.BREATH / 40.0)
+		low = minf(low, scale.breath())
+		high = maxf(high, scale.breath())
+	check(low < 0.75 and high > 0.98, "it breathes (%.2f to %.2f)" % [low, high])
+	scale.queue_free()
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := GreatScale.ART.get_image()
+	var off := {}
+	var pink := 0
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			if x < art.get_width() / 2:
+				pink += int(c.s > 0.4 and c.h > 0.78 and c.h < 0.92 and c.v > 0.5)
+			else:
+				lit += 1
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(pink == 0 and lit > 3000, "its light is a picture of its own (%d, %d)" % [pink, lit])
+	await frames(1)
+
+
 ## Pass 828 (design bible 12.247): the Heart Stair fills the view and climbs round one
 ## landmark, a lesser heart of the flower, from under it to over its top. Every foe and
 ## door it had is here.

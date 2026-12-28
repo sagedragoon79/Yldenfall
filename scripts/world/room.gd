@@ -540,7 +540,10 @@ func build(text: String) -> void:
 
 	for spec: String in lists.get("prop", []):
 		var parts := spec.split(",")
-		if parts.size() == 3:
+		# A fourth field works as a person's does (pass 829): the lamps a woken town lights.
+		if parts.size() == 4 and not flags_hold(parts[3]):
+			continue
+		if parts.size() >= 3:
 			_add_prop(parts[2].strip_edges(), Vector2(int(parts[0]) * TILE + TILE * 0.5, (int(parts[1]) + 1) * TILE))
 
 	if header.has("boss"):
@@ -622,6 +625,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(ScribesPunt.new(), pos)
 		"lesser_heart":
 			_spawn(LesserHeart.new(), pos)
+		"great_scale":
+			_spawn(GreatScale.new(), pos)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":

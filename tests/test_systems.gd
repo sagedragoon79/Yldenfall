@@ -1503,7 +1503,7 @@ func test_finds_laid_by_props_count_as_treasures() -> void:
 	await frames(2)
 	var helm_id := "evercrown/threshold:2,30"
 	check(w.catalog["evercrown/threshold"].treasures.has(helm_id), "the Elven Helm is a Threshold treasure (%s)" % [w.catalog["evercrown/threshold"].treasures])
-	check(w.catalog["vorrhallow/drowned_market"].treasures.has("vorrhallow/drowned_market:49,12"), "and the Glass Key a Drowned Market one")
+	check(w.catalog["vorrhallow/drowned_market"].treasures.has("vorrhallow/drowned_market:49,16"), "and the Glass Key a Drowned Market one")
 	var helm: ItemPickup = null
 	for c in w.room.get_children():
 		if c is ItemPickup and (c as ItemPickup).kind == "elven_helm":

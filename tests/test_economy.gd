@@ -393,7 +393,7 @@ func test_the_card_keys_are_sold_and_the_joker_is_found() -> void:
 	check(not prices.has("glass_key"), "no one sells the Glass Key")
 	# The Glass Key lies in the Drowned Market, once.
 	var market := Room.parse(FileAccess.get_file_as_string("res://levels/vorrhallow/drowned_market.room"))
-	check("49, 12, glass_key" in market.lists.get("prop", []), "the Glass Key lies in the Drowned Market")
+	check("49, 16, glass_key" in market.lists.get("prop", []), "the Glass Key lies in the Drowned Market")
 	var key := _find(w.room, ItemPickup) as ItemPickup
 	check(key != null and key.kind == "glass_key", "the prop lays a Glass Key")
 	check(GameState.key_count("glass") == 0, "none held yet")
