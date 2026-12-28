@@ -118,7 +118,7 @@ const GUARDIANS := {
 	"drowned_warden": [1.35, 1.45, 0.4],  # on a sheet, not in parts (12.219): the fill took his verdigris to mint
 	"gloamweaver": [1.45, 1.7, 0.5],  # on a sheet (12.220): the fill took her dark body back to the fog's grey
 	"bark_captain": [1.15, 1.25, 0.4, 0.12],  # on a sheet: his dark bark sank to the leaves' own green (bible 8)
-	"clockwork_alpha": [1.2, 1.15, 0.25, 0.3],  # on a sheet: the haze and the fill took his brass to one flat tan (bible 8)
+	"clockwork_alpha": [1.4, 1.0, 0.45, 0.3],  # on a sheet: the haze took his brass to one flat tan, his own paint was loud orange (12.240)
 }
 
 ## The small foes whose sheets carry a light of their own (design bible 12.226): a lit back

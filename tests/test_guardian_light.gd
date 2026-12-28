@@ -126,6 +126,39 @@ func test_the_captains_bark_stays_brown_among_the_leaves() -> void:
 	check(lost < kept, "which the zone's light alone would not leave it (%d)" % lost)
 
 
+## The Clockwork Alpha is old brass in a dark den, not a loud orange (pass 821, 12.240), and his plates
+## keep their planes: the tones of his brass stay as far apart as they were painted, near enough.
+func test_the_alphas_brass_belongs_to_his_den() -> void:
+	var img := (Sheet.get_sheet("clockwork_alpha").tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var at := Rect2i(Sheet.region("clockwork_alpha", "idle", 0))
+	var painted: Array[Color] = []
+	for y in range(at.position.y, at.end.y):
+		for x in range(at.position.x, at.end.x):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5 and c.v > 0.45 and c.s > 0.4 and absf(c.h * 360.0 - 35.0) < 20.0:
+				painted.append(c)
+	var loud := 0.0
+	var seen := 0.0
+	var off := 0
+	var tones: Array[float] = []
+	for c in painted:
+		var l := FoeLight.lit(c, "vorrhallow", "clockwork_alpha")
+		loud += c.s * c.v
+		seen += l.s * l.v
+		off += int(_hue_gap(l, c) > 15.0)
+		tones.append(FoeLight.luma(l))
+	tones.sort()
+	var n := maxi(painted.size(), 1)
+	check(painted.size() > 1500 and seen < loud * 0.62, "his brass is far quieter than its paint (%.2f of %.2f, %d px)" % [seen / n, loud / n, painted.size()])
+	check(off < n * 0.05, "it is still brass (%d px off its hue)" % off)
+	if not tones.is_empty():
+		var low := tones[int(tones.size() * 0.1)]
+		var high := tones[int(tones.size() * 0.9)]
+		check(high - low > 0.17 and high > 0.42, "and its planes stand apart (%.2f to %.2f)" % [low, high])
+
+
 ## The Gloamweaver parts from the fog by value (pass 798, 12.220): she was one pale grey, legs,
 ## body, silk and face. Her body is dark, her legs are bone, and her eyes burn on her face.
 func test_the_widow_is_dark_with_bone_legs_and_lit_eyes() -> void:

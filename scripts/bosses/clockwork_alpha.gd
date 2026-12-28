@@ -98,6 +98,18 @@ const COG_TEETH := 8
 const COGS := 5
 const COG_GRAVITY := 700.0
 
+## The frames of its gallop on which paws come down, and how far in front of its middle (px): the
+## hind pair, then the fore pair, twice in a cycle.
+const FOOTFALLS := {2: 0.0, 4: 40.0, 8: -14.0, 10: 24.0}
+## Where its hind paws leave the floor in a leap, and its fore paws meet it again.
+const HIND := -30.0
+const FORE := 34.0
+## It ploughs dust up this often as it skids, while it is faster than this (px/s).
+const PLOUGH_EVERY := 0.06
+const PLOUGH_SPEED := 90.0
+## A ghost of it is left this often in a leap and at a run (s).
+const GHOST_EVERY := 0.05
+
 ## The den's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 608, 256)
 var phase := 1
@@ -109,6 +121,10 @@ var _howls := 0
 var _key := 0.0
 ## How far through its trot or its gallop it is, in turns of it.
 var _stride := 0.0
+var _ghost_in := 0.0
+var _plough_in := 0.0
+## The frame of its gallop last seen.
+var _paw := -1
 var _rng := RandomNumberGenerator.new()
 static var _cogs: Array[ImageTexture] = []
 
@@ -209,6 +225,7 @@ func _physics_process(delta: float) -> void:
 	if not dead:
 		_stride += velocity.x * facing * delta / (GALLOP if state == "charge" else STRIDE)
 		_fit_box()
+		_leave_trail(delta)
 	_keep_off_walls(delta)
 
 
@@ -257,7 +274,7 @@ func _think(delta: float) -> void:
 			if not _bitten and hit_player_in_rect(bite_rect(), BITE_DAMAGE) != "":
 				_bitten = true
 			if state == "pounce" and state_time > 0.1 and is_on_floor():
-				set_state("skid")
+				_land()
 		"skid":
 			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			if state_time >= SKID:
@@ -313,6 +330,47 @@ func _pounce() -> void:
 	velocity = Vector2(facing * across, POUNCE.y)
 	set_state("pounce")
 	Sfx.play("slash", 0.15, -2.0)
+	_dust(Vector2(facing * HIND, 0.0), "gallop")
+
+
+## Down again, all its brass at once.
+func _land() -> void:
+	set_state("skid")
+	Sfx.play("heavy", 0.1, -3.0)
+	Feel.add_trauma(0.25)
+	_dust(Vector2(facing * FORE, 0.0), "slam")
+
+
+## Its paws beat dust out of the floor as it runs, and it leaves its own shape behind it, at a run
+## and in a leap.
+func _leave_trail(delta: float) -> void:
+	_plough_in -= delta
+	if state == "skid" and not flipped() and absf(velocity.x) > PLOUGH_SPEED and _plough_in <= 0.0:
+		_plough_in = PLOUGH_EVERY
+		_dust(Vector2(facing * FORE, 0.0), "gallop")
+	if state not in ["charge", "pounce"] or flipped():
+		_ghost_in = 0.0
+		_paw = -1
+		return
+	var now := pose()
+	var f := Sheet.frame_at(SHEET, now[0], now[1])
+	if state == "charge" and f != _paw:
+		_paw = f
+		if FOOTFALLS.has(f) and is_on_floor():
+			_dust(Vector2(facing * float(FOOTFALLS[f]), 0.0), "gallop")
+	_ghost_in -= delta
+	if _ghost_in > 0.0:
+		return
+	_ghost_in = GHOST_EVERY
+	var body := Transform2D(Vector2(facing, 0.0), Vector2.DOWN, Vector2.ZERO)
+	var parts: Array = [[body, SHEET, now[0], f]]
+	var at := socket()
+	if not at.is_empty():
+		parts.push_front([body * _key_place(at), SHEET, "key", key_frame()])
+	var ghost := FoeGhost.new()
+	ghost.setup(self, parts)
+	get_parent().add_child(ghost)
+	ghost.global_position = global_position
 
 
 func _jam() -> void:
@@ -377,7 +435,7 @@ func _player_dx() -> float:
 
 func _dust(offset: Vector2, kind: String) -> void:
 	var d := Dust.new()
-	d.setup(kind)
+	d.setup(kind, facing)
 	get_parent().add_child(d)
 	d.global_position = global_position + offset
 
@@ -491,9 +549,13 @@ func _draw() -> void:
 		_draw_cogs()
 
 
+func _key_place(at: Array) -> Transform2D:
+	return Transform2D(float(at[1]) + PI * 0.5, at[0]) * Transform2D(0.0, Vector2(0.0, KEY_FOOT))
+
+
 ## The king's winding key, behind its back's own line, so its shaft goes down into the socket.
 func _draw_key(at: Array) -> void:
-	var turned := Transform2D(float(at[1]) + PI * 0.5, at[0]) * Transform2D(0.0, Vector2(0.0, KEY_FOOT))
+	var turned := _key_place(at)
 	var f := key_frame()
 	if not dead:
 		# Keyed off its ground as its body is (Enemy.draw_sheet).
