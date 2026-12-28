@@ -1469,5 +1469,18 @@
    "UI and menus": 6.2,
    "Atmosphere and lighting": 6.8
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 819)",
+  "overall": 6.8,
+  "note": "Pass 819 spread (seven rooms, four fight frames and a shop). 6.4 at pass 818 with a different grader and a partly different set, so read the list, not only the number. What works: each zone's palette and layered depth, the crucible, the giant roots, the lamplit hamlet, the hero found almost everywhere, and the clockwork hound as 'ambitious, distinctive'. Its defects in order: the hound and Skyrend look made by a different hand (the hound's flat, saturated orange and heavy outline); small foes sunk in the Evercrown's violet; boss moves with no dust or danger shape; small hits; half-black frames and flat floors; the Spires' islands as placed tiles; a sparse shop with a crude portrait; the plaza's detached doorways; the Thicket Road's sharp background leaves; one spike comb in every zone; a generic HUD and a large minimap.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 7.1,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.4,
+   "UI and menus": 6.3,
+   "Atmosphere and lighting": 7.3
+  }
  }
 ]
