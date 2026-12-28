@@ -1534,5 +1534,18 @@
    "UI and menus": 7.1,
    "Atmosphere and lighting": 6.8
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 824)",
+  "overall": 6.6,
+  "note": "Pass 824 spread (seven rooms, four fight frames and a shop). 6.6 at pass 823 with a different grader and a partly different set, so read the list, not only the number. What works: the Boughs' carved-trunk walls and the town skyline are named as the strongest environment work, each zone's own palette, the bird's and the Warden's scale, the star on a raised weapon, the hero found in every zone. Wall texture is gone from the list. Its defects in order: boxy rooms (the Threshold, the Root Shrine, the Drowned Market); near-black mass round them; small foes that vanish (the Boughs' Bark Knight reads as a stump); mixed pixel sizes (the Boughs' foreground branches); the hero's raised shield, a flat orange rectangle, and the Boughs' zigzag gate; thorns in rows and columns of one sprite; the Warden cut off at his waterline and Skyrend's busy ruins; alike decks; the shop's portrait and plain panel; the Drowned Market's waterfall; an empty plaza.",
+  "areas": {
+   "Art and cohesion": 6.5,
+   "Environments": 6.7,
+   "Characters and foes": 6.7,
+   "Combat readability": 6.6,
+   "UI and menus": 6.4,
+   "Atmosphere and lighting": 7.0
+  }
  }
 ]
