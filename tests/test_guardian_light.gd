@@ -2,7 +2,7 @@ extends TestSuite
 ## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
 ## gale under Skyrend is wind, not a box.
 
-const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar"}
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar", "bark_captain": "boughs"}
 const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
@@ -102,6 +102,28 @@ func test_the_warden_keeps_his_colors_in_his_room() -> void:
 	var lamp := FoeLight.lit(Color("1fd6da"), "sunken", "drowned_warden")
 	check(lamp.s > 0.85 and lamp.v > 0.85, "his lamp shines (%s)" % lamp)
 	check(FoeLight.accent_at(Color("70d2a4"), "drowned_warden") == 0.0, "his brightest verdigris is not taken for it")
+
+
+## The Bark Knight Captain is bark, not leaf (pass 818): the haze of the Boughs is their leaves'
+## own green, and his dark brown sank into it until he was olive from crown to boot.
+func test_the_captains_bark_stays_brown_among_the_leaves() -> void:
+	var img := (Sheet.get_sheet("bark_captain").tex as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var at := Rect2i(Sheet.region("bark_captain", "idle", 0))
+	var bark := 0
+	var kept := 0
+	var lost := 0
+	for y in range(at.position.y, at.end.y):
+		for x in range(at.position.x, at.end.x):
+			var c := img.get_pixel(x, y)
+			if c.a < 0.5 or c.v < 0.2 or c.v > 0.55 or c.h * 360.0 > 45.0:
+				continue
+			bark += 1
+			kept += int(FoeLight.lit(c, "boughs", "bark_captain").h * 360.0 < 40.0)
+			lost += int(FoeLight.lit(c, "boughs").h * 360.0 < 40.0)
+	check(bark > 1500 and kept > bark * 0.95, "his bark is brown in the Yard (%d of %d px)" % [kept, bark])
+	check(lost < kept, "which the zone's light alone would not leave it (%d)" % lost)
 
 
 ## The Gloamweaver parts from the fog by value (pass 798, 12.220): she was one pale grey, legs,

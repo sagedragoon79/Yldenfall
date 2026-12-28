@@ -1548,6 +1548,8 @@ def main():
     write_sheet("drowned_warden", (126, 132), (54, 129), [], autosprite_only, density=2)
     # The Marsh Hag Matriarch: every animation comes from the manifest (tools/art/hag_clips.py).
     write_sheet("hag_matriarch", (130, 130), (54, 126), [], autosprite_only, density=2)
+    # The Bark Knight Captain: every animation comes from the manifest (tools/art/bark_captain_clips.py).
+    write_sheet("bark_captain", (118, 108), (47, 106), [], autosprite_only, density=2)
     write_sheet("meteor_slug", (64, 44), (32, 41), METEOR_SLUG, autosprite_only, density=2)
     write_sheet("spring_eel", (56, 40), (28, 20), SPRING_EEL, autosprite_only, density=2)
     write_sheet("lantern_ghost", (80, 64), (40, 32), LANTERN_GHOST, autosprite_only, density=2)

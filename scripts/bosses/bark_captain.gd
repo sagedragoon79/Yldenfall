@@ -5,14 +5,17 @@ extends Enemy
 ## The mini-boss of the High Boughs, in the Thorn Yard east of Sylvarre (room
 ## header `boss: bark_captain`).
 ##
-## He is a Bark Knight grown half again as tall, with the same guard:
+## He is a Bark Knight grown twice as tall, with the same guard:
 ## - Thrust (level with you and near): he braces, lance back and eyes lit
-##   (tell), then drives a bough lance six tiles out. Parryable. Then he roots,
+##   (tell), then drives a bough lance six tiles out, at the height of your head:
+##   a crouch lets it pass over. Parryable. Then he roots,
 ##   the lance stiff as a branch: stand on it or pogo off it, and strike him,
 ##   since a rooted knight is open.
 ## - Vault (phase 2, when you keep your distance): he plants the lance and
 ##   crouches (tell), then pole-vaults high and comes down lance-first where you
 ##   stood. The lance sticks in the floor and he hangs there, open.
+## He is drawn from his sheet (tools/art/bark_captain_clips.py), his lance turned at his
+## fist, and where a plate is gone his pale heartwood shows (bark_captain_plates.py).
 ## His bark is five plates. While he wears it every blow only chips one plate
 ## off (a quarter of the damage); bare, or open, he takes it all. Each time he
 ## pulls free of a root one plate grows back. Below half his tells are shorter
@@ -37,7 +40,7 @@ const THRUST_DAMAGE := 18
 ## The lance, in his local space facing right: from the grip to the thorn.
 const LANCE_FROM := 14.0
 const LANCE_TO := 110.0
-const LANCE_Y := -26.0
+const LANCE_Y := -36.0
 const LANCE_HALF := 7.0
 const ROOTED := 1.3
 const VAULT_UP := -430.0
@@ -51,18 +54,44 @@ const BARK := 5
 const GUARD := 0.25
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.4
-## The drawing is laid out small and drawn this much larger.
-const SCALE := 3.0
+## Reeling from a parry.
+const STAGGER := 1.4
+const CONTACT := 12
 
-const OUTLINE := Color("1c140c")
-const BARK_DARK := Color("4a3420")
-const BARK_MID := Color("6e4e2e")
-const BARK_LIGHT := Color("9a7444")
-const HEART := Color("d8b878")
-const LEAF := Color("5aa83c")
-const LEAF_LIGHT := Color("9ad86a")
-const BOUGH := Color("7a9a3a")
-const EYE := Color("b8ff7a")
+## His sheet (design bible 8, pass 818). Each frame marks his fist ("hand") and the way the
+## thorn points there ("blade"); the lance is a frame of its own, turned at that fist.
+const SHEET := "bark_captain"
+const PLATES_ART := preload("res://assets/bosses/bark_captain/plates.png")
+const PLATES_AT := preload("res://assets/bosses/bark_captain/plates.json")
+## His box is what is seen of him: on his feet, crouched to vault, in the thrust's lunge,
+## and on one knee.
+const STANDING := Vector2(30, 74)
+const CROUCHED := Vector2(40, 52)
+const LUNGING := Vector2(72, 50)
+const KNEELING := Vector2(46, 46)
+## How far he goes in one turn of his walk (px): his feet hold the ground.
+const STRIDE := 60.0
+## The last of his intro, in which he turns side on.
+const TURN_TIME := 0.22
+## The lance from the middle of his grip: to the thorn's point, and to its foot.
+const THORN := 37.0
+const FOOT := 53.5
+## How far it has slid out through his grip as he braces: the thorn stands clear before him.
+const BRACED_OUT := 14.0
+## The part of the thrust in which the lance goes out.
+const DRIVE_TIME := 0.07
+## In a vault the lance turns over in his hand between these, thorn down.
+const TURN_OVER := Vector2(0.14, 0.42)
+## How deep the thorn stands in the floor after it, and how long he takes to swing it up again.
+const SUNK := 6.0
+const SWING_UP := 0.32
+## How far in from the thorn's point a tell gathers, and how much of the lance it lights.
+const GLINT_IN := 5.0
+const HEAD := 26.0
+const ROOT_TIME := 0.18
+const ROOT := Color("5a3422")
+const ROOT_LIGHT := Color("8a5a3a")
+const ROOT_LINE := Color("1e120c")
 
 ## The yard's interior in pixels (walls and ceiling outside it).
 var arena := Rect2(16, 64, 608, 256)
@@ -71,6 +100,10 @@ var bark := BARK
 var _thrust_hit := false
 var _vault_hit := false
 var _vaults := 0
+## How far through his walk he is, in turns of it.
+var _stride := 0.0
+## What he is getting up from: "rooted" or "planted".
+var _after := ""
 var _bough: StaticBody2D
 var _bough_shape: CollisionShape2D
 var _rng := RandomNumberGenerator.new()
@@ -78,11 +111,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	max_hp = MAX_HP
-	contact_damage = 12
+	contact_damage = CONTACT
 	gold_min = 60
 	gold_max = 80
 	xp = 120
-	body_size = Vector2(28, 52)
+	body_size = STANDING
 	knockback = 0.0
 	launchable = false
 	state = "dormant"
@@ -105,6 +138,8 @@ func _ready() -> void:
 	_bough.add_child(_bough_shape)
 	add_child(_bough)
 	add_collision_exception_with(_bough)
+	# Read now, so waking him does not stop the fight to load a sheet.
+	Sheet.get_sheet(SHEET)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -146,7 +181,7 @@ func stagger() -> void:
 		return
 	_set_bough(false)
 	super.stagger()
-	_stagger = 1.4
+	_stagger = STAGGER
 	velocity = Vector2.ZERO
 	Sfx.play("guard", 0.1, -2.0)
 
@@ -187,7 +222,30 @@ func take_hit(damage: int, dir: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if not dead:
+		_stride += velocity.x * facing * delta / STRIDE
+		_fit_box()
 	_clamp_to_arena()
+
+
+## His box is what is seen of him. Stretched out low behind his lance, or open, he does not
+## hurt to touch: the lance is the blow.
+func _fit_box() -> void:
+	var size := STANDING
+	var low := false
+	if not is_staggered():
+		match state:
+			"thrust_tell", "thrust", "rooted":
+				size = LUNGING
+				low = true
+			"vault_tell":
+				size = CROUCHED
+			"planted":
+				size = KNEELING
+				low = true
+	contact_damage = 0 if low or is_staggered() else CONTACT
+	if size != body_size:
+		set_body_size(size)
 
 
 func _think(delta: float) -> void:
@@ -253,8 +311,9 @@ func _think(delta: float) -> void:
 
 func _choose(dx: float) -> void:
 	face_player()
-	var off := player_offset()
-	var level := off.x != INF and absf(off.y) < LEVEL_Y
+	var p := player()
+	# Level with where the lance goes out, whatever his box is.
+	var level := player_offset().x != INF and absf(p.global_position.y - global_position.y + 6.0) < LEVEL_Y
 	if level and absf(dx) < REACH:
 		set_state("thrust_tell")
 		Sfx.play("bark_creak", 0.06, 0.0)
@@ -268,6 +327,7 @@ func _pull_free() -> void:
 	_set_bough(false)
 	if bark < BARK:
 		bark += 1
+	_after = state
 	set_state("recover")
 	Sfx.play("bark_creak", 0.1, -4.0)
 
@@ -337,69 +397,175 @@ func _process(delta: float) -> void:
 		super.die()
 
 
+## What he is drawn from this frame: [animation, seconds into it].
+func pose() -> Array:
+	var t := state_time
+	if is_staggered() and state != "dying":
+		return ["stagger", maxf(0.0, STAGGER - _stagger)]
+	match state:
+		"dormant":
+			return ["front", 0.0]
+		"intro":
+			# He lifts his head, facing us, then turns side on, as everything that moves is.
+			if t < INTRO_TIME - TURN_TIME:
+				return ["front", t]
+			return ["turn", t - (INTRO_TIME - TURN_TIME)]
+		"thrust_tell", "thrust", "rooted", "vault_tell", "vault", "planted":
+			return [state, t]
+		"recover":
+			# He gets up by the poses he went down by.
+			if _after == "rooted" and t < RECOVER * 0.5:
+				return ["thrust_tell", 0.0]
+			if _after == "planted" and t < SWING_UP:
+				return ["planted", 0.0] if t < SWING_UP * 0.4 else ["vault_tell", 0.0]
+			return ["idle", t]
+		"dying", "dead":
+			return ["death", t]
+	if absf(velocity.x) > 1.0:
+		return ["walk", fposmod(_stride, 1.0) * Sheet.length(SHEET, "walk")]
+	return ["idle", t]
+
+
+## Where the lance is this frame, for him facing right: [fist, the way the thorn points, how
+## far it has slid out through his grip]. Empty when the frame has it drawn in his hand.
+func lance() -> Array:
+	var p := pose()
+	var info := Sheet.info(SHEET, p[0], Sheet.frame_at(SHEET, p[0], p[1]))
+	if not info.has("hand"):
+		return []
+	var fist := Vector2(info.hand[0], info.hand[1])
+	var way := deg_to_rad(float(info.blade))
+	var out := 0.0
+	var sunk := 0.0
+	if not is_staggered():
+		match state:
+			"thrust_tell":
+				out = BRACED_OUT * clampf(state_time / 0.12, 0.0, 1.0)
+			"thrust", "rooted":
+				# The drawn thorn reaches just as far as the blow, at its height.
+				fist.y = LANCE_Y
+				out = LANCE_TO - THORN - fist.x
+				if state == "thrust":
+					out = lerpf(out - 34.0, out, clampf(state_time / DRIVE_TIME, 0.0, 1.0))
+			"vault":
+				way = lerpf(-PI * 0.5, PI * 0.5, smoothstep(TURN_OVER.x, TURN_OVER.y, state_time))
+			"planted":
+				sunk = SUNK
+			"recover":
+				if _after == "planted" and state_time < SWING_UP:
+					way = lerpf(way if p[0] == "planted" else PI * 0.5, -PI * 0.5, smoothstep(0.0, SWING_UP, state_time))
+	var dir := Vector2.from_angle(way)
+	if dir.y > 0.5:
+		# Thorn down, it hangs to the line of his feet, which is where he comes down.
+		out = lerpf(out, sunk - fist.y - THORN, (dir.y - 0.5) * 2.0)
+	elif dir.y < -0.1:
+		# Thorn up, its foot never goes through the floor.
+		out = maxf(out, FOOT + fist.y / -dir.y)
+	return [fist, dir, out]
+
+
+## The thorn's point, relative to his feet and as he faces, or INF when the lance is in the drawing.
+func thorn() -> Vector2:
+	var l := lance()
+	if l.is_empty():
+		return Vector2.INF
+	var at: Vector2 = l[0] + (l[1] as Vector2) * (THORN + float(l[2]))
+	return Vector2(at.x * facing, at.y)
+
+
+## His tells gather on the thorn.
+func glints_in(_sheet: String, _anim: String) -> bool:
+	return state in ["thrust_tell", "vault_tell"] and not is_staggered()
+
+
+func glint_point(sheet: String, _anim: String, _frame: int) -> Vector2:
+	var l := lance()
+	var at: Vector2 = l[0] + (l[1] as Vector2) * (THORN + float(l[2]) - GLINT_IN)
+	var s := Sheet.get_sheet(sheet)
+	return (s.origin as Vector2) + at * float(s.density)
+
+
+## The tell's light runs along the lance, from his fist to the thorn, never across his chest.
+func sheen_path(sheet: String, anim: String, f: int) -> PackedVector2Array:
+	var s := Sheet.get_sheet(sheet)
+	return PackedVector2Array([(s.origin as Vector2) + (lance()[0] as Vector2) * float(s.density), glint_point(sheet, anim, f)])
+
+
+## His blow is measured from the fist he is drawn with: a lean would carry it off its line.
+func rears() -> bool:
+	return false
+
+
+## The plates that are gone, in the order they go: shoulders, arms, shins, skirt, chest.
+func _paint_over(sheet: String, anim: String, frame: int) -> void:
+	var rows: Variant = (PLATES_AT.data as Dictionary).get(anim)
+	if rows == null:
+		return
+	var s := Sheet.get_sheet(sheet)
+	var k := 1.0 / float(s.density)
+	var from := Sheet.dest_rect(sheet).position
+	for i in BARK - bark:
+		var at: Variant = (rows as Array)[frame][i]
+		if at != null:
+			var size := Vector2(at[2], at[3])
+			draw_texture_rect_region(PLATES_ART, Rect2(from + Vector2(at[4], at[5]) * k, size * k), Rect2(Vector2(at[0], at[1]), size))
+
+
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	var hot := state.ends_with("_tell") and telegraph_pulse()
-	var crouch := 0
-	var lean := 0
-	match state:
-		"thrust_tell":
-			lean = -2
-		"vault_tell":
-			crouch = 2
-		"thrust", "rooted":
-			lean = 2
-		"dying":
-			lean = roundi(sin(state_time * 40.0))
-	var by := -17 + crouch
-	# Legs: two root-thick trunks; rooted, they run into the floor.
-	for lx in [-5, 2]:
-		_px(lx - 1, by + 9, 5, 8 - crouch, OUTLINE)
-		_px(lx, by + 9, 3, 7 - crouch, BARK_DARK)
-	if state in ["rooted", "planted"]:
-		for rx in [-7, -3, 4, 7]:
-			_px(rx, -1, 1, 1, BARK_MID)
-	# Body: plates of bark over pale heartwood; each lost plate bares a scar.
-	_px(-8 + lean, by - 6, 16, 16, OUTLINE)
-	_px(-7 + lean, by - 5, 14, 14, HEART)
-	var plates := [[-7, -5], [0, -5], [-7, 0], [0, 0], [-4, 5]]
-	for i in plates.size():
-		if i < bark:
-			var pl: Array = plates[i]
-			_px(pl[0] + lean, by + pl[1], 7, 5, BARK_MID)
-			_px(pl[0] + lean, by + pl[1], 7, 1, BARK_LIGHT)
-	# Head: a bark helm with a crown of living leaves.
-	_px(-5 + lean, by - 13, 10, 8, OUTLINE)
-	_px(-4 + lean, by - 12, 8, 6, BARK_MID)
-	_px(1 + lean, by - 10, 3, 1, EYE if not hot else Color.WHITE)
-	for k in 4:
-		_px(-5 + k * 3 + lean, by - 16 + (k % 2), 2, 3, LEAF if k % 2 == 0 else LEAF_LIGHT)
-	if hot:
-		_px(0 + lean, by - 11, 5, 3, Color(EYE, 0.35))
-	# The lance: a long green bough with a thorn.
-	match state:
-		"thrust", "rooted":
-			var y := int(LANCE_Y / SCALE * 2.0)
-			_px(int(LANCE_FROM / SCALE * 2.0), y - 1, int((LANCE_TO - LANCE_FROM) / SCALE * 2.0), 3, OUTLINE)
-			_px(int(LANCE_FROM / SCALE * 2.0), y, int((LANCE_TO - LANCE_FROM) / SCALE * 2.0), 1, BOUGH)
-			_px(int(LANCE_TO / SCALE * 2.0), y, 2, 1, HEART)
-		"vault", "planted", "vault_tell":
-			_px(5, by - 18, 3, 35, OUTLINE)
-			_px(6, by - 17, 1, 34, BOUGH)
-		_:
-			var back := -4 if state == "thrust_tell" else 0
-			_px(-2 + back, by - 1, 22, 3, OUTLINE)
-			_px(-2 + back, by, 22, 1, BOUGH)
-			_px(20 + back, by, 2, 1, HEART)
-	wash(flashing())
+	var now := pose()
+	var white := flashing() or (state.ends_with("_tell") and not is_staggered() and telegraph_pulse())
+	if state in ["rooted", "planted"] and not is_staggered():
+		_draw_roots()
+	var l := lance()
+	if not l.is_empty():
+		_draw_lance(l, white)
+	draw_sheet(SHEET, now[0], now[1], white)
+
+
+## The lance, turned at his fist and drawn before him: he holds it in his far hand.
+func _draw_lance(l: Array, white: bool) -> void:
+	var turned := Transform2D((l[1] as Vector2).angle() + PI * 0.5, l[0]) * Transform2D(0.0, Vector2(0.0, FOOT - float(l[2])))
+	var s := Sheet.get_sheet(SHEET)
+	var density := float(s.density)
+	# In the cell the thorn's point is this far down, and what stands in the floor isn't drawn.
+	var top := (s.origin as Vector2).y - (THORN + FOOT) * density
+	var whole := Rect2(Vector2.ZERO, s.cell)
+	if state == "planted":
+		whole = Rect2(0.0, top + SUNK * density, whole.size.x, whole.size.y)
+	var lit := Rect2(0.0, top - 4.0, whole.size.x, HEAD * density)
+	if not dead:
+		# Keyed off its ground as his body is (Enemy.draw_sheet).
+		for k in range(key_steps(), 0, -1):
+			for step: Vector2 in RIM_STEPS:
+				draw_set_transform_matrix(_sheet_transform(step * float(k)) * turned)
+				Sheet.draw_part(self, SHEET, "lance", 0, whole, Color(TELL_KEY, LIGHT_KEY_RIM), true)
+	if white:
+		var rim := HIT_RIM_COLOR if flashing() else TELL_TINT
+		for step: Vector2 in RIM_STEPS:
+			draw_set_transform_matrix(_sheet_transform(step) * turned)
+			Sheet.draw_part(self, SHEET, "lance", 0, whole if flashing() else lit, rim, true)
+	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO) * turned)
+	Sheet.draw_part(self, SHEET, "lance", 0, whole)
+	if flashing():
+		Sheet.draw_part(self, SHEET, "lance", 0, whole, Color(SOFT_TINT, 0.6), true)
 	draw_set_transform(Vector2.ZERO)
 
 
-## Draws a rect of the design (laid out in units of 1/SCALE half-pixels),
-## snapped to the half-pixel grid so neighbouring rects still tile.
-func _px(x: int, y: int, w: int, h: int, color: Color) -> void:
-	var x0 := floorf(x * SCALE)
-	var y0 := floorf(y * SCALE)
-	var x1 := maxf(floorf((x + w) * SCALE), x0 + 1.0)
-	var y1 := maxf(floorf((y + h) * SCALE), y0 + 1.0)
-	draw_rect(Rect2(x0 * 0.5, y0 * 0.5, (x1 - x0) * 0.5, (y1 - y0) * 0.5), color)
+## Rooted: his boots run out along the floor in roots.
+func _draw_roots() -> void:
+	var k := clampf(state_time / ROOT_TIME, 0.0, 1.0)
+	var feet: Array = [-22.0, 30.0] if state == "rooted" else [-12.0, 26.0]
+	for foot: float in feet:
+		for i in 4:
+			var way := -1.0 if i % 2 == 0 else 1.0
+			var long := (17.0 if i < 2 else 10.0) * k
+			var x := 0.0
+			while x < long:
+				var thick := roundf(lerpf(3.0, 1.0, x / 17.0) * 2.0) * 0.5
+				var y := -thick + (1.0 if i < 2 else -1.5) * sin(x * 0.45 + foot + i)
+				y = minf(roundf(y * 2.0) * 0.5, -thick + 1.0)
+				var at := (foot + way * (4.0 + x)) * facing
+				draw_rect(Rect2(at - 0.5, y - 0.5, 1.5, thick + 1.0), ROOT_LINE)
+				draw_rect(Rect2(at - 0.5, y, 1.0, thick), ROOT)
+				draw_rect(Rect2(at - 0.5, y, 1.0, 0.5), ROOT_LIGHT)
+				x += 1.0

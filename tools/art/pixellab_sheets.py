@@ -164,6 +164,11 @@ NO_SLAB_CLEANING |= {"drowned_warden"}
 ENEMY_SHEETS["hag_matriarch"] = {f"{c}.png": "bosses/hag_matriarch/clips/" + c for c in (
     "front", "turn", "idle", "walk", "hex", "cast_clean", "fumble", "grope", "sink", "call", "stagger", "fall")}
 NO_SLAB_CLEANING |= {"hag_matriarch"}
+# The Bark Knight Captain (design bible 8): the picks, the fist's marks and the joined walk are written by
+# tools/art/bark_captain_clips.py.
+ENEMY_SHEETS["bark_captain"] = {f"{c}.png": "bosses/bark_captain/clips/" + c for c in (
+    "front", "turn", "idle", "march", "thrust_tell", "thrust", "brace", "vault", "kneel", "reel", "death", "lance")}
+NO_SLAB_CLEANING |= {"bark_captain"}
 # What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).
 # His breastplate is set a step back from his arms (design bible 12.230).
 PAINT = {"drowned_warden": warden_steps.stepped}

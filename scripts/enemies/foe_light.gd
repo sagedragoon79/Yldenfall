@@ -110,12 +110,14 @@ const KEYS := {
 ## pasted sticker against the storm". Their paint is the master palette at full strength, and
 ## its pale tones pass the mute and the fill untouched. Each has a key (as in KEYS: a gamma
 ## and a saturation scale), and the zone's light is cast on it: every tone, the pale ones too,
-## is multiplied this far toward the light's own hue.
+## is multiplied this far toward the light's own hue. A fourth number is the share of the sink
+## it takes (`sink_share`), where the haze is the one color it must not turn.
 const GUARDIANS := {
 	"skyrend": [1.35, 0.85, 0.5],
 	"snapcrown": [1.25, 0.9, 0.35],
 	"drowned_warden": [1.35, 1.45, 0.4],  # on a sheet, not in parts (12.219): the fill took his verdigris to mint
 	"gloamweaver": [1.45, 1.7, 0.5],  # on a sheet (12.220): the fill took her dark body back to the fog's grey
+	"bark_captain": [1.15, 1.25, 0.4, 0.12],  # on a sheet: his dark bark sank to the leaves' own green (bible 8)
 }
 
 ## The small foes whose sheets carry a light of their own (design bible 12.226): a lit back
@@ -147,7 +149,7 @@ static func material_for(zone: String, foe := "") -> ShaderMaterial:
 		var deep := deep_for(zone)
 		mat.set_shader_parameter("haze", Vector3(deep.r, deep.g, deep.b))
 		mat.set_shader_parameter("mute", mute_for(who))
-		mat.set_shader_parameter("sink", SINK)
+		mat.set_shader_parameter("sink", SINK * sink_share(who))
 		mat.set_shader_parameter("band_soft", BAND_SOFT)
 		mat.set_shader_parameter("floor_soft", FLOOR_SOFT)
 		var tint := fill_tint(zone)
@@ -209,6 +211,10 @@ static func mute_for(foe: String) -> float:
 	return MUTE * float(OWN_LIGHT[foe][1]) if OWN_LIGHT.has(foe) else MUTE
 
 
+static func sink_share(foe: String) -> float:
+	return float(GUARDIANS[foe][3]) if GUARDIANS.has(foe) and (GUARDIANS[foe] as Array).size() > 3 else 1.0
+
+
 static func fill_share(foe: String) -> float:
 	return float(OWN_LIGHT[foe][0]) if OWN_LIGHT.has(foe) else 1.0
 
@@ -247,7 +253,7 @@ static func lit(c: Color, zone: String, foe := "") -> Color:
 	var g := luma(k)
 	var grey := Color(g, g, g, c.a)
 	var muted := k.lerp(grey, mute_for(foe))
-	var out := muted.lerp(deep_for(zone), sink_at(g))
+	var out := muted.lerp(deep_for(zone), sink_at(g) * sink_share(foe))
 	var f := fill_at(g) * fill_share(foe)
 	var tint := fill_tint(zone)
 	out = Color(minf(out.r * (1.0 + FILL_GAIN * f) + FILL_ADD * f * tint.r, 1.0),
