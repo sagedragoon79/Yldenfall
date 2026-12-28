@@ -3394,5 +3394,13 @@ def test_the_shipped_great_bud_is_fresh():
     assert shipped.tobytes() == great_bud.sheet().tobytes(), "assets/scenery/great_bud.png is stale: run great_bud.py"
 
 
+def test_the_shipped_root_cradle_is_fresh():
+    # The Root Shrine's landmark, packed from its PixelLab picture (bible 12.245, pass 826).
+    from PIL import Image
+    import root_cradle
+    shipped = Image.open(root_cradle.OUT).convert("RGBA")
+    assert shipped.tobytes() == root_cradle.sheet().tobytes(), "assets/scenery/root_cradle.png is stale: run root_cradle.py"
+
+
 if __name__ == "__main__":
     main()
