@@ -174,6 +174,8 @@ func lay(layer: TileMapLayer, tiers: Dictionary) -> void:
 static func _covers(coords: Vector2i, masks: Array[int]) -> Rect2i:
 	if not TilesetFactory.is_ground(coords):
 		return Rect2i()
+	if coords == TilesetFactory.UNDER_EAST or coords == TilesetFactory.UNDER_WEST:
+		return Rect2i()  # its trim shows, as a footing's does
 	if coords.y < 6:
 		return inset(masks[coords.y * TilesetFactory.COLUMNS + coords.x])
 	if coords in TilesetFactory.TOP_VARIANTS:

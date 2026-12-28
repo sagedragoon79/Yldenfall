@@ -373,6 +373,42 @@ func test_the_sky_steps_hang_round_one_great_ruin() -> void:
 	await frames(1)
 
 
+## Pass 823 (design bible 12.242): the Sunlit Bough fills the view, one limb is plainly its
+## largest shape, its road rises and falls, and a save that took its finds keeps them.
+func test_the_sunlit_bough_grows_round_one_great_limb() -> void:
+	var id := "boughs/sunlit_bough"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 34) and here.screens == Vector2i(2, 1) and here.map == Vector2i(38, -8),
+		"as large as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	# The limb: ground with open air under it, away from the roof.
+	var reach := 0
+	var levels := {}
+	for x in range(1, 59):
+		var tops: Array[int] = []
+		for y in range(1, 34):
+			if room.looks_solid(Vector2i(x, y)) and not room.looks_solid(Vector2i(x, y - 1)):
+				tops.append(y)
+		if tops.size() == 2 and tops[0] < 22:
+			reach += 1
+		if not tops.is_empty() and not room._slope_cells.has(Vector2i(x, tops[-1])):
+			levels[tops[-1]] = true
+	check(reach >= 20, "the limb hangs over a third of the room (%d columns)" % reach)
+	check(levels.size() >= 5, "the road runs at five heights or more (%s)" % [levels.keys()])
+	check(room._plain_slopes().size() >= 12, "it climbs by slopes (%d)" % room._plain_slopes().size())
+	check(room._planks.is_empty(), "no trestle stands in it")
+	for old: String in ["36,8", "4,19", "5,19"]:
+		var now: String = GameState.MOVED_PICKUPS.get("%s:%s" % [id, old], "")
+		var c := now.get_slice(":", 1).split(",")
+		var found := c.size() == 2 and room.get_children().any(func(n: Node) -> bool:
+			return (n is ItemPickup or n is Chest) and Vector2i(((n as Node2D).position / Room.TILE).floor()) in [Vector2i(int(c[0]), int(c[1])), Vector2i(int(c[0]), int(c[1]) + 1)])
+		check(found, "the find once at %s is at %s" % [old, now])
+	w.queue_free()
+	await frames(1)
+
+
 ## Carillon: rest at the Broken Shrine with the Life Fruit taken and the Sky
 ## Steps chest opened; the save brings it all back, and the rooms rebuild that way.
 func test_spires_state_survives_a_save_round_trip() -> void:

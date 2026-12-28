@@ -83,6 +83,10 @@ const MOVED_PICKUPS := {
 	"heartwood/amber_falls:31,13": "heartwood/amber_falls:41,13",  # pass 765, the room widened to 60
 	"sunken/source_hall:31,10": "sunken/source_hall:45,21",  # pass 766, the room rebuilt at 60x34
 	"hearthroot/plaza:26,13": "hearthroot/plaza:26,24",  # pass 769, the room rebuilt at 80x34
+	# Pass 823, the Sunlit Bough rebuilt at 60x34: its Grain Shard on the great limb, and its pocket.
+	"boughs/sunlit_bough:36,8": "boughs/sunlit_bough:52,12",
+	"boughs/sunlit_bough:4,19": "boughs/sunlit_bough:4,30",
+	"boughs/sunlit_bough:5,19": "boughs/sunlit_bough:5,30",
 	# Pass 767, the West Gate rebuilt at 60x34: its Life Fruit, its chest, and each cell of its
 	# cracked stone and its stone seal, eleven rows down.
 	"hearthroot/west_gate:2,20": "hearthroot/west_gate:2,31",

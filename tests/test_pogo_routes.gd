@@ -17,8 +17,8 @@ const PODS := [
 	["boughs/windward_climb", Vector2i(8, 41), Vector2i(12, 35)],
 	["boughs/windward_climb", Vector2i(27, 31), Vector2i(30, 24)],
 	["boughs/windward_climb", Vector2i(26, 20), Vector2i(29, 13)],
-	["boughs/sunlit_bough", Vector2i(21, 19), Vector2i(24, 12)],
-	["boughs/sunlit_bough", Vector2i(31, 15), Vector2i(34, 8)],
+	["boughs/sunlit_bough", Vector2i(18, 30), Vector2i(21, 23)],
+	["boughs/sunlit_bough", Vector2i(28, 26), Vector2i(31, 19)],
 	["boughs/leaf_landing", Vector2i(33, 19), Vector2i(30, 14)],
 	["boughs/leaf_landing", Vector2i(29, 14), Vector2i(32, 8)],
 	["boughs/thicket_road", Vector2i(11, 27), Vector2i(14, 20)],
@@ -34,7 +34,7 @@ const POD_ARENAS := ["boughs/crown_leaf"]
 ## east, and going west. Every run of spikes or thorn bulbs the reach checker pogoes.
 const RUNS := [
 	["boughs/canopy_bridge", 21, 9, 30, Vector2i(8, 19), Vector2i(31, 19)],
-	["boughs/sunlit_bough", 21, 36, 42, Vector2i(33, 19), Vector2i(45, 19)],
+	["boughs/sunlit_bough", 32, 36, 42, Vector2i(33, 30), Vector2i(45, 30)],
 	["boughs/thicket_road", 32, 31, 37, Vector2i(29, 30), Vector2i(39, 30)],
 	["haar/fog_cut", 21, 14, 25, Vector2i(13, 17), Vector2i(26, 17)],
 	["haar/lampwick_causeway", 21, 12, 22, Vector2i(11, 16), Vector2i(23, 16)],

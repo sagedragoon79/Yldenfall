@@ -1040,7 +1040,16 @@ func _raw_depth(cell: Vector2i) -> int:
 func _ground_tile(cell: Vector2i) -> Vector2i:
 	if _in_patch(cell):
 		return TilesetFactory.patch(cell, _depth(cell), not _in_patch(cell + Vector2i.LEFT), not _in_patch(cell + Vector2i.RIGHT))
-	return TilesetFactory.ground(_ground_mask(cell), cell, _depth(cell), TilesetFactory.has_edges(zone), _blends(cell))
+	var mask := _ground_mask(cell)
+	# Under a slope the air on the cell's upper corner is the slope's own, not the foot of
+	# a wall: a level trim there drew the slope as stairs (design bible 12.242).
+	var above := tiles.get_cell_atlas_coords(cell + Vector2i.UP)
+	if above == TilesetFactory.SLOPE_EAST or above == TilesetFactory.SLOPE_WEST:
+		var under := TilesetFactory.under_slope(above, mask, zone)
+		if under.x >= 0:
+			return under
+		mask |= TilesetFactory.NE | TilesetFactory.NW
+	return TilesetFactory.ground(mask, cell, _depth(cell), TilesetFactory.has_edges(zone), _blends(cell))
 
 
 ## True if a ground cell draws the blend of its tier and the one above (design

@@ -49,6 +49,10 @@ const EDGE_ROWS := 9
 const SLOPE_EAST := Vector2i(6, 6)
 ## Legend `\`: solid below a diagonal rising to the west.
 const SLOPE_WEST := Vector2i(7, 6)
+## The ground cell right under each slope (design bible 12.242): field, with the rest of
+## the slope's trim line on it. They fill the two slots rows 5 and 7 left empty.
+const UNDER_EAST := Vector2i(7, 5)
+const UNDER_WEST := Vector2i(7, 7)
 ## Haunches (row 9, design bible 12.78): the ceiling's slopes, where a vault
 ## curves down into its wall instead of stepping. Legend `` ` ``: solid above a
 ## diagonal, in the cell's top-left half (a west wall meets the ceiling). Legend
@@ -278,6 +282,14 @@ static func has_patches(zone: String) -> bool:
 	return _patches[zone]
 
 
+## The tile of a ground cell under the floor slope `above`, or (-1, -1) if the cell is
+## not whole ground or the zone's atlas has no such tile. `mask`: its neighbours.
+static func under_slope(above: Vector2i, mask: int, zone: String) -> Vector2i:
+	if reduce_mask(mask | NE | NW) != FULL or not has_haunches(zone):
+		return Vector2i(-1, -1)
+	return UNDER_EAST if above == SLOPE_EAST else UNDER_WEST
+
+
 ## True if the zone's atlas carries the haunches (row 9).
 static func has_haunches(zone: String) -> bool:
 	if not _haunches.has(zone):
@@ -372,7 +384,7 @@ static func build(zone := "", with_collision := true) -> TileSet:
 		all.append_array(WEST_VARIANTS)
 		all.append_array(EAST_VARIANTS)
 	if has_haunches(zone):
-		all.append_array([HAUNCH_WEST, HAUNCH_EAST])
+		all.append_array([HAUNCH_WEST, HAUNCH_EAST, UNDER_EAST, UNDER_WEST])
 	if has_blends(zone):
 		all.append_array(BLEND_MID)
 		all.append_array(BLEND_DEEP)
