@@ -4972,7 +4972,7 @@ The grades of passes 820 to 824 named the Threshold (`evercrown/threshold`): "sq
 - **A wide glow is painted at one pixel to a block of its grain** (`GreatBud.air`). At full size two of them took half of the room's load.
 - **The vault is one shape.** It climbs from the way in to the bud, and comes down again to one low mass before the way out. No pillar is left.
 - **The floor rises and falls**: the landing, the hollow with the shrine, the knoll by slopes, the trench, and a bank up to the east door.
-- **What was played is here still.** The hidden pocket under the landing keeps the Elven Helm, the trench is four spikes wide, and the seven foes are the same. Both bats hang low enough to wake (170 px), which the old pair over the floor did not. Old saves keep the helm and wake at the shrine.
+- **What was played is here still.** The hidden pocket under the landing keeps the Elven Helm, the trench is four spikes wide, and the seven foes are the same. Both bats hang low enough to wake for a hero under them (170 px); the old east one hung too high. Old saves keep the helm and wake at the shrine.
 
 The bud is one PixelLab picture, put on the master palette and parted into flesh and light by `tools/art/great_bud.py`. Its petals' edges are wine, never red, which is for what hurts (12.48).
 

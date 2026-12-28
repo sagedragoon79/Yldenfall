@@ -22,7 +22,7 @@ Threshold's even pillars, its near-black mass and the foes lost in it.
 
 Changed by eye: the petals' edges came onto the palette as red, which the zone keeps for what hurts, so they are wine. The haze under the bud was added for the knight.
 
-Found by the first full run and fixed: a bat's loot stuck in the low roof, neither bat hung low enough to wake (170 px), and the bud's two glows took half
+Found by the first full run and fixed: a bat's loot stuck in the low roof, neither bat hung low enough in the new room to wake (170 px), and the bud's two glows took half
 of the room's load to paint (400 ms, now 202).
 
 PixelLab: 25 generations (subscription), one picture, kept at the first try.
