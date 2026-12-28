@@ -1456,5 +1456,18 @@
    "UI and menus": 6.9,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 27, 2026 (pass 818)",
+  "overall": 6.4,
+  "note": "Pass 818 spread (seven rooms, four fight frames and a shop). 6.6 at pass 817 with a different grader and a partly different set, so read the list, not only the number. What works: each zone's color, the hero found in every frame, the bleeding taproot, the tilting ladle, Polesend's lamplight, and the Captain's lunge, 'a strong, readable pose'. Its defects in order: rooms framed by busy, repeated texture (the Boughs' bark over the fight); boxy layouts; small foes in the scene's values and accents; fight frames short of threat shapes (the Captain's landing, Skyrend's dive); two pixel densities in one frame (the Boughs' leaves, Skyrend's wing joints); the held shield a flat orange block; flat backdrops with hatching; light that doesn't touch the world; a half-empty shop; props that float or look unfinished.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.6,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.0,
+   "UI and menus": 6.2,
+   "Atmosphere and lighting": 6.8
+  }
  }
 ]
