@@ -1599,5 +1599,18 @@
    "UI and menus": 6.3,
    "Atmosphere and lighting": 7.1
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 829)",
+  "overall": 7.1,
+  "note": "Pass 829 spread (eight rooms, three fight frames and a shop). 6.6 at pass 828 with a different grader and a partly different set, so read the list, not only the number. What works: the Drowned Market, the weakest frame of the last grade, is named the strongest: the tilted scale is a landmark with a story, and its glow, the cold fall and the violet masonry make one palette. Weakest: the Evercrown's Drift Well. Its defects in order: the Drift Well's empty composition; a hit lost in its frame; Thane Vorrund's leap tell unclear; Skyrend's jointed wings; the plaza's bare street; the Sky Steps' copied platforms and thorns; the Smelter's metal that lights nothing; the Marsh Road's murky middle values and its fire seal; the Amber Falls' trestles and opaque honey; a plain shop.",
+  "areas": {
+   "Art and cohesion": 7.0,
+   "Environments": 7.6,
+   "Characters and foes": 6.8,
+   "Combat readability": 6.5,
+   "UI and menus": 6.8,
+   "Atmosphere and lighting": 7.5
+  }
  }
 ]
