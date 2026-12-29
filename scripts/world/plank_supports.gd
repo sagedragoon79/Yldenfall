@@ -13,7 +13,8 @@ extends Node2D
 ##   hanger with nothing above it within `HANG_MAX` tiles fades out into the
 ##   dark, as if hung from beyond the view.
 ##
-## Posts are built timber, not sticks (design bible 12.81, pass 596): a squared
+## In most zones a run that stands does so on painted supports (`StandingSupport`,
+## 12.253). The rest are built here, not sticks (design bible 12.81, pass 596): a squared
 ## post with a cap block and knee brackets under the board, a footing stone where
 ## it meets the floor, and bolts in the zone's accent. Two posts under one run
 ## are tied by a rail and cross-braced, bay by bay, so the run reads as a built
@@ -132,61 +133,35 @@ const FRAME_MIN_H := 40.0
 ## hanger's three tones; `wood` the post and brace timber (lit, mid, dark), in
 ## the plank's own strut ramp (tilegen PLANK) so the support reads as the same
 ## build as the board it carries; `bolt` the fastener accent (tilegen PLANK
-## `nail`), and `foot` the footing stone (lit, mid, dark). `moss`, where a zone has it
-## (lit, mid, dark), grows on the rail and climbs each leg from its footing (pass 637).
+## `nail`), and `foot` the footing stone (lit, mid, dark).
 const LOOKS := {
 	"gym": {"deck": "girder", "frame": "x", "post": "squared", "hang": "rope", "rig": "block", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "aca1ba", "foot": ["797767", "58544c", "363330"]},
-	# The Heartwood's timber is old and grey, grown over with moss, and lashed with flax (pass 637).
-	"heartwood": {"deck": "raft", "frame": "lashed", "post": "raked", "hang": "rope", "rig": "root", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "moss": ["49aa36", "2b782c", "1e4825"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
-	"boughs": {"deck": "raft", "frame": "forked", "post": "trunk", "hang": "rope", "rig": "vine", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
-	"hearthroot": {"deck": "girder", "frame": "x", "post": "squared", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "f0c02e", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"haar": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "rope", "rig": "timber", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
-	"sunken": {"deck": "raft", "frame": "piling", "post": "pile", "hang": "chain", "rig": "block", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
+	# The Heartwood's braces are old and grey, and its ropes are flax (pass 637).
+	"heartwood": {"deck": "raft", "hang": "rope", "rig": "root", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["728061", "4f5c47", "2f392d"], "bolt": "f0c02e", "foot": ["797767", "58544c", "363330"]},
+	"boughs": {"deck": "raft", "hang": "rope", "rig": "vine", "lit": "cd8c51", "mid": "aa6336", "dark": "48201e", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "a1d684", "foot": ["797767", "58544c", "363330"]},
+	"hearthroot": {"deck": "girder", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["aa6336", "783c2b", "48201e"], "bolt": "f0c02e", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"haar": {"deck": "raft", "hang": "rope", "rig": "timber", "lit": "aa9173", "mid": "8a6e56", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "989885", "foot": ["797767", "58544c", "363330"]},
+	"sunken": {"deck": "raft", "hang": "chain", "rig": "block", "lit": "aa9173", "mid": "634a41", "dark": "3c2c2a", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "84cbd6", "foot": ["797767", "58544c", "363330"]},
 	# The Spires are a ruined stone city: their footings and piers are its own lilac stone (pass 625).
 	"spires": {"deck": "slab", "frame": "pier", "post": "stone", "hang": "rope", "rig": "ring", "float": true, "lit": "bea860", "mid": "9c7f44", "dark": "432d23", "wood": ["8a6e56", "634a41", "3c2c2a"], "bolt": "edce6e", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	"vorrhallow": {"deck": "slab", "frame": "arch", "post": "stone", "hang": "chain", "rig": "ring", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "d684c6", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"trials": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "b4b4a7", "foot": ["867ba2", "645e82", "2f2c3a"]},
-	"tower": {"deck": "truss", "frame": "truss", "post": "column", "set_in": 8.0, "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"trials": {"deck": "truss", "hang": "chain", "rig": "spreader", "lit": "867ba2", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "b4b4a7", "foot": ["867ba2", "645e82", "2f2c3a"]},
+	"tower": {"deck": "truss", "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	# The Evercrown's shelves are grown, not built (bible 12.34, pass 542): they hang on
 	# sinew strands (night-5, night-3, crystal-1: wine, not red, bible 12.48), not hot crystal chains.
 	"evercrown": {"deck": "grown", "frame": "web", "post": "squared", "hang": "sinew", "rig": "knot", "grow": true, "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
 }
 
-## How each zone frames two posts under one run (pass 604): the pass 600 grade saw
-## "the same X-braced trestle" in nearly every area. The town keeps the carpenter's
-## trestle ("x", a rail and a cross-brace per bay); the woods and the Spires lash
-## timber with rope ("lashed", one diagonal per bay, rope wrapped at its joints); the
-## marsh and the spring stand on pilings ("piling", two stringers, no bracing); the
-## Tower and the Trials rivet an iron truss ("truss", two chords and a zigzag web);
-## the dwarf halls spring a stone arch ("arch", voussoirs and a keystone); and the
-## Evercrown's shelves are grown ("web", two sagging strands of sinew).
-##
-## Pass 625: the pass 620 grade still saw one scaffold in the Heartwood and the
-## High Boughs, which both lashed timber, as the Spires did. The Heartwood keeps
-## the lashing; the Boughs prop a board on forked limbs cut from the canopy
-## ("forked", a trunk per bay that splits in two under the board, bound with vine
-## and still in leaf); the Spires stand theirs on what is left of the city's
-## stone ("pier", corbels stepping out under the board's ends and a coursed pier
-## between bays, no timber).
-const FRAMES := ["x", "lashed", "piling", "truss", "arch", "web", "forked", "pier"]
-
-## How each zone builds the post itself (pass 629, design bible 12.105). The pass
-## 625 grade still saw "the same cross-braced plank platform in nearly every
-## frame, recoloured": the frames differ by zone, so what repeated was the plank on
-## two upright squared posts, a table's outline in every zone. The town keeps the
-## squared post ("squared"); the Heartwood rakes its legs in under the board as a
-## sawhorse does ("raked"); the Boughs stand a board in the crotch of a cut limb
-## ("trunk"); the marsh and the spring drive round piles whose heads stand above the
-## deck ("pile"); the Tower and the Trials set riveted iron columns in from the
-## board's ends on gusset plates, so the deck overhangs them ("column", `set_in`);
-## the Spires and the dwarf halls build coursed stone piers ("stone").
-const POSTS := ["squared", "raked", "trunk", "pile", "column", "stone"]
-## How far a raked leg leans in under the board, world px (a quarter of its height at most).
-const RAKE := 7.0
-## How far a pile's head stands above the deck, world px.
-const PILE_HEAD := 5.0
-## A run must be at least this many cells long for its posts to be set in from its ends.
-const SET_IN_CELLS := 3
+## How a zone whose supports are drawn here frames two posts under one run (pass 604), and builds
+## the post itself (pass 629, design bible 12.105). The gym keeps the carpenter's trestle ("x", a
+## rail and a cross-brace per bay, on "squared" posts); the dwarf halls spring a stone arch
+## ("arch", voussoirs and a keystone); the Evercrown's shelves are grown ("web", two sagging
+## strands of sinew); and the Spires stand theirs on what is left of the city's stone ("pier",
+## corbels stepping out under the board's ends and a coursed pier between bays, no timber).
+## Every other zone stands its runs on painted supports instead (`StandingSupport`, 12.253, pass
+## 834): four grades named the trestles that were drawn here one thin, ruled truss in every zone.
+const FRAMES := ["x", "arch", "web", "pier"]
+const POSTS := ["squared", "stone"]
 
 ## The plan, one Dictionary per support: {kind: "brace", "post" or "hang", ...}.
 var supports: Array[Dictionary] = []
@@ -202,6 +177,9 @@ var strands: Array[Dictionary] = []
 var arms: Array[Dictionary] = []
 var _keel_textures: Array[Texture2D] = []
 var _look: Dictionary = LOOKS["gym"]
+var _zone := "gym"
+## The zone's painted supports. Held here: a picture only the draw call knew would be let go.
+var _standing: Texture2D
 
 
 func _ready() -> void:
@@ -211,7 +189,11 @@ func _ready() -> void:
 ## Plans the supports for `planks` (cells of `-`) given which cells look solid.
 func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0, stalk := Vector2.INF, towers: Array[Rect2] = []) -> void:
 	_look = LOOKS.get(zone, LOOKS["gym"])
-	supports = PlankSupports.place(PlankSupports.plan(planks, solid, size), _look)
+	_zone = zone
+	supports = PlankSupports.plan(planks, solid, size)
+	if StandingSupport.has(zone):
+		_standing = StandingSupport.texture(zone)
+		supports = PlankSupports.stand(supports, zone, planks, solid, size, seed_value)
 	decks = PlankSupports.hung_decks(planks, supports)
 	keels.clear()
 	_keel_textures.clear()
@@ -835,7 +817,7 @@ static func plan(planks: Dictionary, solid: Dictionary, size: Vector2i) -> Array
 			if below >= 1 and below <= POST_MAX:
 				# Knee brackets toward the run's middle only, so none juts past its end.
 				var knees: Array = [-1, 1] if run.y == run.z else [1 if i == 0 else -1]
-				var post := {"kind": "post", "x": x, "top": row * TILE + BOARD, "bottom": float((row + 1 + below) * TILE), "knees": knees, "cells": run.z - run.y + 1}
+				var post := {"kind": "post", "x": x, "top": row * TILE + BOARD, "bottom": float((row + 1 + below) * TILE), "knees": knees}
 				out.append(post)
 				posts.append(post)
 				continue
@@ -851,29 +833,26 @@ static func plan(planks: Dictionary, solid: Dictionary, size: Vector2i) -> Array
 		if posts.size() == 2:
 			var low := minf(posts[0].bottom, posts[1].bottom)
 			if low - posts[0].top >= FRAME_MIN_H:
-				out.append({"kind": "frame", "left": posts[0].x, "right": posts[1].x, "top": posts[0].top, "bottom": low, "cells": run.z - run.y + 1})
+				out.append({"kind": "frame", "left": posts[0].x, "right": posts[1].x, "top": posts[0].top, "bottom": low})
 	return out
 
 
-## The plan as a zone builds it (pass 629): a look with `set_in` stands the end
-## posts of a run of `SET_IN_CELLS` cells or more that far in from where the plan
-## put them (still over the same floor cell), braced to the board on both sides,
-## and its frame spans the moved posts. Other looks take the plan as it is.
-static func place(planned: Array[Dictionary], look: Dictionary) -> Array[Dictionary]:
-	var shift: float = look.get("set_in", 0.0)
-	if shift <= 0.0:
-		return planned
-	var out: Array[Dictionary] = []
-	for s: Dictionary in planned:
-		var d := s.duplicate()
-		if int(s.get("cells", 1)) >= SET_IN_CELLS:
-			if s.kind == "post" and s.knees.size() == 1:
-				d.x = s.x + s.knees[0] * shift
-				d.knees = [-1, 1]
-			elif s.kind == "frame":
-				d.left = s.left + shift
-				d.right = s.right - shift
-		out.append(d)
+## `planned` with every run's posts and frame given up for the zone's painted supports (pass 834).
+static func stand(planned: Array[Dictionary], zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = planned.filter(func(s: Dictionary) -> bool: return not s.kind in ["post", "frame"])
+	for run: Vector3i in runs(planks):
+		var ends := [false, false]
+		for s: Dictionary in planned:
+			if s.kind == "post" and is_equal_approx(s.top, run.x * TILE + BOARD) and s.x >= run.y * TILE and s.x <= (run.z + 1) * TILE:
+				ends[0 if s.x < (run.y + run.z + 1) * TILE * 0.5 else 1] = true
+				if run.y == run.z:
+					ends = [true, true]
+		if not (ends[0] or ends[1]):
+			continue
+		var level := func(col: int) -> int:
+			var gap := PlankSupports._gap(col, run.x, 1, planks, solid, size)
+			return gap if gap >= 1 and gap <= POST_MAX else 0
+		out.append_array(StandingSupport.lay(zone, run, ends, level, seed_value))
 	return out
 
 
@@ -898,6 +877,9 @@ func _draw() -> void:
 				_draw_brace(s.cell, s.side)
 			"post":
 				_draw_parts(PlankSupports.post_parts(s.x, s.top, s.bottom, _look, s.get("knees", [-1, 1])))
+			"stand":
+				var r := StandingSupport.rects(_zone, s)
+				draw_texture_rect_region(_standing, r[0], r[1])
 			"frame":
 				_draw_parts(PlankSupports.frame_parts(s.left, s.right, s.top, s.bottom, _look))
 			"hang" when strands.is_empty():
@@ -1224,16 +1206,6 @@ func _draw_parts(parts: Array) -> void:
 ## and a footing stone.
 static func post_parts(x: float, top: float, bottom: float, look: Dictionary, knees: Array = [-1, 1]) -> Array:
 	match String(look.get("post", "squared")):
-		"raked":
-			# A lone post under a one-cell plank has no side to lean to: it stands square.
-			if knees.size() == 1:
-				return PlankSupports._raked_post(x, top, bottom, look, knees[0])
-		"trunk":
-			return PlankSupports._trunk_post(x, top, bottom, look, knees)
-		"pile":
-			return PlankSupports._pile_post(x, top, bottom, look, knees)
-		"column":
-			return PlankSupports._column_post(x, top, bottom, look, knees)
 		"stone":
 			return PlankSupports._stone_post(x, top, bottom, look, knees)
 	var w: Array = look.wood
@@ -1268,178 +1240,6 @@ static func post_parts(x: float, top: float, bottom: float, look: Dictionary, kn
 	out.append([Rect2(x - half - 2.0, bottom - 3.0, POST_W + 4.0, 0.5), f[0]])
 	out.append([Rect2(x - half - 2.0, bottom - 0.5, POST_W + 4.0, 0.5), f[2]])
 	out.append([Rect2(x + half + 1.0, bottom - 2.5, 1.0, 2.5), f[2]])
-	PlankSupports._moss_climb(out, x, bottom - 3.0, h, look)
-	return out
-
-
-## How far a raked leg of height `h` leans in at its top.
-static func rake(h: float) -> float:
-	return minf(RAKE, h * 0.25)
-
-
-## The wide stone a timber post stands on, lit along its top.
-static func _footing(out: Array, x: float, bottom: float, f: Array) -> void:
-	out.append([Rect2(x - 4.0, bottom - 3.0, 8.0, 3.0), f[1]])
-	out.append([Rect2(x - 4.0, bottom - 3.0, 8.0, 0.5), f[0]])
-	out.append([Rect2(x - 4.0, bottom - 0.5, 8.0, 0.5), f[2]])
-	out.append([Rect2(x + 3.0, bottom - 2.5, 1.0, 2.5), f[2]])
-
-
-## A raked leg (the Heartwood, pass 629): squared timber that stands where the
-## plan put its foot and leans in under the board toward `dir`, so the board
-## overhangs it as a sawhorse's does. A cap under the board, rope wrapped below
-## the cap in place of a bolt, and a footing stone.
-static func _raked_post(x: float, top: float, bottom: float, look: Dictionary, dir: int) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var h := bottom - top
-	var lean := PlankSupports.rake(h)
-	var y := top
-	while y < bottom - 2.0:
-		var cx := snappedf(x + dir * lean * (1.0 - (y - top) / h), 0.5)
-		out.append([Rect2(cx - 2.0, y, 4.0, 1.0), w[1]])
-		out.append([Rect2(cx - 2.0, y, 1.0, 1.0), w[0]])
-		out.append([Rect2(cx + 1.0, y, 1.0, 1.0), w[2]])
-		if int(y - top) % 5 == 3:
-			out.append([Rect2(cx - 0.5, y, 1.0, 1.0), w[2]])
-		y += 1.0
-	var tx := snappedf(x + dir * lean, 0.5)
-	out.append([Rect2(tx - 4.0, top, 8.0, 2.0), w[2]])
-	out.append([Rect2(tx - 4.0, top + 1.5, 8.0, 0.5), w[1]])
-	PlankSupports._lashing(out, Vector2(tx - dir * 0.5, top + 4.5), look)
-	PlankSupports._footing(out, x, bottom, look.foot)
-	PlankSupports._moss_climb(out, x, bottom - 3.0, h, look)
-	return out
-
-
-## Moss on the top of a timber from `x0` to `x1` at `y` (pass 637): cushions a few
-## px wide every so often, placed by position so a run is the same each load, and
-## now and then a strand hanging under it. Nothing where the zone has no moss.
-static func _moss_beam(out: Array, x0: float, x1: float, y: float, look: Dictionary) -> void:
-	if not look.has("moss"):
-		return
-	var m: Array = look.moss
-	var x := x0 + 2.0
-	while x < x1 - 3.0:
-		var k := int(absf(x * 7.0 + y * 3.0)) % 5
-		var wide := 3.0 + k % 3
-		if k != 4:
-			out.append([Rect2(x, y - 1.5, wide, 1.0), m[1]])
-			out.append([Rect2(x + 1.0, y - 2.0, wide - 2.0, 0.5), m[0]])
-			out.append([Rect2(x, y - 0.5, wide, 0.5), m[2]])
-		if k == 1:
-			out.append([Rect2(x + 1.0, y + 1.5, 1.0, 2.0 + k), m[2]])
-		x += wide + 4.0 + k
-
-
-## Moss climbing a leg from its footing at `foot`, a third of the way up at most (pass 637).
-static func _moss_climb(out: Array, x: float, foot: float, h: float, look: Dictionary) -> void:
-	if not look.has("moss"):
-		return
-	var m: Array = look.moss
-	var up := minf(8.0, h * 0.33)
-	out.append([Rect2(x - 2.5, foot - 1.0, 5.0, 1.0), m[1]])
-	out.append([Rect2(x - 2.0, foot - 1.5, 4.0, 0.5), m[0]])
-	var y := foot - 2.0
-	var k := 0
-	while y > foot - up:
-		out.append([Rect2(x - 2.0 + (1.0 if k % 2 else 0.0), y, 2.0, 1.0), m[1] if k % 3 else m[2]])
-		y -= 1.5
-		k += 1
-
-
-## A cut limb (the High Boughs, pass 629): a trunk that stands on a flared root
-## and forks under the board, which lies in the crotch. The limb toward the run's
-## middle reaches further; under a one-cell plank both reach alike. Vine bound
-## at the fork and a sprig still in leaf. No cap, no bolt, no footing stone.
-static func _trunk_post(x: float, top: float, bottom: float, look: Dictionary, knees: Array) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var h := bottom - top
-	var dir: int = knees[0] if knees.size() == 1 else 0
-	var foot := Vector2(x, bottom - 1.5)
-	var fork := Vector2(x + dir * 1.0, top + minf(10.0, h * 0.4))
-	PlankSupports._strut(out, foot + Vector2(1.0, 0), fork + Vector2(1.0, 0), w[2], w[2])
-	PlankSupports._strut(out, foot, fork, w[1], w[1])
-	PlankSupports._strut(out, foot + Vector2(-1.0, 0), fork + Vector2(-1.0, 0), w[0], w[0])
-	for side: int in [-1, 1]:
-		var reach := 6.0 if dir == 0 else (7.0 if side == dir else 2.5)
-		var arm := Vector2(x + side * reach, top + 2.0)
-		PlankSupports._strut(out, fork + Vector2(0, 1.0), arm + Vector2(0, 1.0), w[2], w[2])
-		PlankSupports._strut(out, fork, arm, w[1], w[0])
-	out.append([Rect2(x - 3.0, bottom - 2.0, 6.0, 1.0), w[1]])
-	out.append([Rect2(x - 4.0, bottom - 1.0, 8.0, 1.0), w[2]])
-	PlankSupports._lashing(out, fork + Vector2(0, 2.0), look)
-	var leaf := fork + Vector2((dir if dir != 0 else 1) * 3.0 - 1.0, -4.0)
-	out.append([Rect2(leaf.x, leaf.y, 2.0, 1.0), look.bolt])
-	out.append([Rect2(leaf.x + 0.5, leaf.y - 1.0, 2.0, 1.0), look.bolt])
-	out.append([Rect2(leaf.x + 0.5, leaf.y + 1.0, 1.0, 1.0), look.dark])
-	return out
-
-
-## A driven pile (the marsh and the spring, pass 629): a round pile 5 px thick
-## with no cap, brackets or footing stone. At a run's end its head stands
-## `PILE_HEAD` px above the deck, banded with iron, and rope is wrapped round it
-## under the board; its foot is dark with water and stands in a little mud. A
-## lone pile under a one-cell plank stops under the board.
-static func _pile_post(x: float, top: float, bottom: float, look: Dictionary, knees: Array) -> Array:
-	var w: Array = look.wood
-	var f: Array = look.foot
-	var out: Array = []
-	var head := knees.size() == 1
-	var y0 := top - BOARD - PILE_HEAD if head else top
-	var body := y0 + (1.0 if head else 0.0)
-	out.append([Rect2(x - 2.5, body, 5.0, bottom - body), w[1]])
-	out.append([Rect2(x - 2.5, body, 1.0, bottom - body), w[0]])
-	out.append([Rect2(x + 1.0, body, 1.5, bottom - body), w[2]])
-	if head:
-		# The rounded head and its iron band.
-		out.append([Rect2(x - 1.5, y0, 3.0, 1.0), w[0]])
-		out.append([Rect2(x - 2.5, y0 + 3.0, 5.0, 1.0), w[2]])
-		out.append([Rect2(x - 0.5, y0 + 3.0, 1.0, 1.0), look.bolt])
-	else:
-		out.append([Rect2(x - 0.5, top + 1.0, 1.0, 1.0), look.bolt])
-	# Rope wrapped round the pile under the board.
-	for k in 3:
-		out.append([Rect2(x - 3.0, top + 2.0 + k, 6.0, 0.5), look.mid if k != 1 else look.lit])
-	out.append([Rect2(x - 3.0, top + 5.0, 6.0, 0.5), look.dark])
-	# The foot, dark with water up to a tide line, in a mound of mud.
-	out.append([Rect2(x - 2.5, bottom - 7.0, 5.0, 7.0), w[2]])
-	out.append([Rect2(x - 2.5, bottom - 7.5, 3.5, 0.5), w[0]])
-	out.append([Rect2(x - 4.0, bottom - 1.5, 8.0, 1.5), f[2]])
-	out.append([Rect2(x - 3.0, bottom - 2.0, 6.0, 0.5), f[1]])
-	return out
-
-
-## A riveted iron column (the Tower and the Trials, pass 629): an H-section 4 px
-## wide (two lit flanges and a dark web) with rivets down the web, a gusset plate
-## up to the board on each `knees` side and a bolted base plate. No footing stone.
-static func _column_post(x: float, top: float, bottom: float, look: Dictionary, knees: Array) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var h := bottom - top
-	out.append([Rect2(x - 2.0, top, 4.0, h), w[2]])
-	out.append([Rect2(x - 2.0, top, 1.0, h), w[0]])
-	out.append([Rect2(x + 1.0, top, 1.0, h), w[1]])
-	var y := top + 12.0
-	while y < bottom - 5.0:
-		out.append([Rect2(x - 0.5, y, 1.0, 1.0), look.bolt])
-		y += 9.0
-	# Gusset plates: a stepped triangle from the flange out to the board's underside.
-	for side: int in knees:
-		for i in 7:
-			var run := 7.0 - i
-			var px := x + 2.0 if side > 0 else x - 2.0 - run
-			out.append([Rect2(px, top + 2.0 + i, run, 1.0), w[1]])
-			out.append([Rect2(px + (run - 1.0 if side > 0 else 0.0), top + 2.0 + i, 1.0, 1.0), w[0]])
-		out.append([Rect2(x + side * 4.0 - 0.5, top + 3.5, 1.0, 1.0), look.bolt])
-	# The cap plate under the board and the base plate, bolted down.
-	out.append([Rect2(x - 3.0, top, 6.0, 2.0), w[1]])
-	out.append([Rect2(x - 3.0, top, 6.0, 0.5), w[0]])
-	out.append([Rect2(x - 4.0, bottom - 2.0, 8.0, 2.0), w[1]])
-	out.append([Rect2(x - 4.0, bottom - 2.0, 8.0, 0.5), w[0]])
-	for bx: float in [x - 3.5, x + 2.5]:
-		out.append([Rect2(bx, bottom - 1.5, 1.0, 1.0), look.bolt])
 	return out
 
 
@@ -1480,18 +1280,10 @@ static func frame_parts(left: float, right: float, top: float, bottom: float, lo
 	if x1 - x0 < 8.0:
 		return out
 	match String(look.get("frame", "x")):
-		"lashed":
-			return PlankSupports._lashed_parts(x0, x1, top, bottom, look)
-		"piling":
-			return PlankSupports._piling_parts(x0, x1, top, bottom, look)
-		"truss":
-			return PlankSupports._truss_parts(x0, x1, top, bottom, look)
 		"arch":
 			return PlankSupports._arch_parts(x0, x1, top, bottom, look)
 		"web":
 			return PlankSupports._web_parts(x0, x1, top, bottom, look)
-		"forked":
-			return PlankSupports._forked_parts(x0, x1, top, bottom, look)
 		"pier":
 			return PlankSupports._pier_parts(x0, x1, top, bottom, look)
 	var rail := bottom - 9.0
@@ -1525,114 +1317,10 @@ static func frame_parts(left: float, right: float, top: float, bottom: float, lo
 	return out
 
 
-## A strut of 1.5 px squares from `a` to `b`, lit along its top (a brace, a diagonal).
-static func _strut(out: Array, a: Vector2, b: Vector2, body: String, lit: String) -> void:
-	var n := maxi(2, ceili(maxf(absf(b.x - a.x), absf(b.y - a.y)) / 0.75))
-	for i in n + 1:
-		var q := a.lerp(b, float(i) / n)
-		out.append([Rect2(q.x - 0.75, q.y - 0.75, 1.5, 1.5), body])
-		out.append([Rect2(q.x - 0.75, q.y - 0.75, 1.5, 0.5), lit])
-
-
-## A level beam from x0 to x1 at y, 2.5 px deep, lit on top, shaded beneath.
-static func _beam(out: Array, x0: float, x1: float, y: float, w: Array) -> void:
-	out.append([Rect2(x0, y - 1.0, x1 - x0, 2.5), w[1]])
-	out.append([Rect2(x0, y - 1.0, x1 - x0, 0.5), w[0]])
-	out.append([Rect2(x0, y + 1.0, x1 - x0, 0.5), w[2]])
-
-
 ## How many bays a span takes and how wide each is (no bay over BAY_MAX).
 static func _bays(x0: float, x1: float) -> Vector2:
 	var n := maxi(1, ceili((x1 - x0) / BAY_MAX))
 	return Vector2(n, (x1 - x0) / n)
-
-
-## Rope lashing where two timbers meet: three wraps in the hanger's rope tones.
-static func _lashing(out: Array, at: Vector2, look: Dictionary) -> void:
-	for k in 3:
-		out.append([Rect2(at.x - 1.5, at.y - 1.5 + k, 3.0, 0.5), look.mid if k != 1 else look.lit])
-	out.append([Rect2(at.x - 1.5, at.y + 1.5, 3.0, 0.5), look.dark])
-
-
-## Lashed timber (the woods, the Spires): a low rail, studs between bays, and one
-## diagonal per bay, leaning the other way in the next, rope wrapped at each joint.
-static func _lashed_parts(x0: float, x1: float, top: float, bottom: float, look: Dictionary) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var rail := bottom - 9.0
-	var high := top + 7.0
-	var bays := PlankSupports._bays(x0, x1)
-	# Between raked legs (pass 629) the frame's upper corners come in with the legs.
-	var rk := 0.0
-	if String(look.get("post", "")) == "raked":
-		rk = PlankSupports.rake(bottom - top) * (1.0 - (high - top) / (bottom - top))
-	var last := int(bays.x) - 1
-	for b in int(bays.x):
-		var a := x0 + b * bays.y
-		var e := a + bays.y
-		var up := b % 2 == 0
-		if up and b == last:
-			e -= rk
-		if not up and b == 0:
-			a += rk
-		PlankSupports._strut(out, Vector2(a, rail if up else high), Vector2(e, high if up else rail), w[1], w[0])
-		if b > 0:
-			out.append([Rect2(a - 1.0, top, 2.0, rail - top), w[1]])
-			out.append([Rect2(a - 1.0, top, 0.5, rail - top), w[0]])
-	PlankSupports._beam(out, x0, x1, rail, w)
-	PlankSupports._moss_beam(out, x0, x1, rail, look)
-	for b in int(bays.x):
-		var a := x0 + b * bays.y
-		var e := a + bays.y
-		var up := b % 2 == 0
-		if up and b == last:
-			e -= rk
-		if not up and b == 0:
-			a += rk
-		PlankSupports._lashing(out, Vector2(a + 2.0, (rail if up else high)), look)
-		PlankSupports._lashing(out, Vector2(e - 2.0, (high if up else rail)), look)
-	return out
-
-
-## Pilings (the marsh, the spring): stout piles between the posts and two
-## stringers, high and low, and no bracing: a boardwalk standing in water.
-static func _piling_parts(x0: float, x1: float, top: float, bottom: float, look: Dictionary) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var bays := PlankSupports._bays(x0, x1)
-	for b in range(1, int(bays.x)):
-		var a := x0 + b * bays.y
-		out.append([Rect2(a - 1.5, top, 3.0, bottom - top - 1.0), w[1]])
-		out.append([Rect2(a - 1.5, top, 1.0, bottom - top - 1.0), w[0]])
-		out.append([Rect2(a + 0.5, top, 1.0, bottom - top - 1.0), w[2]])
-		# The pile's foot, darkened by water.
-		out.append([Rect2(a - 1.5, bottom - 7.0, 3.0, 6.0), w[2]])
-	for y: float in [top + 7.0, bottom - 11.0]:
-		PlankSupports._beam(out, x0, x1, y, w)
-		out.append([Rect2(x0 + 1.0, y - 0.5, 1.0, 1.0), look.bolt])
-		out.append([Rect2(x1 - 2.0, y - 0.5, 1.0, 1.0), look.bolt])
-	return out
-
-
-## An iron truss (the Tower, the Trials): a top chord under the board, a bottom
-## chord, and a zigzag web of struts between them, riveted at every node.
-static func _truss_parts(x0: float, x1: float, top: float, bottom: float, look: Dictionary) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var hi := top + 5.0
-	var lo := bottom - 9.0
-	var panels := maxi(2, roundi((x1 - x0) / 16.0))
-	var step := (x1 - x0) / panels
-	var nodes: Array[Vector2] = []
-	for i in panels + 1:
-		nodes.append(Vector2(x0 + i * step, lo if i % 2 == 0 else hi))
-	for i in panels:
-		PlankSupports._strut(out, nodes[i], nodes[i + 1], w[1], w[0])
-	PlankSupports._beam(out, x0, x1, hi, w)
-	PlankSupports._beam(out, x0, x1, lo, w)
-	for n: Vector2 in nodes:
-		out.append([Rect2(n.x - 0.5, n.y - 0.5, 1.0, 1.0), look.bolt])
-	return out
 
 
 ## A stone arch (the dwarf halls): voussoirs springing from the posts' feet side
@@ -1689,43 +1377,6 @@ static func _web_parts(x0: float, x1: float, top: float, bottom: float, look: Di
 		for end: Vector2 in [a, e]:
 			out.append([Rect2(end.x - 1.5, end.y - 1.5, 3.0, 3.0), w[2]])
 			out.append([Rect2(end.x - 1.0, end.y - 1.0, 1.0, 1.0), look.bolt])
-	return out
-
-
-## Forked limbs (the High Boughs, pass 625): in every bay a trunk cut from the
-## canopy stands on the floor and splits in two under the board, each limb
-## running up to it. Vine is bound round the fork, a root flares at the foot and
-## a sprig of leaves still grows at the fork and near a limb's end, in the zone's
-## leaf accent. No rail, no bolts: nothing here was sawn square.
-static func _forked_parts(x0: float, x1: float, top: float, bottom: float, look: Dictionary) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var bays := PlankSupports._bays(x0, x1)
-	var h := bottom - top
-	for b in int(bays.x):
-		var cx := x0 + (b + 0.5) * bays.y
-		# Each trunk leans a little and forks at its own height, so a row is not one stamp.
-		var lean := 1.5 if b % 2 == 0 else -1.5
-		var fork := Vector2(cx + lean, top + h * (0.5 if b % 2 == 0 else 0.42))
-		# Short of the next trunk's limbs, so each fork stands as its own tree.
-		var spread := minf(bays.y * 0.34, h * 0.42)
-		var foot := Vector2(cx - lean, bottom - 1.5)
-		var arms := [Vector2(cx - spread, top + 3.0), Vector2(cx + spread * (0.8 if b % 2 == 0 else 1.0), top + 3.0)]
-		# The trunk: three struts side by side make a limb 3 px thick, lit on its left.
-		PlankSupports._strut(out, foot + Vector2(1.0, 0), fork + Vector2(1.0, 0), w[2], w[1])
-		PlankSupports._strut(out, foot, fork, w[1], w[0])
-		for arm: Vector2 in arms:
-			PlankSupports._strut(out, fork, arm, w[1], w[0])
-		# A root flaring each way at the foot.
-		out.append([Rect2(foot.x - 3.0, bottom - 2.0, 7.0, 1.0), w[1]])
-		out.append([Rect2(foot.x - 4.0, bottom - 1.0, 9.0, 1.0), w[2]])
-		# Vine bound round the fork.
-		PlankSupports._lashing(out, fork + Vector2(0.5, 1.0), look)
-		# Leaves: a sprig at the fork and one near the end of the longer limb.
-		for at: Vector2 in [fork + Vector2(-3.5, -3.0), arms[1].lerp(fork, 0.3) + Vector2(1.5, -2.5)]:
-			out.append([Rect2(at.x, at.y, 2.0, 1.0), look.bolt])
-			out.append([Rect2(at.x + 1.0, at.y - 1.0, 2.0, 1.0), look.bolt])
-			out.append([Rect2(at.x + 0.5, at.y + 1.0, 1.0, 1.0), look.dark])
 	return out
 
 

@@ -3455,6 +3455,25 @@ def test_the_shipped_still_flood_and_throne_are_fresh():
     assert len(window.crop((160, 250, 290, 500)).getcolors(1 << 20)) <= 2, "the dry window still shows the water"
 
 
+def test_the_shipped_platform_supports_are_fresh():
+    """What the platforms stand on (bible 12.253) is what its script makes, with no key left on it, and dark under the deck."""
+    import json
+    from PIL import Image
+    import support_paint
+    where = json.loads((support_paint.OUT / "supports.json").read_text(encoding="utf8"))
+    for zone in support_paint.ZONES:
+        made, at = support_paint.sheet(zone)
+        shipped = Image.open(support_paint.OUT / f"supports_{zone}.png").convert("RGBA")
+        assert shipped.tobytes() == made.tobytes() and where[zone] == at, f"{zone} is stale: run support_paint.py"
+        for n, (r, g, b, a) in shipped.getcolors(1 << 20):
+            assert not a or (g - max(r, b) <= 90 and min(r, b) - g <= 90), f"{zone}: {n} px of its key ({r}, {g}, {b})"
+        for name, cuts in at.items():
+            x, y, w, h = cuts["3"]
+            art = np.array(shipped.crop((x, y, x + w, y + h))).astype(float)
+            top, body = (art[a:z][art[a:z][..., 3] > 250][:, :3].mean() for a, z in ((0, 8), (40, 100)))
+            assert top < body * 0.75, f"{zone} {name}: no shade of the deck on its top ({top:.0f}, {body:.0f})"
+
+
 def test_vorrhallows_ridge_is_arcades_and_not_spikes():
     """The far city stands in arches seen through (bible 12.252), where rows of flat spikes stood."""
     import numpy as np
