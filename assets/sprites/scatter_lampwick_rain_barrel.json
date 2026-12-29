@@ -1,0 +1,26 @@
+{
+ "cell": [
+  100,
+  92
+ ],
+ "origin": [
+  50,
+  92
+ ],
+ "columns": 1,
+ "density": 2,
+ "own_palette": true,
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": [
+    {}
+   ],
+   "seq": [
+    0
+   ],
+   "fps": 1,
+   "loop": true
+  }
+ }
+}

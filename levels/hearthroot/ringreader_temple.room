@@ -8,6 +8,8 @@ secret: 53, 28, 58, 31
 bare: 14, 2, 45, 16
 door: 1, hearthroot/plaza, 4
 door: 2, hearthroot/old_hearthroot, 1
+prop: 14, 30, scatter_hearthroot_shrine
+prop: 19, 30, scatter_hearthroot_flowers
 ---
 ############################################################
 ############################################################

@@ -22,6 +22,16 @@ npc: 75, 16, polesend_ferryman
 prop: 77, 16, lamp
 door: 1, haar/scorched_hall, 3
 door: 2, haar/hag_mire, 1
+backdrop: polesend
+prop: 9, 16, scatter_polesend_shrine
+prop: 12, 16, scatter_polesend_boat
+prop: 36, 16, scatter_polesend_mooring
+prop: 46, 16, scatter_polesend_ale
+prop: 64, 16, scatter_polesend_smoke_rack
+prop: 58, 16, scatter_polesend_eel_traps
+prop: 74, 16, scatter_polesend_reeds
+prop: 77, 16, scatter_polesend_pole_rack
+prop: 38, 16, scatter_polesend_anchor
 ---
 #######111######################################################################
 #######.".######################################################################

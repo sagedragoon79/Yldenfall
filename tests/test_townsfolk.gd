@@ -1,12 +1,11 @@
 extends TestSuite
 ## The townspeople's sheets (design bible 12.212): drawn at the hero's pixel density by
-## tools/art/townsfolk.py, each person a figure of their own, standing on the ground.
+## tools/art/people_paint.py, each person a figure of their own, standing on the ground.
 
 const GARBS := ["gown", "robe", "tunic", "coat"]
 const OVERS := ["apron", "shawl", "cloak", "plate", "satchel"]
 const POSES := ["rest", "hip", "clasp", "hold"]
 const STYLES := ["short", "long", "bun", "braid", "bald"]
-const BLINK := 3
 
 
 func _frame(npc_id: String, i: int) -> Image:
@@ -100,14 +99,27 @@ func test_a_glad_person_is_the_same_person() -> void:
 			check(GameData.npc(id).look == GameData.npc(id.trim_suffix("_glad")).look, "%s looks as before" % id)
 
 
-## The breath moves the body and not the boots; a blink moves only the face.
-func test_townspeople_breathe_and_blink() -> void:
-	for id: String in ["townsfolk_gate", "arms_dealer", "kettleforge_smith"]:
+## Everyone is painted (design bible 12.255) and breathes: the picture moves from frame to
+## frame, comes to rest between breaths, and the feet stay where they are.
+func test_townspeople_breathe_with_their_feet_planted() -> void:
+	for id: String in GameData.table("npcs"):
+		var idle: Dictionary = Sheet.get_sheet("npc_" + id).animations.idle
+		check((idle.frames as Array).size() == 8, "%s is painted, not drawn by code" % id)
 		var rest := _frame(id, 0)
+		var breath := _frame(id, 4)
+		check(rest.get_data() != breath.get_data(), "%s breathes" % id)
+		check((idle.seq as Array).count(0.0) >= 5, "%s rests between breaths" % id)
 		var ground := int(Sheet.get_sheet("npc_" + id).origin.y)
-		var breath := _changed(rest, _frame(id, 2))
-		check(breath.size != Vector2i.ZERO, "%s breathes" % id)
-		check(breath.end.y < ground - 8, "%s: the boots stay put (%s)" % [id, breath])
-		var blink := _changed(rest, _frame(id, BLINK))
-		check(blink.size != Vector2i.ZERO and blink.size.x <= 8 and blink.size.y <= 3, "%s blinks with the eyes alone (%s)" % [id, blink])
-		check((Sheet.get_sheet("npc_" + id).animations.idle.seq as Array).has(float(BLINK)), "%s: the blink is played" % id)
+		check(absf(_soles(rest, ground) - _soles(breath, ground)) <= 6.0, "%s: the feet stay put (%.1f, %.1f)" % [id, _soles(rest, ground), _soles(breath, ground)])
+
+
+## The middle of what touches the ground, in pixels of the sheet.
+func _soles(img: Image, ground: int) -> float:
+	var lo := img.get_width()
+	var hi := 0
+	for y in range(ground - 6, ground):
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.5:
+				lo = mini(lo, x)
+				hi = maxi(hi, x)
+	return (lo + hi) / 2.0

@@ -1798,6 +1798,25 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-28,generate-image-v2,houses/kettleforge_larder/paint,25.0 generations,"done 84e6bb8e-1a10-49fe-b1a9-1fcf2632a26b, 1 image(s)","House retake at the hero's scale, kettleforge_larder, taller door guide. Kept. Subscription generations"
 2026-12-28,generate-image-v2,houses/amberlee_stump/paint,25.0 generations,"unfetched, id not kept","House retake, amberlee_stump: paid twice by a rerun after the script crashed on Windows renaming result.json. Subscription generations"
 2026-12-28,mcp create_image_pro,scenery/hung_shard,$0.00,done 452845c6-ce73-4267-86ea-b9d0644be5ed,"The Drift Well's hung shard, 384x576. Kept, first try. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,people/ringreader,$0.00,done 43555ad3-198f-45e7-ae2e-dd6ea2c7fdfc,"Townsperson at the hero's scale, four takes, styled on the hero. Take 3 kept. 15 generations (subscription)"
+2026-12-28,mcp create_image_pro,people/lampwick_keymaster,$0.00,done d31a37b5-e0ab-486c-9129-14898bc65c03,"Townsperson at the hero's scale, four takes, styled on the hero. Take 2 kept. 15 generations (subscription)"
+2026-12-28,mcp create_image_pro,people/lampwick_widow,$0.00,done 4d7af73e-8e29-4853-8038-2f4364eb67af,"Townsperson at the hero's scale, four takes, styled on the hero. Take 2 kept. 15 generations (subscription)"
+2026-12-28,mcp create_image_pro,people/lampwick_lamplighter,$0.00,done 31401ff2-4291-42cf-bb7a-b3bac737d22d,"Townsperson at the hero's scale, four takes, styled on the hero. Take 3 kept. 15 generations (subscription)"
+2026-12-28,mcp create_image_pro,people/lampwick_cartographer,$0.00,done 292dbf00-7dae-4c59-acaf-6c4b88f8a603,"Townsperson at the hero's scale, four takes, styled on the hero. Take 1 kept. 15 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/row1 (not kept),$0.00,done d0b2f5e0-dc7e-4165-b395-852d0e517fa2,"Lampwick's back street, first row. Not used: its end houses are cut off. Style image for the next two. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/ridge_a.png,$0.00,done 1929e5ea-8289-49d0-a8d2-e16359df2971,"Lampwick's far side, chapel and lamp tower. Kept. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/far (not kept),$0.00,done 8b2e0123-c088-4f7e-9454-c7692ad23bf0,"Far marsh silhouettes. Not used: too narrow to loop. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/scatter_a.png,$0.00,done 6c47251b-6ead-459b-9485-0472bbe0161a,"Eight pieces of town scatter. Kept. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/scatter_b.png,$0.00,done 58b341c2-93e9-4c74-a353-d390f02d5d6e,"Seven pieces of town scatter. Six kept; the lean-to is lower than the hero. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/near_a.png,$0.00,done 8ab9e0b2-1ed1-4fae-8258-39d604820d9c,"Lampwick's back street, second row. Its three whole houses kept. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/near_b.png,$0.00,done ce6d8e7f-f449-43a8-b8b9-680b6e2575a9,"Lampwick's back street, the chandler's, lantern house and net loft. Kept. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/ridge_b.png,$0.00,done 1510e012-7f13-444b-af7f-c85b4544cf9b,"Lampwick's far side, lookout and windmill. Kept. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,towns/lampwick/sky.png,$0.00,done f1113e50-dc22-49ec-a0b8-019adcf01202,"Fog sky with a veiled moon. Kept. 25 generations (subscription)"
+2026-12-28,mcp animate_image,people/ringreader,$0.00,done 28476941-8371-42a0-b1fc-542f04506f8b,"Idle, 8 frames back to its own first. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_image,people/lampwick_keymaster,$0.00,done f16e21e9-42b7-4b1f-9b51-3d9fc431cf2b,"Idle, 8 frames back to its own first. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_image,people/lampwick_widow,$0.00,done 7939e1ea-50f7-442b-b20f-a584a5cb3eb5,"Idle, 8 frames back to its own first. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_image,people/lampwick_lamplighter,$0.00,done 31953546-c002-40e8-adf8-f149be4863bd,"Idle, 8 frames back to its own first. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_image,people/lampwick_cartographer,$0.00,done 7a75bb5b-d04d-4abf-b510-4868ae2b1806,"Idle, 8 frames back to its own first. Kept. 3 generations (subscription)"
 2026-12-28,mcp create_image_pro,scenery/great_belfry/first,$0.00,done 4b4aa751-204c-40b5-b8c1-85cf7ce2bafa,"The Sky Steps' great belfry, 576x464. A third too small for its canvas. Not kept. 25 generations (subscription)"
 2026-12-28,mcp create_image_pro,scenery/great_belfry/second,$0.00,done d7eec635-fc23-4869-a13c-8817c8f7ed97,"The Sky Steps' great belfry, 576x464, the first as reference: same size again. Not kept. 25 generations (subscription)"
 2026-12-28,mcp create_image_pro,scenery/great_belfry/third,$0.00,done fe8a237a-beaa-48b7-abd2-b1f14def9d7a,"The Sky Steps' great belfry, 576x464, over an enlarged copy: same size again. Not kept. 25 generations (subscription)"
@@ -1844,3 +1863,134 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-29,generate-image-v2,scenery/great_mill/paint,?,queued 173831a7-75b2-45d0-882c-a83d7595b22d,"The Windward Climb, great_mill, over a blockout on a magenta key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/great_mill/paint,25.0 generations,"done 173831a7-75b2-45d0-882c-a83d7595b22d, 1 image(s)","The Windward Climb, great_mill, over a blockout on a magenta key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/great_crowns/paint,25.0 generations,"done 911421a5-7d15-4844-89f0-071c92b7e64a, 1 image(s)","The Windward Climb, great_crowns, over a blockout on a magenta key. Subscription generations"
+2026-12-29,generate-image-v2,people/sylvarre_weaver,$0.00,done 0d437f12-6f91-40f6-9504-d2f0fe56be54,"Person, 4 takes, take 1 kept: sylvarre_weaver. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,(not kept),$0.00,done 320dff9a-7a48-47a6-96f1-021d821a60f0,"Person, 4 takes: kettleforge_smith. Not kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,towns/hearthroot/sky,$0.00,done 90d02c2d-2c5e-4aff-88b7-b827dc8632ad,Town picture: hearthroot/sky. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/sylvarre/scatter_a,$0.00,done 0679d665-9b7e-4015-bbf0-6c73dc55460f,Town picture: sylvarre/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/sylvarre/near_a,$0.00,done 32438660-0de7-4214-90ce-babc2cf72131,Town picture: sylvarre/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/kettleforge/ridge,$0.00,done 556bfafd-35ae-4771-84ff-235f4ea5faa8,Town picture: kettleforge/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,people/kettleforge_smith,$0.00,done c573a52b-9de0-4bbf-b853-1cfbef2511c9,"Person, 4 takes, take 0 kept: kettleforge_smith. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_elder,$0.00,done 8f56fbe0-a68b-4bc3-bdce-d930b51e5694,"Person, 4 takes, take 1 kept: kettleforge_elder. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_miner,$0.00,done fa065a34-326f-43ae-96ad-4b3cce05e0a2,"Person, 4 takes, take 3 kept: kettleforge_miner. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,towns/kettleforge/scatter_a,$0.00,done a200b701-6798-4b84-bd6e-a1bbe31f4d10,Town picture: kettleforge/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,people/festival_piper,$0.00,done 0ddd6f36-921b-4f28-a4d2-9363bd478e14,"Person, 4 takes, take 1 kept: festival_piper. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/hearthroot_dyer,$0.00,done 7fa1be49-b707-4594-a159-56adfef748c5,"Person, 4 takes, take 0 kept: hearthroot_dyer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/king,$0.00,done db8f350d-66cc-455d-b507-9941ab468947,"Person, 4 takes, take 1 kept: king. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/townsfolk_well,$0.00,done d0b9a332-873c-47ff-ba58-c6ff314cabcc,"Person, 4 takes, take 1 kept: townsfolk_well. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/arms_dealer,$0.00,done cc264638-e874-473f-be97-f5cd633e00df,"Person, 4 takes, take 1 kept: arms_dealer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/hearthroot_cartographer,$0.00,done 0da4c727-9aa7-4295-83f1-b9c35eebd9ea,"Person, 4 takes, take 2 kept: hearthroot_cartographer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/merchant,$0.00,done fe2cc6eb-0340-4a9e-bf0c-30b7cbec017f,"Person, 4 takes, take 3 kept: merchant. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/townsfolk_gate,$0.00,done 7cb69029-64d6-44db-857d-edf9bc04605e,"Person, 4 takes, take 0 kept: townsfolk_gate. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sylvarre_squire,$0.00,done f3cd7b46-f0d2-4208-a81f-a36ceb1ad504,"Person, 4 takes, take 1 kept: sylvarre_squire. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/amberlee_grocer,$0.00,done e0714a14-d514-460d-b1ac-692b8f0dfe34,"Person, 4 takes, take 1 kept: amberlee_grocer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/amberlee_widow,$0.00,done 7d4e6862-620a-422c-8afe-09ab86e9d750,"Person, 4 takes, take 0 kept: amberlee_widow. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sylvarre_elder,$0.00,done 3c1e2417-a634-4ffa-bcc7-0d1b91dd4a89,"Person, 4 takes, take 2 kept: sylvarre_elder. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sylvarre_cartographer,$0.00,done 43331c40-2663-4dcc-9b32-6861bdbef760,"Person, 4 takes, take 0 kept: sylvarre_cartographer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sylvarre_grocer,$0.00,done c2609992-c33a-4d68-87a8-b099fea26eef,"Person, 4 takes, take 3 kept: sylvarre_grocer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_reedcutter,$0.00,done 331740a8-0148-422d-8d9d-706e59e22453,"Person, 4 takes, take 3 kept: polesend_reedcutter. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sylvarre_warden,$0.00,done 9479012a-5f6b-4334-b9ad-f6942c78a293,"Person, 4 takes, take 3 kept: sylvarre_warden. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_scribe,$0.00,done cf9afde8-6cb1-44fe-b586-9dd3229520bf,"Person, 4 takes, take 0 kept: polesend_scribe. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_grocer,$0.00,done f352aecd-659b-4c37-a3dc-c254e52b17ec,"Person, 4 takes, take 0 kept: polesend_grocer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_ferryman,$0.00,done 7151b3ce-0257-4d68-98e3-9952da90dc2e,"Person, 4 takes, take 0 kept: polesend_ferryman. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_barmaid,$0.00,done d9921ab2-561c-443a-a8f6-c02a42d161f3,"Person, 4 takes, take 0 kept: polesend_barmaid. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_grocer,$0.00,done ccb1902a-0f34-4c60-9542-55d531c28315,"Person, 4 takes, take 2 kept: spires_grocer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_scribe,$0.00,done 5cb4eade-1e94-41a8-a05a-f83306eb4f3a,"Person, 4 takes, take 3 kept: spires_scribe. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/polesend_drinker,$0.00,done 2bb8c09d-b844-4a3b-b91d-0eb61361c19e,"Person, 4 takes, take 1 kept: polesend_drinker. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_armorer,$0.00,done 9a86b9ca-7843-4308-9c75-cac9c3c66152,"Person, 4 takes, take 2 kept: spires_armorer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_cartographer,$0.00,done 5edc9a49-3f80-4a1c-9e0f-93ecea1f44a2,"Person, 4 takes, take 0 kept: spires_cartographer. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,(not kept),$0.00,done 7ad1093f-d2d1-47cd-8acc-ab126ede12e0,"Person, 4 takes: spires_mayor. Not kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_bellkeeper,$0.00,done ca7ff510-ccc0-4df8-a7f7-33fdfce102d9,"Person, 4 takes, take 1 kept: spires_bellkeeper. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/amberlee_miner,$0.00,done 5fcf3821-77c0-44a5-8809-b00102354848,"Person, 4 takes, take 1 kept: amberlee_miner. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,(not kept),$0.00,done 770989cd-f99a-41c2-b572-a96f845b333f,"Person, 4 takes: amberlee_armorer. Not kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/haar_keeper,$0.00,done e5b7a772-be4a-4499-bcc6-f4177301dc86,"Person, 4 takes, take 1 kept: haar_keeper. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/sky_keeper,$0.00,done b9035d28-e21f-4139-baad-978c1fa20d5a,"Person, 4 takes, take 2 kept: sky_keeper. Kept. 15 generations (subscription)"
+2026-12-29,generate-image-v2,people/heartwood_keeper,$0.00,done 0ccc39b8-a283-4bb2-be1d-1c659b553c65,"Person, 4 takes, take 2 kept: heartwood_keeper. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/vorrhallow_steward,$0.00,done 6ccb7abd-cad1-4b76-9187-fdbccfd76b13,"Person, 4 takes, take 1 kept: vorrhallow_steward. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/vorrhallow_houndkeeper,$0.00,done 3487b017-357d-4656-8e80-dadd169cbd6a,"Person, 4 takes, take 0 kept: vorrhallow_houndkeeper. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/vorrhallow_cartographer,$0.00,done 449b6f04-0699-4498-88d2-15cf74b56a54,"Person, 4 takes, take 1 kept: vorrhallow_cartographer. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/vorrhallow_keymaster,$0.00,done 8c2570f9-bad7-4e6c-8c3d-968359026834,"Person, 4 takes, take 1 kept: vorrhallow_keymaster. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,(not kept),$0.00,done 7c485b20-4ffc-4add-ba4d-2c62d88993c3,"Person, 4 takes: vorrhallow_mason. Not kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_physician,$0.00,done 15416787-7eaf-402d-8dda-d6db3587ec1e,"Person, 4 takes, take 3 kept: kettleforge_physician. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_grocer,$0.00,done 266e9fd0-d1d2-4338-a9b5-447ae046fba9,"Person, 4 takes, take 1 kept: kettleforge_grocer. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_digger,$0.00,done 7a101102-76d3-46ee-b22b-dd7ac86d43bc,"Person, 4 takes, take 0 kept: kettleforge_digger. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/kettleforge_cartographer,$0.00,done 5235c56e-0271-446a-a155-bbd55c5ccd62,"Person, 4 takes, take 2 kept: kettleforge_cartographer. Kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,towns/sylvarre/sky,$0.00,done 9f57d7f9-f8fc-4f9d-8a71-7dcb75f100ec,Town picture: sylvarre/sky. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/sylvarre/scatter_b,$0.00,done ffa68108-bd13-4dcb-a1ac-8ce248adff3b,Town picture: sylvarre/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/sylvarre/near_b,$0.00,done 41096fa2-7bfa-4135-952f-8ea5bbfb66f2,Town picture: sylvarre/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/sylvarre/ridge,$0.00,done 8ab1a3dc-1265-422e-b3a8-36eaec76581b,Town picture: sylvarre/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/polesend/scatter_a,$0.00,done 6e98eb92-8818-438e-8a89-8a8bb7b52c47,Town picture: polesend/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/polesend/near_b,$0.00,done 8731d5a2-fdd5-4881-ae5e-d49aed60443e,Town picture: polesend/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/polesend/ridge,$0.00,done 678cc469-6bdb-4397-8bdd-acf4bbe95c5f,Town picture: polesend/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/polesend/near_a,$0.00,done 5dcfc74f-e0a1-43fa-9546-e4f721710f28,Town picture: polesend/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/polesend/scatter_b,$0.00,done 1a740f0f-f593-4d0c-9bbe-6b306da77a9c,Town picture: polesend/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/scatter_a,$0.00,done f76ccf93-88c2-47ea-9952-0bbce2a3f3fd,Town picture: amberlee/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/near_b,$0.00,done 5e724529-4dc5-432c-bd4a-67a42f1c3e15,Town picture: amberlee/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/ridge,$0.00,done 7b21ef4b-1c38-40c5-8b92-667d841b037e,Town picture: amberlee/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/scatter_b,$0.00,done 9c0a212f-6964-4573-91db-2ab25163ba07,Town picture: amberlee/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/near_a,$0.00,done 0012ee5a-a174-438f-b62f-2271b407155e,Town picture: amberlee/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/near_a,$0.00,done ab5f3bcb-af6d-4f5c-9f51-5fb20bdb7bdf,Town picture: carillon/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/amberlee/sky,$0.00,done 6a09016a-e33d-4ae6-9605-5125c4b6902d,Town picture: amberlee/sky. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/sky,$0.00,done 8514041a-be44-44dc-9319-04f32223ea26,Town picture: carillon/sky. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/scatter_b,$0.00,done f2abe23d-7bdf-436d-8dee-003b6f08599f,Town picture: carillon/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/scatter_a,$0.00,done 84bc912f-9e29-41eb-8347-eec168408c00,Town picture: carillon/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/ridge,$0.00,done 1cbce451-314f-440d-9362-5fa5a5922b45,Town picture: carillon/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/kettleforge/sky,$0.00,done c1304fad-f19d-4dfe-a7d2-da617db34f40,Town picture: kettleforge/sky. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/carillon/near_b,$0.00,done c205dc52-4b7c-4c2e-a676-75253822f0f2,Town picture: carillon/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/kettleforge/near_a,$0.00,done 11789ce1-2575-4966-aa00-c4899719d962,Town picture: kettleforge/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/kettleforge/near_b,$0.00,done d84850a2-8dd1-4ea9-b64c-83e46049a996,Town picture: kettleforge/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/kettleforge/scatter_b,$0.00,done 0a946e78-686c-45a3-a85f-3accf5c289fd,Town picture: kettleforge/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/hearthroot/scatter_a,$0.00,done 017027dd-72b5-4f98-a10c-b7e0aeb7c49c,Town picture: hearthroot/scatter_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/hearthroot/scatter_b,$0.00,done b9bdd4f6-eeed-4071-9cb6-09a91ceb249c,Town picture: hearthroot/scatter_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/hearthroot/near_b,$0.00,done 7510123f-89c1-401f-8985-97f0a31296e5,Town picture: hearthroot/near_b. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/hearthroot/ridge,$0.00,done e2306b24-f002-46dc-b932-fac29dddbf18,Town picture: hearthroot/ridge. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,towns/hearthroot/near_a,$0.00,done 5c18fa87-cf85-482e-a8c2-2ed5ced39fa7,Town picture: hearthroot/near_a. Kept. 25 generations (subscription)
+2026-12-29,generate-image-v2,(not kept),$0.00,done e1c18aa3-5a10-4c82-a836-03875f74b8d6,"Person, 4 takes: amberlee_armorer_v2. Not kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,(not kept),$0.00,done 1dcf45e2-702c-45b6-b940-da7f5aa1d707,"Person, 4 takes: vorrhallow_mason_v2. Not kept. 10 generations (subscription)"
+2026-12-29,generate-image-v2,people/spires_mayor,$0.00,done c3528183-8dc4-4d3a-834e-acd712bef894,"Person, 4 takes, take 1 kept: spires_mayor_v2. Kept. 15 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/townsfolk_well,$0.00,done bc5daad5-6029-46b4-b0e1-03c7feb607de,"Breathing idle, 8 frames kept: idle_townsfolk_well. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/townsfolk_gate,$0.00,done 887b397e-46ee-47a2-8f3f-3cd7aa4e5faf,"Breathing idle, 8 frames kept: idle_townsfolk_gate. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/merchant,$0.00,done 39353b5d-8ce1-43c5-beca-afcecd6bb7d2,"Breathing idle, 8 frames kept: idle_merchant. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/hearthroot_dyer,$0.00,done 7048947f-d3ac-49b1-adf6-d8c90bfbdc26,"Breathing idle, 8 frames kept: idle_hearthroot_dyer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/arms_dealer,$0.00,done a309f387-174a-44f8-be2f-f6b4f5746ae5,"Breathing idle, 8 frames kept: idle_arms_dealer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/hearthroot_cartographer,$0.00,done a0807e32-3ce2-4b69-ad20-f2b5483d8cb6,"Breathing idle, 8 frames kept: idle_hearthroot_cartographer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/king,$0.00,done 9741ac99-7fbc-449f-852c-09eec8a60b08,"Breathing idle, 8 frames kept: idle_king. Kept. 3 generations (subscription)"
+2026-12-29,generate-image-v2,people/vorrhallow_mason,$0.00,done 8caca86a-436c-4779-bd1f-389a7c21eebf,"Person, 4 takes, take 2 kept: vorrhallow_mason_v3. Kept. 10 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/festival_piper,$0.00,done c7d0dad0-0770-43bb-ba18-a85f7bc6d4ca,"Breathing idle, 8 frames kept: idle_festival_piper. Kept. 3 generations (subscription)"
+2026-12-29,generate-image-v2,people/amberlee_armorer,$0.00,done 97452305-90e0-4c6e-a102-bc55e48d281d,"Person, 4 takes, take 1 kept: amberlee_armorer_v3. Kept. 10 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_elder,$0.00,done 3affa680-3fb4-4ee3-9b8e-9ed87c475d61,"Breathing idle, 8 frames kept: idle_sylvarre_elder. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/amberlee_grocer,$0.00,done f4993243-3a66-4870-a774-b7c47229c757,"Breathing idle, 8 frames kept: idle_amberlee_grocer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_grocer,$0.00,done 853bc7c6-a008-468e-b479-af2a2e85b646,"Breathing idle, 8 frames kept: idle_sylvarre_grocer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_squire,$0.00,done 9aae397e-f4c4-4b49-9962-3992a19b7dde,"Breathing idle, 8 frames kept: idle_sylvarre_squire. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_warden,$0.00,done a4ed1eee-1280-4645-a7bd-0a7efac67f07,"Breathing idle, 8 frames kept: idle_sylvarre_warden. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_weaver,$0.00,done 35cef99f-d8b8-4d7c-949e-42660bd39beb,"Breathing idle, 8 frames kept: idle_sylvarre_weaver. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/amberlee_widow,$0.00,done 16e06256-6bbc-41ad-8abb-e6c573f8cb51,"Breathing idle, 8 frames kept: idle_amberlee_widow. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sylvarre_cartographer,$0.00,done 42d2dc1c-ec0e-4d02-9cac-d0d11a45f91e,"Breathing idle, 8 frames kept: idle_sylvarre_cartographer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_armorer,$0.00,done 7d0b6a91-b225-4093-8dba-f5fe87b7ba08,"Breathing idle, 8 frames kept: idle_spires_armorer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_grocer,$0.00,done 74a79bea-34dd-4e88-81ae-6da7fbf254fe,"Breathing idle, 8 frames kept: idle_polesend_grocer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_ferryman,$0.00,done 38b5efd9-6b4f-46a7-a43b-045222a18f12,"Breathing idle, 8 frames kept: idle_polesend_ferryman. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_scribe,$0.00,done 5a8ec319-ccf8-475c-a8f9-ba46a3cea7f2,"Breathing idle, 8 frames kept: idle_polesend_scribe. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_scribe,$0.00,done cb66c39b-f70f-4be2-97fe-952a76854ab1,"Breathing idle, 8 frames kept: idle_spires_scribe. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_reedcutter,$0.00,done 4b104d5c-c4f8-4dc4-860c-98560073851f,"Breathing idle, 8 frames kept: idle_polesend_reedcutter. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_drinker,$0.00,done 62f49886-cac8-44c6-954b-b0623b41c7a3,"Breathing idle, 8 frames kept: idle_polesend_drinker. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/polesend_barmaid,$0.00,done c60ae6c0-3c85-4288-a850-1050d511135d,"Breathing idle, 8 frames kept: idle_polesend_barmaid. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_grocer,$0.00,done 64d024d9-8430-4ed8-941b-5210ee64548b,"Breathing idle, 8 frames kept: idle_spires_grocer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_cartographer,$0.00,done 87797fb6-47e9-4171-a4fd-ced48f4ca993,"Breathing idle, 8 frames kept: idle_spires_cartographer. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_bellkeeper,$0.00,done 35b510c6-c9be-4be9-9165-5f7e7e733425,"Breathing idle, 8 frames kept: idle_spires_bellkeeper. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/haar_keeper,$0.00,done a3d22b75-72d5-4e89-9cc9-f45a737e0b0c,"Breathing idle, 8 frames kept: idle_haar_keeper. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/sky_keeper,$0.00,done 8d9b7cda-753d-4cf6-86a4-68da6f62787f,"Breathing idle, 8 frames kept: idle_sky_keeper. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/heartwood_keeper,$0.00,done 32a9dae1-7687-433f-a1be-dd89b1060a4a,"Breathing idle, 8 frames kept: idle_heartwood_keeper. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/vorrhallow_steward,$0.00,done 34849bdd-38b1-4b53-ab0a-009ceaca3d47,"Breathing idle, 8 frames kept: idle_vorrhallow_steward. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/vorrhallow_cartographer,$0.00,done f6792bc1-8619-40b4-a60d-ef23c45830f6,"Breathing idle, 8 frames kept: idle_vorrhallow_cartographer. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_smith,$0.00,done ec745647-0370-468a-83e5-ce5d0a7f7c7e,"Breathing idle, 8 frames kept: idle_kettleforge_smith. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_miner,$0.00,done 30dd6bc8-ac56-406e-9dfe-70fe0694908e,"Breathing idle, 8 frames kept: idle_kettleforge_miner. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/vorrhallow_houndkeeper,$0.00,done 3a410e8b-2ad4-49e1-801b-618a0101ca16,"Breathing idle, 8 frames kept: idle_vorrhallow_houndkeeper. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_elder,$0.00,done 065b9a3b-25d6-496f-8be2-372e13029165,"Breathing idle, 8 frames kept: idle_kettleforge_elder. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/amberlee_miner,$0.00,done 3b68d388-17ff-46f9-9c06-cc81ad707027,"Breathing idle, 8 frames kept: idle_amberlee_miner. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_digger,$0.00,done 2386752d-b153-4100-bee9-59a027225dea,"Breathing idle, 8 frames kept: idle_kettleforge_digger. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/amberlee_armorer,$0.00,done 23cb55e2-0bac-4a5b-93d6-9e653bf4e4d8,"Breathing idle, 8 frames kept: idle_amberlee_armorer. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/vorrhallow_keymaster,$0.00,done 068f0137-8856-4063-86cf-21cb73c23a5c,"Breathing idle, 8 frames kept: idle_vorrhallow_keymaster. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/vorrhallow_mason,$0.00,done f183cd85-3dc7-4e6d-826b-bea6b4570655,"Breathing idle, 8 frames kept: idle_vorrhallow_mason. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_grocer,$0.00,done ac2f20a6-89e4-4e1b-9507-c3d315f2dd16,"Breathing idle, 8 frames kept: idle_kettleforge_grocer. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_cartographer,$0.00,done e72cdbb6-be2d-4107-b729-2629aed39b94,"Breathing idle, 8 frames kept: idle_kettleforge_cartographer. Kept. 2 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/spires_mayor,$0.00,done 6c0230c1-b490-44b4-b6df-538dcd0d7a8b,"Breathing idle, 8 frames kept: idle_spires_mayor. Kept. 3 generations (subscription)"
+2026-12-29,animate-with-text-v3,people/kettleforge_physician,$0.00,done 7bcf668a-7295-4506-ac7a-79e78150c6bd,"Breathing idle, 8 frames kept: idle_kettleforge_physician. Kept. 2 generations (subscription)"

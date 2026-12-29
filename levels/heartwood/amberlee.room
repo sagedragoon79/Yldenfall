@@ -17,6 +17,16 @@ prop: 36, 19, house_amberlee_root
 prop: 51, 19, house_amberlee_shop
 prop: 15, 19, house_amberlee_stump
 door: 2, heartwood/mossy_overhang, 1
+backdrop: amberlee
+prop: 8, 19, scatter_amberlee_lantern
+prop: 20, 19, scatter_amberlee_sap_barrels
+prop: 23, 19, scatter_amberlee_well
+prop: 27, 19, scatter_amberlee_amber_cart
+prop: 31, 19, scatter_amberlee_mushrooms
+prop: 43, 19, scatter_amberlee_grindstone
+prop: 46, 19, scatter_amberlee_firewood
+prop: 57, 19, scatter_amberlee_trunks
+prop: 59, 19, scatter_amberlee_sap_jar
 ---
 ################################################################################
 ################################################################################

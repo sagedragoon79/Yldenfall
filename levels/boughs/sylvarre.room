@@ -18,6 +18,17 @@ door: 1, boughs/canopy_bridge, 2
 door: 2, boughs/north_bough, 2
 door: 3, boughs/thorn_yard, 1
 prop: 73, 7, briar_wand
+backdrop: sylvarre
+prop: 6, 19, scatter_sylvarre_lanterns
+prop: 11, 19, scatter_sylvarre_flower_cart
+prop: 32, 19, scatter_sylvarre_baskets
+prop: 34, 19, scatter_sylvarre_fountain
+prop: 38, 19, scatter_sylvarre_shrine
+prop: 55, 19, scatter_sylvarre_loom
+prop: 59, 19, scatter_sylvarre_silk_line
+prop: 63, 19, scatter_sylvarre_harp
+prop: 71, 19, scatter_sylvarre_spear_rack
+prop: 77, 19, scatter_sylvarre_willow_fence
 ---
 ########################################################################222#####
 ########################################################################222#####
