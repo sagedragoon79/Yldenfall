@@ -209,14 +209,14 @@ func _ready() -> void:
 
 
 ## Plans the supports for `planks` (cells of `-`) given which cells look solid.
-func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0, stalk := Vector2.INF) -> void:
+func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, seed_value := 0, stalk := Vector2.INF, towers: Array[Rect2] = []) -> void:
 	_look = LOOKS.get(zone, LOOKS["gym"])
 	supports = PlankSupports.place(PlankSupports.plan(planks, solid, size), _look)
 	decks = PlankSupports.hung_decks(planks, supports)
 	keels.clear()
 	_keel_textures.clear()
 	if _look.get("float", false):
-		keels = PlankSupports.float_keels(planks, solid, size, supports, seed_value)
+		keels = PlankSupports.float_keels(planks, solid, size, supports, seed_value, towers)
 		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("floats", false))
 		for k: Dictionary in keels:
 			_keel_textures.append(StoneKeel.texture_for(k))
@@ -312,8 +312,9 @@ static func bridle(planks: Dictionary, solid: Dictionary, size: Vector2i, held: 
 ## on a keel of the islands' rock instead, as their floating stones do, and its
 ## hangers are dropped. Marks each such hanger `floats`; returns one keel per run,
 ## planned by `StoneKeel.keel_for` under the run's cells, in open air above
-## whatever is below.
-static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], seed_value: int) -> Array[Dictionary]:
+## whatever is below. A run with a broken tower behind it (`BrokenTower`, 12.251) is a
+## floor of it: it hangs on nothing, and takes no keel of its own.
+static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, held: Array[Dictionary], seed_value: int, towers: Array[Rect2] = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var blocked := solid.duplicate()
 	blocked.merge(planks)
@@ -335,6 +336,10 @@ static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, h
 					if s.cell.y == run.x and s.cell.x >= run.y and s.cell.x <= run.z:
 						other = true
 		if other or hangs.is_empty():
+			continue
+		if BrokenTower.backs(towers, run):
+			for s in hangs:
+				s["floats"] = true
 			continue
 		var mass: Array[Vector2i] = []
 		for col in range(run.y, run.z + 1):
