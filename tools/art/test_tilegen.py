@@ -3473,6 +3473,22 @@ def test_the_shipped_mill_is_fresh_and_its_beams_lie_on_rows():
         assert a[beam + 1, x] and not a[beam - 2, x], f"no beam starts {tiles} tiles over the ground"
 
 
+def test_the_shipped_three_mouths_are_fresh_and_keyed():
+    """The Fountain Plaza's back wall (bible 12.263) is what its script makes, with no key left on it, and its
+    dry streaks are duller than the stone round the arches, so they do not read as water."""
+    from PIL import Image
+    import three_mouths
+    shipped = np.array(Image.open(three_mouths.OUT).convert("RGBA"))
+    assert shipped.tobytes() == three_mouths.sheet().tobytes(), "three_mouths.png is stale: run three_mouths.py"
+    r, g, b, a = (shipped[..., i].astype(int) for i in range(4))
+    assert not ((a > 0) & (np.minimum(r, b) - g > 40)).any(), "its key is on it"
+    left = three_mouths.BOX[0]
+    for cx in three_mouths.MOUTHS:
+        streak = shipped[386:440, cx - left - 12:cx - left + 13, :3].astype(int)
+        warm = ((streak.max(-1) >= 170) | (streak[..., 0] - streak[..., 2] >= 45)).sum()
+        assert warm < 10, f"the streak under mouth {cx} glows ({warm} px)"
+
+
 def test_the_shipped_still_flood_and_throne_are_fresh():
     """Thane Vorrund's window and throne (bible 12.252) are what their script makes, with no key left on them."""
     from PIL import Image

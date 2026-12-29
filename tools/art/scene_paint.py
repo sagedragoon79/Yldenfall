@@ -66,6 +66,42 @@ def crowns():
     return im
 
 
+def mouths(parts=False):
+    """The Three Mouths, the Fountain Plaza's back wall: the Ylden carved over three niches, a root run down to each.
+    `parts` draws only the carving, a flat color each: the crown and trunk red, the three roots 1, 2 and 3 in blue."""
+    im = Image.new("RGBA", (448, 576), KEY)
+    d = ImageDraw.Draw(im)
+    wall, ledge, carve, niche, bronze, lamp = (92, 88, 108, 255), (132, 126, 150, 255), (166, 160, 176, 255), (34, 28, 42, 255), (150, 104, 56, 255), (240, 190, 80, 255)
+    d.polygon([(72, 300), (72, 150), (120, 70), (224, 6), (328, 70), (376, 150), (376, 300)], fill=ledge)
+    d.polygon([(86, 300), (86, 156), (130, 80), (224, 22), (318, 80), (362, 156), (362, 300)], fill=wall)
+    d.rectangle((24, 300, 424, 556), fill=wall)
+    d.rectangle((14, 290, 434, 306), fill=ledge)
+    d.rectangle((14, 552, 434, 575), fill=ledge)
+    for cx in MOUTHS:
+        d.pieslice((cx - 44, 340, cx + 44, 428), 180, 360, fill=niche)
+        d.rectangle((cx - 44, 384, cx + 44, 530), fill=niche)
+        d.rectangle((cx - 14, 384, cx + 14, 404), fill=ledge)
+        d.rectangle((cx - 7, 404, cx + 7, 410), fill=bronze)
+    d.rectangle((34, 526, 414, 552), fill=ledge)
+    for x in (40, 408):
+        d.rectangle((x - 7, 420, x + 7, 442), fill=lamp)
+    tree, roots = carve, (carve,) * 3
+    if parts:
+        im = Image.new("RGBA", im.size)
+        d = ImageDraw.Draw(im)
+        tree, roots = (255, 0, 0, 255), ((0, 0, 1, 255), (0, 0, 2, 255), (0, 0, 3, 255))
+    for box in ((112, 92, 212, 184), (236, 92, 336, 184), (150, 44, 298, 160), (128, 130, 216, 206), (232, 130, 320, 206)):
+        d.ellipse(box, fill=tree)
+    d.polygon([(212, 180), (236, 180), (240, 256), (208, 256)], fill=tree)
+    d.line([(214, 252), (170, 276), (118, 286), (100, 312), (100, 340)], fill=roots[0], width=12)
+    d.line([(224, 252), (224, 340)], fill=roots[1], width=12)
+    d.line([(234, 252), (278, 276), (330, 286), (348, 312), (348, 340)], fill=roots[2], width=12)
+    return im
+
+
+MOUTHS = (100, 224, 348)     # the middle of each niche
+
+
 SPECS = {
     "great_mill": (mill,
         "An enormous ancient elven windmill grown from a living tree, painted exactly over the blockout, filling the canvas. "
@@ -82,6 +118,16 @@ SPECS = {
         "Large calm shapes, few small marks, soft pale mist lying between the planes. The planes run on past the left and the right edge and fill everything down to the bottom edge. "
         "Everything above the crowns is one perfectly flat pure magenta (#ff00ff) background, with no sky and no clouds on it." + STYLE,
         "blockout at final size on a flat magenta key: keep the crowns, the trunks and the three value steps where they are, and paint the finished forest over it"),
+    "three_mouths": (mouths,
+        "An ancient monumental stone fountain wall standing in a medieval town square, painted exactly over the blockout, filling the canvas. "
+        "It is built of many small weathered blocks of warm grey-brown stone with violet shadows, every block with its own fine cracks, chips and pitted grain, with uneven worn edges, thin ivy and moss on its ledges. "
+        "Its upper half is a tall pointed gable. On the gable one great spreading tree is carved in deep relief in the same stone, one step paler: a broad round crown of hundreds of tiny carved leaves on fine branches, a gnarled trunk with grooved bark, "
+        "and exactly three thick carved roots, which run down the wall, one to the top of each of the three arches. "
+        "Below stand three equal round-topped arched niches, deep and dark inside, each framed by worn arch stones. "
+        "High in the back of each niche is one small carved stone lion-like mask with a short bronze spout, dry, with pale lime stains running down under it. "
+        "Along the foot of the wall runs one long low empty stone trough. On each outer pier hangs one small iron lantern on a bracket, with a warm amber flame. "
+        "No water anywhere. Nothing stands in front of the wall. Intricate, finely textured, painted at the finest one-pixel detail, never blocky or chunky." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline of the wall, the three dark niches, the three spouts (brown), the long trough, the two lanterns (yellow), and the carved tree with its three roots (palest), and paint the finished wall over it"),
 }
 
 
@@ -110,7 +156,7 @@ def main():
             f = Path(tempfile.mkdtemp()) / "request.json"
             f.write_text(json.dumps(request(n)))
             jobs.append((n, subprocess.Popen([sys.executable, str(HERE / "pixellab.py"), "post", "generate-image-v2", str(f), f"scenery/{n}/paint",
-                f"The Windward Climb, {n}, over a blockout on a magenta key. Subscription generations"])))
+                f"{n}, over a blockout on a magenta key. Subscription generations"])))
         for n, j in jobs:
             print(n, "ok" if j.wait() == 0 else "FAILED")
     else:
