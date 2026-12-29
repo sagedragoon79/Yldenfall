@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Finishes and packs the towns' painted houses (pass 791, design bible 12.213).
 
-Each house is one PixelLab picture in art/pixellab/houses/<name>/base.png, at the
-hero's 2x density. This script cleans it, grows the tavern by two boards so a person
-can walk through its door, and packs it into assets/sprites/house_<name> with a
-"lit" row and, for a town that waits for its people, a "dark" row: the same picture
+Each house is one PixelLab picture in art/pixellab/houses/<name>/base.png, painted at the
+hero's 2x density over a blockout by house_paint.py. This script cleans it, sets it in the
+ground, gives a door its last few rows (RAISE), and packs it into assets/sprites/house_<name>
+with a "lit" row and, for a town that waits for its people, a "dark" row: the same picture
 with its panes out and boards nailed over them.
 
-DOORS and PANES are in the picture's own pixels (left, top, right, bottom). They go
+The door and the panes are in the picture's own pixels (left, top, right, bottom). They go
 into the manifest's "flags" in world pixels from the origin, so the game knows where
 to hang the window light and the tests can hold a door against the people beside it.
 
@@ -16,6 +16,7 @@ Usage: python3 tools/art/house_fronts.py [--sheet OUT.png]
 import json
 import sys
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from pixellab_objects import OUT, PAD, ROOT, limit_palette
@@ -23,38 +24,36 @@ from pixellab_objects import OUT, PAD, ROOT, limit_palette
 SRC = ROOT / "art" / "pixellab" / "houses"
 DENSITY = 2
 # name: door opening, panes, and whether the house stands dark until its people return.
+# "foot": the row it is sunk to in the ground. "wipe": a box to clear (smoke that would hang still).
 HOUSES = {
-    "amberlee_stump": {"door": (58, 156, 86, 255), "panes": [(66, 57, 81, 104), (95, 163, 114, 189)], "dark": True},
-    "amberlee_root": {"door": (68, 116, 102, 211), "panes": [(133, 127, 178, 153), (97, 68, 123, 95)], "dark": True},
-    "amberlee_shop": {"door": (139, 121, 181, 222), "panes": [(52, 143, 119, 187), (103, 70, 128, 95)], "dark": True},
-    "kettleforge_larder": {"door": (117, 135, 171, 227), "panes": [(56, 145, 107, 183), (84, 82, 92, 114), (138, 82, 146, 114)]},
-    "kettleforge_infirmary": {"door": (100, 119, 140, 211), "panes": [(58, 136, 78, 167), (168, 136, 188, 167), (107, 70, 131, 94)]},
-    "lampwick_keysmith": {"door": (126, 141, 164, 243), "panes": [(57, 155, 91, 190), (48, 90, 64, 106), (170, 90, 188, 106)]},
-    "lampwick_widow": {"door": (96, 93, 139, 194), "panes": [(41, 115, 66, 150), (172, 111, 200, 147)]},
-    "lampwick_lamplighter": {"door": (46, 145, 74, 249), "panes": [(91, 152, 105, 206), (71, 57, 93, 81), (50, 111, 99, 138)]},
-    "polesend_tavern": {"door": (110, 118, 154, 205), "panes": [(41, 128, 79, 155), (125, 58, 142, 74)]},
-    "polesend_ferry": {"door": (48, 107, 90, 216), "panes": [(144, 118, 170, 147), (125, 48, 151, 73), (3, 59, 23, 79)]},
-    "sylvarre_bower": {"door": (92, 135, 133, 246), "panes": [(101, 78, 124, 123), (69, 151, 81, 198), (145, 151, 157, 198), (10, 131, 26, 149), (202, 131, 218, 149)]},
-    "sylvarre_weaver": {"door": (124, 90, 160, 215), "panes": [(54, 124, 96, 167), (112, 65, 129, 81)]},
-    "carillon_armorer": {"door": (41, 126, 80, 248), "panes": [(137, 138, 157, 210), (92, 87, 114, 110)]},
-    "carillon_grocer": {"door": (63, 121, 107, 232), "panes": [(120, 155, 187, 198), (24, 110, 38, 152)]},
+    "amberlee_stump": {"door": (126, 303, 198, 416), "panes": [(146, 115, 179, 176), (225, 306, 248, 341)], "foot": 430, "dark": True},
+    "amberlee_root": {"door": (133, 222, 192, 343), "panes": [(258, 228, 338, 276), (212, 116, 242, 146)], "dark": True},
+    "amberlee_shop": {"door": (244, 230, 319, 367), "panes": [(104, 244, 210, 320), (182, 105, 236, 160)], "dark": True},
+    "kettleforge_larder": {"door": (163, 206, 238, 322), "panes": [(69, 216, 131, 269), (270, 216, 333, 269)]},
+    "kettleforge_infirmary": {"door": (173, 163, 243, 287), "panes": [(70, 194, 99, 228), (320, 194, 349, 228), (194, 53, 224, 84)]},
+    "lampwick_keysmith": {"door": (193, 284, 259, 405), "panes": [(94, 293, 142, 350), (84, 172, 108, 199), (246, 172, 268, 199)]},
+    "lampwick_widow": {"door": (189, 216, 259, 349), "panes": [(84, 227, 130, 280), (326, 228, 362, 282)]},
+    "lampwick_lamplighter": {"door": (56, 320, 117, 441), "panes": [(152, 321, 188, 386), (114, 92, 142, 122)], "wipe": (70, 0, 94, 29)},
+    "polesend_tavern": {"door": (204, 177, 280, 299), "panes": [(83, 188, 165, 238), (301, 78, 324, 100)], "foot": 318},
+    "polesend_ferry": {"door": (87, 159, 151, 298), "panes": [(240, 177, 285, 232), (196, 71, 221, 98)]},
+    "sylvarre_bower": {"door": (159, 284, 226, 420), "panes": [(158, 138, 227, 226), (87, 304, 118, 374), (267, 304, 299, 374)]},
+    "sylvarre_weaver": {"door": (155, 194, 248, 321), "panes": [(62, 202, 125, 272), (186, 100, 218, 135)]},
+    "carillon_armorer": {"door": (79, 262, 149, 416), "panes": [(236, 270, 280, 367), (158, 145, 196, 182)]},
+    "carillon_grocer": {"door": (158, 248, 221, 364), "panes": [(258, 264, 368, 332), (90, 214, 106, 252)], "wipe": (300, 0, 400, 84)},
 }
-# The tavern's two added boards: copied from the rows FROM..TO of its bare right wall.
-BOARDS = (170, 188)
+# Doors painted a hair under the hero's 118 px. The house grows "by" rows along the least seen
+# line across it. "arch" is how far down the door's curved head comes, "roof" the row the
+# repeat stays under, "keep" what may not be cut or doubled (panes are kept too). A few rows
+# only: a door stretched by 20 looks it (Sean, 2026-12-28), so a lower one is painted again.
+RAISE = {
+    "amberlee_stump": {"by": 10, "arch": 40, "roof": 270, "keep": [(120, 330, 205, 346), (120, 383, 205, 398), (182, 355, 196, 380)]},
+    "kettleforge_larder": {"by": 6, "arch": 6, "roof": 205, "keep": [(160, 224, 242, 246), (160, 280, 242, 300), (212, 250, 238, 282), (0, 264, 400, 284)]},
+    "carillon_grocer": {"by": 8, "arch": 24, "roof": 268, "keep": [(155, 276, 215, 296), (155, 334, 215, 356), (204, 304, 222, 328), (240, 215, 392, 342)]},
+}
 # A loose piece smaller than this many pixels is a leftover, not a part of the house.
 CRUMB = 100
 UNLIT = [(18, 15, 25), (28, 26, 40), (44, 42, 56)]
 BOARD, BOARD_LIT, BOARD_EDGE = (98, 60, 38), (128, 84, 52), (30, 18, 20)
-
-
-def flecks_off(im, panes):
-    """Clears the white the generator's cut-out left between branches."""
-    out = im.copy()
-    for y in range(im.height):
-        for x in range(im.width):
-            if min(im.getpixel((x, y))[:3]) > 236 and not any(a <= x < c and b <= y < d for a, b, c, d in panes):
-                out.putpixel((x, y), (0, 0, 0, 0))
-    return out
 
 
 def scraps_off(im):
@@ -84,28 +83,68 @@ def scraps_off(im):
     return out
 
 
-def taller_tavern(im):
-    """Two more boards in the tavern's wall, and as much more door."""
-    top, bottom = BOARDS
-    n = bottom - top
-    out = Image.new("RGBA", (im.width, im.height + n))
-    out.paste(im.crop((0, 0, im.width, top)), (0, 0))
-    out.paste(im.crop((0, top, im.width, im.height)), (0, bottom))
-    # Right of the door the wall is bare there: the boards repeat, seam on seam.
-    out.paste(im.crop((156, top, im.width, bottom)), (156, top))
-    # The door's planks run straight down: a plain stretch, clear of ring and hinges.
-    out.paste(im.crop((98, 171, 156, 180)), (98, top))
-    out.paste(im.crop((98, 171, 156, 180)), (98, top + 9))
-    # Left of it the barrels stand: the wall grows between them and the window.
-    cut = 164
-    out.paste(im.crop((0, cut, 98, im.height)), (0, cut + n))
-    for x in range(98):
-        src = 247 - x
-        if src < 170:
-            src += 40
-        for y in range(n):
-            out.putpixel((x, cut + y), im.getpixel((src, top + y)))
+def shaded(im):
+    """The bower's roof kept the blockout's flat brown between its branches: that is leaf shadow now."""
+    out = im.copy()
+    rng = np.random.default_rng(12213)
+    streak = rng.integers(0, 6, (im.height // 5 + 2, im.width // 2 + 2))
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = im.getpixel((x, y))
+            if a and max(abs(r - 107), abs(g - 77), abs(b - 52)) <= 14:
+                k = streak[(y + x // 2 * 3 % 5) // 5, x // 2]
+                out.putpixel((x, y), [(30, 36, 32), (30, 36, 32), (30, 36, 32), (40, 50, 38), (40, 50, 38), (54, 66, 44)][k] + (255,))
     return out
+
+
+def raised(im, n, spec, door, panes):
+    """The house with n more rows under its roof. Over the seam the picture is as it was, under
+    it n rows lower, so the n rows above the seam stand twice. The seam is the line across the
+    house where the two agree best. Returns the picture and where the seam runs, per column."""
+    a = np.asarray(im).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    h, w = a.shape[:2]
+    # cost[y, x]: how ill the row over a seam at y meets the row under it.
+    cost = np.full((h + 1, w), 0.0)
+    diff = np.abs(a[n:] - a[:-n]).sum(axis=2)  # diff[y]: row y + n against row y
+    cost[n:h] = diff
+    ban = np.zeros((h + 1, w), bool)
+    ban[: spec["roof"] + n] = True
+    ban[im.getbbox()[3] - 2 :] = True
+    ban[: door[1] + spec["arch"] + n, door[0] : door[2]] = True
+    ban[door[3] - 2 :, door[0] : door[2]] = True
+    for x0, y0, x1, y1 in spec["keep"] + panes:
+        ban[max(y0 + 1, 0) : y1 + n, max(x0, 0) : x1] = True
+    cost[ban] = 1e7
+    # Between two columns the seam may jump, and pays for the wall it cuts down the side.
+    run = np.zeros((h + 2, w))
+    run[1:] = np.cumsum(np.where(cost >= 1e7, 400, cost), axis=0)
+    ys = np.arange(h + 1)
+    best, back = cost[:, 0].copy(), []
+    for x in range(1, w):
+        side = np.abs(run[ys, x][:, None] - run[ys, x][None, :]) + 6 * np.abs(ys[:, None] - ys[None, :])
+        total = side + best[None, :]
+        back.append(total.argmin(axis=1))
+        best = total.min(axis=1) + cost[:, x]
+    seam = [int(best.argmin())]
+    for b in reversed(back):
+        seam.append(int(b[seam[-1]]))
+    seam.reverse()
+    assert best.min() < 1e7, "no way across that spares what must be kept"
+    src = np.asarray(im)
+    out = np.zeros((h + n, w, 4), np.uint8)
+    for x, y in enumerate(seam):
+        out[:y, x] = src[:y, x]
+        out[y:, x] = src[y - n :, x]
+    return Image.fromarray(out), seam
+
+
+def moved(box, seam, n):
+    """Where a box went: the seam ran over it, under it, or through it."""
+    x0, y0, x1, y1 = box
+    ys = seam[max(x0, 0) : x1]
+    down = n if max(ys) <= y0 + n else 0
+    return (x0, y0 + down, x1, y1 + (n if min(ys) < y1 else 0))
 
 
 def dark(im, panes):
@@ -113,6 +152,7 @@ def dark(im, panes):
     out = im.copy()
     d = ImageDraw.Draw(out)
     for x0, y0, x1, y1 in panes:
+        half = 5 if y1 - y0 > 44 else 3
         for y in range(y0, y1):
             for x in range(x0, x1):
                 r, g, b, a = out.getpixel((x, y))
@@ -123,9 +163,9 @@ def dark(im, panes):
             tilt = 2 if k else -2
             for x in range(x0 - 3, x1 + 3):
                 yy = y + round(tilt * ((x - x0) / max(x1 - x0, 1) - 0.5) * 2)
-                d.line([(x, yy - 3), (x, yy + 3)], fill=BOARD + (255,))
-                out.putpixel((x, yy - 3), BOARD_LIT + (255,))
-                out.putpixel((x, yy + 3), BOARD_EDGE + (255,))
+                d.line([(x, yy - half), (x, yy + half)], fill=BOARD + (255,))
+                out.putpixel((x, yy - half), BOARD_LIT + (255,))
+                out.putpixel((x, yy + half), BOARD_EDGE + (255,))
             for x in (x0 - 1, x1):
                 out.putpixel((x, y + (-tilt if x < x0 else tilt)), UNLIT[2] + (255,))
     return out
@@ -141,10 +181,16 @@ def build(name):
     spec = HOUSES[name]
     door, panes = spec["door"], spec["panes"]
     im = Image.open(SRC / name / "base.png").convert("RGBA")
-    im = scraps_off(flecks_off(im, panes) if name == "sylvarre_bower" else im)
-    if name == "polesend_tavern":
-        im = taller_tavern(im)
-        door = (door[0], door[1], door[2], door[3] + BOARDS[1] - BOARDS[0])
+    if "wipe" in spec:
+        im.paste((0, 0, 0, 0), spec["wipe"])
+    if "foot" in spec:
+        im = im.crop((0, 0, im.width, spec["foot"]))
+    im = scraps_off(shaded(im) if name == "sylvarre_bower" else im)
+    if name in RAISE:
+        n = RAISE[name]["by"]
+        im, seam = raised(im, n, RAISE[name], door, panes)
+        door = moved(door, seam, n)
+        panes = [moved(p, seam, n) for p in panes]
     left, top, right, bottom = im.getbbox()
     left, top, right = left - PAD, top - PAD, right + PAD
     rows = [("lit", im)] + ([("dark", dark(im, panes))] if spec.get("dark") else [])

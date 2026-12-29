@@ -6,12 +6,12 @@ surface: stone
 sign: 4, 19, CARILLON, the bell town, last of the sky isles. Its bells rang with the storm.|Now they only ring when the wind remembers.
 npc: 9, 19, ringreader
 prop: 16, 19, house_carillon_armorer
-npc: 22, 19, spires_armorer
+npc: 23, 19, spires_armorer
 npc: 29, 19, spires_scribe
-npc: 37, 19, spires_mayor
+npc: 36, 19, spires_mayor
 prop: 44, 19, house_carillon_grocer
-npc: 50, 19, spires_grocer
-npc: 53, 19, spires_bellkeeper
+npc: 52, 19, spires_grocer
+npc: 55, 19, spires_bellkeeper
 npc: 66, 13, spires_cartographer
 sign: 70, 19, THE OLD BELL CELLAR. Choked with bramble the year the storm turned.|THE SPIRES rise beyond, through the bell tower.
 door: 1, spires/fallen_bridge, 2

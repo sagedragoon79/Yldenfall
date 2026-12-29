@@ -3930,7 +3930,8 @@ func test_polesend_keeps_the_originals_tavern() -> void:
 		if spec.contains("tavern"):
 			sign_x = int(spec.get_slice(",", 0))
 	check(at.has("polesend_barmaid") and at.has("polesend_drinker"), "the bar maid and the man at the back stand in Polesend")
-	var tavern := houses.filter(func(x: int) -> bool: return absi(x - sign_x) <= 5 and absi(x - int(at.get("polesend_barmaid", -100))) <= 4)
+	# The tavern is 14 tiles wide: its sign stands just off its wall.
+	var tavern := houses.filter(func(x: int) -> bool: return absi(x - sign_x) <= 8 and absi(x - int(at.get("polesend_barmaid", -100))) <= 4)
 	check(tavern.size() == 1, "by a house under the tavern's sign (sign %d, houses %s)" % [sign_x, houses])
 	check(polesend.lists.prop.any(func(spec: String) -> bool: return spec.contains("house_polesend_tavern") and int(spec.get_slice(",", 0)) in tavern), "and that house is the tavern")
 	for id: String in ["polesend_barmaid", "polesend_drinker"]:

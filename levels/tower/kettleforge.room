@@ -3,15 +3,15 @@ zone: tower
 map: 20, -4
 music: kettleforge
 sign: 4, 19, KETTLEFORGE, city of the dwarves, bolted into the heart of the Tree.|Its forges were cold for years. Listen: the hammers ring again.
-npc: 10, 19, ringreader
-npc: 15, 19, kettleforge_grocer
-prop: 20, 19, house_kettleforge_larder
-npc: 25, 19, kettleforge_smith
+npc: 8, 19, ringreader
+npc: 12, 19, kettleforge_grocer
+prop: 19, 19, house_kettleforge_larder
+npc: 26, 19, kettleforge_smith
 prop: 30, 19, forge
-npc: 37, 19, kettleforge_elder
-npc: 41, 19, kettleforge_physician
-prop: 44, 19, house_kettleforge_infirmary
-npc: 48, 19, kettleforge_miner
+npc: 36, 19, kettleforge_elder
+npc: 40, 19, kettleforge_physician
+prop: 45, 19, house_kettleforge_infirmary
+npc: 52, 19, kettleforge_miner
 npc: 58, 15, kettleforge_digger
 npc: 62, 19, kettleforge_cartographer
 sign: 66, 19, KETTLEFORGE LIFT. Down to the Tower Foot.|Mind the chain, it bites.

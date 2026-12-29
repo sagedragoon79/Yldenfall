@@ -3,18 +3,18 @@ zone: heartwood
 map: 7, -1
 music: hearthroot
 chest_gold: 150
-sign: 8, 19, Amberlee, the town in the hollow.|Carved by elves and dwarves together, when the sap still ran sweet.
+sign: 6, 19, Amberlee, the town in the hollow.|Carved by elves and dwarves together, when the sap still ran sweet.
 sign: 72, 19, The bark here is cracked through. Something heavier than a sword could break it.
-npc: 12, 19, ringreader
-npc: 23, 14, amberlee_miner
-npc: 30, 19, amberlee_widow, !spring:heartwood
-npc: 30, 19, amberlee_widow_glad, spring:heartwood
-npc: 40, 19, amberlee_armorer, spring:heartwood
-npc: 46, 19, amberlee_grocer, spring:heartwood
-sign: 43, 19, A note pinned by the shop door:|'Gone to Hearthroot till the sap stops crawling. T.'
+npc: 9, 19, ringreader
+npc: 25, 14, amberlee_miner
+npc: 29, 19, amberlee_widow, !spring:heartwood
+npc: 29, 19, amberlee_widow_glad, spring:heartwood
+npc: 44, 19, amberlee_armorer, spring:heartwood
+npc: 58, 19, amberlee_grocer, spring:heartwood
+sign: 56, 19, A note pinned by the shop door:|'Gone to Hearthroot till the sap stops crawling. T.'
 door: 1, heartwood/shrine_hollow, 4
-prop: 34, 19, house_amberlee_root
-prop: 43, 19, house_amberlee_shop
+prop: 36, 19, house_amberlee_root
+prop: 51, 19, house_amberlee_shop
 prop: 15, 19, house_amberlee_stump
 door: 2, heartwood/mossy_overhang, 1
 ---
@@ -29,11 +29,11 @@ door: 2, heartwood/mossy_overhang, 1
 #.....................................................................##########
 #.....................................................................##########
 #.....................................................................##########
-#.............................------..................................##########
+#..........................------.....................................##########
 #.....................................................................##########
 #.....................................................................##########
-#.....................................................$...............##########
-#.................--------........................--------............##########
+#...............................................................$.....##########
+#....................--------...............................--------..##########
 2.........................................................................C....#
 2.........................................................................C....#
 2.........................................................................C....#
