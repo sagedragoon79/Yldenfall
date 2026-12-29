@@ -48,6 +48,7 @@ const MOVED_RESTS := {
 	"evercrown/threshold": [400.0, Vector2(48, 160)],  # pass 825: 3 columns east, 10 rows down, onto the hollow's floor
 	"heartwood/root_shrine": [360.0, Vector2(224, 80)],  # pass 826: 14 columns east, 5 rows down, onto the knoll
 	"vorrhallow/drowned_market": [300.0, Vector2(-160, 80)],  # pass 829: 10 columns west, 5 rows down, onto the scale's dais
+	"evercrown/drift_well": [264.0, Vector2(-96, 16)],  # pass 830: 6 columns west, 1 row down, onto the west bank
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).

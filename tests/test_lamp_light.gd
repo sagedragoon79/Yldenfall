@@ -86,9 +86,23 @@ func test_lamp_lights_a_ramp() -> void:
 	check(wall.lip(ramp, Vector2i.UP) > 0.1, "a ramp that rises away from a light is lit")
 	check(WallLight.ramp_top(0, true).y > WallLight.ramp_top(7, true).y, "an east ramp's lit top climbs east")
 	check(WallLight.ramp_top(0, false).y < WallLight.ramp_top(7, false).y, "and a west one falls east")
-	wall.setup({ramp: true}, {ramp: null})
-	wall.light([[Vector2(40, 40), Color.GOLD, 112.0, 1.0]])
-	check(wall.lip(ramp, Vector2i.UP) == 0.0, "a haunch is not")
+	check(wall.lip(Vector2i(5, 4), Vector2i.LEFT) == 0.0, "the stone behind it is not: its face is inside the ground")
+
+
+## Pass 830 (design bible 12.249): a haunch is lit along its underside, and no square of
+## light stands on the stone it leans on, over it or beside it.
+func test_lamp_lights_a_haunch_and_not_the_stone_behind() -> void:
+	var wall := WallLight.new()
+	arena.add_child(wall)
+	var at := Vector2i(4, 4)
+	for mark: String in ["`", "'"]:
+		var side := Vector2i.LEFT if mark == "`" else Vector2i.RIGHT
+		wall.setup({at: true, at + Vector2i.UP: true, at + side: true}, {at: mark})
+		wall.light([[Vector2(72 - side.x * 40, 112), Color.GOLD, 160.0, 1.0]])
+		check(wall.lip(at, Vector2i.DOWN) > 0.1, "%s is lit from under it" % mark)
+		check(wall.lip(at + Vector2i.UP, Vector2i.DOWN) == 0.0 and wall.lip(at + side, -side) == 0.0, "and what holds it is not")
+		check(wall.lip(at + side, Vector2i.DOWN) > 0.0, "the wall's own open face is lit still")
+	check(WallLight.slant(0, "`").y > WallLight.slant(7, "`").y and WallLight.slant(0, "'").y < WallLight.slant(7, "'").y, "each along its own diagonal")
 
 
 ## Two lights on one face: the stronger holds it, so a row never adds to a glare.

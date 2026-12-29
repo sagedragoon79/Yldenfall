@@ -405,7 +405,7 @@ func build(text: String) -> void:
 	var ramps := {}
 	for c: Vector2i in _slope_cells:
 		var kind := _char_at(grid, c)
-		ramps[c] = kind == "/" if kind in ["/", "\\"] else null
+		ramps[c] = kind == "/" if kind in ["/", "\\"] else kind
 	lips.setup(_solid_look, ramps, {}, _secret_cells)
 	room_light.walls.append(lips)
 	if secrets != null and not _secret_cells.is_empty():
@@ -627,6 +627,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(LesserHeart.new(), pos)
 		"great_scale":
 			_spawn(GreatScale.new(), pos)
+		"hung_shard":
+			_spawn(HungShard.new(), pos)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":

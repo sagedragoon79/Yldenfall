@@ -88,10 +88,14 @@ func test_a_sill_high_in_a_wall_is_no_floor() -> void:
 	check(FloorShade.without_cliffs(tops) == PackedInt32Array([30, 30, 30, -1, -1, -1]), "a cliff of 22 rows is a wall")
 	check(FloorShade.without_cliffs(PackedInt32Array([30, 30, 22, 22])) == PackedInt32Array([30, 30, 22, 22]), "a step of 8 is a floor")
 	check(FloorShade.without_cliffs(PackedInt32Array([-1, 8, 8, 30])) == PackedInt32Array([-1, -1, -1, 30]), "whichever way it falls")
-	var room := _room("evercrown/drift_well")
+	# (The Drift Well's east wall until pass 830, which gave that room no such sill.)
+	var room := _room("tower/kettleforge_stair")
 	var shade := room._floor_shade
 	var x := (room.fill_margin.x + 39.5) * Room.TILE
-	check(shade.want_at_pixel(Vector2(x, (room.fill_margin.y + 30) * Room.TILE)) == 0.0, "the Drift Well's east wall takes no floor's shade")
+	var most := 0.0
+	for y in room.size_tiles.y:
+		most = maxf(most, shade.want_at_pixel(Vector2(x, (room.fill_margin.y + y + 0.5) * Room.TILE)))
+	check(most == 0.0, "the Kettleforge Stair's east wall takes no floor's shade (%.2f)" % most)
 	room.queue_free()
 
 
