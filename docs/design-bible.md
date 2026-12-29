@@ -5179,6 +5179,20 @@ The rule: what holds a platform up is a thing of its place, with an outline of i
 
 The pictures are PixelLab's, over flat blockouts on a key (12.251). Judged by eye at 1x and 2x in 22 rooms, beside the frames from before (`shots/pass-834-platform-supports.png`). `test_plank_every_standing_run_stands_on_painted_supports` (every standing run of every room), `test_plank_a_painted_support_reaches_from_the_board_to_the_floor` and `test_plank_a_room_holds_its_supports_picture` (`tests/test_plank_supports.gd`), and `test_the_shipped_platform_supports_are_fresh` in `tools/art/test_tilegen.py`.
 
+### 12.258 A small foe is lit from over it (pass 835)
+
+The grades of passes 833 and 834 named small foes "sunk in the scene": the Evercrown's grey knights and mauve crawlers, the Smelter's brown worker. The fill (12.89) had put every body a step above its room's dark, but it put all of it there. A foe was one even value from helm to boot, and at 1x an even patch reads as scenery.
+
+- **Light falls from over it** (`FoeLight.OVER_TOP`, `OVER_FEET`, `over` in `foe_light.gdshader`). A foe's own paint is raised by up to 60% toward its head and lowered by up to 12% at its feet, by its height (`body_size`). A head and shoulders are now the lightest large thing where the foe stands.
+- **A mid tone moves most.** An outline stays black, a light does not burn out, and no tone passes another.
+- **Not in the Boughs.** The air there is pale (12.112) and a foe reads dark on light, so its foes take a fifth of it (`OVER_SHARE`).
+- **Not on a guardian.** Each has a light of its own (12.217). A guardian is told by where its script is kept, because it joins the `boss` group only after `Enemy._ready` has run.
+- **Not a rim light.** Nothing is drawn round or over a figure. Rim light on figures stays Sean's call (12.5).
+
+The rule: a foe's body has a light end and a dark end, and the light end is its head.
+
+Judged by eye at 1x and 4x in thirteen rooms of seven zones, most beside the frame from before (`shots/pass-835-small-foes.png`). `test_a_small_foe_is_lit_from_over_it` (`tests/test_foe_light.gd`) holds the order of the tones, the step from helm to boot in every zone, the Boughs' share, a foe that flies about its middle, and a guardian without it.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
