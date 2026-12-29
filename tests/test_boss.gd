@@ -2611,7 +2611,7 @@ func _king_world() -> Array:
 	w.player.abilities["delvers_pick"] = true
 	await frames(3)
 	var arena := _arena(w)
-	w.player.teleport(cell_feet(10, 19))
+	w.player.teleport(cell_feet(10, 28))
 	await _until(func() -> bool: return arena.fighting, 30)
 	var b := get_tree_boss() as ThaneVorrund
 	await _until(func() -> bool: return b != null and b.state == "walk", 200)
@@ -2899,7 +2899,7 @@ func test_thane_vorrund_takes_the_throne_below_half_and_falls_to_a_crown_blow() 
 	var setup := await _king_world()
 	var w: World = setup[0]
 	var b: ThaneVorrund = setup[2]
-	w.player.teleport(cell_feet(8, 19))
+	w.player.teleport(cell_feet(8, 28))
 	b.hp = roundi(b.max_hp * 0.5) + 2
 	b.take_hit(10, Vector2.RIGHT)
 	check(b.phase == 2, "below half the second phase begins")
@@ -2926,7 +2926,7 @@ func test_the_thrown_king_lies_where_he_is_drawn() -> void:
 	var w: World = setup[0]
 	var b: ThaneVorrund = setup[2]
 	check(b.body_size == ThaneVorrund.STANDING, "on his feet he stands in a standing box (%s)" % b.body_size)
-	w.player.teleport(cell_feet(8, 19))
+	w.player.teleport(cell_feet(8, 28))
 	b.hp = roundi(b.max_hp * 0.5) + 2
 	b.take_hit(10, Vector2.RIGHT)
 	await _until(func() -> bool: return b.state == "ward", 90)
@@ -2984,7 +2984,7 @@ func test_thane_vorrunds_shards_are_a_stair_while_time_stands_still() -> void:
 	var setup := await _king_world()
 	var w: World = setup[0]
 	var b: ThaneVorrund = setup[2]
-	w.player.teleport(cell_feet(4, 19))
+	w.player.teleport(cell_feet(4, 28))
 	b._summon()
 	check(_count(w, CrystalShard) == ThaneVorrund.SHARDS, "he calls up %d shards" % ThaneVorrund.SHARDS)
 	var shards: Array = w.room.get_children().filter(func(c: Node) -> bool: return c is CrystalShard)
@@ -3066,7 +3066,7 @@ func test_the_meteor_takes_thane_vorrund_below_a_fifth() -> void:
 		b.phase = 3
 		check(b.tell(t) >= Enemy.MIN_TELEGRAPH, "frantic, tell %.2f s is still at least %.2f s" % [b.tell(t), Enemy.MIN_TELEGRAPH])
 	b.phase = 1
-	w.player.teleport(cell_feet(8, 19))
+	w.player.teleport(cell_feet(8, 28))
 	b.hp = roundi(b.max_hp * 0.5) + 2
 	b.take_hit(10, Vector2.RIGHT)
 	await _until(func() -> bool: return b.state == "ward", 90)
@@ -5439,7 +5439,7 @@ func test_thane_vorrund_calls_his_household_guard_from_the_throne() -> void:
 	var setup := await _king_world()
 	var w: World = setup[0]
 	var b: ThaneVorrund = setup[2]
-	w.player.teleport(cell_feet(8, 19))
+	w.player.teleport(cell_feet(8, 28))
 	b.hp = roundi(b.max_hp * 0.5) + 2
 	b.take_hit(10, Vector2.RIGHT)
 	await _until(func() -> bool: return b.state == "ward", 90)

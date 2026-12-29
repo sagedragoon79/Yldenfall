@@ -5005,7 +5005,7 @@ RIDGE_KIND = {
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
     "heartwood": "root", "boughs": "fir",
     "haar": "mound", "sunken": "mound",
-    "evercrown": "shard", "vorrhallow": "shard",
+    "evercrown": "shard", "vorrhallow": "arcade",
     "tower": "crag", "trials": "crag",
     # The Spires stand on ruined spires of their own (pass 601): with one roofline
     # each, the town's window-dotted skyline repeated in the storm (pass 600 grade).
@@ -5287,6 +5287,8 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
     roll = _ridge_roll(rng)
     if ground is not None:
         ground.extend(roll)
+    if kind not in ("mound", "fir", "shard", "crag", "spire"):
+        raise ValueError(f"no ridge profile of kind {kind}: it is painted by a function of its own")
     last = None
     teeth = [0.0] * BG_W
     roofs = [None] * BG_W
@@ -5675,6 +5677,122 @@ def town_range(zone):
     return Image.fromarray(px, "RGBA")
 
 
+# Vorrhallow's ridge is painted (design bible 12.252, pass 833): two rows of the drowned
+# city's arcades standing in the flood, where rows of flat spikes stood. The pass 832 grade
+# named "a backdrop of flat cones" behind the Thane. An arch is seen through, so the hall
+# behind it shows, and each row is darker than the one behind.
+ARCADE_FAR = ("stone-2", "stone-1", "sky-1", "night-1", "sky-0")     # lit edge, stone, stone in shade, joint, deep shade
+ARCADE_NEAR = ("sky-1", "night-1", "sky-0", "night-0", "night-0")
+# Each row: its water (canvas y), a bay's width, a pier's, its springing over the water, the
+# wall over the arch, and the share of bays that have fallen. The far row's arches all stand,
+# so the near row's crest is always well under it (12.83).
+ARCADE_ROWS = ((int(BG_H * 0.80), 104 * D, 20 * D, 80 * D, 34 * D, 0.0), (int(BG_H * 0.90), 150 * D, 30 * D, 40 * D, 24 * D, 0.5))
+ARCADE_RING = 5 * D            # the least of a broken wall that is left over an arch
+ARCADE_CLEAR = 14 * D          # how far under the far crest the near one stays, at the least
+
+
+def _arcade_row(px, rng, row, ramp, alpha, seed, under=None):
+    """One row of round arches on broad piers, broken along its top, its feet in the
+    water. No column of it stands over the row `under` gives. Returns the highest row of
+    each column."""
+    water, bay, pier, spring, over, fallen = row
+    cols = [np.array(c(n)[:3], np.uint8) for n in ramp]
+    block, joint = crag.walling(BG_W, BG_H, 7 * D, seed)
+    n = round(BG_W / bay)
+    edges = [round(i * BG_W / n + rng.uniform(-0.1, 0.1) * bay) for i in range(n)]
+    down = [rng.random() < fallen for _ in range(n)]
+    if fallen and not any(down):
+        down[0] = True
+    chip = (crag.noise(BG_W, 1, 30 * D, 8, seed + 3)[0] - 0.5) * 34 * D + (crag.noise(BG_W, 1, 7 * D, 8, seed + 4)[0] - 0.5) * 12 * D
+    # It broke along its joints: whole blocks are gone, so the top steps.
+    step = np.arange(BG_W) // (9 * D) * (9 * D)
+    chip = np.round(chip[step] / (7 * D)) * 7 * D + (crag.noise(BG_W, 1, 3 * D, 8, seed + 5)[0] - 0.5) * 2 * D
+    tops = np.full(BG_W, water)
+    for i in range(n):
+        x0, x1 = edges[i], edges[(i + 1) % n] + (BG_W if i == n - 1 else 0)
+        half = (x1 - x0 - pier) / 2
+        lean = rng.uniform(0.25, 0.75)       # how far along a fallen bay its arch broke off
+        for x in range(x0, x1):
+            at, xx = x - x0, x % BG_W
+            crown = water - spring - half * 0.92 - over + chip[xx]
+            if at < pier:
+                top, soffit = crown, None
+                if down[i] and down[i - 1]:  # a pier alone between two fallen bays
+                    top = water - spring * 0.7 + chip[xx]
+            else:
+                u = (at - pier) / half - 1
+                soffit = water - spring - half * 0.92 * math.sqrt(max(0.0, 1 - u * u))
+                top = crown
+                if down[i]:
+                    f = (at - pier) / (2 * half)
+                    left = f / lean if f < lean else 9
+                    right = (1 - f) / (1 - lean) if f > lean else 9
+                    stub = min(left, right)
+                    if stub > 0.42:          # the broken gap; what fell lies at its foot
+                        heap = (1 - abs(f - 0.5) * 2) * 20 * D + chip[xx] * 0.6
+                        top, soffit = water - max(0.0, heap), None
+                    else:
+                        top = crown + (stub / 0.42) ** 2 * half * 0.9
+            if soffit is not None and not down[i]:
+                top = min(top, soffit - ARCADE_RING)
+            top = int(round(top))
+            if under is not None:
+                top = max(top, int(under[xx]))
+            low = int(soffit) if soffit is not None else BG_H
+            if low - top < 3 * D and soffit is not None:
+                continue
+            tops[xx] = min(tops[xx], top)
+            for y in range(max(top, 0), min(low, BG_H)):
+                tone = 1
+                if y < top + 2:
+                    tone = 0
+                elif soffit is not None and y >= low - 2 * D:
+                    tone = 4                 # the arch's own dark underside
+                elif at < pier and at < 2 * D:
+                    tone = 0 if at < D else 1
+                elif at < pier and at >= pier * 0.62:
+                    tone = 2
+                elif joint[y % BG_H, xx] and block[y % BG_H, xx] < 0.55:
+                    tone = 3
+                elif block[y % BG_H, xx] > 0.86:
+                    tone = 2
+                if at < pier and abs(y - (water - spring)) < 3 * D and tone != 4:
+                    tone = 0 if y < water - spring - D else 3    # the band an arch springs from
+                px[y, xx, :3] = cols[tone]
+                px[y, xx, 3] = alpha
+    return tops
+
+
+def arcade_range(zone):
+    """Vorrhallow's ridge layer: two rows of arcades in still water (see ARCADE_ROWS)."""
+    seed = sum(ord(ch) for ch in zone)
+    rng = random.Random(seed + 1300)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    tops = None
+    for k, (row, ramp) in enumerate(zip(ARCADE_ROWS, (ARCADE_FAR, ARCADE_NEAR))):
+        tops = _arcade_row(px, rng, row, ramp, RIDGE_A if k == 0 else 255, seed + 50 * k, None if k == 0 else tops + ARCADE_CLEAR)
+        water = row[0]
+        # The flood the row stands in: opaque to the row before it, a broken line of light on
+        # its face, and the piers' own dark lying down in it.
+        body, glint = ("sky-0", "sky-1") if k == 0 else ("night-0", "sky-0")
+        px[water:] = c(body)
+        run = crag.noise(BG_W, BG_H, 26 * D, 2 * D, seed + 70 + k)
+        y = np.arange(BG_H)[:, None]
+        lit = (y >= water) & (run > 0.62 + (y - water) / (70 * D)) & ((y - water) % (3 * D) < D)
+        px[lit] = c(glint)
+        px[water:water + D] = c(glint)
+        light = [x for x in range(20 * D, BG_W, 170 * D)]
+        for x in light if k == 0 else []:
+            # A stillglass splinter in the water, here and there: the row's distant lights.
+            x = (x + rng.randrange(80 * D)) % BG_W
+            tall = rng.randrange(8, 18) * D
+            for h in range(tall):
+                w = max(1, int((1 - h / tall) * 3 * D))
+                for d in range(-w, w):
+                    px[water - h, (x + d + h // 3) % BG_W] = c(RIDGE_LIGHT[zone] if d < 0 else "crystal-1", RIDGE_A)
+    return Image.fromarray(px, "RGBA")
+
+
 def _fir_tree(img, cx, foot, half, peak, tiers, rim, seam, fill_a, below):
     """One tiered fir standing on canvas row `foot` at column `cx`: its west flank lit,
     its east flank shaded, and with `fill_a` its body laid in the seam first (a tree of
@@ -5880,6 +5998,8 @@ def ridge(zone):
         return spire_range(zone)
     if RIDGE_KIND[zone] == "roof":
         return town_range(zone)
+    if RIDGE_KIND[zone] == "arcade":
+        return arcade_range(zone)
     if RIDGE_KIND[zone] == "root":
         return root_range(zone)
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)

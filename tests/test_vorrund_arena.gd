@@ -15,7 +15,11 @@ extends TestSuite
 ## opening, he cost 16 to touch: he costs nothing.
 
 const HP := 9999
-const FLOOR_Y := 320.0
+const FLOOR_Y := 464.0
+## How far over the crown he lets Jump go, and how near it he strikes (pass 833): from higher
+## up the cut is spent before he is down to it. Any release from 24 to 64 px climbs free.
+const OVER_CROWN := 44.0
+const CROWN_CUT := 24.0
 const KIT := ["glove", "rune_dagger", "delvers_pick", "boots", "torrent", "stride", "fire", "thunder", "wisplight", "seers_lens", "stillstone"]
 
 func _until(cond: Callable, max_frames: int) -> bool:
@@ -34,7 +38,7 @@ func _world() -> Array:
 	p.hp = HP
 	for k: String in p.abilities:
 		p.abilities[k] = k in KIT
-	p.teleport(cell_feet(10, 19))
+	p.teleport(cell_feet(10, 28))
 	var b: ThaneVorrund = null
 	for i in 60:
 		await frames(1)
@@ -175,11 +179,13 @@ func _climb(w: World, b: ThaneVorrund, turn: int, boots := true, trace := false,
 				p.input.move_x = 1 if dx > 4.0 else (-1 if dx < -4.0 else 0)
 			else:
 				p.input.move_x = 0 if absf(xs[0] - pos.x) < 3.0 else int(signf(xs[0] - pos.x))
-			p.input.jump_held = true
+			# He lets Jump go once he is well over the crown, as on every foothold. (Until pass
+			# 833 the vault stood 98 px over it and stopped a held jump for him.)
+			p.input.jump_held = pos.y > crown_y - OVER_CROWN
 			if need_dj and not dj and p.velocity.y >= -10.0:
 				p.input.jump_pressed = true
 				dj = true
-			if over and absf(dx) < 26.0:
+			if over and absf(dx) < 26.0 and pos.y > crown_y - CROWN_CUT and p.velocity.y > -20.0:
 				p.input.down = true
 				p.input.attack_pressed = f % 2 == 0
 		if trace and f % 3 == 0 and f > 60:
@@ -396,7 +402,7 @@ func test_the_leap_is_aimed_at_his_ground_and_marked_where_it_lands() -> void:
 	var w: World = s[0]
 	var b: ThaneVorrund = s[1]
 	var p := w.player
-	const DAIS_Y := 224.0
+	const DAIS_Y := 368.0
 	# [the hero, the king, which way a step away goes, what to call it]
 	var places := [
 		[Vector2(300, FLOOR_Y), Vector2(550, FLOOR_Y), -1, "the open floor"],
@@ -450,3 +456,104 @@ func test_the_leap_is_aimed_at_his_ground_and_marked_where_it_lands() -> void:
 			_still(p)
 	check(stepped == places.size() * 2, "a step off the mark, begun as he leaves the ground, is clear of the slam everywhere (%d of %d)" % [stepped, places.size() * 2])
 	TimeStop.reset()
+
+
+## Pass 833 (design bible 12.252): the hall fills the view, round the window the flood was
+## stopped in, and there is a throne on the dais he wards himself on.
+func test_the_hall_of_still_water_stands_round_its_window() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var room := w.room
+	var here: Dictionary = w.catalog["vorrhallow/throne_hall"]
+	check(here.size == Vector2i(60, 34) and here.screens == Vector2i(2, 1) and here.map == Vector2i(58, -7),
+		"as large as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	check(is_equal_approx(b.floor_y(), FLOOR_Y) and room.is_solid_at(Vector2(400, b.floor_y() + 4)) and not room.is_solid_at(Vector2(400, b.floor_y() - 4)),
+		"he knows where the floor is (%.0f)" % b.floor_y())
+	var front := b.dais.position
+	check(room.is_solid_at(front + Vector2(4, 4)) and not room.is_solid_at(front + Vector2(-4, 4)) and not room.is_solid_at(front + Vector2(4, -4)),
+		"and where his dais begins (%s)" % front)
+	check(b.dais.size.y == 96.0, "as high over the floor as it was")
+	var flood: StillFlood = null
+	var seat: KingsThrone = null
+	for c in room.get_children():
+		if c is StillFlood:
+			flood = c
+		elif c is KingsThrone:
+			seat = c
+	check(flood != null and seat != null, "the window and the throne stand in it")
+	if flood == null or seat == null:
+		return
+	check_near(flood.global_position.y, b.floor_y(), 0.5, "the window's sill is on the floor")
+	check_near(seat.global_position.y, b.dais.position.y, 0.5, "the throne's step is on the dais")
+	var window := StillFlood.place()
+	var throne := KingsThrone.place()
+	check(window.size.y >= 270.0 and window.size.y > throne.size.y, "the window is the great thing of the hall (%.0f px tall, the throne %.0f)" % [window.size.y, throne.size.y])
+	check(throne.position.x + seat.global_position.x >= b.dais.position.x and throne.end.x + seat.global_position.x <= b.dais.end.x, "the throne stands whole on the dais")
+	for prop: Node2D in [flood, seat]:
+		check(prop.z_index < 0, "%s is behind the fight" % prop.name)
+		check(prop.get_children().any(func(n: Node) -> bool: return n.is_in_group(RoomLight.GROUP)), "and lights the hall")
+	var rim: Variant = b._rest_material.get_shader_parameter("rim")
+	check(rim is Color and (rim as Color).a >= 0.5, "the window's light lies on his edge (%s)" % rim)
+	check_near(float(b._rest_material.get_shader_parameter("rim_from")), flood.global_position.x, 0.5, "from the window's side")
+	check(FoeLight.material_for("vorrhallow", "thane_vorrund").get_shader_parameter("rim") == null, "and on no one else's")
+
+
+## The flood hangs where his wish stopped it, and comes down once he has wept.
+func test_the_stopped_flood_falls_when_he_is_at_rest() -> void:
+	TimeStop.reset()
+	var flood := StillFlood.new()
+	arena.add_child(flood)
+	await frames(2)
+	check(flood.fallen == 0.0, "while he lives it hangs")
+	var low := 9.0
+	var high := 0.0
+	for i in 40:
+		flood._process(StillFlood.SWELL / 40.0)
+		low = minf(low, flood.swell())
+		high = maxf(high, flood.swell())
+	check(low < 0.85 and high > 0.98 and flood.fallen == 0.0, "only its light moves (%.2f to %.2f)" % [low, high])
+	TimeStop.start()
+	var held := flood.swell()
+	flood._process(1.0)
+	check(is_equal_approx(flood.swell(), held), "and the Stillstone holds even that")
+	TimeStop.reset()
+	GameState.set_flag("boss:thane_vorrund")
+	flood._process(StillFlood.FALL * 0.5)
+	check(flood.fallen > 0.3 and flood.fallen < 0.7, "once he is beaten it comes down (%.2f)" % flood.fallen)
+	flood._process(StillFlood.FALL)
+	await frames(2)
+	check(flood.fallen == 1.0 and flood.get_child_count() == 0, "and is gone, with its light")
+	flood.queue_free()
+	var after := StillFlood.new()
+	var seat := KingsThrone.new()
+	arena.add_child(after)
+	arena.add_child(seat)
+	await frames(2)
+	check(after.fallen == 1.0 and after.get_child_count() == 0, "from then on the window is dry")
+	check(seat.breath() == 0.0 and seat.get_child_count() == 0, "and the throne's glass is dark")
+	after.queue_free()
+	seat.queue_free()
+
+
+## The one wind-up that can't be parried is the one that burns: a deep crouch, the axe hauled
+## up clear of him, and a light on its blade that grows until he goes.
+func test_the_leaps_axe_stands_clear_of_him_and_kindles() -> void:
+	for sheet: String in [ThaneVorrund.SHEET, ThaneVorrund.CRACKED_SHEET]:
+		var s := Sheet.get_sheet(sheet)
+		var last: int = (s.animations.leap_tell.frames as Array).size() - 1
+		var at := (Enemy.tell_point(sheet, "leap_tell", last) - (s.origin as Vector2)) / float(s.density)
+		check(at.y < -ThaneVorrund.STANDING.y and at.x < -ThaneVorrund.STANDING.x, "%s: the blade hangs behind him, over his crown's height (%s)" % [sheet, at])
+	var b := ThaneVorrund.new()
+	arena.add_child(b)
+	await frames(1)
+	b.set_physics_process(false)
+	var seen: Array[float] = []
+	for k: float in [0.1, 0.5, 0.95]:
+		b.set_state("leap_tell")
+		b.state_time = b.tell(ThaneVorrund.LEAP_TELL) * k
+		seen.append(b.kindled())
+	check(seen[0] < 0.2 and seen[0] < seen[1] and seen[1] < seen[2] and seen[2] > 0.9, "the light grows through the tell (%s)" % [seen])
+	b.set_state("chop_tell")
+	check(b.kindled() == 0.0, "and no other wind-up has it")
+	b.queue_free()
