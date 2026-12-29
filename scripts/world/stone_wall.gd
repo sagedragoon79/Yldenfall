@@ -38,11 +38,12 @@ const DETAIL := [1.0, 0.55, 0.12]
 const CAP := 10
 const SOFFIT := 5
 const FACE := 2
-## Zones whose wall is grown, not laid (design bible 12.243): bark (`tools/art/barkgen.py`)
-## and the Everbloom's petals (`tools/art/fleshgen.py`, 12.250).
+## Zones whose wall is grown, not laid (design bible 12.243): bark (`tools/art/barkgen.py`),
+## the Everbloom's petals (`tools/art/fleshgen.py`, 12.250) and the Heartwood's roots
+## (`tools/art/heartgen.py`, 12.259).
 ## The drawing runs on through a footing and up to a slope's own trim, since no joint has to
 ## meet the tile's, and the wall falls away faster behind the lit edge. Its hollows are holes, so they show at any depth.
-const GROWN: Array[String] = ["boughs", "evercrown"]
+const GROWN: Array[String] = ["boughs", "evercrown", "heartwood"]
 const GROWN_TONES := [1.0, 0.7, 0.48]
 
 var _tex: Texture2D

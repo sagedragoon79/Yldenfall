@@ -87,8 +87,8 @@ func test_the_wall_lies_over_every_layer_and_leaves_the_edges() -> void:
 				check(false, "%s: the wall runs over an edge at %s" % [zone, v[0]])
 				return
 		check(true, "%s: the edges stay" % zone)
-	var bark := _hall("heartwood")
-	check(_wall(bark.tiles) == null, "bark is not laid stone")
+	var wood := _hall("haar")
+	check(_wall(wood.tiles) == null, "driftwood is not laid stone")
 
 
 ## The wall darkens on a slope: wherever cells or layers meet, they meet at one tone.

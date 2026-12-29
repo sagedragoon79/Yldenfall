@@ -3552,6 +3552,15 @@ def test_the_shipped_petal_wall_is_fresh():
         assert shipped.tobytes() == made.tobytes(), f"assets/tiles/evercrown_{name}.png is stale: run fleshgen.py"
 
 
+def test_the_shipped_root_wall_is_fresh():
+    # The Heartwood's grown-together roots as one drawing (bible 12.259, pass 836).
+    from PIL import Image
+    import heartgen
+    for name, made in zip(("wall", "plates"), heartgen.sheet()):
+        shipped = Image.open(tg.TILES / f"heartwood_{name}.png").convert(made.mode)
+        assert shipped.tobytes() == made.tobytes(), f"assets/tiles/heartwood_{name}.png is stale: run heartgen.py"
+
+
 def test_few_pores_open_along_the_evercrowns_edges():
     # A white dot in every other cell ran the length of each floor (bible 12.250).
     T = tg.T

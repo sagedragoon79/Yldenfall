@@ -5113,7 +5113,7 @@ The grades of passes 828 to 830 all named the Evercrown's walls: "hex scales", "
 
 The first drawing had round folds, with pores in twos and crystals in the hollows. It read as rubble, eyes and teeth. A long shape that lies along a sweep reads as grown, and a round one as laid.
 
-- **Not done here.** The Heartwood and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
+- **Not done here.** The Heartwood (done in pass 836, 12.259) and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
 
 Judged by eye at 1x in seven rooms of the Evercrown and two of the Boughs (`shots/pass-831-evercrown-walls.png`). `tests/test_petal_wall.gd`, and `test_the_shipped_petal_wall_is_fresh` and `test_few_pores_open_along_the_evercrowns_edges` in `tools/art/test_tilegen.py`.
 
@@ -5233,6 +5233,22 @@ The grades of passes 833 and 834 named small foes "sunk in the scene": the Everc
 The rule: a foe's body has a light end and a dark end, and the light end is its head.
 
 Judged by eye at 1x and 4x in thirteen rooms of seven zones, most beside the frame from before (`shots/pass-835-small-foes.png`). `test_a_small_foe_is_lit_from_over_it` (`tests/test_foe_light.gd`) holds the order of the tones, the step from helm to boot in every zone, the Boughs' share, a foe that flies about its middle, and a guardian without it.
+
+### 12.259 The Heartwood's walls are one drawing of roots (pass 836)
+
+The grades of passes 826 to 835 kept naming the Heartwood's bark: "terrain as wallpaper", "visibly tiled", and at pass 835 the worst of any zone. It was one 32 px tile of short strands (12.92). Over masses thirty tiles wide it read as brickwork, and it went to black in a stair of squares.
+
+- **The wall is one seamless drawing** of 40 by 24 tiles (`tools/art/heartgen.py`), laid by `StoneWall` as a grown wall, as the Boughs' bark is (12.243).
+- **The Boughs show bark; this is the wood under it.** Roots have grown into one another. Each tapers to both ends, and the great ones, up to nineteen tiles long, pass over the small and throw a thin shade on them.
+- **One grain.** It runs mostly upright, wanders across the wall and parts round three burls. No root's side stands straight for two tiles: one that did, over three, read as a break in the wall.
+- **A step under the edge.** The drawing's body is a step down the ramp from the edge tiles' wood. In the first try it was level with it, and the walls went orange and outshone the floor.
+- **The dark falls by roots**, a soffit's shade ends on no line, and what hangs from a ceiling hangs in one shade, as in every grown wall. The hollows are rotted holes with roots grown down across them.
+
+Sap set in the seams was tried and taken out: at 1x it read as stray yellow blocks.
+
+- **Not done here.** The Haar still scatters tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before. No collision changed.
+
+Judged by eye at 1x in ten rooms (`shots/pass-836-heartwood-walls.png`). `tests/test_root_wall.gd`, and `test_the_shipped_root_wall_is_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

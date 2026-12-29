@@ -30,6 +30,7 @@ const SUITES := [
 	preload("res://tests/test_stone_wall.gd"),
 	preload("res://tests/test_bark_wall.gd"),
 	preload("res://tests/test_petal_wall.gd"),
+	preload("res://tests/test_root_wall.gd"),
 	preload("res://tests/test_room_floors.gd"),
 	preload("res://tests/test_standout.gd"),
 	preload("res://tests/test_rain_landing.gd"),
