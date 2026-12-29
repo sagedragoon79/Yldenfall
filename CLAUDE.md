@@ -44,6 +44,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Heart Stair's lesser heart (bible 12.247), from its two PixelLab pictures: `python3 tools/art/lesser_heart.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Drowned Market's great scale (bible 12.248), from its PixelLab picture: `python3 tools/art/great_scale.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Drift Well's hung shard and its loose stones (bible 12.249), from its PixelLab picture: `python3 tools/art/hung_shard.py` (`--sheet OUT.png` to look at it).
+- The Sky Steps' great belfry and its two broken towers (bible 12.251), from their PixelLab pictures: `python3 tools/art/great_belfry.py` and
+  `broken_towers.py` (`--sheet OUT.png`). Paint a large landmark over a flat blockout on a green key, background kept, or it comes out a third too small.
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.

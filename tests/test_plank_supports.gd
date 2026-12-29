@@ -183,7 +183,8 @@ func test_plank_a_spires_deck_floats_on_a_keel() -> void:
 		var hangs := sh.supports.filter(func(s: Dictionary) -> bool: return s.kind == "hang")
 		check(hangs.is_empty(), "no hanger rises in the sky steps: %d" % hangs.size())
 		check(sh.bridles.is_empty(), "and no bridle: %d" % sh.bridles.size())
-		check(sh.keels.size() >= 6, "its decks float on keels: %d" % sh.keels.size())
+		var alone := PlankSupports.runs(sky._planks).filter(func(r: Vector3i) -> bool: return not BrokenTower.backs(sky.towers, r))
+		check(sh.keels.size() == alone.size() and alone.size() >= 1, "each deck that is no tower's floor floats on a keel: %d of %d" % [sh.keels.size(), alone.size()])
 		var blocked: Dictionary = sky._solid_look.duplicate()
 		blocked.merge(sky._planks)
 		var clear := true

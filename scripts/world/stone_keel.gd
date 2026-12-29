@@ -22,8 +22,8 @@ const TILE := 16
 ## The zones whose stones float.
 const ZONES := ["spires"]
 ## The keel's tones: rim, lit, mid, shadow (the Spires islands' rock, tilegen
-## ISLAND_ROCK: crystal-3, crystal-2, crystal-1, night-1) and the outline (night-0).
-const ROCK := ["a736aa", "712b78", "421e48", "2c2541"]
+## ISLAND_ROCK, with its rim and lit face in the play stone's own greys: stone-3, night-2, crystal-1, night-1; pass 832) and the outline (night-0).
+const ROCK := ["645e82", "44386b", "421e48", "2c2541"]
 const LINE := "120f19"
 ## The deepest a keel hangs below its block, world px, and the shallowest its
 ## deepest spur may be.
@@ -74,6 +74,16 @@ func _process(delta: float) -> void:
 ## slopes (cell -> true for a west one, as `Room._haunch_cells` gives them).
 static func plan(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_value: int, haunches := {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	for mass: Array[Vector2i] in floating(solid, size):
+		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value, haunches)
+		if not keel.pixels.is_empty():
+			out.append(keel)
+	return out
+
+
+## The masses themselves, cell by cell: cheap, where a keel's pixels are not.
+static func floating(solid: Dictionary, size: Vector2i) -> Array:
+	var out := []
 	var seen := {}
 	var cells: Array = solid.keys()
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
@@ -94,11 +104,8 @@ static func plan(solid: Dictionary, blocked: Dictionary, size: Vector2i, seed_va
 				if solid.has(n) and not seen.has(n):
 					seen[n] = true
 					stack.append(n)
-		if anchored:
-			continue
-		var keel := StoneKeel.keel_for(mass, blocked, size, seed_value, haunches)
-		if not keel.pixels.is_empty():
-			out.append(keel)
+		if not anchored:
+			out.append(mass)
 	return out
 
 

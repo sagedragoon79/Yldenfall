@@ -340,10 +340,10 @@ func test_boughs_state_survives_a_save_round_trip() -> void:
 
 
 
-## Pass 822 (bible 12.241): the grades named the Sky Steps the worst of the "rooms
-## assembled from tiles": eight slabs of one size in a brick shaft. The room is as wide
-## as the view now, one ruin outweighs everything else in the air, the footings come in
-## several sizes, and what was found there lies where it lay.
+## Passes 822 and 832 (bible 12.241 and 12.251): the grades named the Sky Steps the worst of
+## the "rooms assembled from tiles". The room is as wide as the view, one island outweighs
+## everything else in the air and carries the great belfry, the ledges are floors of two
+## broken towers, and what was found there lies where it lay.
 func test_the_sky_steps_hang_round_one_great_ruin() -> void:
 	var id := "spires/sky_steps"
 	var w := make_world({}, id)
@@ -364,12 +364,79 @@ func test_the_sky_steps_hang_round_one_great_ruin() -> void:
 	for run: Vector3i in PlankSupports.runs(w.room._planks):
 		widths[run.z - run.y + 1] = true
 	check(widths.size() >= 5, "footings of five widths or more (%s)" % [widths.keys()])
+	# The belfry stands on the great island, under open sky.
+	var kids := w.room.get_children()
+	var belfries := kids.filter(func(c: Node) -> bool: return c is GreatBelfry)
+	check(belfries.size() == 1, "one great belfry (%d)" % belfries.size())
+	if belfries.size() == 1:
+		var at: Vector2 = belfries[0].position
+		var stands := Rect2(at + GreatBelfry.place().position, GreatBelfry.place().size)
+		var row := floori(at.y / Room.TILE)
+		var footed := true
+		for x in range(floori(stands.position.x / Room.TILE) + 1, floori(stands.end.x / Room.TILE)):
+			footed = footed and w.room.looks_solid(Vector2i(x, row))
+		check(footed, "its whole foot is on the island")
+		var clear := true
+		for x in range(floori(stands.position.x / Room.TILE), ceili(stands.end.x / Room.TILE)):
+			clear = clear and not w.room.looks_solid(Vector2i(x, floori(stands.position.y / Room.TILE)))
+		check(clear, "and open air is over its top")
+		check(stands.size.y >= 200.0, "it is three heroes tall or more (%.0f px)" % stands.size.y)
+	# Four of the five decks are floors of the two towers; only one drifts alone.
+	var towers := w.room.towers
+	check(towers.size() == 2 and kids.filter(func(c: Node) -> bool: return c is BrokenTower).size() == 2, "two broken towers (%d)" % towers.size())
+	var floors := PlankSupports.runs(w.room._planks).filter(func(r: Vector3i) -> bool: return BrokenTower.backs(towers, r))
+	check(floors.size() == 4, "four ledges are floors of a tower (%d)" % floors.size())
+	var held := w.room.get_node("PlankSupports") as PlankSupports
+	check(held.keels.size() == PlankSupports.runs(w.room._planks).size() - floors.size(), "and take no keel of their own (%d keels)" % held.keels.size())
+	# No cliff is a straight wall, and no gap in its thorns lets a climber past.
+	for side: int in [0, 1]:
+		var depths := {}
+		var gaps := 0
+		for y in range(13, 38):
+			var x := 1 if side == 0 else 58
+			var step := 1 if side == 0 else -1
+			while w.room.looks_solid(Vector2i(x, y)):
+				x += step
+			depths[x] = true
+			var hurts := kids.any(func(c: Node) -> bool: return c is ThornBulb and Vector2i((c.position / Room.TILE).floor()) == Vector2i(x, y))
+			gaps += 0 if hurts else 1
+		check(depths.size() >= 3 and gaps == 0, "the %s cliff steps in and out (%d faces), thorns all the way (%d gaps)" % ["west" if side == 0 else "east", depths.size(), gaps])
 	var chest := Vector2i(-1, -1)
-	for c in w.room.get_children():
+	for c in kids:
 		if c is Chest:
 			chest = Vector2i(((c as Chest).position / Room.TILE).floor())
-	check(chest.x == 6, "the purse is on its island (%s)" % chest)
+	check(chest.x == 6, "the purse is on its floor (%s)" % chest)
 	w.queue_free()
+	await frames(1)
+
+
+## Pass 832: the belfry's fire is a picture of its own, on the master palette, and it
+## flickers, but never out; the Stillstone holds it. The towers stand darker than play.
+func test_the_great_belfrys_fire_burns_and_can_be_held() -> void:
+	var belfry := GreatBelfry.new()
+	arena.add_child(belfry)
+	var low := 2.0
+	var high := 0.0
+	for i in 200:
+		belfry._process(0.03)
+		low = minf(low, belfry.flame())
+		high = maxf(high, belfry.flame())
+	check(low >= GreatBelfry.LOW - 0.01 and high > low + 0.1, "the fire flickers and never goes out (%.2f to %.2f)" % [low, high])
+	var fire := belfry.get_children().filter(func(c: Node) -> bool: return c is FallLight)
+	check(fire.size() == 1 and fire[0].position == GreatBelfry.FIRE, "it lights the stone from the basket")
+	var art := GreatBelfry.ART.get_image()
+	var lit := 0
+	var near := 0
+	var from := GreatBelfry.cell(1)
+	for y in int(from.size.y):
+		for x in int(from.size.x):
+			if art.get_pixel(int(from.position.x) + x, y).a > 0.0:
+				lit += 1
+				var world := GreatBelfry.place().position + Vector2(x, y) / GreatBelfry.DENSITY
+				near += 1 if world.distance_to(GreatBelfry.FIRE) < 14.0 else 0
+	check(lit > 300 and near > 60, "the fire is a picture of its own (%d px, %d in the basket)" % [lit, near])
+	check(BrokenTower.TONE.get_luminance() < 0.7, "the towers stand back in value")
+	belfry.queue_free()
 	await frames(1)
 
 
