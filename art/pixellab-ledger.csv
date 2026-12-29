@@ -1797,3 +1797,4 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-28,generate-image-v2,houses/carillon_grocer/paint,25.0 generations,"done 0b7cfd8c-495c-46b7-8e22-a3d71df9db18, 1 image(s)","House retake at the hero's scale, carillon_grocer, taller door guide. Kept. Subscription generations"
 2026-12-28,generate-image-v2,houses/kettleforge_larder/paint,25.0 generations,"done 84e6bb8e-1a10-49fe-b1a9-1fcf2632a26b, 1 image(s)","House retake at the hero's scale, kettleforge_larder, taller door guide. Kept. Subscription generations"
 2026-12-28,generate-image-v2,houses/amberlee_stump/paint,25.0 generations,"unfetched, id not kept","House retake, amberlee_stump: paid twice by a rerun after the script crashed on Windows renaming result.json. Subscription generations"
+2026-12-28,mcp create_image_pro,scenery/hung_shard,$0.00,done 452845c6-ce73-4267-86ea-b9d0644be5ed,"The Drift Well's hung shard, 384x576. Kept, first try. 25 generations (subscription)"

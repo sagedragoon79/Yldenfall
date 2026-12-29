@@ -42,6 +42,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Marsh Road's punt in its bog oak (bible 12.246), from its PixelLab picture: `python3 tools/art/scribes_punt.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Heart Stair's lesser heart (bible 12.247), from its two PixelLab pictures: `python3 tools/art/lesser_heart.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Drowned Market's great scale (bible 12.248), from its PixelLab picture: `python3 tools/art/great_scale.py` (`--sheet OUT.png` to look at it, lit and dark).
+- The Drift Well's hung shard and its loose stones (bible 12.249), from its PixelLab picture: `python3 tools/art/hung_shard.py` (`--sheet OUT.png` to look at it).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.

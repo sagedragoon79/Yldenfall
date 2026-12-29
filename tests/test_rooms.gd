@@ -523,6 +523,121 @@ func test_the_great_bud_goes_dark_with_the_everbloom() -> void:
 	await frames(1)
 
 
+## Pass 830 (design bible 12.249): the Drift Well fills the view round one landmark, a
+## shard of the meteor that hangs in the great updraft. Every foe and door it had is here.
+func test_the_drift_well_rises_round_the_hung_shard() -> void:
+	var id := "evercrown/drift_well"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 45) and here.screens == Vector2i(1, 2) and here.map == Vector2i(64, -11),
+		"as wide as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var shards := room.get_children().filter(func(n: Node) -> bool: return n is HungShard)
+	check(shards.size() == 1, "one shard")
+	var shard: HungShard = shards[0]
+	var hangs := Rect2(shard.global_position + HungShard.place().position, HungShard.place().size)
+	check(hangs.size.y > 190.0, "it is three times a man's height (%s)" % hangs)
+	var swept := hangs.grow(HungShard.RIDE)
+	var clear := true
+	for y in range(int(swept.position.y), int(swept.end.y), 8):
+		for x in range(int(swept.position.x), int(swept.end.x), 8):
+			clear = clear and not room.is_solid_at(Vector2(x, y))
+	check(clear, "it hangs clear of roof and floor, through its whole ride")
+	check(room.is_solid_at(shard.global_position + Vector2(0, 2)) and hangs.end.y < shard.global_position.y - 32.0, "over ground it doesn't touch")
+	var drifts := room.get_children().filter(func(n: Node) -> bool: return n is GravityDrift)
+	var great := drifts.filter(func(d: GravityDrift) -> bool: return d.pixel_rect().encloses(hangs))
+	check(drifts.size() == 3 and great.size() == 1, "of three updrafts it hangs in one (%d, %d)" % [drifts.size(), great.size()])
+	# No jump of the hero's own reaches the way out: the shard's updraft is the way.
+	var grid := FileAccess.get_file_as_string(World.room_path(id))
+	var up := Reach.new({id: grid}, {}, true).reachable(Reach.key(id, 3, 39))
+	check(up.has(Reach.key(id, 6, 16)) and up.has(Reach.key(id, 57, 12)), "with no ability, the drift carries you to the shrine and the way out")
+	var still := Reach.new({id: grid.replace("v", ".")}, {}, true).reachable(Reach.key(id, 3, 39))
+	check(not still.has(Reach.key(id, 28, 30)) and not still.has(Reach.key(id, 57, 12)), "and without it you stay at the foot")
+	var levels := {}
+	for k: String in up:
+		levels[Reach.unkey(k)[2]] = true
+	check(levels.size() >= 9, "its floors stand at nine heights or more (%s)" % [levels.keys()])
+	var foes := {}
+	for n in room.get_children():
+		if n is Enemy:
+			var kind := String((n.get_script() as Script).get_global_name())
+			foes[kind] = int(foes.get(kind, 0)) + 1
+	check(foes == {"GlassSlug": 1, "ClockworkHound": 1, "Hornet": 1, "CrystalDwarf": 1, "LanternGhost": 1, "ShadeKnight": 1},
+		"the six foes it had are here (%s)" % foes)
+	# An old save's rest, at the shrine as it stood, wakes at the shrine as it stands.
+	var old := GameState.fresh()
+	old.save_room = id
+	old.save_pos = [200.0, 256.0]
+	var now: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(old)))
+	var again: Dictionary = GameState.sanitize(JSON.parse_string(JSON.stringify(now)))
+	var shrine: Node2D = room.get_children().filter(func(n: Node) -> bool: return n is SaveShrine)[0]
+	var woke := Vector2(now.save_pos[0], now.save_pos[1])
+	check(woke.distance_to(shrine.global_position) < 24.0 and room.is_solid_at(woke + Vector2(0, 4)) and not room.is_solid_at(woke + Vector2(0, -4)),
+		"an old save wakes at the shrine (%s, %s)" % [woke, shrine.global_position])
+	check(again.save_pos == now.save_pos, "and is moved once only")
+	w.queue_free()
+	await frames(1)
+
+
+## The shard rides the updraft with its loose stones, each on its own path, and the
+## Stillstone holds them all. It is on the zone's colors: no red (12.48).
+func test_the_hung_shard_rides_its_own_updraft() -> void:
+	var shard := HungShard.new()
+	arena.add_child(shard)
+	await frames(2)
+	check(shard.get_children().filter(func(n: Node) -> bool: return n.is_in_group(RoomLight.GROUP)).size() == 1, "it is a light in the room")
+	var low := 9.0
+	var high := -9.0
+	var dim := 9.0
+	var firsts: Array[Vector2] = []
+	var strays: Array[float] = []
+	for i in HungShard.LOOSE.size():
+		firsts.append(shard.stone_at(i))
+		strays.append(0.0)
+	for s in 70:
+		shard._process(HungShard.RIDE_TIME / 70.0)
+		low = minf(low, shard.ride())
+		high = maxf(high, shard.ride())
+		dim = minf(dim, shard.glow())
+		for i in strays.size():
+			strays[i] = maxf(strays[i], shard.stone_at(i).distance_to(firsts[i]))
+	check(low <= -3.5 and high >= 3.5 and dim < 0.8, "it rides up and down, and dims as it sinks (%.1f to %.1f, %.2f)" % [low, high, dim])
+	check(strays.min() > 3.0 and strays.max() < 20.0, "every loose stone drifts, and near its place (%.1f to %.1f)" % [strays.min(), strays.max()])
+	var body := HungShard.place()
+	var apart := true
+	for i in HungShard.LOOSE.size():
+		apart = apart and not body.grow_individual(-24, 0, -24, 0).has_point(HungShard.SPLIT + shard.stone_at(i))
+		apart = apart and int(HungShard.LOOSE[i][1]) < HungShard.STONES
+	check(apart, "and none lies over the shard's middle")
+	shard.queue_free()
+	var master := {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
+	for hex: String in data.colors:
+		master[Color(hex).to_rgba32()] = true
+	var art := HungShard.ART.get_image()
+	var foot := art.get_height() - int(HungShard.CELL)
+	var off := {}
+	var red := 0
+	var burns := 0
+	var lit := 0
+	for y in art.get_height():
+		for x in art.get_width():
+			var c := art.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			if not master.has(c.to_rgba32()):
+				off[c.to_html()] = true
+			red += int(c.s > 0.5 and (c.h < 0.05 or c.h > 0.95) and c.v > 0.3)
+			if y < foot and x >= art.get_width() / 2:
+				lit += 1
+				burns += int(c.b >= c.r)
+	check(off.is_empty(), "it is on the master palette (%s)" % [off.keys()])
+	check(red == 0, "nothing on it is red (%d)" % red)
+	check(lit > 3000 and burns == lit, "its light is a picture of its own, and all of it cold (%d of %d)" % [burns, lit])
+	await frames(1)
+
+
 ## Pass 829 (design bible 12.248): the Drowned Market fills the view round one landmark,
 ## the great scale that weighed its ore. Every foe, find, person and door it had is here.
 func test_the_drowned_market_stands_round_its_great_scale() -> void:
@@ -2303,7 +2418,7 @@ func test_the_drift_well_lifts_you_up_its_ledges() -> void:
 	var p := w.player
 	p.max_hp = 9999
 	p.hp = 9999
-	p.teleport(cell_feet(18, 42))
+	p.teleport(cell_feet(24, 39))
 	await frames(10)
 	# A full jump straight up the first pocket, then drift right onto the ledge nine tiles up.
 	p.input.jump_pressed = true
@@ -2311,10 +2426,10 @@ func test_the_drift_well_lifts_you_up_its_ledges() -> void:
 	var landed := false
 	for i in 240:
 		await frames(1)
-		if p.global_position.y < cell_feet(18, 33).y - 8.0:
+		if p.global_position.y < cell_feet(24, 30).y - 8.0:
 			p.input.move_x = 1
 		if p.is_on_floor() and i > 10:
-			landed = p.global_position.y <= cell_feet(20, 33).y + 1.0
+			landed = p.global_position.y <= cell_feet(28, 30).y + 1.0
 			break
 	p.input.move_x = 0
 	p.input.jump_held = false

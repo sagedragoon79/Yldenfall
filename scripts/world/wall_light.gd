@@ -6,7 +6,8 @@ extends Node2D
 ## Every face of the ground that looks at a fixed light, near enough and with
 ## nothing between, takes that light's color along its lip: whole where the face
 ## is square to the light, less as it turns away or lies farther off, and down
-## in steps into the stone behind. A ramp's top is a face too.
+## in steps into the stone behind. A ramp's top is a face too, and a haunch's underside;
+## the square faces behind them are inside the stone, and take none (12.249).
 ##
 ## It lies over the edge and floor shades (a light undoes a shadow) and under
 ## every actor. A second one on the secret layer lights the covers, so a lit wall
@@ -42,8 +43,8 @@ func _ready() -> void:
 
 
 ## `solid` is the room's ground by cell, and `slopes` its sloped cells: true for a
-## ramp that rises to the east, false for one that rises to the west, null for a
-## haunch, which is not lit. Light passes over them all.
+## ramp that rises to the east, false for one that rises to the west, and the grid's
+## own mark for a haunch (`` ` `` or `'`). Light passes over them all.
 func setup(solid: Dictionary, slopes: Dictionary, only := {}, skip := {}) -> void:
 	_solid = solid
 	_slopes = slopes
@@ -98,11 +99,10 @@ func _add(from: Vector2, color: Color, reach: float, strength: float) -> void:
 			if not _only.is_empty() and not _only.has(cell):
 				continue
 			if _slopes.has(cell):
-				if _slopes[cell] != null:
-					_add_ramp(cell, from, color, reach, strength)
+				_add_slant(cell, from, color, reach, strength)
 				continue
 			for face: Vector2i in FACES:
-				if _solid.has(cell + face) and not _slopes.has(cell + face):
+				if _solid.has(cell + face) and (not _slopes.has(cell + face) or backs(_slopes[cell + face], face)):
 					continue
 				var middle := Vector2(cell * TILE) + Vector2(8, 8) + Vector2(face) * 8.0
 				if (from - middle).dot(Vector2(face)) <= 0.0 or not sees(from, middle + Vector2(face), _solid, _slopes):
@@ -113,15 +113,33 @@ func _add(from: Vector2, color: Color, reach: float, strength: float) -> void:
 					_hold([cell, face, i], color, PEAK * strength * share(from, reach, at, Vector2(face)))
 
 
-## A ramp's top, lit along its diagonal.
-func _add_ramp(cell: Vector2i, from: Vector2, color: Color, reach: float, strength: float) -> void:
-	var east: bool = _slopes[cell]
-	var out := Vector2(-1.0 if east else 1.0, -1.0).normalized()
+## The way a slope's diagonal looks: up from a ramp, down from a haunch.
+static func looks(slope: Variant) -> Vector2:
+	if slope is bool:
+		return Vector2(-1.0 if slope else 1.0, -1.0)
+	return Vector2(1.0 if slope == "`" else -1.0, 1.0)
+
+
+## Whether a slope's stone half covers the face of the cell that looks `face` at it.
+static func backs(slope: Variant, face: Vector2i) -> bool:
+	return looks(slope).dot(Vector2(face)) > 0.0
+
+
+## A ramp's top or a haunch's underside, lit along its diagonal.
+func _add_slant(cell: Vector2i, from: Vector2, color: Color, reach: float, strength: float) -> void:
+	var out := looks(_slopes[cell]).normalized()
 	if not sees(from, Vector2(cell * TILE) + Vector2(8, 8) + out, _solid, _slopes):
 		return
 	for i in TILE / RUN:
-		var at := Vector2(cell * TILE) + ramp_top(i, east) + Vector2(RUN * 0.5, 0.0)
-		_hold([cell, Vector2i.UP, i], color, PEAK * strength * share(from, reach, at, out))
+		var at := Vector2(cell * TILE) + slant(i, _slopes[cell]) + Vector2(RUN * 0.5, 0.0)
+		_hold([cell, Vector2i(0, int(signf(out.y))), i], color, PEAK * strength * share(from, reach, at, out))
+
+
+## The left end of piece `i` of a slope's diagonal, in its cell, on its stone side.
+static func slant(i: int, slope: Variant) -> Vector2:
+	if slope is bool:
+		return ramp_top(i, slope)
+	return Vector2(i * RUN, TILE - (i + 1) * RUN if slope == "`" else i * RUN)
 
 
 ## The top left of piece `i` of a ramp's top, in its cell.
@@ -153,7 +171,7 @@ func _draw() -> void:
 		var along := Vector2(absi(face.y), absi(face.x))
 		var start := Vector2((key[0] as Vector2i) * TILE) + Vector2(8, 8) + out * 8.0 + along * (int(key[2]) * RUN - 8.0)
 		if _slopes.has(key[0]):
-			start = Vector2((key[0] as Vector2i) * TILE) + ramp_top(key[2], _slopes[key[0]])
+			start = Vector2((key[0] as Vector2i) * TILE) + slant(key[2], _slopes[key[0]])
 		var c: Color = _lit[key]
 		for step: Array in DEPTH:
 			var a := c.a * float(step[2])
