@@ -995,7 +995,13 @@ func test_victims_lamps_burn_pockets_in_the_fog() -> void:
 			seen = l.z >= 80.0
 	check(seen, "and the fog clears a pocket around its flame")
 	check(w.fog.clear_at(lamp.global_position + Vector2(0, 20)) > 0.5, "so the street under it can be seen")
-	check(w.fog.clear_at(lamp.global_position + Vector2(170, 0)) < 0.5, "while the dark between the lamps stays dark")
+	# Between two lamps, off the lit windows, wherever the houses stand.
+	var dark := 0
+	var next_lamp := lamps[1] as TownLamp
+	for x in range(int(lamp.global_position.x), int(next_lamp.global_position.x), 16):
+		if w.fog.clear_at(Vector2(x, lamp.global_position.y)) < 0.1:
+			dark += 1
+	check(dark >= 3, "while the dark between the lamps stays dark (%d tiles)" % dark)
 	# The door east is the Feather Hollow's west shelf.
 	w._enter("haar/feather_hollow")
 	await frames(2)

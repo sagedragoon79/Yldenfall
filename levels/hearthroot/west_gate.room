@@ -5,6 +5,10 @@ screens: 1, 1
 sign: 8, 30, Hearthroot, the root town.|Press Up to read signs, talk to people and go through doors.|Arrows move. Z jumps: hold it to jump higher. X attacks. Q drinks a Sapflask. Tab opens the map.
 npc: 30, 30, townsfolk_gate
 door: 1, hearthroot/plaza, 1
+backdrop: roottown
+prop: 27, 30, scatter_hearthroot_spear_rack
+prop: 33, 30, scatter_hearthroot_notices
+prop: 38, 30, scatter_hearthroot_hay
 ---
 ############################################################
 ############################################################

@@ -695,7 +695,7 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 				var house := HouseFront.new()
 				house.look = kind.trim_prefix("house_")
 				_spawn(house, pos)
-			elif kind in SetPiece.NAMES:
+			elif kind in SetPiece.NAMES or (kind.begins_with("scatter_") and Sheet.exists(kind)):
 				var piece := SetPiece.new()
 				piece.sheet = kind
 				_spawn(piece, pos)

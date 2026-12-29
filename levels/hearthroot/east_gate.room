@@ -9,6 +9,11 @@ prop: 24, 30, lift
 sign: 32, 30, The East Gate.|Beyond the stair, the Heartwood. Nobody has come back up it this month.
 door: 1, hearthroot/market, 2
 door: 2, heartwood/entrance, 1
+backdrop: roottown
+prop: 5, 30, scatter_hearthroot_woodpile
+prop: 10, 30, scatter_hearthroot_cart
+prop: 15, 30, scatter_hearthroot_hay
+prop: 20, 30, scatter_hearthroot_spear_rack
 ---
 ############################################################
 ############################################################

@@ -4118,7 +4118,7 @@ func test_each_market_keeper_stands_before_their_shop() -> void:
 ## Bible 13.6: a set piece's building stays still; only its fire, smoke and lamps move.
 func test_a_set_pieces_fire_and_smoke_move_while_the_building_stays_still() -> void:
 	for name: String in SetPiece.EFFECTS:
-		check(name in SetPiece.NAMES, "%s has living parts and is a set piece" % name)
+		check(name in SetPiece.NAMES or (name.begins_with("scatter_") and Sheet.exists(name)), "%s has living parts and is a set piece" % name)
 		for e: Dictionary in SetPiece.EFFECTS[name]:
 			check(String(e.kind) in ["fire", "smoke", "lamp", "light"], "%s: %s is a kind the piece draws" % [name, e.kind])
 	var piece := SetPiece.new()
