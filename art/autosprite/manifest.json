@@ -1285,7 +1285,7 @@
   "colors": 52,
   "density": 2,
   "ramps": ["night", "bark", "leaf", "gold"],
-  "height": 36,
+  "height": 60,
   "reference": "idle",
   "gain": 1.2,
   "rim": {"color": [170, 215, 245], "mix": 0.35},

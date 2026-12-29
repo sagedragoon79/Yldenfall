@@ -25,8 +25,11 @@ const THRUST_DAMAGE := 16
 ## The lance, in his local space facing right: from the grip to the thorn.
 const LANCE_FROM := 10.0
 const LANCE_TO := 72.0
-const LANCE_Y := -18.0
+const LANCE_Y := -30.0
 const LANCE_HALF := 6.0
+## Stripped, he holds it higher: the ledge is where his lance is drawn. The blow
+## itself keeps one height, so a crouch never lets it pass (bible 6.15).
+const BARE_LANCE_Y := -35.0
 const ROOTED := 1.1
 const COOLDOWN := 0.8
 const BARK := 3
@@ -46,7 +49,7 @@ func _init() -> void:
 	gold_max = 12
 	xp = 20
 	contact_damage = CONTACT
-	body_size = Vector2(18, 32)
+	body_size = Vector2(20, 54)
 	knockback = 40.0
 
 
@@ -74,7 +77,7 @@ func bough_solid() -> bool:
 
 func _set_bough(on: bool) -> void:
 	if on:
-		_bough.position = Vector2(facing * (LANCE_FROM + LANCE_TO + 8.0) * 0.5, LANCE_Y)
+		_bough.position = Vector2(facing * (LANCE_FROM + LANCE_TO + 8.0) * 0.5, LANCE_Y if bark > 0 else BARE_LANCE_Y)
 	_bough_shape.set_deferred("disabled", not on)
 
 
@@ -103,6 +106,8 @@ func burn_bark() -> void:
 	if bark <= 0 or dead:
 		return
 	bark = 0
+	if bough_solid():
+		_set_bough(true)
 	var d := Dust.new()
 	d.setup("embers")
 	get_parent().add_child(d)
@@ -232,4 +237,4 @@ func _draw() -> void:
 	if bark > 0 and bark < BARK and not dead:
 		# Pale scars where plates came off.
 		for i in BARK - bark:
-			draw_rect(Rect2(Vector2(-4.0 + i * 4.0 * facing, -30.0 + i * 6.0), Vector2(3, 3)), Color(0.87, 0.74, 0.52, 0.9))
+			draw_rect(Rect2(Vector2(-6.0 + i * 6.0 * facing, -48.0 + i * 10.0), Vector2(4, 4)), Color(0.87, 0.74, 0.52, 0.9))
