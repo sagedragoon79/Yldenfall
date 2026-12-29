@@ -33,8 +33,15 @@ uniform vec3 cast = vec3(1.0);
 // lost, in steps of 2 px. y of 0: none.
 uniform vec2 deep_water = vec2(0.0);
 varying float world_y;
+// The light of a landmark a guardian fights before (12.252): w how strong, rgb its color. It
+// falls on his edge toward `rim_from` (world x) and on his top edges, `RIM_WIDE` px of his art deep.
+uniform vec4 rim = vec4(0.0);
+uniform float rim_from = 0.0;
+const float RIM_WIDE = 2.0;
+varying flat float foe_x;
 
 void vertex() {
+	foe_x = MODEL_MATRIX[3].x;
 	world_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
 }
 
@@ -82,6 +89,17 @@ void fragment() {
 			* smoothstep(accent.w, accent.w + floor_soft, hsv.z);
 		vec3 lifted = from_hsv(vec3(hsv.x, hsv.y + (1.0 - hsv.y) * lift.x, hsv.z + (1.0 - hsv.z) * lift.y));
 		c = mix(c, lifted, a);
+	}
+	if (rim.w > 0.0) {
+		// A step on the screen, in the sheet: it holds whichever way he is drawn.
+		vec2 px = TEXTURE_PIXEL_SIZE * RIM_WIDE;
+		vec2 across = sign(dFdx(UV)) * px;
+		vec2 down = sign(dFdy(UV)) * px;
+		float side = 1.0 - texture(TEXTURE, UV + across * sign(rim_from - foe_x)).a;
+		float top = 1.0 - texture(TEXTURE, UV - down).a;
+		float edge = clamp(side + top * 0.6, 0.0, 1.0);
+		// It takes the outline on the lit side, and the paint inside it more as it is lighter.
+		c = mix(c, max(c, rim.rgb * (0.45 + 0.75 * g)), edge * rim.w);
 	}
 	float seen = 1.0;
 	if (deep_water.y > 0.0) {

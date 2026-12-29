@@ -2407,7 +2407,7 @@ func test_the_way_past_the_throne_opens_once_the_king_is_at_rest() -> void:
 	w = make_world({}, "vorrhallow/kings_kennels")
 	GameState.set_flag("boss:thane_vorrund")
 	w._enter("vorrhallow/throne_hall")
-	w.player.teleport(cell_feet(30, 19))
+	w.player.teleport(cell_feet(30, 28))
 	await frames(3)
 	check(npcs.call(w).has("vorrhallow_steward"), "and his steward by the empty throne")
 	check(w.room.get_children().all(func(c: Node) -> bool: return not c is ArenaSeal), "and nothing bars the way on")
