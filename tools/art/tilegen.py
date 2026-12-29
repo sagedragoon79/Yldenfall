@@ -571,7 +571,7 @@ MEAT_CELLS = 3
 MEAT_RIM = "sky-3"
 MEAT_SEAM_COOL = "sky-1"
 MEAT_SEAM_WARM = "crystal-1"
-MEAT_EDGE_PORE = 0.55
+MEAT_EDGE_PORE = 0.86
 
 
 def paint_meteor(img, ox, oy, seed, ramp):
@@ -592,7 +592,8 @@ def paint_meteor(img, ox, oy, seed, ramp):
     cell = T // n
     # The cells are the same in every tile, so only the pores tell one tile from
     # another. An edge variant (12.53) opens more of them, or a ceiling's three
-    # bottom tiles would be three copies.
+    # bottom tiles would be three copies. (Few of them since pass 831: a white dot in
+    # every other cell ran the length of each floor, 12.250.)
     pore = MEAT_EDGE_PORE if EDGE_SEED <= seed < INTERIOR_SEED else 0.95
     pts = []
     for gy in range(-1, n + 1):

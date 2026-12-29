@@ -1625,5 +1625,18 @@
    "UI and menus": 6.4,
    "Atmosphere and lighting": 7.4
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 831)",
+  "overall": 6.7,
+  "note": "Pass 831 spread (eight rooms, three fight frames and a shop). 7.0 at pass 830 with a different grader and a partly different set, so read the list, not only the number. What works: the Threshold is named the strongest frame, its bud framed by the cave arch; the Marsh Road is close behind. The Evercrown's walls, named by the three grades before, are no longer on the list. Weakest: the Sky Steps. Its defects in order: small foes at the rock's own value; Skyrend's and Thane Vorrund's wind-ups underplayed; the Sky Steps without a focal point; smooth landmarks beside coarse foes and posts; flat triangular spikes in every zone's backdrop; dead space in the Marsh Road, the Smelter, the Thorn Yard and Vorrund's hall; a generic shop; a hit without force; a lifeless plaza; one comb of spikes in every zone.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 7.1,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.3,
+   "UI and menus": 6.2,
+   "Atmosphere and lighting": 7.1
+  }
  }
 ]
