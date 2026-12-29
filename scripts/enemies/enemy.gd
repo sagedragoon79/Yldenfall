@@ -363,7 +363,7 @@ func _ready() -> void:
 		_corrupt()
 	hp = max_hp
 	home = global_position
-	_rest_material = FoeLight.material_for(FoeLight.zone_of(self), FoeLight.id_of(self))
+	_rest_material = FoeLight.material_of(self)
 	material = _rest_material
 	# The pool on the ground under the foe (bible 12.110); guardians draw their own ground.
 	if not is_in_group("boss"):

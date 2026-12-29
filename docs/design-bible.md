@@ -5220,6 +5220,20 @@ Climb speed, the take-hold rules and collision are as they were (6.11).
 
 The ladders are PixelLab pictures packed by `tools/art/ladders.py`, which sets their rungs exactly 24 rows apart. The clips are `climb` and `climb_top` in `art/pixellab/hero/neutral128/`. Tests: `test_the_climb_follows_the_rungs` and `test_ladders_are_painted_in_their_zones_style` (`tests/test_movement.gd`), and `test_the_shipped_ladders_are_fresh_and_evenly_runged` in `tools/art/test_tilegen.py`.
 
+### 12.258 A small foe is lit from over it (pass 835)
+
+The grades of passes 833 and 834 named small foes "sunk in the scene": the Evercrown's grey knights and mauve crawlers, the Smelter's brown worker. The fill (12.89) had put every body a step above its room's dark, but it put all of it there. A foe was one even value from helm to boot, and at 1x an even patch reads as scenery.
+
+- **Light falls from over it** (`FoeLight.OVER_TOP`, `OVER_FEET`, `over` in `foe_light.gdshader`). A foe's own paint is raised by up to 60% toward its head and lowered by up to 12% at its feet, by its height (`body_size`). A head and shoulders are now the lightest large thing where the foe stands.
+- **A mid tone moves most.** An outline stays black, a light does not burn out, and no tone passes another.
+- **Not in the Boughs.** The air there is pale (12.112) and a foe reads dark on light, so its foes take a fifth of it (`OVER_SHARE`).
+- **Not on a guardian.** Each has a light of its own (12.217). A guardian is told by where its script is kept, because it joins the `boss` group only after `Enemy._ready` has run.
+- **Not a rim light.** Nothing is drawn round or over a figure. Rim light on figures stays Sean's call (12.5).
+
+The rule: a foe's body has a light end and a dark end, and the light end is its head.
+
+Judged by eye at 1x and 4x in thirteen rooms of seven zones, most beside the frame from before (`shots/pass-835-small-foes.png`). `test_a_small_foe_is_lit_from_over_it` (`tests/test_foe_light.gd`) holds the order of the tones, the step from helm to boot in every zone, the Boughs' share, a foe that flies about its middle, and a guardian without it.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
