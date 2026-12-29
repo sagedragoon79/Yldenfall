@@ -467,9 +467,10 @@ func test_every_lip_and_climbed_ceiling_door_in_the_ordinary_rooms_is_made() -> 
 	check(tight.is_empty(), "and in at least %d ways: tight %d %s" % [COMFORT, tight.size(), tight.slice(0, 6)])
 	if OS.get_environment("LIP_SURVEY") != "":
 		print("TOTAL %d lips and %d doors in %d rooms" % [lips, doors, rooms])
-	# The walk can't quietly shrink: 4 lips and 1 door in 5 rooms when it was written.
+	# The walk can't quietly shrink: 4 lips and 1 door in 5 rooms when it was written,
+	# 3 in 4 since the Windloft's lip has a ladder up it (2026-12-28).
 	if only == "":
-		check(lips >= 4 and doors >= 1 and rooms >= 5, "the walk plays the whole map: %d lips and %d doors in %d rooms" % [lips, doors, rooms])
+		check(lips >= 3 and doors >= 1 and rooms >= 4, "the walk plays the whole map: %d lips and %d doors in %d rooms" % [lips, doors, rooms])
 
 
 ## A room of the test's own: a floor and, east of it, a lone wall `high` rows tall with a
