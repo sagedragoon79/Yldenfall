@@ -1782,6 +1782,71 @@ func test_the_camera_leads_the_way_up_or_down_a_ladder() -> void:
 	cam.queue_free()
 
 
+## Bible 12.257: he climbs with his back to the camera, on frames that follow the rungs
+## and not the clock, and pushes up over the top plank.
+func test_the_climb_follows_the_rungs() -> void:
+	var room := make_room(LADDERS)
+	var p := make_player(room, Vector2i(9, 10))
+	var v: PlayerVisual = p.visual
+	await frames(3)
+	p.input.up = true
+	await frames(12)
+	check(p.on_ladder and v.anim == "climb", "on the rungs he plays the climb (%s)" % v.anim)
+	var seen := {}
+	var over := {}
+	for i in 120:
+		await frames(1)
+		if not p.on_ladder:
+			break
+		(over if v.anim == "climb_top" else seen)[v.frame] = true
+	p.input.up = false
+	check(seen.size() >= 6, "hand over hand (%d frames)" % seen.size())
+	check(over.size() >= 5, "then up over the plank (%d frames)" % over.size())
+	await frames(5)
+	check(not v.anim.begins_with("climb"), "and stands on it (%s)" % v.anim)
+	p.input.down = true
+	await frames(30)
+	p.input.down = false
+	await frames(2)
+	var held := v.frame
+	check(p.on_ladder and v.anim == "climb", "he climbs down with the same clip")
+	await frames(30)
+	check(v.frame == held, "hanging still, he holds his frame")
+	p.input.move_x = -1
+	await frames(2)
+	check(PlayerVisual.look_dir(p) == 1, "his back has no side to turn")
+	p.input.move_x = 0
+	room.free()
+	# Height, not time: up a cycle comes back to the same frame, and down plays it backward.
+	var at := func(left: float) -> int: return PlayerVisual.climb_frame("climb", left, 8)
+	for left: float in [40.0, 77.0, 131.0]:
+		check(at.call(left) == at.call(left + PlayerVisual.CLIMB_CYCLE), "one cycle of the climb is %.0f px" % PlayerVisual.CLIMB_CYCLE)
+		check(at.call(left - 6.0) == (at.call(left) + 1) % 8, "6 px up is the next frame")
+	check(PlayerVisual.climb_frame("climb_top", PlayerVisual.CLIMB_OVER, 6) == 0 and PlayerVisual.climb_frame("climb_top", 0.0, 6) == 5, "over the top from first frame to last")
+	check(is_equal_approx(fmod(PlayerVisual.CLIMB_CYCLE, Ladders.PITCH), 0.0), "a cycle is a whole number of rungs, so his hands meet them")
+	check(is_equal_approx(Ladders.RUN / Ladders.DENSITY, PlayerVisual.CLIMB_CYCLE), "and the painted run is one cycle long")
+
+
+## Bible 12.257: every ladder is painted in its zone's style, whole from posts to foot.
+func test_ladders_are_painted_in_their_zones_style() -> void:
+	check(Ladders.ART.get_size() == Vector2(Ladders.WIDTH * Ladders.COLUMNS.size(), Ladders.POSTS + Ladders.RUN + Ladders.FOOT), "the sheet holds every style's posts, run and foot")
+	for zone: String in Ladders.STYLES:
+		check(Ladders.STYLES[zone] in Ladders.COLUMNS, "%s's ladders have a painting" % zone)
+		check(DirAccess.dir_exists_absolute("res://levels/" + zone), "%s is a zone" % zone)
+	var room := make_room(LADDERS)
+	await frames(1)
+	var found: Ladders = null
+	for n in room.get_children():
+		if n is Ladders:
+			found = n
+	check(found != null and found.style == "wood", "a room with ladders draws them, in lashed wood where the zone has no style of its own")
+	var cells := 0
+	for run in found.runs():
+		cells += run.z
+	check(found.runs().size() == 2 and cells == found.cells.size(), "each ladder is drawn as one, top to bottom (%d ladders)" % found.runs().size())
+	room.free()
+
+
 func test_ladder_numbers_match_bible_6_11() -> void:
 	var t := MovementTuning.new()
 	check(t.ladder_speed == 90.0, "ladder speed 90 px/s")

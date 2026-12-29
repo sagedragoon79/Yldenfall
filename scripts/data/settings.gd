@@ -15,7 +15,7 @@ const VOLUME_MAX := 10
 ## The mercy assist (bible 14, pass 325): a hit's invulnerability lasts this many times as long.
 const MERCY_MULT := 2.0
 ## Actions the player may rebind, by key and by pad button (pass 365).
-const REBINDABLE := ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "dash", "block", "spell", "heal", "throw", "map"]
+const REBINDABLE := ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "dash", "block", "spell", "spell_next", "heal", "stillstone", "throw", "belt_next", "belt_use", "map"]
 const BUSES := ["Music", "Sfx"]
 
 static var shake := 0          # index into SHAKE_STEPS
@@ -157,8 +157,7 @@ static func bind_key(action: String, keycode: int) -> void:
 ## applies and saves. An action with no button of its own (the heal, on a
 ## trigger) may take only a free one, so no action is left without a button;
 ## it returns false and changes nothing for a taken one. Nor does it take a
-## button from an action the page doesn't list (Start pauses, LS turns the Hour
-## Glass, RS changes spell), so none of those is ever lost from the pad.
+## button from an action the page doesn't list (Start pauses), so that is never lost from the pad.
 static func bind_button(action: String, button: int) -> bool:
 	var mine := Controls.primary_button(action)
 	for other: String in Controls.BINDINGS:

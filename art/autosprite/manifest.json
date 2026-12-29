@@ -1285,7 +1285,7 @@
   "colors": 52,
   "density": 2,
   "ramps": ["night", "bark", "leaf", "gold"],
-  "height": 36,
+  "height": 60,
   "reference": "idle",
   "gain": 1.2,
   "rim": {"color": [170, 215, 245], "mix": 0.35},
@@ -1530,7 +1530,9 @@
    "riposte": {"file": "riposte.png", "frame_size": 256, "columns": 8, "count": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 20, "loop": false, "anchor": "fixed", "hands": [[134, 173, -17], [132, 174, -17], [141, 175, 0], [189, 140, -15], [197, 152, -10], [194, 150, -10], [155, 152, -10], [138, 175, -17]], "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 east, body only; a low lunge into a thrust"},
    "wall": {"file": "wall_slide.png", "frame_size": 256, "columns": 8, "count": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 10, "loop": true, "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 south (facing the camera, wall at screen left), lowered hood inpainted"},
    "wall_cling": {"file": "wall_cling.png", "frame_size": 256, "columns": 6, "count": 6, "pick": [0, 1, 2, 3, 4, 5], "fps": 8, "loop": true, "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 south (facing the camera, wall at screen left), lowered hood inpainted"},
-   "wall_jump": {"file": "wall_jump.png", "frame_size": 256, "columns": 8, "count": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 20, "loop": false, "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 south (facing the camera, wall at screen left), lowered hood inpainted"}
+   "wall_jump": {"file": "wall_jump.png", "frame_size": 256, "columns": 8, "count": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 20, "loop": false, "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 south (facing the camera, wall at screen left), lowered hood inpainted"},
+   "climb": {"file": "climb.png", "frame_size": 256, "columns": 8, "count": 8, "pick": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 15, "loop": true, "anchor": "fixed", "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 north (back to the camera), the climb move"},
+   "climb_top": {"file": "climb_top.png", "frame_size": 256, "columns": 6, "count": 6, "pick": [0, 1, 2, 3, 4, 5], "fps": 12, "loop": false, "anchor": "fixed", "pixellab": "PixelLab Hero-Neutral-Rotations (3a665ec6), skeleton-v3 north (back to the camera), pushing up over a ledge"}
   }
  },
  "thane_vorrund": {"dir": "../pixellab/sheets/thane_vorrund", "colors": 72, "density": 2, "ramps": [], "min_island": 90, "own_meta": true, "height": 86.0, "reference": "idle", "animations": {

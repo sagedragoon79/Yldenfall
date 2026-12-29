@@ -3162,6 +3162,18 @@ func test_leaf_mantis_plays_an_animation_for_every_state() -> void:
 	m.set_state("hide")
 
 
+## Bible 12.254 (Sean, 2026-12-28): he stands as tall as the hero, drawn and struck,
+## and his lance still catches a crouch (6.15).
+func test_the_bark_knight_stands_as_tall_as_the_hero() -> void:
+	var room := _room_with({Vector2i(22, 6): "!"})
+	var p := make_player(room, Vector2i(3, 6))
+	var k: BarkKnight = _find(room, BarkKnight)
+	await frames(3)
+	check(k.body_size.y >= 54.0, "his body is the hero's height (%.0f)" % k.body_size.y)
+	check(-BarkKnight.LANCE_Y - BarkKnight.LANCE_HALF < p.tuning.crouch_height, "the thrust comes in under a crouching head")
+	room.free()
+
+
 func test_bark_knight_plays_an_animation_for_every_state_in_bark_and_bare() -> void:
 	var room := _room_with({Vector2i(20, 6): "!"})
 	make_player(room, Vector2i(3, 6))

@@ -134,6 +134,7 @@ static func buy(shop_id: String, index: int, p: Player) -> bool:
 			p.abilities[String(item.spell)] = true
 			if not p.abilities.get(p.equipped_spell, false):
 				p.equipped_spell = String(item.spell)
+			Spells.tell_how_to_change(p.abilities)
 		"dye":
 			# A new dye goes straight on the cloak.
 			var owned: Array = GameState.data.get("dyes", [])
