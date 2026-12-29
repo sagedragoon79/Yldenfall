@@ -36,6 +36,9 @@ starting another foe.
   an outline and a light (`FoeLight.FILL_GAIN`, bible 12.89). So paint the body's planes as mid
   tones (luma 0.2 to 0.4) and keep the line under 0.06: a body painted near black takes no
   fill and stays a smudge in a dark hall.
+- **The head is lit in play.** Light falls on a small foe from over it: its paint is raised
+  toward its head and lowered a little at its feet (`FoeLight.OVER_TOP`, bible 12.258). So don't
+  paint a head-to-foot gradient into the sheet.
 - **Corruption** (the Evercrown's grown-through foes) is a code tint and a growth
   painted over the finished sheet (`CorruptionGrowth`, `tools/art/glassgen.py`, bible 12.236), one for
   each species and always behind the body. A new foe there needs a row in `GROWTHS`; rerun the painter
