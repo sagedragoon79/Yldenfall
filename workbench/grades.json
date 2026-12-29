@@ -1690,5 +1690,18 @@
    "UI and menus": 6.0,
    "Atmosphere and lighting": 7.2
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 836)",
+  "overall": 6.9,
+  "note": "Pass 836 spread (seven rooms, three fight frames and a shop). 6.8 at pass 835 with a different grader, so read the list, not only the number. What works: Thane Vorrund's hall is the strongest frame again, the Threshold a close second; the Heartwood's walls are called handsome and no longer tiled. Weakest: the plaza. Its defects in order: small foes without presence; rooms cut out in ruler-straight edges (the Heartwood); flat backgrounds that compete with play; uneven boss tells; stock platforms; the hero's values sunk in the scene; a hit effect that hides the hit; murky dark in the Marsh Road and the Smelter; a generic shop panel; repeated foreground and hazards.",
+  "areas": {
+   "Art and cohesion": 6.9,
+   "Environments": 7.4,
+   "Characters and foes": 6.3,
+   "Combat readability": 6.6,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 7.2
+  }
  }
 ]
