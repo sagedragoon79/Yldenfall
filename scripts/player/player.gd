@@ -1099,7 +1099,7 @@ func _ladder_step(delta: float) -> void:
 		_check_hazards()
 		return
 	if dir != 0:
-		_ladder_rung_sound(delta)
+		_ladder_rung_sound()
 	move_and_slide()
 	if dir > 0 and is_on_floor():
 		_leave_ladder()
@@ -1110,10 +1110,15 @@ func _ladder_step(delta: float) -> void:
 	_check_hazards()
 
 
-## A creak of the rungs about every 8 px climbed (two rungs a tile).
-func _ladder_rung_sound(_delta: float) -> void:
+## How far the feet are below the ladder's top plank.
+func ladder_left() -> float:
+	return global_position.y - _ladder_top
+
+
+## A creak of the rungs each time a hand takes a new one: twice in a cycle of the climb.
+func _ladder_rung_sound() -> void:
 	if _step_timer <= 0.0:
-		_step_timer = 8.0 / tuning.ladder_speed
+		_step_timer = PlayerVisual.CLIMB_CYCLE * 0.5 / tuning.ladder_speed
 		Sfx.play("ladder", 0.12, -8.0)
 
 
