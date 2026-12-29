@@ -1703,5 +1703,18 @@
    "UI and menus": 6.7,
    "Atmosphere and lighting": 7.2
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 837)",
+  "overall": 7.0,
+  "note": "Pass 837 spread (seven rooms, three fight frames and a shop). 6.9 at pass 836 with a different grader, so read the list, not only the number. What works: the Threshold is the strongest frame, the Marsh Road close behind; one landmark a room, the hero's silhouette, the painted walls. No frame is called out for ruled upright walls now, only for square ceiling steps and passage mouths. Weakest: the plaza. Its defects in order: hits and tells without impact; painted and flat pieces side by side; small foes; platforms like kit pieces; square passage mouths and stepped ceilings; one spike row in every zone; empty or muddy areas; light that touches little; a plain shop.",
+  "areas": {
+   "Art and cohesion": 6.9,
+   "Environments": 7.6,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.2,
+   "UI and menus": 6.8,
+   "Atmosphere and lighting": 7.5
+  }
  }
 ]
