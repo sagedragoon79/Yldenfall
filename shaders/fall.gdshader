@@ -28,6 +28,10 @@ uniform bool clear = false;
 // Rows in shadow under the roof it comes out of, and rows that churn at its foot.
 uniform int shaded = 0;
 uniform int churn = 0;
+// Over a lip fed from one side the water is thrown out and falls away: how far its
+// crest has dropped by the far side (art px), and which side feeds it (0 west, 1 east).
+uniform float crest = 0.0;
+uniform int fed_from = 0;
 
 varying vec2 local;
 
@@ -47,6 +51,13 @@ void fragment() {
 	ivec2 p = ivec2(floor(local * 2.0));
 	p.x = clamp(p.x, 0, width - 1);
 	p.y = clamp(p.y + from_row, 0, rows - 1);
+	float out_at = (float(p.x) + 0.5) / float(width);
+	if (fed_from == 1) {
+		out_at = 1.0 - out_at;
+	}
+	if (float(p.y) < floor(crest * out_at * out_at)) {
+		discard;
+	}
 	int run = wrap(p.y - fallen.x);
 	int tone = step_at(sheet, ivec2(p.x, run));
 	// The rope this pixel lies deepest in, and how far across it.

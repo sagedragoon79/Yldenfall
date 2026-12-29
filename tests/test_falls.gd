@@ -187,7 +187,11 @@ func test_every_fall_lands() -> void:
 			check(room.is_solid_at(under), "%s: the fall at %s lands on stone" % [id, fall.cells])
 			check(fall.pixel_rect().size.y == fall.cells.size.y * 16.0, "%s: and pushes only in its own cells" % id)
 			if id.ends_with("market"):
-				check(fall.below == 1 and fall.roofed, "the market's goes on through the spikes' row, out of a slot in the roof")
+				check(fall.below == 1 and not fall.roofed, "the market's goes on through the spikes' row, over the lip of the king's conduit")
+				check(fall._fed.x > 0 and fall._fed.y == 0 and fall.crest() > 16.0, "it is fed from the west, so its crest falls away to the east (%s, %.0f px)" % [fall._fed, fall.crest()])
+				check(fall.crest_at(1.0) == 0.0 and fall.crest_at(127.0) > fall.crest_at(64.0) * 2.0, "in an arc, from nothing at the lip")
+				check(fall._sheet._mat.get_shader_parameter("crest") == fall.crest() * FallSheet.DENSITY and fall._sheet._mat.get_shader_parameter("fed_from") == 0, "and the sheet is cut to it")
+				check(fall.great() and (fall.get_children().filter(func(n: Node) -> bool: return n is FallLight)[0] as FallLight).glow_radius >= Waterfall.GREAT_REACH, "a great fall's light reaches its banks")
 			if id.ends_with("waterfall_stair"):
 				check(fall.below == 0 and not fall.roofed, "the stair's come over a lip")
 				check(fall._fed.x + fall._fed.y > 0, "fed by a stream over the floor beside it (%s)" % fall._fed)
