@@ -1798,3 +1798,10 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-28,generate-image-v2,houses/kettleforge_larder/paint,25.0 generations,"done 84e6bb8e-1a10-49fe-b1a9-1fcf2632a26b, 1 image(s)","House retake at the hero's scale, kettleforge_larder, taller door guide. Kept. Subscription generations"
 2026-12-28,generate-image-v2,houses/amberlee_stump/paint,25.0 generations,"unfetched, id not kept","House retake, amberlee_stump: paid twice by a rerun after the script crashed on Windows renaming result.json. Subscription generations"
 2026-12-28,mcp create_image_pro,scenery/hung_shard,$0.00,done 452845c6-ce73-4267-86ea-b9d0644be5ed,"The Drift Well's hung shard, 384x576. Kept, first try. 25 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/ladders/wood and weathered,$0.00,done 05138b0b-c369-421f-963f-d21692a66d47,"Painted ladders, 128x128, 4 candidates. Kept two. 10 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/ladders/iron,$0.00,done be55fd61-86c0-413e-bc7e-b4c5533092c6,"A painted ladder, 128x128, 4 candidates. Kept one. 10 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/ladders/grown,$0.00,done 841940a1-490c-4450-b9ce-794a00070f56,"A painted ladder, 128x128, 4 candidates. Kept one. 10 generations (subscription)"
+2026-12-28,mcp animate_character,hero/neutral128/climb,$0.00,done e3a7939a-a76e-4e50-a05b-f03df87dffd1,"Ladder climb, skeleton-v3 north, 8 frames. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_character,hero/neutral128/climb_top,$0.00,done fd557afe-f539-4bc7-83df-604f7a19d2b8,"Over the top of a ladder, skeleton-v3 north, 6 frames. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_character,(not kept),$0.00,done feddf945-f03e-4480-8a55-1a9c32a420e3,Ladder climb in written poses: scraps of a ladder painted into the frames. 3 generations (subscription)
+2026-12-28,mcp animate_character,(not kept),$0.00,done a2680f10-43d4-4178-8861-cca3030082dd,Ladder climb at energy 1.4: both arms reach at once. 3 generations (subscription)

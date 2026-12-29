@@ -821,9 +821,9 @@ The source game was a game of ladders: every climb in the Ylden went up one. The
 | Regrab | after you jump or are knocked off, the same ladder can't be grabbed for 0.25 s |
 | Hits | any damage knocks you off the rungs |
 | Attacks | none while climbing (as in the source game): jump off to fight |
-| Feel | the wall pose's reach, cycling only while you climb; a hollow knock and a creak of the rungs (`ladder`) about every 8 px |
+| Feel | hand over hand with his back to you, on frames that follow the rungs (12.253); a hollow knock and a creak of the rungs (`ladder`) each time a hand takes a new one, every 24 px |
 | Camera | leads 64 px up or down the way you climb (6.7, pass 130), so a long shaft shows where you are going |
-| Look | two wooden rails and two rungs per tile, drawn behind the tiles so the top plank caps them |
+| Look | painted, in the zone's own style, a rung every 12 px, the rails standing 28 px above the top plank; drawn behind the tiles (12.253) |
 
 **Held to the table (pass 280):** the take-hold row's rules and the attacks row had no test of their own until pass 280. `test_a_ladder_refreshes_air_moves_and_holds_no_attacks` checks three things. Catching a hanging ladder from the air with the double jump and the air dash spent gives both back. Up during a swing does not take hold until the swing ends. On the rungs, a swing, a Rune Dagger throw or a spell pressed there does nothing (no swing, no dagger, no mana spent, no bolt), and you stay on. Leaving out the refresh or the swing guard makes it fail.
 
@@ -1968,8 +1968,7 @@ included, as the player sees them.
   lands plays the shield's catch (`parry`: the shield arm raised, the sword low) for `parry_show`, 0.4 s; a plain block
   shows the block pose. With Riposte, the parry starts the lunge (`riposte`, 0.4 s): he steps in at 180 px/s and the cut
   lands on the thrust's frame, 0.15 s in, at the foe that swung if it still lives, and nothing hurts him meanwhile
-  (`combat_tuning.gd`, `riposte_*`). Not yet done: the gem and cloak keys on the new art, a ladder climb of its own (the
-  cling stands in), and the shield bash (its clip is packed, not wired). Standard enemies 32 to 64 px. Bosses 160 to 400 px tall (multi-part, rigged).
+  (`combat_tuning.gd`, `riposte_*`). Not yet done: the gem and cloak keys on the new art, and the shield bash (its clip is packed, not wired). Standard enemies 32 to 64 px. Bosses 160 to 400 px tall (multi-part, rigged).
 
 ### 12.2 Palette
 
@@ -5098,6 +5097,21 @@ The first drawing had round folds, with pores in twos and crystals in the hollow
 - **Not done here.** The Heartwood and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
 
 Judged by eye at 1x in seven rooms of the Evercrown and two of the Boughs (`shots/pass-831-evercrown-walls.png`). `tests/test_petal_wall.gd`, and `test_the_shipped_petal_wall_is_fresh` and `test_few_pores_open_along_the_evercrowns_edges` in `tools/art/test_tilegen.py`.
+
+### 12.253 Ladders are painted, and he climbs them (2026-12-28)
+
+Sean: "ladders need better graphic and hero needs a true ladder climbing animation". A ladder was two lines and some dashes drawn by code, thinner than the hero's arm. He went up it in the wall cling, facing the camera.
+
+- **Four painted ladders**, one to a zone's hand: lashed wood (the Heartwood and anywhere else), grey weathered wood (the Haar), iron-shod timber (the Tower) and grown branches (the High Boughs). They are 30 px wide, so his hands close on the rails.
+- **The rails stand on above the top plank** for 28 px, with no rungs between them: something to hold as he steps off. A ladder that hangs in the air ends in cut rails.
+- **He climbs with his back to you**, hand over hand, feet stepping in turn. One cycle is 48 px, four rungs.
+- **The height climbed picks the frame, not a clock.** So his hands keep pace with the rungs, going down plays the climb backward, and hanging still holds the pose.
+- **Over the top he pushes up**: the last 36 px are a clip of their own, from hands on the plank to standing.
+- **The rungs creak once a hand** (every 24 px), where they creaked every 8 px.
+
+Climb speed, the take-hold rules and collision are as they were (6.11).
+
+The ladders are PixelLab pictures packed by `tools/art/ladders.py`, which sets their rungs exactly 24 rows apart. The clips are `climb` and `climb_top` in `art/pixellab/hero/neutral128/`. Tests: `test_the_climb_follows_the_rungs` and `test_ladders_are_painted_in_their_zones_style` (`tests/test_movement.gd`), and `test_the_shipped_ladders_are_fresh_and_evenly_runged` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

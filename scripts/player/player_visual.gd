@@ -142,6 +142,11 @@ var arms_time := 0.0
 ## Where the sword is in the feel lab: 0 in his fist, 1 on his back, and between
 ## them on its way (the draw takes draw_time, the put-away sheathe_move).
 var sheath := 0.0
+## The world pixels climbed in one cycle of the climb: four rungs of the painted ladders.
+const CLIMB_CYCLE := 48.0
+## How far below the ladder's top he starts to push up over it.
+const CLIMB_OVER := 36.0
+
 ## The animation playing, its time and the frame shown.
 var anim := "idle"
 var anim_time := 0.0
@@ -262,12 +267,11 @@ func _physics_process(delta: float) -> void:
 		rate = clampf(absf(player.velocity.x) / player.tuning.run_speed, 0.4, 1.3)
 	elif anim == "walk":
 		rate = clampf(absf(player.velocity.x) / (player.tuning.run_speed * player.tuning.walk_fraction), 0.6, 1.6)
-	elif pose == "climb":
-		# The reach cycles only while you climb; holding still, you hang.
-		rate = 1.6 if player.velocity.y != 0.0 else 0.0
 	anim_time += delta * rate
 	sheet = sheet_for(anim)
 	frame = Sheet.frame_at(sheet, anim, anim_time)
+	if pose == "climb":
+		frame = climb_frame(anim, player.ladder_left(), (Sheet.get_sheet(sheet).animations[anim].frames as Array).size())
 	if pose.begins_with("attack_") or pose in ARMED:
 		arms_time = player.tuning.sheathe_time
 	else:
@@ -358,9 +362,11 @@ static func anim_for(p: Player, body_pose: String) -> String:
 		"attack_down":
 			return "strike_down"
 		"climb":
-			# Reaching up a ladder: the wall pose's reach, turned to the rungs (the
-			# 128 px hero's palm-up cling, until it has a climb of its own).
-			return "wall_cling" if Sheet.has_anim(sheet_for("wall_cling"), "wall_cling") else "wall"
+			# Back to the camera, hand over hand; near the top, pushing up over the plank.
+			# A set without the clips shows its wall reach.
+			if not Sheet.has_anim(sheet_for("climb"), "climb"):
+				return "wall"
+			return "climb_top" if p.ladder_left() < CLIMB_OVER else "climb"
 		"parry":
 			# The shield's catch (the 128 px hero); a set without it shows its block.
 			return "parry" if Sheet.has_anim(sheet_for("parry"), "parry") else "block"
@@ -495,7 +501,18 @@ static func link_frame(p: Player, body_pose: String) -> Array:
 	return f
 
 
+## The climb's frame for the height left to climb: it follows the rungs, not the clock, so
+## going down plays it backward and hanging still holds it (design bible 6.11).
+static func climb_frame(clip: String, left: float, count: int) -> int:
+	if clip == "climb_top":
+		return clampi(int((CLIMB_OVER - left) / CLIMB_OVER * count), 0, count - 1)
+	return posmod(floori((CLIMB_OVER - left) / CLIMB_CYCLE * count), count)
+
+
 static func look_dir(p: Player) -> int:
+	if p.on_ladder and not p.is_hurt and not p.dead:
+		# His back is to the camera: there is no side to turn to.
+		return 1
 	if p.is_wall_sliding and p.wall_dir != 0:
 		return -p.wall_dir if armor_sheet() == HERO_SHEET else p.wall_dir
 	if p.link == "turn" and p.link_timer > p.tuning.turn_time - p.tuning.turn_flip and current_pose(p) in LINKABLE:

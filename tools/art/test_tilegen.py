@@ -3426,6 +3426,23 @@ def test_the_shipped_great_scale_is_fresh():
     assert shipped.tobytes() == great_scale.sheet().tobytes(), "assets/scenery/great_scale.png is stale: run great_scale.py"
 
 
+def test_the_shipped_ladders_are_fresh_and_evenly_runged():
+    """Design bible 12.253: the packed ladders are the script's, and a rung is every 24 rows."""
+    from PIL import Image
+    import ladders
+    shipped = np.array(Image.open(ladders.OUT).convert("RGBA"))
+    made = np.concatenate([ladders.column(n) for n in ladders.STYLES], 1)
+    assert shipped.tobytes() == made.tobytes(), "assets/scenery/ladders.png is stale: run ladders.py"
+    for i, name in enumerate(ladders.STYLES):
+        col = shipped[:, i * ladders.WIDTH:(i + 1) * ladders.WIDTH, 3] > 0
+        mid = col[:, ladders.WIDTH // 2 - 3:ladders.WIDTH // 2 + 3].all(1)
+        assert not mid[:ladders.TOP].any(), f"{name}: the posts have a rung"
+        run = mid[ladders.TOP:ladders.TOP + ladders.PITCH * ladders.RUNGS]
+        tops = [y for y in range(1, len(run)) if run[y] and not run[y - 1]]
+        assert len(tops) == ladders.RUNGS, f"{name}: rungs at {tops}"
+        assert all(abs(b - a - ladders.PITCH) <= 1 for a, b in zip(tops, tops[1:])), f"{name}: uneven rungs {tops}"
+
+
 def test_the_shipped_hung_shard_is_fresh():
     # The Drift Well's landmark, packed from its PixelLab picture (bible 12.249, pass 830).
     from PIL import Image

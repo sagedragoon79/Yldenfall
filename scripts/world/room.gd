@@ -1379,6 +1379,8 @@ func _place_falls() -> void:
 	if not _ladders.is_empty():
 		var ladders := Ladders.new()
 		ladders.cells = _ladders
+		ladders.style = Ladders.STYLES.get(zone, "wood")
+		ladders.stone = func(c: Vector2i) -> bool: return _solid_look.has(c)
 		add_child(ladders)
 	for box in _blocks(_drifts):
 		var drift := GravityDrift.new()
