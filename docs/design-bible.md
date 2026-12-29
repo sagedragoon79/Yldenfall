@@ -2929,6 +2929,8 @@ Each lock glows in its zone's accent. An open chest throws its lid back the same
 
 ### 12.81 A plank stands on a built trestle (pass 596; each zone frames it its own way since pass 604, 12.85, and builds its own post since pass 629, 12.105)
 
+*Most zones stand on painted supports since pass 834: see 12.253.*
+
 The independent grade (pass 595) read the one-way planks in the Hearthroot plaza, the Tower's gear pit and the Lampwick causeway as "bare debug-like sticks on posts": the posts of 12.30 were 2.5 px rods with nothing between them, so a plank on two posts read as a table. `PlankSupports` now draws its posts as built timber (`post_parts`, half-pixel rects in the plank's strut ramp):
 
 - **The post** is 4 px of squared timber (`POST_W`) with a lit and a shaded edge and grain ticks down its face.
@@ -2972,6 +2974,8 @@ The pass 600 grade found "the same skyline of window-dotted rectangles" in the p
 Judged by eye at 1x and 2x in the storm ledge and the Fallen Bridge: a field of ruined spires behind the islands, with red slits, and a darker row in front. `tools/art/test_tilegen.py` checks that the Spires' ridge kind is not the town's, that its tall runs are all narrow (six or more), and that its lit windows are fewer than a quarter of the town's.
 
 ### 12.85 Each zone builds its own trestle (pass 604; the Boughs and the Spires build theirs since pass 625, 12.101)
+
+*Most zones stand on painted supports since pass 834: see 12.253.*
 
 The pass 600 grade found "the same X-braced trestle" under the plaza, the dwarf hall, the canopy bridge, the gear pit, the causeway and both hit frames: pass 596 (12.81) framed every pair of posts with a rail and a cross-brace per bay, the same build in every zone, only in the zone's timber and stone. Each family of zones now frames two posts its own way (`PlankSupports.FRAMES`, a `frame` per zone in `LOOKS`):
 
@@ -3216,6 +3220,8 @@ Judged by eye at 1x, before and after, in the three rooms. The Storm Ledge chang
 
 ### 12.105 Each zone builds its own post (pass 629)
 
+*Most zones stand on painted supports since pass 834: see 12.253.*
+
 The pass 625 grade: "the same cross-braced plank platform in nearly every frame, recoloured". The frames between the posts have differed by zone since passes 604 and 625 (12.85, 12.101), so what repeated was the plank on two upright squared posts: a table's outline, the same in every zone. Each family of zones now builds the post itself its own way (`PlankSupports.POSTS`, a `post` per zone in `LOOKS`), and the run's outline changes with it:
 
 - **The squared post** (`squared`; Hearthroot, the gym, the Evercrown): the pass 596 post (12.81), upright, with a cap block, a bolt, knee brackets and a footing stone.
@@ -3334,6 +3340,8 @@ Judged by eye at 1x and 3x in the canopy bridge, the sunlit bough and the thorn 
 - **Not done here.** The Spires are also open to the sky, but a storm, and keep their haze. The mid layer's large leaves fade with the woods; the foreground (12.11) is unchanged.
 
 ### 12.113 The Heartwood's timber is old and grown over (pass 637)
+
+*Most zones stand on painted supports since pass 834: see 12.253.*
 
 The pass 635 grade: "props repeat across zones: the same orange A-frame trestle" in the root shrine, the plaza and the Heartwood tell. The Heartwood and the town built their trestles in one timber, fresh bark pine (`aa6336`, lit `cd8c51`), and both rooms show one on a dark ground, where that orange is the brightest, most saturated thing in the frame. 12.85 and 12.105 gave each zone its own frame and post; what still repeated was the material.
 
@@ -5144,6 +5152,23 @@ The rule: a guardian's arena shows what he did, and its light falls on him.
 - **Not done here.** The Evercrown's ridge still has flat spikes. He is as tall as he was (8.7): his box and the reach of every blow are measured to it.
 
 Judged by eye at 1x and 2x beside the frame from before (`shots/pass-833-still-water.png`), in both phases and with the hall at rest. `test_the_hall_of_still_water_stands_round_its_window`, `test_the_stopped_flood_falls_when_he_is_at_rest` and `test_the_leaps_axe_stands_clear_of_him_and_kindles` (`tests/test_vorrund_arena.gd`), and `test_the_shipped_still_flood_and_throne_are_fresh` and `test_vorrhallows_ridge_is_arcades_and_not_spikes` in `tools/art/test_tilegen.py`.
+
+### 12.253 Every platform stands on something of its zone (pass 834)
+
+The pass 833 grade named one defect in five frames: "one thin, ruler-straight truss" under platforms in the forest, the foundry, the marsh and the town, a placeholder beside the painted landmarks. Passes 596 to 637 (12.81 to 12.113) had each redrawn it in code, zone by zone, and grades kept seeing one trestle: two sticks and a brace, the outline of a table.
+
+- **The supports are painted** (`StandingSupport`, `scripts/world/standing_support.gd`), four to a zone. The Heartwood has a hollow stump, a living root, a log pile and two propped timbers. The Haar and the Sunken Spring have lashed jetty piles, a split pile, a crib of stones and a driftwood fork. The Tower and the Trials have a plated leg in slag, a flanged pipe, a furnace pier and a screw jack on scrap iron. The High Boughs have a knotted limb, a vined stem, two twisted limbs and a bound bundle. Hearthroot has a market pier, a bowed post, a bracketed post and a leaning brick pier.
+- **A run is not a table.** One of up to 3 cells stands on a single support under its middle. One of 4 or 5 cells stands on one stout support, off its middle, or on a stout one and a slight one. A longer run has one about every 6 tiles, stout and slight in turn, none twice until all four are used. There is always air between two.
+- **They stay behind the play.** They are drawn behind the tiles, a step below their painted value, dark under the board and with a contact shadow at the foot. Collision is untouched.
+- **None is stretched.** `tools/art/support_paint.py` cuts each one to the four heights a platform can stand at, keeping its foot whole, and a taller cut lays a few of its rows twice.
+
+What this replaces: the raked, trunk, pile and column posts and the lashed, forked, piling and truss frames of 12.85, 12.101, 12.105 and 12.113 are gone from the code. The plan is unchanged (12.30): which runs get posts, hangers or braces. The Spires' and Vorrhallow's stone piers, the Evercrown's sinew and the gym's trestle are still drawn in code.
+
+The rule: what holds a platform up is a thing of its place, with an outline of its own. Before you add a zone, paint its four.
+
+- **Not done here.** A brace into a wall is still one drawn strut, and the Tower's hung decks still hang on straight chains.
+
+The pictures are PixelLab's, over flat blockouts on a key (12.251). Judged by eye at 1x and 2x in 22 rooms, beside the frames from before (`shots/pass-834-platform-supports.png`). `test_plank_every_standing_run_stands_on_painted_supports` (every standing run of every room), `test_plank_a_painted_support_reaches_from_the_board_to_the_floor` and `test_plank_a_room_holds_its_supports_picture` (`tests/test_plank_supports.gd`), and `test_the_shipped_platform_supports_are_fresh` in `tools/art/test_tilegen.py`.
 
 ### 12.254 The Bark Knight stands as tall as the hero (2026-12-28)
 
