@@ -3000,20 +3000,13 @@ def leaf_shape(img, cx, cy, length, width, ang, col, vein, rng):
 
 
 def boughs_far():
+    """Open sky. The far boughs drawn over it were a web of thin lines; the great crowns of
+    the ridge stand there now (design bible 12.262)."""
     img = Image.new("RGBA", (BG_W, BG_H), c("sky-6"))
     gradient(img, "sky-5", "sky-7")
     rng = random.Random(41)
     for _ in range(9):
         cloud(img, rng.randrange(BG_W), rng.randrange(120, 420) * D, rng.randrange(50, 110) * D, rng.randrange(24, 50) * D, rng)
-    # Far boughs of the Tree in the haze, leaves bunched along them.
-    for i in range(6):
-        x0 = rng.randrange(BG_W)
-        # Seated under the layer's foot, so none shows a sawn end (12.214).
-        dead_limb(img, x0, BG_H + 8 * D, rng.randrange(300, 480) * D, rng.randrange(10, 18) * D,
-                  -math.pi / 2 + rng.uniform(-0.5, 0.5), "sky-4", rng)
-    for _ in range(40):
-        leaf_shape(img, rng.randrange(BG_W), rng.randrange(BG_H // 3, BG_H), rng.randrange(16, 34) * D,
-                   rng.randrange(8, 14) * D, rng.uniform(0, math.pi), "sky-4", "sky-5", rng)
     return img
 
 
@@ -4997,13 +4990,13 @@ def _hanging(zone):
 # and never competes with the play field — a pure depth cue, behind everything
 # the player touches, combat untouched. One parametrized painter (like the
 # foreground, bible 12.11): a seamless rolling ridgeline whose crest profile is
-# the zone's distant material — firs over the woods, jagged shards over the
+# the zone's distant material — great crowns over the woods, jagged shards over the
 # crystal halls, broken crags over the stone towers, battlemented roofs over the
 # hearth towns, low mounds over the marsh springs.
 RIDGE_KIND = {
     # The Heartwood stands on great arching roots of its own (pass 642, 12.118): it
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
-    "heartwood": "root", "boughs": "fir",
+    "heartwood": "root", "boughs": "crown",
     "haar": "mound", "sunken": "mound",
     "evercrown": "shard", "vorrhallow": "arcade",
     "tower": "crag", "trials": "crag",
@@ -5051,37 +5044,6 @@ def _tri(teeth, cx, half, peak, lean=0):
         v = peak * (o - left) / -left if o <= 0 else peak * (right - o) / right
         i = (cx + o) % BG_W
         teeth[i] = max(teeth[i], v)
-
-
-FIR_TIP = 0.25   # a tier's top width, as a share of its drooping bottom
-FIR_FLARE = 0.7  # how fast the tiers widen down the tree (1 is a straight cone)
-
-
-def _fir_height(half, peak, tiers, d):
-    """The top of a tiered fir at `d` px out from its trunk (-1 past its widest tier):
-    each tier flares from a narrow top to drooping tips at its bottom, wider tier by
-    tier down the tree (bible 12.111)."""
-    th = peak / tiers
-    best = -1.0
-    for k in range(tiers):  # 0 is the top tier
-        low = peak - (k + 1) * th
-        bot = half * ((k + 1) / tiers) ** FIR_FLARE
-        top = bot * FIR_TIP if k else 0.0
-        if d <= top:
-            best = max(best, low + th)
-        elif d <= bot:
-            best = max(best, low + th * (bot - d) / (bot - top))
-    return best
-
-
-def _fir(teeth, cx, half, peak, tiers):
-    """A fir of `tiers` drooping tiers, `half` wide at its foot and `peak` tall, into
-    `teeth` (indices wrap): the crest is a row of stepped trees, not a sawtooth."""
-    for dx in range(-half, half + 1):
-        v = _fir_height(half, peak, tiers, abs(dx))
-        if v >= 0:
-            i = (cx + dx) % BG_W
-            teeth[i] = max(teeth[i], v)
 
 
 def _block(teeth, cx, half, peak):
@@ -5287,7 +5249,7 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
     roll = _ridge_roll(rng)
     if ground is not None:
         ground.extend(roll)
-    if kind not in ("mound", "fir", "shard", "crag", "spire"):
+    if kind not in ("mound", "shard", "crag", "spire"):
         raise ValueError(f"no ridge profile of kind {kind}: it is painted by a function of its own")
     last = None
     teeth = [0.0] * BG_W
@@ -5297,14 +5259,6 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
         if kind == "mound":
             _tri(teeth, x, rng.randint(14, 26) * D, rng.randint(4, 10) * D)
             x += rng.randint(30, 60) * D
-        elif kind == "fir":
-            # A tiered tree (pass 635, 12.111); until then a plain triangle, and a
-            # row of them read as a sawtooth band.
-            half, peak, tiers = rng.randint(7, 12) * D, rng.randint(22, 46) * D, rng.randint(3, 5)
-            _fir(teeth, x, half, peak, tiers)
-            if houses is not None:
-                houses.append({"form": "fir", "x": x, "half": half, "peak": peak, "tiers": tiers})
-            x += rng.randint(10, 20) * D
         elif kind == "shard":
             _tri(teeth, x, rng.randint(4, 9) * D, rng.randint(26, 54) * D, lean=rng.randint(-4, 4) * D)
             x += rng.randint(12, 24) * D
@@ -5347,15 +5301,12 @@ RIDGE_FACE_A = 96
 # Form in a natural ridge (bible 12.111, pass 635). The pass 630 grade still read the
 # woods, mounds and crags as one-value cutouts: past the thin lit faces each plane was
 # a single colour. Now the upper slopes catch the sky and fade, each east face falls
-# into shadow, and the woods are rows of trees, each lit on its west flank.
-RIDGE_FORMED = ("fir", "mound", "shard", "crag")
+# into shadow. (The woods were rows of firs until pass 839, 12.262.)
+RIDGE_FORMED = ("mound", "shard", "crag")
 RIDGE_SKY = 26 * D             # how far the sky's light reaches below a crest
 RIDGE_SKY_A = (78, 46)         # its alpha at the crest, on the far plane and the near one
 RIDGE_SHADE = 8 * D            # how far an east face's shadow reaches below its crest
 RIDGE_SHADE_A = 150
-FIR_FLANK_A = (64, 120)        # a tree's lit west flank (the rim) and shaded east one (the seam)
-FIR_ROW_DROP = (26 * D, 50 * D)  # the inner rows of trees: how far below the ground line they stand
-FIR_ROW_FILL_A = 96            # an inner tree's body, the seam over the plane
 RIDGE_FOLD_DROP = (24 * D, 46 * D)  # the nearer folds of hills, crystal and crags, below the ground line
 RIDGE_FOLD_SCALE = 0.45        # their height, as a share of the crest's
 RIDGE_FOLD_FILL_A = (64, 104)  # each fold's body, the seam over the plane, darker nearer
@@ -5793,47 +5744,6 @@ def arcade_range(zone):
     return Image.fromarray(px, "RGBA")
 
 
-def _fir_tree(img, cx, foot, half, peak, tiers, rim, seam, fill_a, below):
-    """One tiered fir standing on canvas row `foot` at column `cx`: its west flank lit,
-    its east flank shaded, and with `fill_a` its body laid in the seam first (a tree of
-    an inner row, standing out from the plane behind it). Paints only inside the
-    plane, and only below row `below[x]` (the plane's crest)."""
-    for dx in range(-half, half + 1):
-        v = _fir_height(half, peak, tiers, abs(dx))
-        if v < 0:
-            continue
-        x = (cx + dx) % BG_W
-        top = foot - int(round(v))
-        for y in range(max(top, below[x] + 1, 0), min(foot, BG_H)):
-            if not img.getpixel((x, y))[3]:
-                continue
-            if fill_a:
-                _over(img, x, y, seam, fill_a)
-            if dx < 0:
-                _over(img, x, y, rim, FIR_FLANK_A[0])
-            elif dx > half // 6:
-                _over(img, x, y, seam, FIR_FLANK_A[1])
-        if fill_a and top > below[x] and 0 <= top < BG_H and img.getpixel((x, top))[3]:
-            # An inner tree's own edge: lit on the west, dark on the east.
-            _over(img, x, top, rim if dx < 0 else seam, 170)
-
-
-def _fir_detail(img, trees, ground, far_tops, rim, seam, rng):
-    """The woods (12.111): every tree on the crest is lit on its west flank and shaded
-    on its east, and two inner rows of trees stand lower in the plane, each darker
-    than the last, so the far plane is a forest in depth rather than one flat band."""
-    for t in trees:
-        foot = RIDGE_BASE - int(round(ground[t["x"] % BG_W]))
-        _fir_tree(img, t["x"], foot, t["half"], t["peak"], t["tiers"], rim, seam, 0, far_tops)
-    for row, drop in enumerate(FIR_ROW_DROP):
-        x = rng.randint(0, 12) * D
-        while x < BG_W:
-            half, peak, tiers = rng.randint(6, 10) * D, rng.randint(18, 34) * D, rng.randint(3, 4)
-            foot = RIDGE_BASE - int(round(ground[x % BG_W])) + drop
-            _fir_tree(img, x, foot, half, peak, tiers, rim, seam, FIR_ROW_FILL_A + 40 * row, far_tops)
-            x += rng.randint(14, 26) * D
-
-
 def _ridge_folds(img, kind, ground, far_tops, rim, seam, rng):
     """Hills, crystal and crags (12.111): two nearer folds of the same material stand
     lower in the far plane, each darker than the last, with a lit crest line and the
@@ -5860,9 +5770,7 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, houses=None, ground=None):
     seam = _ridge_shade(body)
     light = RIDGE_LIGHT.get(zone)
     far_tops = [RIDGE_BASE - int(round(v)) for v in far_h]
-    if kind == "fir":
-        _fir_detail(img, houses or [], ground, far_tops, rim, seam, rng)
-    elif kind in RIDGE_FORMED:
+    if kind in RIDGE_FORMED:
         _ridge_folds(img, kind, ground, far_tops, rim, seam, rng)
     if kind == "crag":
         # Strata: short broken ledges slanting through the rock, each a dark
@@ -5987,6 +5895,60 @@ def _near_crystal(img, near_tops, near_base, rim, seam, glint, rng):
     return masses
 
 
+# The High Boughs' ridge (design bible 12.262, pass 839). It was rows of firs, a sawtooth
+# of small points in a tree whose boughs carry a town. It is the crowns of far great trees
+# now, a PixelLab picture in three planes, painted over the blockout in scene_paint.py.
+CROWNS = ROOT / "art" / "pixellab" / "scenery" / "great_crowns" / "base.png"
+CROWN_TOP = 144 * D            # the canvas row the picture starts at
+CROWN_VALUE = 0.7              # the picture's value: a ridge stays under the play plane's
+CROWN_LIGHTEST = 150           # and no channel of it reaches this
+CROWN_NEAR = (225, 46)         # the near plane starts under this picture row, where the value first falls to this
+CROWN_RAMPS = ("moss", "leaf", "slate")
+
+
+def seam_cut(art, wide):
+    """`art` cut to `wide` columns so that its two ends meet: what is over is laid across its
+    west end, along the line where the two differ least, so no straight cut shows."""
+    over = art.shape[1] - wide
+    head, tail = art[:, :over].astype(int), art[:, wide:].astype(int)
+    cost = np.abs(head - tail).sum(-1).astype(float)
+    for y in range(1, len(cost)):
+        up = np.pad(cost[y - 1], 1, constant_values=np.inf)
+        cost[y] += np.minimum(np.minimum(up[:-2], up[1:-1]), up[2:])
+    out = art[:, :wide].copy()
+    x = int(cost[-1].argmin())
+    for y in range(len(cost) - 1, -1, -1):
+        if y < len(cost) - 1:
+            low = max(0, x - 1)
+            x = low + int(cost[y, low:x + 2].argmin())
+        out[y, :x] = art[y, wide:wide + x]
+    return out
+
+
+def crown_range():
+    """The High Boughs' ridge layer: three planes of great crowns with mist between them."""
+    from great_bud import onto, ramps
+    art = seam_cut(np.array(Image.open(CROWNS).convert("RGBA")), BG_W // D)
+    r, g, b = (art[..., i].astype(int) for i in range(3))
+    solid = np.minimum(r, b) - g <= 26
+    solid = np.maximum.accumulate(solid, 0)  # only the sky over the crest is open
+    tones = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
+    shades = ramps(CROWN_RAMPS)
+    held = onto(tones[0].astype(float) * CROWN_VALUE, shades[shades.max(1) < CROWN_LIGHTEST])
+    out = np.zeros_like(art)
+    out[solid, :3] = held[tones[1].reshape(-1)]
+    out[solid, 3] = RIDGE_A
+    # The near plane is opaque, from its own crest down.
+    dark = art[..., :3].mean(-1) < CROWN_NEAR[1]
+    dark[:CROWN_NEAR[0]] = False
+    out[np.maximum.accumulate(dark, 0), 3] = 255
+    big = out.repeat(D, 0).repeat(D, 1)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    rows = min(len(big), BG_H - CROWN_TOP)
+    px[CROWN_TOP:CROWN_TOP + rows] = big[:rows]
+    return Image.fromarray(px)
+
+
 def ridge(zone):
     """The distant ridgeline silhouette for `zone` (design bible 12.12): the
     zone's far crest filled from the horizon down, over a transparent sky, so
@@ -6002,6 +5964,8 @@ def ridge(zone):
         return arcade_range(zone)
     if RIDGE_KIND[zone] == "root":
         return root_range(zone)
+    if RIDGE_KIND[zone] == "crown":
+        return crown_range()
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
@@ -6153,7 +6117,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("spire", "roof", "root"):
+    if RIDGE_KIND[zone] in ("spire", "roof", "root", "crown"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

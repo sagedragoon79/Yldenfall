@@ -95,6 +95,8 @@ const MOVED_PICKUPS := {
 	"hearthroot/plaza:26,13": "hearthroot/plaza:26,24",  # pass 769, the room rebuilt at 80x34
 	# Pass 823, the Sunlit Bough rebuilt at 60x34: its Grain Shard on the great limb, and its pocket.
 	"boughs/sunlit_bough:36,8": "boughs/sunlit_bough:52,12",
+	"boughs/windward_climb:34,24": "boughs/windward_climb:35,26",  # pass 839, the room widened to 60: the Grain Shard
+	"boughs/windward_climb:5,27": "boughs/windward_climb:5,19",  # pass 839, the chest
 	"boughs/sunlit_bough:4,19": "boughs/sunlit_bough:4,30",
 	"boughs/sunlit_bough:5,19": "boughs/sunlit_bough:5,30",
 	# Pass 767, the West Gate rebuilt at 60x34: its Life Fruit, its chest, and each cell of its

@@ -636,7 +636,7 @@
       },
       {
         "name": "Windward Climb",
-        "text": "Where the fog ends and the boughs rise into the sun, climbed by landing on seed-pods."
+        "text": "Where the fog ends and the boughs rise into the sun. The elves' great mill, grown from a dead tree, stands in the middle: a wheel of four torn, feather-shaped sails and one lit window. You climb its balconies on seed-pods, then two great limbs."
       },
       {
         "name": "Windloft",
@@ -683,7 +683,7 @@
         "view": "vista",
         "style": "pixel",
         "tool": "GPT Image",
-        "text": "A wide establishing shot of the Windward Climb in the High Boughs, the sunlit canopy of a colossal tree above a sea of fog. HD pixel art for a 2D side-scrolling platformer: strict orthographic side view, no perspective, a 1920x1080 16:9 frame on a 32-pixel tile grid, crisp hard pixels with no anti-aliasing or blur, about 104 colours in hue-shifted ramps (blue-violet shadows, warm highlights), no pure black or white, 1-pixel selective outlines, top-left key light. A lit, high-contrast play plane stands before darker, hazier parallax layers, with a low dark foreground fringe along the bottom. The walls and floor are bough bark cut into plates of warm tan-brown with thin dark slanting furrows, capped with bright moss and grass. Plank platforms of reddish wood hang on ropes at different heights across the open air, one capped with grass and a pale-gold ribbed seed-pod. Behind, a pale green-blue haze: far boughs with bunched leaves, a ridge of pointed fir-like crowns fading into mist, flat-bottomed clouds lit on top. Nearer, great boughs cross in from the sides hung with enormous pointed leaves with pale midribs; vines and leaf clumps hang from the bark ceiling. A faint band of wind with tumbling torn leaves crosses the sky. Soft sun shafts. A tiny cloaked figure at the bottom left for scale. Leaf green, sky blue, cloud white. Bright, airy, high up."
+        "text": "A wide establishing shot of the Windward Climb in the High Boughs, the sunlit canopy of a colossal tree above a sea of fog. HD pixel art for a 2D side-scrolling platformer: strict orthographic side view, no perspective, a 1920x1080 16:9 frame on a 32-pixel tile grid, crisp hard pixels with no anti-aliasing or blur, about 104 colours in hue-shifted ramps (blue-violet shadows, warm highlights), no pure black or white, 1-pixel selective outlines, top-left key light. A lit, high-contrast play plane stands before darker, hazier parallax layers, with a low dark foreground fringe along the bottom. The walls and floor are bough bark cut into plates of warm tan-brown with thin dark slanting furrows, capped with bright moss and grass. In the middle stands the elves' great windmill, the hollow trunk of a dead tree with a wheel of four torn cream feather-shaped sails, a warm lit window and three plank balconies; pale-gold ribbed seed-pods sit on them and on the tip of a great limb above. Behind, a pale green-blue haze: three planes of colossal rounded tree crowns, pale, middle and dark, with mist between them, and flat-bottomed clouds lit on top. Nearer, great boughs cross in from the sides hung with enormous pointed leaves with pale midribs; vines and leaf clumps hang from the bark ceiling. A faint band of wind with tumbling torn leaves crosses the sky. Soft sun shafts. A tiny cloaked figure at the bottom left for scale. Leaf green, sky blue, cloud white. Bright, airy, high up."
       },
       {
         "view": "vista",
@@ -695,7 +695,7 @@
         "view": "vista",
         "style": "painterly",
         "tool": "GPT Image",
-        "text": "Key art of the High Boughs, the sunlit canopy of a vast tree above a sea of fog. Loose painted concept art with visible brushwork and soft edges, but still a flat side-on composition read like a 2D platformer level: orthographic side view, no perspective, no vanishing point. Boughs as wide as roads, their bark in warm tan plates crowned with moss, cross a pale green-blue sky. Leaves taller than houses hang from them; vines trail down; flat white clouds drift behind a ridge of pointed crowns in the haze. Planks hang on ropes over the drop, gusts of wind carry torn leaves across, and plump pale-gold seed-pods sit on the boughs. Leaf green, sky blue, cloud white, warm bark. Airy and bright."
+        "text": "Key art of the High Boughs, the sunlit canopy of a vast tree above a sea of fog. Loose painted concept art with visible brushwork and soft edges, but still a flat side-on composition read like a 2D platformer level: orthographic side view, no perspective, no vanishing point. Boughs as wide as roads, their bark in warm tan plates crowned with moss, cross a pale green-blue sky. Leaves taller than houses hang from them; vines trail down; flat white clouds drift behind three planes of colossal rounded crowns in the haze. Planks hang on ropes over the drop, gusts of wind carry torn leaves across, and plump pale-gold seed-pods sit on the boughs. Leaf green, sky blue, cloud white, warm bark. Airy and bright."
       },
       {
         "view": "gameplay",

@@ -202,6 +202,8 @@ func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, 
 		supports = supports.filter(func(s: Dictionary) -> bool: return not s.get("floats", false))
 		for k: Dictionary in keels:
 			_keel_textures.append(StoneKeel.texture_for(k))
+	elif not towers.is_empty():
+		supports = PlankSupports.unbacked(planks, supports, towers)
 	arms.clear()
 	if _look.get("grow", false):
 		arms = PlankSupports.grow_arms(planks, solid, size, supports, _look, stalk)
@@ -284,6 +286,31 @@ static func bridle(planks: Dictionary, solid: Dictionary, size: Vector2i, held: 
 		b["bridled"] = true
 		out.append({"left": a.x, "right": b.x, "x": mid, "apex": board - rise, "top": top, "foot": board})
 	return out
+
+
+## `held` without what would hold a run that is a floor of one of `towers` (12.251, 12.262):
+## a building's floor hangs on no rope and stands on no post of its own.
+static func unbacked(planks: Dictionary, held: Array[Dictionary], towers: Array[Rect2]) -> Array[Dictionary]:
+	var floors := runs(planks).filter(func(r: Vector3i) -> bool: return BrokenTower.backs(towers, r))
+	return held.filter(func(s: Dictionary) -> bool:
+		return not floors.any(func(r: Vector3i) -> bool: return PlankSupports.holds(s, r)))
+
+
+## True when the support `s` holds up the run `r` (row, first, last).
+static func holds(s: Dictionary, r: Vector3i) -> bool:
+	var board := r.x * TILE + BOARD
+	var left := float(r.y * TILE)
+	var right := float((r.z + 1) * TILE)
+	match s.kind:
+		"brace":
+			return s.cell.y == r.x and s.cell.x >= r.y and s.cell.x <= r.z
+		"hang":
+			return s.x >= left and s.x <= right and is_equal_approx(s.bottom, board)
+		"stand":
+			return s.x >= left and s.x <= right and is_equal_approx(s.bottom, (r.x + 1 + s.tiles) * TILE)
+		"frame":
+			return s.left >= left and s.right <= right and is_equal_approx(s.top, board)
+	return s.x >= left and s.x <= right and is_equal_approx(s.top, board)
 
 
 ## The decks that float (design bible 12.165, pass 688). The pass 685 grade named
