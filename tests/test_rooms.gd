@@ -410,6 +410,61 @@ func test_the_sky_steps_hang_round_one_great_ruin() -> void:
 	await frames(1)
 
 
+## Pass 839: the Windward Climb is as wide as the view and stands round the elves' great mill.
+## Its three low ledges are the mill's own floors, two great limbs hold the rest, and what was
+## found there is found once.
+func test_the_windward_climb_stands_round_the_great_mill() -> void:
+	var id := "boughs/windward_climb"
+	var w := make_world({}, id)
+	await frames(2)
+	var here: Dictionary = w.catalog[id]
+	check(here.size == Vector2i(60, 44) and here.screens == Vector2i(1, 2) and here.map == Vector2i(37, -8),
+		"as wide as the view, in the map cells it had (%s, %s at %s)" % [here.size, here.screens, here.map])
+	var room := w.room
+	var mills := room.get_children().filter(func(c: Node) -> bool: return c is GreatMill)
+	check(mills.size() == 1 and room.towers.size() == 1, "one great mill (%d, %d boxes)" % [mills.size(), room.towers.size()])
+	if mills.size() == 1:
+		var mill: GreatMill = mills[0]
+		var stands := Rect2(mill.position + GreatMill.place().position, GreatMill.place().size)
+		check(stands.is_equal_approx(room.towers[0]), "its box is where it is drawn (%s, %s)" % [stands, room.towers[0]])
+		check(stands.size.y >= 250.0, "it is four heroes tall (%.0f px)" % stands.size.y)
+		var row := floori(mill.position.y / Room.TILE)
+		var footed := true
+		for x in range(floori(stands.position.x / Room.TILE) + 1, floori(stands.end.x / Room.TILE)):
+			footed = footed and room.looks_solid(Vector2i(x, row)) and not room.looks_solid(Vector2i(x, row - 1))
+		check(footed, "its whole foot is on level ground")
+		# Each floor of the room lies on a beam in the picture: the painted wood starts there, and
+		# where the beam juts out of the trunk there is open air over it.
+		var art := GreatMill.ART.get_image()
+		for run: Vector3i in PlankSupports.runs(room._planks):
+			var at := (Vector2((run.y + 0.5) * Room.TILE, run.x * Room.TILE) - stands.position) * GreatMill.DENSITY
+			if run.x == 37:
+				check(art.get_pixelv(Vector2i(at) + Vector2i(0, 4)).a > 0.9 and art.get_pixelv(Vector2i(at) - Vector2i(0, 4)).a < 0.1, "the low balcony lies on its painted beam")
+			check(BrokenTower.backs(room.towers, run), "the ledge on row %d is a floor of the mill" % run.x)
+		check(PlankSupports.runs(room._planks).size() == 3, "three ledges, and none adrift")
+		var held := room.get_node("PlankSupports") as PlankSupports
+		check(held.supports.is_empty(), "a floor of the mill hangs on nothing of its own (%s)" % [held.supports])
+		var low := INF
+		var high := -INF
+		for i in 200:
+			mill._process(0.05)
+			low = minf(low, mill.flame())
+			high = maxf(high, mill.flame())
+		check(low >= GreatMill.LOW - 0.01 and high > low + 0.08, "its lamp flickers and never goes out (%.2f to %.2f)" % [low, high])
+		var before := mill.flame()
+		TimeStop.start(5.0)
+		mill._process(0.3)
+		check(TimeStop.active() and mill.flame() == before, "the Stillstone holds the lamp")
+		TimeStop.reset()
+	for old: String in ["34,24", "5,27"]:
+		var now: String = GameState.MOVED_PICKUPS.get("%s:%s" % [id, old], "")
+		var cell := now.get_slice(":", 1).split(",")
+		var there := cell.size() == 2 and FileAccess.get_file_as_string("res://levels/%s.room" % id).get_slice("---\n", 1).split("\n")[int(cell[1])][int(cell[0])] in ["*", "$"]
+		check(there, "a save that took %s has taken it still (%s)" % [old, now])
+	w.queue_free()
+	await frames(1)
+
+
 ## Pass 832: the belfry's fire is a picture of its own, on the master palette, and it
 ## flickers, but never out; the Stillstone holds it. The towers stand darker than play.
 func test_the_great_belfrys_fire_burns_and_can_be_held() -> void:

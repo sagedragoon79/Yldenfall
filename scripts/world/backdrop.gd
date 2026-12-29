@@ -76,9 +76,10 @@ const ZONE_AIR := {
 ## play line and its foes stand in front of the layer, while the crests keep the
 ## forms of 12.111. The ridge recedes further than the mid, so the two still
 ## recede in order. The mist rises between MIST_FROM and MIST_TO of the layer's
-## height (mirrors shaders/atmosphere.gdshader).
-const AIR_FADE := {"ridge": 0.45, "mid": 0.3}
-const AIR_MIST := {"ridge": 0.75, "mid": 0.5}
+## height (mirrors shaders/atmosphere.gdshader). The ridge faded by 0.45 and 0.75 while it
+## was a row of firs; its three planes of crowns (12.262) need their steps of value kept.
+const AIR_FADE := {"ridge": 0.36, "mid": 0.3}
+const AIR_MIST := {"ridge": 0.6, "mid": 0.5}
 const MIST_FROM := 0.3
 const MIST_TO := 0.8
 ## The mist's band is the one gradient a backdrop draws at runtime, and it was a

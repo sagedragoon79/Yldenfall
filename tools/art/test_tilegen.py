@@ -951,17 +951,34 @@ def test_a_natural_ridge_is_not_one_value():
         assert (hi - lo) / hi >= 0.3, f"{z}: the far plane spans only {hi - lo:.1f} of {hi:.1f} in luma"
 
 
-def test_a_fir_on_the_crest_is_tiered():
-    # A fir was a plain triangle and a row of them read as a sawtooth band. Its outline
-    # now steps in at the foot of every tier but the lowest, on each side of the trunk:
-    # there the crest drops at least twice the tree's mean slope in one column. (A
-    # straight cone never does and fails here.)
-    for tiers in (3, 4, 5):
-        teeth = [0.0] * tg.BG_W
-        tg._fir(teeth, 200, 20, 60, tiers)
-        steps = sum(1 for i in range(1, tg.BG_W) if abs(teeth[i] - teeth[i - 1]) >= 2 * 60 / 20)
-        assert steps >= 2 * (tiers - 1), f"a {tiers}-tier fir steps only {steps} times"
-    assert tg.RIDGE_KIND["boughs"] == "fir"
+def test_the_boughs_stand_over_great_crowns():
+    # Bible 12.262 (pass 839). The Boughs' ridge was rows of firs, a sawtooth of small
+    # points, and grades called the backdrop flat. It is three planes of great crowns:
+    # pale, middle and dark, broad and not pointed. (A crest of teeth fails the first
+    # check, one value for all three planes the second, a straight cut the last.)
+    assert tg.RIDGE_KIND["boughs"] == "crown"
+    a = np.array(tg.ridge("boughs")).astype(int)
+    crest = (a[..., 3] > 0).argmax(0)[:: tg.D]
+    peaks = sum(crest[x] == crest[max(0, x - 40):x + 41].min() and crest[x] < crest[max(0, x - 40):x + 41].max() - 20 for x in range(len(crest)))
+    assert 0 < peaks <= 40, f"{peaks} columns of the crest are a peak: a row of teeth, not crowns"
+    luma = a[..., :3] @ np.array([0.299, 0.587, 0.114])
+    far, mid, near = (np.median(luma[tg.CROWN_TOP + r0 * tg.D:tg.CROWN_TOP + r1 * tg.D][a[tg.CROWN_TOP + r0 * tg.D:tg.CROWN_TOP + r1 * tg.D, :, 3] > 0])
+                      for r0, r1 in ((50, 110), (175, 225), (280, 330)))
+    assert far > mid * 1.25 and mid > near * 1.25, f"the planes stand at {far:.0f}, {mid:.0f} and {near:.0f}"
+    # Where the ends meet, columns differ no more than neighbours do at the roughest places inside.
+    steps = np.abs(np.diff(luma[:, :: tg.D], axis=1, append=luma[:, :1])).mean(0)
+    assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+
+
+def test_a_seam_cut_joins_two_ends():
+    # A picture whose ends don't match is joined along the line where they differ least.
+    rng = np.random.default_rng(5)
+    art = rng.integers(0, 255, (40, 60, 4), dtype=np.uint8)
+    art[:, 50:] = art[:, :10]           # the ten columns over the width are the first ten again...
+    art[:, 55:, :3] ^= 255              # ...but for the last five
+    out = tg.seam_cut(art, 50)
+    assert out.shape == (40, 50, 4)
+    assert (out == art[:, :50]).all(), "what already meets is left as it is"
 
 
 def _great_roots(px=None, ground=None, gap=(0.42, 0.8)):
@@ -3439,6 +3456,21 @@ def test_the_shipped_belfry_and_towers_are_fresh():
         assert shipped.tobytes() == made.tobytes(), f"{path.name} is stale: run its script"
         green = sum(n for n, (r, g, b, a) in shipped.getcolors(1 << 20) if a and g - max(r, b) > 30)
         assert green == 0, f"{path.name} has {green} px of its key on it"
+
+
+def test_the_shipped_mill_is_fresh_and_its_beams_lie_on_rows():
+    """The Windward Climb's great mill (bible 12.262) is what its script makes, with no key left on it,
+    and each of its beams starts on the canvas row of a floor of the room."""
+    from PIL import Image
+    import great_mill
+    shipped = np.array(Image.open(great_mill.OUT).convert("RGBA"))
+    assert shipped.tobytes() == great_mill.sheet().tobytes(), "great_mill.png is stale: run great_mill.py"
+    r, g, b, a = (shipped[..., i].astype(int) for i in range(4))
+    assert not ((a > 0) & (np.minimum(r, b) - g > 40)).any(), "its key is on it"
+    ground = len(shipped) - 26          # GreatMill.SUNK, at two canvas pixels to a world pixel
+    for x, tiles in ((60, 5), (395, 9)):
+        beam = ground - tiles * 32
+        assert a[beam + 1, x] and not a[beam - 2, x], f"no beam starts {tiles} tiles over the ground"
 
 
 def test_the_shipped_still_flood_and_throne_are_fresh():

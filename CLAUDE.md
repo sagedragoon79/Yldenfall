@@ -51,6 +51,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   (`--sheet OUT.png` to look at them, dry, lit and together).
 - What the platforms stand on, four painted supports a zone (bible 12.253), from their PixelLab sheets: `python3 tools/art/support_paint.py` (`--sheet OUT.png` to look at them).
 - The ladders, one style to a zone (bible 12.257), from their PixelLab pictures: `python3 tools/art/ladders.py` (`--sheet OUT.png` to look at them).
+- The Windward Climb's great mill (bible 12.262), from its PixelLab picture: `python3 tools/art/great_mill.py` (`--sheet OUT.png`). A new landmark or backdrop:
+  add its blockout to `tools/art/scene_paint.py`, which asks PixelLab for it at its final size.
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.

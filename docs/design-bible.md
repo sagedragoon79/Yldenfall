@@ -3320,7 +3320,7 @@ Judged by eye at 1x and 4x in the plaza (the door in its wall, the chest on the 
 
 - **Not done here.** Decor that stands on the floor (statues, the fountain, set pieces) and the guardians have no pool. On the darkest floors (the Heartwood's moss, the Haar's mire) the pool is faint by nature.
 
-### 12.111 A ridge has forms, not one value (pass 635)
+### 12.111 A ridge has forms, not one value (pass 635) (the firs are great crowns since pass 839, 12.262)
 
 The pass 630 grade: "midground layers are flat cutouts that repeat: the sawtooth band, the tower skyline, the wavy bands", and before it "muddy one-value cutouts over a third of the frame". Past the thin lit faces of 12.83, each natural ridge's far plane was one colour: its middle 80 percent spanned 4 to 8 steps of luma. The change is in `tools/art/tilegen.py` (the ridge painter, 12.12) and touches only the woods, hills, crystal and crags (`RIDGE_FORMED`); the town's roofline and the Spires keep 12.94 and 12.98.
 
@@ -5284,6 +5284,26 @@ The rule: in the frame of a hit, white means the foe that was struck. One color 
 - **Not done here.** Skyrend's feathers, rain and floor mark share one value, and danger has no one color across the guardians.
 
 Judged by eye at 1x and 2x in the hit frames of all seven zones that have one (`shots/pass-838-struck-foes.png`). `tests/test_hit_flash.gd` and `tests/test_hit_impact.gd`.
+
+### 12.262 The Windward Climb stands round the great mill (pass 839)
+
+The pass 838 grade named the Windward Climb (`boughs/windward_climb`) the weakest frame: "a flat mint backdrop, evenly scattered matching planks and heavy outlined trunks, no landmark and little depth". It was 40 tiles wide in a view of 60, with nine ledges hung in the air on vines.
+
+- **60x44, in the map cells it had** (`screens: 1, 2`).
+- **The elves' great mill is the landmark** (`GreatMill`, room prop `great_mill`): the hollow trunk of a dead tree, 288 px tall in its picture, with a wheel of four torn sails cut like feathers. The room is named for the wind, and nothing in it had ever caught any. Its tablet tells of it. One lamp burns in its window, the one warm light in the green; the Stillstone holds it.
+- **Three ledges are the mill's balconies.** A floor before the mill takes no vine, post or brace of its own (`PlankSupports.unbacked`), as the Sky Steps' tower floors take no keel (12.251).
+- **Two great limbs hold the rest.** One comes in from the west over the mill, and one from the east, whose drooping tip you land on and walk up to the way out. No ledge is adrift.
+- **What was played is here still.** The three pods each throw you to the next hold. The Grain Shard lies on the mill's top floor. The chest is off the climb, at the root of the west limb. Old saves keep both (`MOVED_PICKUPS`). There are two hornets, as before.
+
+**The Boughs stand over great crowns.** The ridge behind all ten rooms was rows of firs, a sawtooth of small points, under a web of thin far limbs. It is one painted picture now: the crowns of far great trees in three planes, pale, middle and dark, with mist between them. The far layer is open sky and cloud. The ridge's haze is thinner (`AIR_FADE`, `AIR_MIST`), so the three planes keep their steps. This replaces the firs of 12.111.
+
+Both are PixelLab pictures painted over a flat blockout on a key (`tools/art/scene_paint.py`), kept at the first try. `tools/art/great_mill.py` puts the mill on the palette, and drops or repeats a few of its rows so that each painted beam lies on a floor of the room to the pixel. `tilegen.py` packs the crowns and joins their two ends along the line where they differ least (`seam_cut`).
+
+The rule: a backdrop is a few large shapes in three steps of value, not many small marks in one.
+
+- **Not done here.** The mid layer's boughs and their coarse leaves are still drawn in code, and other rooms of the Boughs still hang ledges on vines (Leaf Landing, the Thorn Yard).
+
+Judged by eye at 1x beside the frame from before (`shots/pass-839-windward-climb.png`), and in the Canopy Bridge, the Thorn Yard and Leaf Landing. `test_the_windward_climb_stands_round_the_great_mill` (`tests/test_rooms.gd`), and `test_the_boughs_stand_over_great_crowns`, `test_a_seam_cut_joins_two_ends` and `test_the_shipped_mill_is_fresh_and_its_beams_lie_on_rows` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

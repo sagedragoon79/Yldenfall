@@ -14,9 +14,9 @@ const POGO_ROWS := 11
 
 ## room, the pod's cell (the row the feet stand in), the landing's cell.
 const PODS := [
-	["boughs/windward_climb", Vector2i(8, 41), Vector2i(12, 35)],
-	["boughs/windward_climb", Vector2i(27, 31), Vector2i(30, 24)],
-	["boughs/windward_climb", Vector2i(26, 20), Vector2i(29, 13)],
+	["boughs/windward_climb", Vector2i(21, 41), Vector2i(26, 36)],
+	["boughs/windward_climb", Vector2i(30, 32), Vector2i(33, 26)],
+	["boughs/windward_climb", Vector2i(28, 22), Vector2i(32, 15)],
 	["boughs/sunlit_bough", Vector2i(18, 30), Vector2i(21, 23)],
 	["boughs/sunlit_bough", Vector2i(28, 26), Vector2i(31, 19)],
 	["boughs/leaf_landing", Vector2i(33, 19), Vector2i(30, 14)],

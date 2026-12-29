@@ -1840,3 +1840,7 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-28,mcp animate_character,hero/neutral128/climb_top,$0.00,done fd557afe-f539-4bc7-83df-604f7a19d2b8,"Over the top of a ladder, skeleton-v3 north, 6 frames. Kept. 3 generations (subscription)"
 2026-12-28,mcp animate_character,(not kept),$0.00,done feddf945-f03e-4480-8a55-1a9c32a420e3,Ladder climb in written poses: scraps of a ladder painted into the frames. 3 generations (subscription)
 2026-12-28,mcp animate_character,(not kept),$0.00,done a2680f10-43d4-4178-8861-cca3030082dd,Ladder climb at energy 1.4: both arms reach at once. 3 generations (subscription)
+2026-12-29,generate-image-v2,scenery/great_crowns/paint,?,queued 911421a5-7d15-4844-89f0-071c92b7e64a,"The Windward Climb, great_crowns, over a blockout on a magenta key. Subscription generations"
+2026-12-29,generate-image-v2,scenery/great_mill/paint,?,queued 173831a7-75b2-45d0-882c-a83d7595b22d,"The Windward Climb, great_mill, over a blockout on a magenta key. Subscription generations"
+2026-12-29,generate-image-v2,scenery/great_mill/paint,25.0 generations,"done 173831a7-75b2-45d0-882c-a83d7595b22d, 1 image(s)","The Windward Climb, great_mill, over a blockout on a magenta key. Subscription generations"
+2026-12-29,generate-image-v2,scenery/great_crowns/paint,25.0 generations,"done 911421a5-7d15-4844-89f0-071c92b7e64a, 1 image(s)","The Windward Climb, great_crowns, over a blockout on a magenta key. Subscription generations"
