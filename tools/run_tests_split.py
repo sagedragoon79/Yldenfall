@@ -7,10 +7,8 @@ Each part is its own headless game with its own user:// folder, so parts cannot
 touch each other's saves (or yours). The long walks and soaks get a part each and
 start first. The tests that time a frame or a load run last, three at a time, on a
 machine the rest has left. At the end it checks that every test in the suites ran
-and passed, and that the soaks add up to the runner's floor.
-
-One check needs the unsplit run (tools/run_tests.sh, which CI uses): that a whole
-run plays every sound in assets/sfx.
+and passed, that the soaks add up to the runner's floor, and that between them the
+parts played every sound in assets/sfx. CI runs it too since pass 838.
 """
 import concurrent.futures as cf
 import os
@@ -24,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = 44
-TIMED_JOBS = 3
+TIMED_JOBS = min(3, max(1, (os.cpu_count() or 4) - 2))
 PART_TIMEOUT = 2400
 # These suites hold single tests that take minutes: each test is a part of its own.
 LONG = re.compile(r"test_(soak|room_|pogo_routes|stillstone_climbs)")
@@ -91,6 +89,7 @@ def main():
     first, timed = parts()
     verdict, failures, times = {}, [], []
     soak = 0.0
+    unheard = None
     checks = 0
     number = 0
     start = time.time()
@@ -108,6 +107,10 @@ def main():
                         verdict[name] = word
                     m = re.search(r"^Soak: \d+ tests played ([\d.]+) minutes", out, re.M)
                     soak += float(m.group(1)) if m else 0.0
+                    m = re.search(r"^Unheard: (.*)$", out, re.M)
+                    if m:
+                        silent = set(filter(None, m.group(1).strip().split(",")))
+                        unheard = silent if unheard is None else unheard & silent
                     m = re.search(r"^(\d+) checks passed, (\d+) failed", out, re.M)
                     checks += int(m.group(1)) if m else 0
                     times.append((took, n, tests[0] if len(tests) == 1 else f"{len(tests)} tests"))
@@ -123,6 +126,8 @@ def main():
     floor = int(re.search(r"SOAK_FLOOR_MINUTES := (\d+)", (ROOT / "tests/test_runner.gd").read_text(encoding="utf8")).group(1))
     if soak < floor:
         failures.append(f"  - the soaks played {soak:.1f} minutes of the game, under the floor of {floor}")
+    if unheard is None or unheard:
+        failures.append(f"  - no part played these sounds in assets/sfx: {sorted(unheard or [])}" if unheard else "  - no part said what it heard")
     print("slowest: " + ", ".join(f"{name} {took:.0f} s" for took, _, name in sorted(times, reverse=True)[:6]))
     passed = sum(1 for t in every if verdict.get(t) == "PASS")
     print(f"{passed} of {len(every)} tests passed, {checks} checks, soaks {soak:.1f} min, {(time.time() - start) / 60:.1f} min")

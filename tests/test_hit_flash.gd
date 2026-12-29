@@ -117,6 +117,66 @@ func test_the_overlay_is_the_tint_for_a_tell_and_white_for_a_blow() -> void:
 	await frames(12)
 
 
+## Pass 838 (bible 12.261): half a coat of white, held for the whole arc, left a pale lump
+## beside a pale arc. A sheet foe pops in three hard tones of its own paint instead, and white
+## belongs to it alone: the arc is blue and the burst amber.
+func test_a_struck_foe_pops_in_three_tones_of_its_own_paint() -> void:
+	var h := _hornet()
+	await frames(2)
+	check(not h.struck_drawn(), "a hornet at rest is drawn in its room's light")
+	h.take_hit(1, Vector2(1, 0))
+	await frames(1)
+	check(h.struck_drawn(), "struck, it is drawn in the pop's tones")
+	check(h.flash_overlay(true, 1.0, "hornet").a == 0.0, "with no coat of white over them")
+	await frames(5)
+	check(h.drawn_white() and not h.struck_drawn(), "its own colors come back while the flash still runs")
+	await frames(12)
+	check(not h.struck_drawn() and h.material == h._rest_material, "and it rests in its room's light again")
+	h.pops_in_tones = false
+	h.take_hit(1, Vector2(1, 0))
+	await frames(1)
+	check(not h.struck_drawn() and h.white_strength() == Enemy.SHEET_WHITE, "a foe that must keep its own material pops in the plain coat")
+	h.pops_in_tones = true
+	h.take_hit(9999, Vector2(1, 0))
+	await frames(2)
+	check(not is_instance_valid(h) or not h.struck_drawn(), "a killing blow leaves the death its own look")
+
+
+## Whatever a foe's key, its sheet is cut so ink, hue and white each hold a fair share.
+func test_every_sheet_foe_is_cut_into_ink_hue_and_white() -> void:
+	for id: String in ["hornet", "grub_lump", "lantern_ghost", "spring_eel", "bark_knight", "iron_dwarf", "blinkhop",
+			"bog_puffcap", "clockwork_hound", "crystal_dwarf", "drowned_dwarf", "gear_bat", "leaf_mantis", "marsh_hag",
+			"meteor_slug", "minecart_rider", "mothling", "rot_dwarf", "sap_spitter", "seed_bomber", "shade_knight",
+			"silt_adder", "spire_sentinel", "storm_harpy", "thunder_beetle"]:
+		var cut: Vector2 = Enemy.struck_material(id).get_shader_parameter("steps")
+		var s := Sheet.get_sheet(id)
+		var img := (s.tex as Texture2D).get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(s.cell as Vector2)))
+		var held := [0, 0, 0]
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.5:
+					var g := FoeLight.luma(c)
+					held[0 if g < cut.x else (1 if g < cut.y else 2)] += 1
+		var all := float(held[0] + held[1] + held[2])
+		check(all > 0.0 and held[0] / all >= 0.15, "%s keeps its dark lines (%.2f)" % [id, held[0] / all])
+		check(held[1] / all >= 0.08, "%s keeps some of its hue (%.2f)" % [id, held[1] / all])
+		check(held[2] / all >= 0.2 and held[2] / all <= 0.5, "%s is lit white, and not all over (%.2f)" % [id, held[2] / all])
+
+
+## White belongs to the struck foe: no tone of the arc is near it.
+func test_the_arc_is_blue_from_edge_to_edge() -> void:
+	for base: String in [SlashFx.SHEET, SlashFx.HEAVY_SHEET, SlashFx.LOW_SHEET]:
+		var img := (HitSpark.load_sheet(base).frames[1] as Texture2D).get_image()
+		var pale := 0
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0 and c.v > 0.3 and (c.s < 0.25 or c.b <= c.r):
+					pale += 1
+		check(pale == 0, "%s holds no white (%d pixels)" % [base, pale])
+
+
 func test_a_code_drawn_foes_wash_softens_the_same_way() -> void:
 	var h := _hornet()
 	await frames(2)

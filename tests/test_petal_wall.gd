@@ -60,7 +60,7 @@ func test_no_two_petals_are_of_a_size() -> void:
 
 ## A piece that hangs from a grown ceiling was striped, column by column.
 func test_what_hangs_from_a_grown_ceiling_is_in_one_shade() -> void:
-	for zone: String in ["evercrown", "boughs", "heartwood"]:
+	for zone: String in ["evercrown", "boughs", "heartwood", "haar"]:
 		var rows: Array = ["zone: " + zone, "---"]
 		for y in 40:
 			var row := ""
@@ -79,4 +79,4 @@ func test_what_hangs_from_a_grown_ceiling_is_in_one_shade() -> void:
 		for c: Color in soffit._mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
 			tones[snappedf(c.r, 0.01)] = true
 		var striped := tones.has(snappedf(BrokenSoffit.LIT, 0.01))
-		check(striped == (zone == "heartwood"), "%s: its pieces' tones are %s" % [zone, tones.keys()])
+		check(striped == (zone == "haar"), "%s: its pieces' tones are %s" % [zone, tones.keys()])

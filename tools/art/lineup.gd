@@ -1,7 +1,8 @@
 extends Node2D
 ## Art review: draws each foe in each of its states, one row per foe, at the
 ## game's 2x detail, and saves the sheet (design bible 15, the art loop).
-## Usage: xvfb-run -a godot --path . res://tools/art/lineup.tscn -- --out=OUT.png [--only=a,b] [--t=0.3] [--max=7]
+## Usage: xvfb-run -a godot --path . res://tools/art/lineup.tscn -- --out=OUT.png [--only=a,b] [--t=0.3] [--max=7] [--hit]
+## --hit draws every pose as the frame a blow lands (design bible 12.261).
 
 const CELL := Vector2(150, 110)
 const LABEL_W := 90.0
@@ -53,6 +54,8 @@ func _ready() -> void:
 			e.set("state", s)
 			e.set("state_time", t)
 			e.set("facing", 1)
+			if args.has("hit"):
+				e.set("_flash", Enemy.FLASH_TIME)
 			e.queue_redraw()
 			x += CELL.x
 		_rows.append([id, y, states])

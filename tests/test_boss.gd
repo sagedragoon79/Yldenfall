@@ -2879,7 +2879,11 @@ func test_the_beaten_king_is_seen_to_fall() -> void:
 	var drawn := {}
 	var seen := func() -> void: drawn[Sheet.frame_at(b.pose()[0], b.pose()[1], b.pose()[2])] = b.pose()[1]
 	b.draw.connect(seen)
-	await _until(func() -> bool: return not is_instance_valid(b) or b.state != "dying", 200)
+	# By his id: he is freed under this wait, and a lambda that holds him then logs an error.
+	var id := b.get_instance_id()
+	await _until(func() -> bool:
+		var king := instance_from_id(id) as ThaneVorrund
+		return king == null or king.state != "dying", 200)
 	check(drawn.size() == 8 and drawn.values().all(func(a: String) -> bool: return a == "death"), "every frame of his fall is drawn (%s)" % [drawn])
 
 

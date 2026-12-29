@@ -5,7 +5,7 @@ low_smear.png, the crouch's cut (design bible 12.239).
 The smear was a crescent 9 world pixels thick and as tall as a foe, and the grades of
 passes 815 to 819 all called a landed hit small. This one is broad: a crescent that tapers
 to a point at both ends and swells toward the leading end of the cut, as far out as the
-blade really reaches. It has two tones, a white-hot leading edge and the cold steel behind
+blade really reaches. It has two tones, a bright blue leading edge and a deeper blue behind
 it, with bare streaks torn out of its trailing side, inside a near-black line one sheet
 pixel wide so it reads on a pale sky.
 
@@ -25,9 +25,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "vfx"
 
-EDGE = (244, 249, 255, 255)
-STEEL = (150, 190, 246, 255)
-DEEP = (92, 128, 200, 255)
+EDGE = (176, 220, 255, 255)
+STEEL = (84, 140, 236, 255)
+DEEP = (52, 78, 168, 255)
 LINE = (18, 12, 22, 255)
 
 # Per sheet, in sheet pixels (two to a world pixel): the cell, the pivot (the arc's
@@ -39,7 +39,7 @@ SHEETS = {
     "low_smear": {"cell": (88, 48), "pivot": (12, 24), "rx": 70.0, "ry": 19.0, "thick": 20.0},
 }
 # Per frame: where the crescent starts and ends (degrees, y down), its thickness, how much
-# of it is the white edge, and how deep the torn streaks bite.
+# of it is the bright edge, and how deep the torn streaks bite.
 FRAMES = [
     {"from": -86.0, "to": 58.0, "thick": 1.0, "edge": 0.5, "tear": 0.0},
     {"from": -62.0, "to": 84.0, "thick": 0.92, "edge": 0.36, "tear": 0.5},

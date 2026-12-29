@@ -27,9 +27,11 @@ const SUITES := [
 	preload("res://tests/test_exit_mouth.gd"),
 	preload("res://tests/test_top_lip.gd"),
 	preload("res://tests/test_broken_soffit.gd"),
+	preload("res://tests/test_broken_face.gd"),
 	preload("res://tests/test_stone_wall.gd"),
 	preload("res://tests/test_bark_wall.gd"),
 	preload("res://tests/test_petal_wall.gd"),
+	preload("res://tests/test_root_wall.gd"),
 	preload("res://tests/test_room_floors.gd"),
 	preload("res://tests/test_standout.gd"),
 	preload("res://tests/test_rain_landing.gd"),
@@ -219,6 +221,9 @@ func _ready() -> void:
 		var unheard := unheard_sounds()
 		record("every sound heard", unheard.is_empty(),
 			"a whole run plays every sound in assets/sfx at least once (not heard: %s)" % [unheard])
+	else:
+		# tools/run_tests_split.py puts its parts' lists together: a sound none of them heard fails.
+		print("Unheard: %s" % ",".join(unheard_sounds()))
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	for f in _failures:
 		print("  - " + f)

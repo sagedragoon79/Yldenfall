@@ -62,6 +62,9 @@ var _cover_floor: FloorShade
 var _soffit_shade: SoffitShade
 var _top_lip: TopLip
 var _broken_soffit: BrokenSoffit
+var _broken_face: BrokenFace
+## The open cells no piece of the wall swells into (`_break_faces`).
+var _face_bare := {}
 ## Where Carillon's rain lands (design bible 12.107); null where it does not rain.
 var _rain_landing: RainLanding
 ## Time-locked water cells (legend `f`), gathered into Waterfalls after the grid.
@@ -253,6 +256,10 @@ func build(text: String) -> void:
 	_broken_soffit = BrokenSoffit.new()
 	_broken_soffit.name = "BrokenSoffit"
 	add_child(_broken_soffit)
+	# And its upright faces swell past theirs (design bible 12.260).
+	_broken_face = BrokenFace.new()
+	_broken_face.name = "BrokenFace"
+	add_child(_broken_face)
 
 	# Emissive light pools from the room's fixed sources, drawn just over the raw
 	# tiles and under every actor (design bible 12.10). Added here, before the
@@ -421,6 +428,19 @@ func build(text: String) -> void:
 	# roof lies over its shades, and what hangs lies under every actor.
 	add_child(_broken_soffit.make_root())
 	_break_soffits(grid, decor)
+	add_child(_broken_face.make_root())
+	if secrets != null and not _secret_cells.is_empty():
+		_lay_on_cover(_broken_face.make_cover())
+	for y in grid.size():
+		for x in grid[y].length():
+			if grid[y][x] != "." or _water.has(Vector2i(x, y)):
+				_face_bare[Vector2i(x, y)] = true
+	# What grows on a wall lies behind the wall's pieces, and spans two cells.
+	for piece: Array in decor.pieces:
+		if int(piece[0]) >= 2:
+			_face_bare[piece[2]] = true
+			_face_bare[Vector2i(piece[2]) + Vector2i.DOWN] = true
+	_break_faces()
 
 	# What holds each plank run up: a brace, a post or hangers (design bible 12.30).
 	if not _planks.is_empty():
@@ -707,6 +727,8 @@ func tear_floor(col_from: int, col_to: int, row_from: int, row_to: int) -> void:
 		_grow_lip()
 	if _rain_landing != null:
 		_land_rain()
+	if _broken_face != null:
+		_break_faces()
 	# The ground around the pit gets new edges.
 	for x in range(col_from - 3, col_to + 4):
 		for y in range(row_from - 3, row_to + 4):
@@ -819,6 +841,11 @@ func _break_soffits(grid: Array[String], decor: Decor) -> void:
 			for cell: Vector2i in mass:
 				bare[cell + Vector2i.DOWN] = true
 	_broken_soffit.setup(zone, _solid_look, _haunch_cells(), _plain_slopes(), bare, _planks, size_tiles, id.hash())
+
+
+## The walls swell into plain open air: not over a door, a pod, a ladder, water or wind.
+func _break_faces() -> void:
+	_broken_face.setup(zone, _solid_look, _slope_cells, _face_bare, _planks, _secret_cells, size_tiles, id.hash())
 
 
 ## Rain reaches no secret's cover and no ground under water.

@@ -16,7 +16,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 
 - Godot **4.7.2** (pinned in `tools/godot-version.txt`). GDScript with static typing.
 - Run tests: `GODOT=<godot binary> tools/run_tests.sh` (must pass before merging). The same suite in parts, 12 at a time:
-  `GODOT=<godot binary> python3 tools/run_tests_split.py` (all but the check that every sound is heard, which CI makes).
+  `GODOT=<godot binary> python3 tools/run_tests_split.py` (the whole suite; CI runs it this way too).
 - Screenshot a room: `GODOT=<godot binary> tools/screenshot.sh out.png [tileX,tileY] [room]`.
   Uses `xvfb-run` where present (Linux, CI); elsewhere (Windows) it opens the window off-screen.
   Look at screenshots of anything visual you change.
@@ -29,6 +29,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - The High Boughs' wood, one large drawing, and the map of its plates that the deep shade reads (bible 12.243): `python3 tools/art/barkgen.py` (`--sheet OUT.png`).
 - The Evercrown's flesh, one large drawing of petals, and its map for the deep shade (bible 12.250): `python3 tools/art/fleshgen.py` (`--sheet OUT.png`).
+- The Heartwood's wood, one large drawing of roots, and its map for the deep shade (bible 12.259): `python3 tools/art/heartgen.py` (`--sheet OUT.png`).
 - The Drowned Warden's wave and its mark (bible 12.230 and 12.231): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
 - The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and

@@ -1677,5 +1677,57 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 7.4
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 835)",
+  "overall": 6.8,
+  "note": "Pass 835 spread (eight rooms, three fight frames and a shop). 6.9 at pass 834 with a different grader, so read the list, not only the number. What works: Thane Vorrund's hall is the strongest frame again, the Sky Steps close behind; the landmarks. Weakest: the shop, and of the world the Smelter. Its defects in order: landmarks outclass their surroundings; foes tiny and underdesigned, though they are lit from over them now; terrain masses empty or repeating; platforms like pasted strips; hits without force; a prototype shop; the hero sunk at rest; mixed pixel density in the vines; hazards like stickers; a generic HUD.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 7.2,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.3,
+   "UI and menus": 6.0,
+   "Atmosphere and lighting": 7.2
+  }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 836)",
+  "overall": 6.9,
+  "note": "Pass 836 spread (seven rooms, three fight frames and a shop). 6.8 at pass 835 with a different grader, so read the list, not only the number. What works: Thane Vorrund's hall is the strongest frame again, the Threshold a close second; the Heartwood's walls are called handsome and no longer tiled. Weakest: the plaza. Its defects in order: small foes without presence; rooms cut out in ruler-straight edges (the Heartwood); flat backgrounds that compete with play; uneven boss tells; stock platforms; the hero's values sunk in the scene; a hit effect that hides the hit; murky dark in the Marsh Road and the Smelter; a generic shop panel; repeated foreground and hazards.",
+  "areas": {
+   "Art and cohesion": 6.9,
+   "Environments": 7.4,
+   "Characters and foes": 6.3,
+   "Combat readability": 6.6,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 7.2
+  }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 837)",
+  "overall": 7.0,
+  "note": "Pass 837 spread (seven rooms, three fight frames and a shop). 6.9 at pass 836 with a different grader, so read the list, not only the number. What works: the Threshold is the strongest frame, the Marsh Road close behind; one landmark a room, the hero's silhouette, the painted walls. No frame is called out for ruled upright walls now, only for square ceiling steps and passage mouths. Weakest: the plaza. Its defects in order: hits and tells without impact; painted and flat pieces side by side; small foes; platforms like kit pieces; square passage mouths and stepped ceilings; one spike row in every zone; empty or muddy areas; light that touches little; a plain shop.",
+  "areas": {
+   "Art and cohesion": 6.9,
+   "Environments": 7.6,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.2,
+   "UI and menus": 6.8,
+   "Atmosphere and lighting": 7.5
+  }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 838)",
+  "overall": 7.1,
+  "note": "Pass 838 spread (seven rooms, three fight frames and a shop). 7.0 at pass 837 with a different grader, so read the list, not only the number. What works: a landed hit \"reads at once\" in both frames (combat 6.9, from 6.2); the Sky Steps are the strongest frame, the Threshold close behind. Weakest: the Windward Climb. Its defects in order: rendering styles that don't match; common foes too small; empty or repetitive masses; Skyrend's danger underplayed; platforms like kit pieces; light that doesn't shape the characters; stair-stepped cave outlines; small props as noise; a UI without the world's character. New: the Vorrhallow hound's chips are its own white and brown and break it into noise, and no sword is seen behind the arc.",
+  "areas": {
+   "Art and cohesion": 7.0,
+   "Environments": 7.6,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.9,
+   "UI and menus": 7.1,
+   "Atmosphere and lighting": 7.5
+  }
  }
 ]

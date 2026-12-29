@@ -4011,7 +4011,7 @@ The grade of pass 690 named "repeated spike rows on the canopy bridge and the sk
 
 Judged by eye at 1x and 3x on the Canopy Bridge's floor row and the Sky Steps' wall columns. `test_thorn_a_run_of_pods_is_grown_not_stamped` (`tests/test_thorn_bulb.gd`) holds both rooms' runs to several sizes and leans, four- and five-thorned pods, out-of-step seams and no two neighbours drawn alike.
 
-### 12.172 A blow lights the room behind it (pass 695)
+### 12.172 A blow lights the room behind it (pass 695; it darkens it since pass 838, 12.261)
 
 The grade of pass 690 named "weak combat effects (the sword a flat plank, a small starburst, no impact frame)". The sword's bar waits on the hero's art (13.5). The spark's star stays small so the foe reads through it (pass 530), and its burst is thin spikes round an open middle (12.130), so at the frame's scale a hit was a few bright lines on the foe's near edge: nothing in the frame changed when a blow landed but the foe's one-frame white pop.
 
@@ -4019,7 +4019,7 @@ The grade of pass 690 named "weak combat effects (the sword a flat plank, a smal
 - **Behind, not over.** It is drawn on the streak's layer (`STREAK_Z`, under every actor) before the streak, so the hero and the struck foe stay drawn whole over it and pass 530's rule holds: the foe and the blade stay visible through the impact. The floor's tiles cover its lower part.
 - **A longer burst.** `BURST_REACH` is 34 px (28 before); the open middle, the spikes left out toward the foe and a small foe's shorter reach (12.133) are unchanged.
 
-Judged by eye at 1x and 3x in the Spires, the Canopy Bridge, Heartwood, the Tower foot, the Evercrown and the flooded hall's hit frames. `test_a_blow_lights_the_room_behind_it` (`tests/test_hit_impact.gd`) holds the glow to stepped whole-pixel bands past the burst's reach, a heart that lights the room without blanking it, a faint rim, the layer under the actors, a bigger heavy glow, and its end with the burst.
+Judged by eye at 1x and 3x in the Spires, the Canopy Bridge, Heartwood, the Tower foot, the Evercrown and the flooded hall's hit frames. `test_a_blow_lights_the_room_behind_it` (`test_a_blow_hushes_the_room_behind_it` since pass 838, `tests/test_hit_impact.gd`) held the glow to stepped whole-pixel bands past the burst's reach, a heart that lights the room without blanking it, a faint rim, the layer under the actors, a bigger heavy glow, and its end with the burst.
 
 ### 12.173 A tell closes on its point (pass 696; the ring was taken off in pass 701, 12.178)
 
@@ -5113,7 +5113,7 @@ The grades of passes 828 to 830 all named the Evercrown's walls: "hex scales", "
 
 The first drawing had round folds, with pores in twos and crystals in the hollows. It read as rubble, eyes and teeth. A long shape that lies along a sweep reads as grown, and a round one as laid.
 
-- **Not done here.** The Heartwood and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
+- **Not done here.** The Heartwood (done in pass 836, 12.259) and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
 
 Judged by eye at 1x in seven rooms of the Evercrown and two of the Boughs (`shots/pass-831-evercrown-walls.png`). `tests/test_petal_wall.gd`, and `test_the_shipped_petal_wall_is_fresh` and `test_few_pores_open_along_the_evercrowns_edges` in `tools/art/test_tilegen.py`.
 
@@ -5247,6 +5247,57 @@ The grades of passes 833 and 834 named small foes "sunk in the scene": the Everc
 The rule: a foe's body has a light end and a dark end, and the light end is its head.
 
 Judged by eye at 1x and 4x in thirteen rooms of seven zones, most beside the frame from before (`shots/pass-835-small-foes.png`). `test_a_small_foe_is_lit_from_over_it` (`tests/test_foe_light.gd`) holds the order of the tones, the step from helm to boot in every zone, the Boughs' share, a foe that flies about its middle, and a guardian without it.
+
+### 12.259 The Heartwood's walls are one drawing of roots (pass 836)
+
+The grades of passes 826 to 835 kept naming the Heartwood's bark: "terrain as wallpaper", "visibly tiled", and at pass 835 the worst of any zone. It was one 32 px tile of short strands (12.92). Over masses thirty tiles wide it read as brickwork, and it went to black in a stair of squares.
+
+- **The wall is one seamless drawing** of 40 by 24 tiles (`tools/art/heartgen.py`), laid by `StoneWall` as a grown wall, as the Boughs' bark is (12.243).
+- **The Boughs show bark; this is the wood under it.** Roots have grown into one another. Each tapers to both ends, and the great ones, up to nineteen tiles long, pass over the small and throw a thin shade on them.
+- **One grain.** It runs mostly upright, wanders across the wall and parts round three burls. No root's side stands straight for two tiles: one that did, over three, read as a break in the wall.
+- **A step under the edge.** The drawing's body is a step down the ramp from the edge tiles' wood. In the first try it was level with it, and the walls went orange and outshone the floor.
+- **The dark falls by roots**, a soffit's shade ends on no line, and what hangs from a ceiling hangs in one shade, as in every grown wall. The hollows are rotted holes with roots grown down across them.
+
+Sap set in the seams was tried and taken out: at 1x it read as stray yellow blocks.
+
+- **Not done here.** The Haar still scatters tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before. No collision changed.
+
+Judged by eye at 1x in ten rooms (`shots/pass-836-heartwood-walls.png`). `tests/test_root_wall.gd`, and `test_the_shipped_root_wall_is_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.260 A wall is not a ruled line (pass 837)
+
+The pass 836 grade: rooms are "cut out in ruler-straight verticals and square openings", the Hornet Gallery and Deep Roots by name. The tops had their mounds (12.103) and the ceilings their broken pieces (12.223), and once the walls flowed (12.259) the upright edges were the last ruled lines in the frame.
+
+`BrokenFace` (`scripts/world/broken_face.gd`) lets the zone's own wall swell past each upright edge into the open air, in the eight zones whose ceilings break.
+
+- **Roots, bark, flesh and earth come out in lips**: a long swell down the face that tucks back under itself, large and small by turns, up to 15 px, with a line that wanders 3 px between them. The Haar's earth is frayed too.
+- **Laid stone stands proud in piers** of two to nine courses, up to 10 px, stepped back at the head and foot.
+- **Nothing looks like a ledge.** A lip has no flat top, and no step out is wider than half a pier's reach. A swell has no collision, so one that looks like a foothold would be a lie.
+- **It stays out of the way.** The reach follows the open air across from the wall, and is 5 px at most within three cells of a floor. A way two cells wide keeps its walls whole. Nothing swells over a door, a pod, a ladder, water, wind, or what grows on the wall.
+- **A secret's cover swells with its wall**, on the cover, so a straight face doesn't give it away and the swell fades with it.
+- **A cling holds the swell.** The hero is drawn over it, so the reaching hand lies on bark and not on the edge of a tile.
+
+Built as three meshes when the ground changes, in 3 to 5 ms; no cost per frame. No layout or collision changed.
+
+- **Not done here.** An opening's square corners, and the straight front of a floor's cap at a pit.
+
+Judged by eye at 1x in fifteen rooms of all eight zones (`shots/pass-837-broken-faces.png`). `tests/test_broken_face.gd`.
+
+### 12.261 White is the struck foe's alone (pass 838)
+
+The pass 837 grade scored combat lowest (6.2): "the struck foe is a pale blob that merges with the white slash". At the moment of a hit, four things were near white: the arc's edge, the foe under half a coat of white, the spikes behind it, and the warm disc behind those (12.172). Pass 820 (12.239) had made the foe the brightest thing in the frame, but nothing else gave way to it, and the coat took the foe's own lines.
+
+- **The pop is an impact frame** (`shaders/struck.gdshader`). For `Enemy.FLASH_POP` a foe drawn from a sheet goes to three hard tones of its own paint: its darks to ink, its middles to its own hue, its lights to white. You see a white-hot foe and still see which one. The two cuts are read off each sheet (`Enemy.struck_tones`), at 34% and 64% of its pixels in order of luma, so a dark foe is struck as bright as a pale one. The flash's soft phase, the dark rim and the struck edge are unchanged, and the foe is back in its own colors four frames on.
+- **The arc is blue from edge to edge** (`tools/art/slashgen.py`), a bright blue leading edge over a deeper one. The thrust's streak, drawn in code, takes the same blues.
+- **The burst is amber**, from pale gold. It stays a fan behind the foe, so it is no star (12.239).
+- **The room goes quiet behind the blow** (`HitSpark.HUSH_*`). The warm disc is near-black now: 8 stepped bands, 64 px, 0.6 at the heart, for the burst's 0.1 s. It is local on purpose: dimming the whole screen on every cut would flicker.
+
+The rule: in the frame of a hit, white means the foe that was struck. One color each for the rest: blue for the cut, amber for the force.
+
+- **Left out.** The Drowned Warden keeps the plain white coat (`pops_in_tones`), because his resting material hides what is under the water. Foes and guardians drawn in code keep the wash (`FLASH_WASH`): they have no sheet to cut.
+- **Not done here.** Skyrend's feathers, rain and floor mark share one value, and danger has no one color across the guardians.
+
+Judged by eye at 1x and 2x in the hit frames of all seven zones that have one (`shots/pass-838-struck-foes.png`). `tests/test_hit_flash.gd` and `tests/test_hit_impact.gd`.
 
 ## 13. Asset Production Plan
 
