@@ -24,6 +24,10 @@ JOBS = int(ARGS.get('jobs', '3'))
 fwd = lambda p: p.replace('\\', '/')
 
 
+# Where a room taller than the view is photographed from, so its landmark is whole in the frame.
+VIEWS = {'evercrown/drift_well': (22, 20), 'spires/sky_steps': (24, 16)}
+
+
 def rooms():
     """Room id -> header dict (name, zone, npcs, boss, map)."""
     out = {}
@@ -202,7 +206,7 @@ def jobs():
     for rid, h in R.items():
         # The hero stands near the room's middle, not at the door it is entered by
         # (bible 12.150): the pass 670 grade read every room with him at the far left.
-        add('rooms', 'rooms/%s.jpg' % rid.replace('/', '__'), lambda o, rid=rid, h=h: shot(o, ['--room=' + rid, '--shot-at=%d,%d' % floor_mid(h['grid'])], frames=50))
+        add('rooms', 'rooms/%s.jpg' % rid.replace('/', '__'), lambda o, rid=rid, h=h: shot(o, ['--room=' + rid, '--shot-at=%d,%d' % VIEWS.get(rid, floor_mid(h['grid']))], frames=50))
     seen = set()
     for rid, h in R.items():
         for n in h['npcs']:

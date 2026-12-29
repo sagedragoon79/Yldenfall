@@ -1125,7 +1125,7 @@ ZONES = {
     # no warmth, a place made of nothing but footholds.
     "trials": {"painter": paint_bricks, "ramp": "stone", "cap": "stone", "light": "stone", "glow": None,
                "under": "night-1", "outline": "night-0"},
-    "spires": {"painter": paint_shrine, "ramp": "stone", "cap": "moss", "light": "leaf", "glow": "gold-6", "cap_top": 5,
+    "spires": {"painter": paint_shrine, "ramp": "stone", "cap": "moss", "light": "moss", "glow": "gold-6", "cap_top": 4,
                  "under": "night-1", "outline": "night-0"},
 }
 

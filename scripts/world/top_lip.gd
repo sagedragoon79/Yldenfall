@@ -25,11 +25,12 @@ const CELL := TILE * DENSITY
 ## brightest step (`cap: moss`, `light` and `cap_top` in tools/art/tilegen.py).
 const CAPS := {
 	"gym": ["leaf", 5], "heartwood": ["leaf", 4], "haar": ["leaf", 3], "boughs": ["leaf", 6],
-	"vorrhallow": ["sky", 4], "evercrown": ["crystal", 4], "sunken": ["sky", 3], "spires": ["leaf", 5],
+	"vorrhallow": ["sky", 4], "evercrown": ["crystal", 4], "sunken": ["sky", 3], "spires": ["moss", 4],
 }
 ## The master palette's ramps a cap is drawn in, dark to light.
 const RAMPS := {
 	"leaf": ["0d1c12", "1e4825", "2b782c", "49aa36", "74cd51", "a1d684", "c8e3b5"],
+	"moss": ["121613", "2f392d", "4f5c47", "728061", "959f7e", "b2b8a2", "cfd2c6"],
 	"sky": ["0d131c", "1e3148", "2b5278", "3677aa", "51a5cd", "84cbd6", "b5e3e1"],
 	"crystal": ["190d1c", "421e48", "712b78", "a736aa", "cd51c5", "d684c6", "e3b5d4"],
 }

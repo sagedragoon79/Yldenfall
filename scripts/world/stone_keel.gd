@@ -22,8 +22,8 @@ const TILE := 16
 ## The zones whose stones float.
 const ZONES := ["spires"]
 ## The keel's tones: rim, lit, mid, shadow (the Spires islands' rock, tilegen
-## ISLAND_ROCK: crystal-3, crystal-2, crystal-1, night-1) and the outline (night-0).
-const ROCK := ["a736aa", "712b78", "421e48", "2c2541"]
+## ISLAND_ROCK, with its rim and lit face in the play stone's own greys: stone-3, night-2, crystal-1, night-1; pass 832) and the outline (night-0).
+const ROCK := ["645e82", "44386b", "421e48", "2c2541"]
 const LINE := "120f19"
 ## The deepest a keel hangs below its block, world px, and the shallowest its
 ## deepest spur may be.

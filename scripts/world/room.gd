@@ -73,6 +73,8 @@ var _winds_east := {}
 var _winds_west := {}
 ## Deep water cells (legend `a`), one SwimWater for the room after the grid.
 var _water := {}
+## Where the room's broken towers stand (`BrokenTower`): a plank before one is its floor.
+var towers: Array[Rect2] = []
 ## Vorrhallow's standing water (the `tide:` header), until Thane Vorrund is at rest.
 var tide: Tide
 ## The stillglass's flesh across the way into its heart (legend `+`), gathered into HeartSeals.
@@ -431,7 +433,8 @@ func build(text: String) -> void:
 			var parts := spec.split(",")
 			if parts.size() == 3 and parts[2].strip_edges() == "bloom_stalk":
 				stalk = Vector2(int(parts[0]) * TILE + TILE * 0.5 + BloomStalk.AXIS, (int(parts[1]) + 1) * TILE)
-		holds.setup(zone, _planks, _solid_look, size_tiles, id.hash(), stalk)
+		towers = BrokenTower.boxes(lists.get("prop", []))
+		holds.setup(zone, _planks, _solid_look, size_tiles, id.hash(), stalk, towers)
 
 	# The play plane stands off the backdrop: the air at every edge darkens toward
 	# it (design bible 12.129).
@@ -629,6 +632,10 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(GreatScale.new(), pos)
 		"hung_shard":
 			_spawn(HungShard.new(), pos)
+		"great_belfry":
+			_spawn(GreatBelfry.new(), pos)
+		"broken_tower_west", "broken_tower_east":
+			_spawn(BrokenTower.new(kind), BrokenTower.place(kind, Vector2i(((pos - Vector2(0, 1)) / TILE).floor())).position)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
 		"winch":

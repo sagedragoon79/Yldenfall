@@ -3426,6 +3426,20 @@ def test_the_shipped_great_scale_is_fresh():
     assert shipped.tobytes() == great_scale.sheet().tobytes(), "assets/scenery/great_scale.png is stale: run great_scale.py"
 
 
+def test_the_shipped_belfry_and_towers_are_fresh():
+    """The Sky Steps' three ruins (bible 12.251) are what their scripts make, with no green key left on them."""
+    from PIL import Image
+    import broken_towers
+    import great_belfry
+    pics = {great_belfry.OUT: great_belfry.sheet()}
+    pics.update({broken_towers.OUT / f"broken_tower_{n}.png": broken_towers.picture(n) for n in broken_towers.NAMES})
+    for path, made in pics.items():
+        shipped = Image.open(path).convert("RGBA")
+        assert shipped.tobytes() == made.tobytes(), f"{path.name} is stale: run its script"
+        green = sum(n for n, (r, g, b, a) in shipped.getcolors(1 << 20) if a and g - max(r, b) > 30)
+        assert green == 0, f"{path.name} has {green} px of its key on it"
+
+
 def test_the_shipped_hung_shard_is_fresh():
     # The Drift Well's landmark, packed from its PixelLab picture (bible 12.249, pass 830).
     from PIL import Image
