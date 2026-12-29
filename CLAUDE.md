@@ -46,6 +46,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Drift Well's hung shard and its loose stones (bible 12.249), from its PixelLab picture: `python3 tools/art/hung_shard.py` (`--sheet OUT.png` to look at it).
 - The Sky Steps' great belfry and its two broken towers (bible 12.251), from their PixelLab pictures: `python3 tools/art/great_belfry.py` and
   `broken_towers.py` (`--sheet OUT.png`). Paint a large landmark over a flat blockout on a green key, background kept, or it comes out a third too small.
+- The Hall of Still Water's great window with its stopped flood, and Thane Vorrund's throne (bible 12.252), from their PixelLab pictures: `python3 tools/art/still_flood.py`
+  (`--sheet OUT.png` to look at them, dry, lit and together).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.
