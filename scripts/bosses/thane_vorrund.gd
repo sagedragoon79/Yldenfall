@@ -107,6 +107,10 @@ const MARK_LAYER := 5
 ## How far the sparks of his leap's mark bow over the straight line, as the leap does.
 const MARK_ARC := 22.0
 const ARMOR := 0.5
+## How strongly the stopped flood lights his edge (StillFlood, 12.252).
+const RIM := 0.8
+## The light on the axe as he gathers to leap: its reach at the start and at the end (px).
+const KINDLE := Vector2(16.0, 52.0)
 const INTRO_TIME := 1.4
 const DYING_TIME := 1.6
 ## His two sheets (design bible 8.7, 2026-12-21): the king, and the king the Everbloom has taken (phase 3).
@@ -124,9 +128,9 @@ const CRYSTAL := Color("e05ad0")
 const CRYSTAL_LIGHT := Color("ffb8f0")
 
 ## The hall's interior in pixels (walls and ceiling outside it).
-var arena := Rect2(16, 64, 928, 256)
+var arena := Rect2(16, 64, 928, 400)
 ## The throne dais, in pixels (its top edge is where he stands on it).
-var dais := Rect2(736, 224, 192, 96)
+var dais := Rect2(736, 368, 192, 96)
 var phase := 1
 var _struck := false
 ## The state his present one followed: which blow he is recovering from.
@@ -177,10 +181,26 @@ func _ready() -> void:
 	add_to_group("boss")
 	# Read now, so the taking of him does not stop the fight to load a sheet.
 	Sheet.get_sheet(CRACKED_SHEET)
+	_stand_in_the_flood()
 	_marks = Node2D.new()
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+
+
+## He fights before the stopped flood (12.252): its light lies on the edge of him that is
+## toward the window, and along his crown and shoulders. His material is his own, so nothing
+## else of the zone takes it.
+func _stand_in_the_flood() -> void:
+	if _rest_material == null:
+		return
+	for c in get_parent().get_children():
+		if c is StillFlood:
+			_rest_material = _rest_material.duplicate()
+			_rest_material.set_shader_parameter("rim", Color(StillFlood.GLOW.lightened(0.25), RIM))
+			_rest_material.set_shader_parameter("rim_from", (c as StillFlood).global_position.x)
+			material = _rest_material
+			return
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -789,9 +809,31 @@ func _draw() -> void:
 		draw_set_transform(AXE_LIES)
 		Sheet.draw(self, SHEET, "axe", 0)
 		draw_set_transform(Vector2.ZERO)
+	if state == "leap_tell":
+		_kindle()
 	var white := flashing()
 	draw_sheet(sheet, anim, t, white or (state.ends_with("_tell") and telegraph_pulse()))
 	facing = way
+
+
+## How far the axe has kindled for the leap: 0 as he sinks, 1 as he goes.
+func kindled() -> float:
+	return clampf(state_time / tell(LEAP_TELL), 0.0, 1.0) if state == "leap_tell" else 0.0
+
+
+## Crystal light gathers on the blade while he crouches (12.252), wider and brighter to the
+## moment he goes: of all his wind-ups only the leap can't be parried, and only it burns.
+func _kindle() -> void:
+	if glint_drawn() <= 0.0:
+		return
+	var k := kindled()
+	var at := _glint_at
+	draw_set_transform_matrix(_sheet_transform(Vector2.ZERO))  # leaning as the blade does
+	var reach := Vector2.ONE * lerpf(KINDLE.x, KINDLE.y, k)
+	draw_texture_rect(GreatBud.air(), Rect2(at - reach, reach * 2.0), false, Color(CRYSTAL, 0.35 + 0.65 * k))
+	reach *= 0.45
+	draw_texture_rect(GreatBud.air(), Rect2(at - reach, reach * 2.0), false, Color(CRYSTAL_LIGHT, k))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Crystal light standing round him: his own silhouette, stepped out and faint, behind him.

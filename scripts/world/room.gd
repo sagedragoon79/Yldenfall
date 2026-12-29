@@ -630,6 +630,10 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(LesserHeart.new(), pos)
 		"great_scale":
 			_spawn(GreatScale.new(), pos)
+		"still_flood":
+			_spawn(StillFlood.new(), pos)
+		"kings_throne":
+			_spawn(KingsThrone.new(), pos)
 		"hung_shard":
 			_spawn(HungShard.new(), pos)
 		"great_belfry":
