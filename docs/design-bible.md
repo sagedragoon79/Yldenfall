@@ -4728,7 +4728,7 @@ The first defect of the pass 804 grade, and near the top of the three before it:
 
 The rule: in a zone of laid stone, no joint of the wall's field may fall on a beat, and some stones are wider than two tiles.
 
-- **Not done here.** Bark, earth and crystal still scatter tiles (the Boughs' bark no longer: 12.243). The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
+- **Not done here.** Bark, earth and crystal still scatter tiles (the Boughs' bark no longer: 12.243, nor the Evercrown's flesh: 12.250). The Trials and the gym stay bare blocks, and Hearthroot has its own fill (12.90). No collision changed.
 
 Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
 
@@ -5076,9 +5076,26 @@ The shard is one PixelLab picture, put on the master palette and parted into roc
 
 The rule: where a room breaks a law of the world, the thing that breaks it is in the room.
 
-- **Not done here.** The zone's walls are still cells of one size across the whole mass. The wall drawing the Boughs have (12.243) is next.
+- **Not done here.** The zone's walls are still cells of one size across the whole mass. The wall drawing the Boughs have (12.243) is next. (Done in pass 831: 12.250.)
 
 Judged by eye at 1x beside the frame from before (`shots/pass-830-drift-well.png`). `test_the_drift_well_rises_round_the_hung_shard` and `test_the_hung_shard_rides_its_own_updraft` (`tests/test_rooms.gd`), `test_lamp_lights_a_haunch_and_not_the_stone_behind` (`tests/test_lamp_light.gd`), and `test_the_shipped_hung_shard_is_fresh` and `test_no_line_on_the_evercrowns_far_wall_is_ruled` in `tools/art/test_tilegen.py`.
+
+### 12.250 The Evercrown's flesh is one drawing of petals (pass 831)
+
+The grades of passes 828 to 830 all named the Evercrown's walls: "hex scales", "cells of one size over huge masses", with a white dot in every other cell. It was one 32 px tile of four round cells (12.28, 12.50), and it read as cobbles, in a zone that is the inside of a flower.
+
+- **The wall is one seamless drawing** of 40 by 24 tiles (`tools/art/fleshgen.py`), laid by `StoneWall` as a grown wall, the way the Boughs' bark is (12.243). It has petals pressed one on another, along one sweep that bends across the wall.
+- **No two are of a size.** Nine great petals are up to twelve tiles long. Small ones are packed only where those leave room.
+- **A petal is quiet inside.** Its upper edge takes the pores' blue (12.50), its lower side turns away, and thin veins run from one tip to the other. Wine veins cross from petal to petal.
+- **Pores are rare.** Five great petals have a row of them along the back. The edge tiles open far fewer than they did, so no floor has a line of white dots under it.
+- **The dark falls by petals**, as it does by plates of bark, and a soffit's shade ends on no line. The hollows are torn petals, with strands across the dark.
+- **What hangs from a grown ceiling hangs in one shade** (`BrokenSoffit`). Each column of a piece was lit or not by its neighbor's length. The busy tiles hid that, and a quiet drawing showed it as stripes. This holds in the Boughs too.
+
+The first drawing had round folds, with pores in twos and crystals in the hollows. It read as rubble, eyes and teeth. A long shape that lies along a sweep reads as grown, and a round one as laid.
+
+- **Not done here.** The Heartwood and the Haar still scatter tiles. The cap, its trim and ledges one tile thick are the zone's tiles as before, small cells and all. No collision changed.
+
+Judged by eye at 1x in seven rooms of the Evercrown and two of the Boughs (`shots/pass-831-evercrown-walls.png`). `tests/test_petal_wall.gd`, and `test_the_shipped_petal_wall_is_fresh` and `test_few_pores_open_along_the_evercrowns_edges` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

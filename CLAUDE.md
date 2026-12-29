@@ -28,6 +28,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   zone folder in `levels/` needs a material spec there; a test checks it).
 - The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - The High Boughs' wood, one large drawing, and the map of its plates that the deep shade reads (bible 12.243): `python3 tools/art/barkgen.py` (`--sheet OUT.png`).
+- The Evercrown's flesh, one large drawing of petals, and its map for the deep shade (bible 12.250): `python3 tools/art/fleshgen.py` (`--sheet OUT.png`).
 - The Drowned Warden's wave and its mark (bible 12.230 and 12.231): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
 - The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and
