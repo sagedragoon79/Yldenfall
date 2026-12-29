@@ -24,6 +24,13 @@ extends Area2D
 ## surface, four or five thorns of their own lengths and spread, and a phase
 ## of its own in the seam's pulse, so a row reads as a bramble bed grown
 ## along a vine rather than a picket.
+##
+## Pass 832 (bible 12.251): up a cliff the vine is one bramble. A second, stouter
+## cane wanders out from the wall and back, crosses the first and breaks off where
+## it has died, and about a third of the pods are shut, with no ember in them, so
+## the lights stand unevenly. The pod is baked once: it was some two hundred
+## rectangles a pod, drawn again every tick, and the Sky Steps' fifty pods made
+## that room the heaviest in the game.
 
 ## The husk's ramp, dark to lit, plus its outline. Pass 593: the husk was a
 ## four-step bright red, and with pale thorn-tip dots and a green stem a row
@@ -60,6 +67,14 @@ const RADIUS := 6.0
 ## How far, in radians, alternate pods along a surface droop from straight out
 ## at most; each pod leans by its own share of it (`look_for`).
 const TILT := 0.45
+## Of ten pods in a run up a wall, how many are shut.
+const SHUT := 3
+## How far out from the wall the second cane wanders, in pixels, and how long it runs
+## before it may break off.
+const CANE_OUT := 7.0
+const CANE_REACH := 46
+## Half the baked pictures' side, in pixels: the pod, its thorns and the cane's.
+const CANVAS := 20
 ## The smallest bud, as a share of a full one.
 const MIN_SIZE := 0.74
 
@@ -77,6 +92,11 @@ var _vine_px: Array = []
 var _pod_px: Array = []
 var _seam_px: Array[Vector2i] = []
 var _core_px: Array[Vector2i] = []
+## The same, baked: what holds the pod, the pod, and its seam and core in white.
+var _vine_tex: ImageTexture
+var _pod_tex: ImageTexture
+var _seam_tex: ImageTexture
+var _core_tex: ImageTexture
 
 
 func _ready() -> void:
@@ -278,6 +298,48 @@ func _build() -> void:
 				rim[o] = true
 	_pod_px.append_array(spikes)
 	_build_vine()
+	if is_shut(cell, anchor, links):
+		for c in _seam_px:
+			_pod_px.append([c, OUTLINE if _core_px.has(c) else POD_DARK])
+		_seam_px.clear()
+		_core_px.clear()
+	_vine_tex = _bake(_vine_px)
+	_pod_tex = _bake(_pod_px)
+	_seam_tex = _bake(_seam_px.map(func(c: Vector2i) -> Array: return [c, Color.WHITE]))
+	_core_tex = _bake(_core_px.map(func(c: Vector2i) -> Array: return [c, Color.WHITE]))
+
+
+## Whether the pod in `cell` has no ember in it: only in a run up a wall, and never two
+## together, so what hurts still glows along the whole of it.
+static func is_shut(cell: Vector2i, a: Vector2i, linked: Array[Vector2i]) -> bool:
+	if a.x == 0 or linked.size() < 2:
+		return false
+	return _dim(cell) and not _dim(cell + Vector2i.UP)
+
+
+static func _dim(cell: Vector2i) -> bool:
+	return posmod(_cell_hash(cell + Vector2i(3, 11)), 10) < SHUT + 1
+
+
+static func _bake(px: Array) -> ImageTexture:
+	var img := Image.create(CANVAS * 2, CANVAS * 2, false, Image.FORMAT_RGBA8)
+	var whole := Rect2i(0, 0, CANVAS * 2, CANVAS * 2)
+	for p: Array in px:
+		var at: Vector2i = p[0] + Vector2i.ONE * CANVAS
+		if whole.has_point(at):
+			img.set_pixelv(at, p[1])
+	return ImageTexture.create_from_image(img)
+
+
+## How far off the wall the second cane runs at pixel `k` along it, or -1 where it has
+## broken off. A function of the room's own pixels, so it runs on from pod to pod.
+static func cane_at(k: int, line: int) -> float:
+	var lap := floori(float(k) / CANE_REACH)
+	var h := _cell_hash(Vector2i(lap, line))
+	if posmod(h, 5) == 0 and posmod(k, CANE_REACH) > 18:
+		return -1.0
+	var swing := 0.5 + 0.3 * sin(k * 0.083 + line * 1.9) + 0.2 * sin(k * 0.199 + line)
+	return swing * CANE_OUT
 
 
 func _build_vine() -> void:
@@ -314,6 +376,35 @@ func _build_vine() -> void:
 			if posmod(k, 7) == 3:
 				_vine_px.append([c + out * 2, VINE_LIT])
 				_vine_px.append([c + out * 3 + d, VINE_THORN])
+	if anchor.x != 0 and not links.is_empty():
+		_build_cane(dirs)
+
+
+## The second cane, up a wall: three pixels thick, its own hooked thorns on it.
+func _build_cane(dirs: Array[Vector2i]) -> void:
+	var out := -anchor
+	var line := roundi(position.x)
+	var rows: Array = []
+	var first := -HALF if links.has(dirs[0]) else -4
+	var last := HALF - 1 if links.has(dirs[1]) else 4
+	for y in range(first, last + 1):
+		var k := roundi(position.y) + y
+		var off := cane_at(k, line)
+		if off < 0.0:
+			continue
+		var c := anchor * (HALF - 1) + out * roundi(off) + Vector2i(0, y)
+		rows.append([c, k])
+		_vine_px.append([c - out, VINE_OUT])
+		_vine_px.append([c + out * 3, VINE_OUT])
+	for row: Array in rows:
+		var c: Vector2i = row[0]
+		# Lit on whichever side faces the upper left.
+		var west := 0 if out.x > 0 else 2
+		for i in 3:
+			_vine_px.append([c + out * i, VINE_LIT if i == west else VINE])
+		if posmod(row[1], 13) == 5:
+			for i in 4:
+				_vine_px.append([c + out * (3 + i) + Vector2i(0, -(i * i) / 4), VINE_THORN if i > 1 else VINE_LIT])
 
 
 ## The husk's, outline's and thorns' [pixel, color] pairs. For tests.
@@ -332,17 +423,13 @@ func vine_pixels() -> Array:
 
 
 func _draw() -> void:
-	for px: Array in _vine_px:
-		draw_rect(Rect2(Vector2(px[0]), Vector2.ONE), px[1])
+	var at := -Vector2.ONE * CANVAS
+	draw_texture(_vine_tex, at)
 	var sq := Vector2(1.0 + _squish * 0.4, 1.0 - _squish * 0.35)
 	draw_set_transform(Vector2.ZERO, 0.0, sq)
-	for px: Array in _pod_px:
-		draw_rect(Rect2(Vector2(px[0]), Vector2.ONE), px[1])
-	var pulse := 0.5 + 0.5 * sin(_t)
-	var glow := GLOW.lerp(GLOW_HOT, pulse)
-	for c: Vector2i in _seam_px:
-		draw_rect(Rect2(Vector2(c), Vector2.ONE), glow)
-	var core := GLOW_HOT.lerp(EMBER, pulse)
-	for c: Vector2i in _core_px:
-		draw_rect(Rect2(Vector2(c), Vector2.ONE), core)
+	draw_texture(_pod_tex, at)
+	if not _seam_px.is_empty():
+		var pulse := 0.5 + 0.5 * sin(_t)
+		draw_texture(_seam_tex, at, GLOW.lerp(GLOW_HOT, pulse))
+		draw_texture(_core_tex, at, GLOW_HOT.lerp(EMBER, pulse))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
