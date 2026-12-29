@@ -2659,7 +2659,7 @@ The second room by 12.56's rule (a set piece of its own, and a room whose name o
 
 It is scenery (z -2, no collision, no sound), and it is kept clear of the room's bed of spikes so that nothing about it reads as a hazard: the wheels are behind the hero, darker than the floor, and nothing on them is the spikes' white. A fifth Tower landmark; `test_every_zone_has_its_three_landmarks` is unchanged. Judged by eye at 1x and 3x in `tower/gear_pit`. `tests/test_gear_train.gd`.
 
-### 12.58 The Three Mouths stand behind the Fountain of Hearthroot (pass 571)
+### 12.58 The Three Mouths stand behind the Fountain of Hearthroot (pass 571; painted, and taller, since pass 840, 12.263)
 
 The third room by 12.56's rule, and the first room a player sees. The pass 570 grade called the Fountain Plaza "mostly empty dark space with flat silhouette backdrops and a handful of tiny props; no midground, no focal point". Its sign has always read "Fed by the three springs of the Ylden", and the fountain, Sean's own sprite, is 76 px wide in a hall 1280 px long.
 
@@ -5319,6 +5319,23 @@ The rule: a backdrop is a few large shapes in three steps of value, not many sma
 - **Not done here.** The mid layer's boughs and their coarse leaves are still drawn in code, and other rooms of the Boughs still hang ledges on vines (Leaf Landing, the Thorn Yard).
 
 Judged by eye at 1x beside the frame from before (`shots/pass-839-windward-climb.png`), and in the Canopy Bridge, the Thorn Yard and Leaf Landing. `test_the_windward_climb_stands_round_the_great_mill` (`tests/test_rooms.gd`), and `test_the_boughs_stand_over_great_crowns`, `test_a_seam_cut_joins_two_ends` and `test_the_shipped_mill_is_fresh_and_its_beams_lie_on_rows` in `tools/art/test_tilegen.py`.
+
+### 12.263 The Three Mouths are painted, and carry the Ylden (pass 840)
+
+The pass 839 grade named Hearthroot's plaza the weakest frame. Since every town was painted (12.255), one thing in it was still flat: the headwall behind the fountain (12.58), drawn in code beside finely painted houses, under a wide empty sky.
+
+- **It is one PixelLab picture** at the hero's density, painted over a blockout (`tools/art/scene_paint.py`), in the houses' warm worn stone. It is the third take: the first had the right shapes in marks too coarse to stand beside the houses. `tools/art/three_mouths.py` packs it.
+- **It is a landmark.** The wall stood 164 px tall and stands 270 now, over every roof on the square, with a broken gable.
+- **The Ylden is carved on it**, and its roots run down to the three mouths. The room's own story, three springs of one Tree, is told before you read the sign.
+- **The sap climbs as the springs return** (4.4): one spring lights the carved roots, two the trunk and limbs, and all three the leaves, in green. Which spring came first does not matter to the tree. Each mouth still runs, and each keystone's sign still lights, for its own spring only. This replaces the lit leaf in the roundel.
+- **Its lanterns are lamps** for the room's light, so they warm whoever walks past. The Stillstone holds them and the water.
+- **Dry is dry.** The lime under each mouth is ash. In lantern light the painted streaks were gold and read as water.
+
+The rule: when a room's surroundings are painted, its landmark is painted next, at the same grain. A picture in coarser marks than its neighbors is a clash of styles too.
+
+- **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open.
+
+Judged by eye at 1x beside the frame from before, dry and with all three springs (`shots/pass-840-three-mouths.png`). `tests/test_spring_wall.gd`, and `test_the_shipped_three_mouths_are_fresh_and_keyed` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 
