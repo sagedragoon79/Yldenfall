@@ -52,6 +52,15 @@ const RUNOFF := 30.0
 const LIGHT := Color("5fa8b8")
 const LIGHT_REACH := 80.0
 const LIGHT_SHARE := 0.75
+## A great fall (this wide, in tiles, or more) lights the banks beside it, and stands in a
+## cloud of its own mist (design bible 12.248).
+const GREAT := 6
+const GREAT_REACH := 210.0
+const GREAT_MIST := 1.7
+const CLOUD_ALPHA := 0.42
+## How far the crest has dropped by the far side of a lip fed from one side, as a share of
+## the fall's width.
+const CREST := 0.24
 
 var _sheet: FallBody
 var _under: Node2D
@@ -88,6 +97,8 @@ func _ready() -> void:
 	_sheet.show_behind_parent = true
 	_sheet.setup(FallSheet.WATER, Vector2(w, h), foot(), 0.0, roofed, BODY_ALPHA)
 	add_child(_sheet)
+	if crest() > 0.0:
+		_sheet.lean(crest(), 0 if _fed.x > 0 else 1)
 	if below > 0:
 		_under = Node2D.new()
 		_under.z_index = -3  # behind the spikes
@@ -98,7 +109,24 @@ func _ready() -> void:
 		_under_sheet.position.y = h
 		_under_sheet.setup(FallSheet.WATER, Vector2(w, foot() - h), foot(), h, roofed, BODY_ALPHA)
 		_under.add_child(_under_sheet)
-	add_child(FallLight.new(Vector2(w * 0.5, foot() - 10.0), LIGHT, LIGHT_REACH + w * 0.4, LIGHT_SHARE))
+	add_child(FallLight.new(Vector2(w * 0.5, foot() - 10.0), LIGHT, GREAT_REACH if great() else LIGHT_REACH + w * 0.4, LIGHT_SHARE))
+
+
+func great() -> bool:
+	return cells.size.x >= GREAT
+
+
+## How far the water's crest has dropped by the side away from the floor that feeds it (px).
+func crest() -> float:
+	return cells.size.x * Room.TILE * CREST if (_fed.x > 0) != (_fed.y > 0) else 0.0
+
+
+## How far under the lip the crest is, `x` px across the fall.
+func crest_at(x: float) -> float:
+	var out := x / float(cells.size.x * Room.TILE)
+	if _fed.x == 0:
+		out = 1.0 - out
+	return floorf(crest() * out * out)
 
 
 ## What stone stands round the fall.
@@ -176,6 +204,11 @@ func _draw() -> void:
 	if below == 0:
 		_draw_runoff(w, h)
 		_draw_boil(self, w, h, FOAM)
+	if great():
+		# The cloud it stands in, lit from inside: its middle is level with the banks.
+		var bank := float(_corners[0].y * Room.TILE) if not _corners.is_empty() else foot()
+		var reach := Vector2(w * 0.5 + 84.0, 74.0)
+		draw_texture_rect(GreatBud.air(), Rect2(Vector2(w * 0.5, bank + 6.0) - reach, reach * 2.0), false, Color(LIGHT, CLOUD_ALPHA))
 	_draw_mist(w, foot())
 	# Out of a pit the mist drifts up over the floor on both sides.
 	if not _corners.is_empty():
@@ -212,8 +245,11 @@ func _draw_lip(w: float) -> void:
 			# The crest stands highest in the middle.
 			top = roundf(top * 0.5 - 2.0 + absf((x + long * 0.5) / w * 2.0 - 1.0) * 3.0)
 			top += roundf(0.5 + 0.5 * sin(_t * 5.0 + i * 1.7))
-			draw_rect(Rect2(x, top, long, 2), Color(FOAM, 0.9))
-			draw_rect(Rect2(x, top + 2.0, long - 1.0, 1.0 + FallSheet.hash01(i, 43) * 4.0), Color("84cbd6", 0.7))
+			top += crest_at(x + long * 0.5)
+			# White where it breaks, and glass between.
+			var broken := crest() == 0.0 or FallSheet.hash01(i, 47) > 0.45
+			draw_rect(Rect2(x, top, long, 2.0 if broken else 1.0), Color(FOAM if broken else Color("84cbd6"), 0.9 if broken else 0.6))
+			draw_rect(Rect2(x, top + 2.0, long - 1.0, 1.0 + FallSheet.hash01(i, 43) * (9.0 if broken and crest() > 0.0 else 4.0)), Color("84cbd6", 0.7 if broken else 0.35))
 		x += long
 		i += 1
 
@@ -305,7 +341,7 @@ func _draw_mist(w: float, y: float, out := 10.0, beside := false) -> void:
 		while x < w + out:
 			# Low and thin past the sides, uneven across the top.
 			var past := clampf(maxf(-x, x + 4.0 - w) / out, 0.0, 1.0)
-			var high := MIST_HIGH * (1.0 - layer * 0.28) * (1.0 - past)
+			var high := MIST_HIGH * (GREAT_MIST if great() else 1.0) * (1.0 - layer * 0.28) * (1.0 - past)
 			high *= 0.72 + 0.28 * sin(x * 0.19 + layer * 2.0 + _t * (0.7 + layer * 0.3))
 			high = roundf(high)
 			if high > 0.0 and not (beside and x > -4.0 and x < w):

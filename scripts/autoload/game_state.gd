@@ -47,10 +47,13 @@ const MOVED_RESTS := {
 	"vorrhallow/kings_kennels": [300.0, Vector2(0, 112)],  # pass 802: 7 rows down, onto the east terrace
 	"evercrown/threshold": [400.0, Vector2(48, 160)],  # pass 825: 3 columns east, 10 rows down, onto the hollow's floor
 	"heartwood/root_shrine": [360.0, Vector2(224, 80)],  # pass 826: 14 columns east, 5 rows down, onto the knoll
+	"vorrhallow/drowned_market": [300.0, Vector2(-160, 80)],  # pass 829: 10 columns west, 5 rows down, onto the scale's dais
 }
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
 const MOVED_PICKUPS := {
+	"vorrhallow/drowned_market:49,12": "vorrhallow/drowned_market:49,16",  # pass 829, the Glass Key, into the high pan
+	"vorrhallow/drowned_market:63,9": "vorrhallow/drowned_market:63,13",  # pass 829, the chest
 	"vorrhallow/drowned_nave:31,5": "vorrhallow/drowned_nave:31,6",  # pass 67
 	"boughs/north_bough:8,7": "boughs/north_bough:2,6",  # pass 211, then 216
 	"boughs/north_bough:9,6": "boughs/north_bough:2,6",  # pass 216

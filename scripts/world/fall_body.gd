@@ -50,8 +50,16 @@ func setup(liquid: Dictionary, size: Vector2, high: float, from: float, roofed: 
 	_mat.set_shader_parameter("clear", liquid.id == "honey")
 	_mat.set_shader_parameter("shaded", FallSheet.SHADED if roofed else 0)
 	_mat.set_shader_parameter("churn", liquid.churn)
+	lean(0.0, 0)
 	material = _mat
 	_pour()
+
+
+## Thrown off a lip that is fed from one side only (0 west, 1 east), the water's crest
+## has dropped `drop` px by the far side, and nothing is drawn over it.
+func lean(drop: float, side: int) -> void:
+	_mat.set_shader_parameter("crest", drop * FallSheet.DENSITY)
+	_mat.set_shader_parameter("fed_from", side)
 
 
 ## Whole art pixels only, so nothing shimmers between two.

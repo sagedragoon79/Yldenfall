@@ -3418,5 +3418,13 @@ def test_the_shipped_lesser_heart_is_fresh():
     assert shipped.tobytes() == lesser_heart.sheet().tobytes(), "assets/scenery/lesser_heart.png is stale: run lesser_heart.py"
 
 
+def test_the_shipped_great_scale_is_fresh():
+    # The Drowned Market's landmark, packed from its PixelLab picture (bible 12.248, pass 829).
+    from PIL import Image
+    import great_scale
+    shipped = Image.open(great_scale.OUT).convert("RGBA")
+    assert shipped.tobytes() == great_scale.sheet().tobytes(), "assets/scenery/great_scale.png is stale: run great_scale.py"
+
+
 if __name__ == "__main__":
     main()
