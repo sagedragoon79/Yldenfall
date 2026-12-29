@@ -167,7 +167,7 @@ const SHEEN_ALPHA := 0.6
 ## on the frame. A list is a point per frame, for a wind-up whose weapon travels.
 ## A sheet or animation with no point keeps the whole rim and the tint.
 const TELL_POINTS := {
-	"bark_knight": {"brace": Vector2(102, 82), "bare_brace": Vector2(114, 80)},
+	"bark_knight": {"brace": [Vector2(147, 85), Vector2(146, 93), Vector2(143, 92), Vector2(146, 93)], "bare_brace": Vector2(171, 84)},
 	"blinkhop": {"windup": Vector2(57, 26)},
 	"bog_puffcap": {"windup": Vector2(40, 49)},
 	"clockwork_hound": {"wind": Vector2(90, 60)},
@@ -363,7 +363,7 @@ func _ready() -> void:
 		_corrupt()
 	hp = max_hp
 	home = global_position
-	_rest_material = FoeLight.material_for(FoeLight.zone_of(self), FoeLight.id_of(self))
+	_rest_material = FoeLight.material_of(self)
 	material = _rest_material
 	# The pool on the ground under the foe (bible 12.110); guardians draw their own ground.
 	if not is_in_group("boss"):

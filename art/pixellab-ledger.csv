@@ -1852,3 +1852,10 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-29,generate-image-v2,scenery/supports/hearthroot,15.0 generations,"done 56b8a042-f58e-40f7-bdc8-47e38c7e0dfd, 1 image(s)","Platform supports of hearthroot: four, over a blockout on a flat key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/supports/boughs,15.0 generations,"done 09dbae78-e50c-4b14-b832-e1913c682151, 1 image(s)","Platform supports of boughs: four, over a blockout on a flat key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/supports/tower,15.0 generations,"done fa295e80-925d-47af-ac5f-9822934f5128, 1 image(s)","Platform supports of tower: four, over a blockout on a flat key. Subscription generations"
+2026-12-28,mcp create_image_pro,scenery/ladders/wood and weathered,$0.00,done 05138b0b-c369-421f-963f-d21692a66d47,"Painted ladders, 128x128, 4 candidates. Kept two. 10 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/ladders/iron,$0.00,done be55fd61-86c0-413e-bc7e-b4c5533092c6,"A painted ladder, 128x128, 4 candidates. Kept one. 10 generations (subscription)"
+2026-12-28,mcp create_image_pro,scenery/ladders/grown,$0.00,done 841940a1-490c-4450-b9ce-794a00070f56,"A painted ladder, 128x128, 4 candidates. Kept one. 10 generations (subscription)"
+2026-12-28,mcp animate_character,hero/neutral128/climb,$0.00,done e3a7939a-a76e-4e50-a05b-f03df87dffd1,"Ladder climb, skeleton-v3 north, 8 frames. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_character,hero/neutral128/climb_top,$0.00,done fd557afe-f539-4bc7-83df-604f7a19d2b8,"Over the top of a ladder, skeleton-v3 north, 6 frames. Kept. 3 generations (subscription)"
+2026-12-28,mcp animate_character,(not kept),$0.00,done feddf945-f03e-4480-8a55-1a9c32a420e3,Ladder climb in written poses: scraps of a ladder painted into the frames. 3 generations (subscription)
+2026-12-28,mcp animate_character,(not kept),$0.00,done a2680f10-43d4-4178-8861-cca3030082dd,Ladder climb at energy 1.4: both arms reach at once. 3 generations (subscription)

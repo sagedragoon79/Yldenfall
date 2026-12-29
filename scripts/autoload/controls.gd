@@ -165,7 +165,8 @@ func rebind_button(action: String, button: int) -> void:
 			InputMap.action_add_event(action, ev)
 
 
-## A short name for the pad button an action uses ("A", "LB"), or the trigger.
+## A short name for the pad button an action uses ("A", "LB"), or the trigger,
+## or the way the right stick is pushed.
 func button_name(action: String) -> String:
 	var b := primary_button(action)
 	if b >= 0:
@@ -173,4 +174,8 @@ func button_name(action: String) -> String:
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventJoypadMotion and (ev as InputEventJoypadMotion).axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
 			return "LT" if (ev as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT else "RT"
+		if ev is InputEventJoypadMotion and (ev as InputEventJoypadMotion).axis == JOY_AXIS_RIGHT_X:
+			return "RS right"
+		if ev is InputEventJoypadMotion and (ev as InputEventJoypadMotion).axis == JOY_AXIS_RIGHT_Y:
+			return "RS down"
 	return "-"

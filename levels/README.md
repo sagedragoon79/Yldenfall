@@ -230,6 +230,9 @@ stack them diagonally for a taller ramp, with ground under each. Walkers turn at
   neck; the checker threads a neck of one tile whatever is under it. A chimney one tile wide is a
   climb (either wall gives the jump). `tests/test_room_climbs.gd` plays every climb the checker
   takes in every room that is not a guardian's, with the Glove alone; it finds new rooms by itself.
+- Every way in is a way out (design bible 4.1): with the abilities that got you into a room, every spot in it must lead back to
+  Hearthroot. A shrine is not a way out, because it saves you where you stand. One wall gives one jump, so a lone wall
+  over four rows needs a ladder, a plank or a facing wall.
 - A ceiling is a few large shapes (design bible 12.104): its underside changes direction once in
   seven columns at most, one form is plainly the largest, and no two forms of one size stand side
   by side. Lay the haunches with `python3 tools/levels/haunches.py` after reshaping one.

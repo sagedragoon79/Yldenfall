@@ -39,9 +39,14 @@ uniform vec4 rim = vec4(0.0);
 uniform float rim_from = 0.0;
 const float RIM_WIDE = 2.0;
 varying flat float foe_x;
+// The light over a small foe (12.258), on its own paint: x its height in px (0: none), y how
+// far under its origin its feet are, z how far its top is raised, w how far its feet are lowered.
+uniform vec4 over = vec4(0.0);
+varying flat float foe_y;
 
 void vertex() {
 	foe_x = MODEL_MATRIX[3].x;
+	foe_y = MODEL_MATRIX[3].y;
 	world_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
 }
 
@@ -89,6 +94,12 @@ void fragment() {
 			* smoothstep(accent.w, accent.w + floor_soft, hsv.z);
 		vec3 lifted = from_hsv(vec3(hsv.x, hsv.y + (1.0 - hsv.y) * lift.x, hsv.z + (1.0 - hsv.z) * lift.y));
 		c = mix(c, lifted, a);
+	}
+	if (over.x > 0.0) {
+		// A mid tone moves most: black stays an outline, and a light can't burn out.
+		float up = smoothstep(0.0, 1.0, (foe_y + over.y - world_y) / over.x);
+		float lum = dot(c, vec3(0.299, 0.587, 0.114));
+		c = min(c * (1.0 + mix(-over.w, over.z, up) * (1.0 - lum)), vec3(1.0));
 	}
 	if (rim.w > 0.0) {
 		// A step on the screen, in the sheet: it holds whichever way he is drawn.

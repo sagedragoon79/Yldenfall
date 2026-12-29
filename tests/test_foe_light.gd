@@ -79,7 +79,7 @@ func test_foes_stand_in_their_rooms_light() -> void:
 	check(FoeLight.material_for("tower") == mat, "one material serves every foe of a zone")
 
 	# A foe in a zone's room rests in it; the flash and the death replace it.
-	var own := FoeLight.material_for("tower", "hornet")
+	var own := FoeLight.material_for("tower", "hornet", 12.0, 6.0)
 	var room := _room("tower")
 	var h := _hornet(room)
 	await frames(2)
@@ -188,7 +188,7 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 	var h := _hornet(room)
 	await frames(2)
 	check(FoeLight.id_of(h) == "hornet", "a foe is named by its script")
-	check(h.material == FoeLight.material_for("heartwood", "hornet"), "a hornet in the Heartwood rests in its own light")
+	check(h.material == FoeLight.material_for("heartwood", "hornet", 12.0, 6.0), "a hornet in the Heartwood rests in its own light")
 	check(h.material != FoeLight.material_for("heartwood"), "not the zone's plain one")
 
 
@@ -459,3 +459,60 @@ func test_a_small_foe_has_one_lit_side() -> void:
 		check((mat.get_shader_parameter("fill") as Vector2).is_equal_approx(Vector2(FoeLight.FILL_GAIN, FoeLight.FILL_ADD) * FoeLight.fill_share(id))
 			and is_equal_approx(mat.get_shader_parameter("mute"), FoeLight.mute_for(id)), "%s: in the shader too" % id)
 	check(is_equal_approx(FoeLight.mute_for("shade_knight"), FoeLight.MUTE) and FoeLight.fill_share("shade_knight") == 1.0, "the rest of the cast is as it was")
+
+
+## Pass 835 (bible 12.258). The grades of passes 833 and 834 saw small foes "sunk in the
+## scene", each body one even value from helm to boot. A small foe is lit from over it.
+func test_a_small_foe_is_lit_from_over_it() -> void:
+	var last := [-1.0, -1.0]
+	var ordered := true
+	for i in 101:
+		var c := Color(i / 100.0, i / 100.0, i / 100.0)
+		for end in 2:
+			var l := FoeLight.luma(FoeLight.under_light(c, float(end)))
+			ordered = ordered and l >= float(last[end]) - 0.0005
+			last[end] = l
+	check(ordered, "no tone passes another, at his helm or his feet")
+	check(FoeLight.under_light(Color.BLACK, 1.0).is_equal_approx(Color.BLACK), "an outline stays black")
+	check(FoeLight.under_light(Color.WHITE, 1.0).is_equal_approx(Color.WHITE), "white stays white")
+	check(FoeLight.luma(FoeLight.under_light(Color(0.8, 0.8, 0.8), 1.0)) < 0.92, "a light does not burn out")
+
+	# In every zone a mid tone's top stands well over the haze and over its own feet, and
+	# the feet do not sink back into the dark the fill took them out of (12.89).
+	for zone: String in Backdrop.ZONE_HAZE:
+		if zone == "boughs":
+			continue
+		var haze := FoeLight.luma(Backdrop.ZONE_HAZE[zone])
+		var mid := FoeLight.lit(Color(0.25, 0.25, 0.25), zone)
+		var top := FoeLight.luma(FoeLight.under_light(mid, 1.0))
+		var feet := FoeLight.luma(FoeLight.under_light(mid, 0.0))
+		check(top > feet + 0.12, "%s: his helm is lighter than his boots (%.2f, %.2f)" % [zone, top, feet])
+		check(top > haze + 0.12, "%s: and stands over the room's shadows (%.2f)" % [zone, top])
+		check(feet > haze, "%s: his boots do not sink into them (%.2f)" % [zone, feet])
+		check(top < 0.62, "%s: and his helm is not washed out (%.2f)" % [zone, top])
+
+	# The Boughs' air is pale: a foe there stays dark on light.
+	var brown := FoeLight.lit(Color(0.25, 0.25, 0.25), "boughs")
+	check(FoeLight.luma(FoeLight.under_light(brown, 1.0, "boughs")) < FoeLight.luma(brown) + 0.05,
+		"boughs: a foe's helm is not lifted into the sky")
+	var leafy := FoeLight.material_for("boughs", "leaf_mantis", 32.0)
+	check((leafy.get_shader_parameter("over") as Vector4).z < FoeLight.OVER_TOP * 0.5, "and its material says so")
+
+	# The light reaches from a foe's feet to its height, wherever its origin is.
+	var room := _room("evercrown")
+	var knight := ShadeKnight.new()
+	room.add_child(knight)
+	var over: Vector4 = (knight.material as ShaderMaterial).get_shader_parameter("over")
+	check(over.is_equal_approx(Vector4(knight.body_size.y, 0.0, FoeLight.OVER_TOP, FoeLight.OVER_FEET)),
+		"a foe that stands on its origin is lit from there to its height (%s)" % over)
+	var hornet := _hornet(room)
+	over = (hornet.material as ShaderMaterial).get_shader_parameter("over")
+	check(hornet.body_centered and over.is_equal_approx(
+		Vector4(hornet.body_size.y, hornet.body_size.y * 0.5, FoeLight.OVER_TOP, FoeLight.OVER_FEET)),
+		"and one that flies about its middle from half its height under it (%s)" % over)
+	check(knight.material != hornet.material, "each on a material of its own height")
+
+	# A guardian has a light of its own.
+	var king := ThaneVorrund.new()
+	room.add_child(king)
+	check(king._rest_material != null and king._rest_material.get_shader_parameter("over") == null, "a guardian takes none")

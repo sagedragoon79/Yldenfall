@@ -80,6 +80,8 @@ func grant(p: Player) -> void:
 		p.abilities[kind] = true
 		if Spells.DATA.has(kind) and not p.abilities.get(p.equipped_spell, false):
 			p.equipped_spell = kind
+		if Spells.DATA.has(kind):
+			Spells.tell_how_to_change(p.abilities)
 		if kind == "rune_dagger" and String(GameState.data.equipment.get(GameState.PROJECTILE_PLACE, "")) == "":
 			# It goes into the projectile slot (design bible 5.6); the shield stays on.
 			GameState.data.equipment[GameState.PROJECTILE_PLACE] = kind

@@ -132,6 +132,19 @@ const OWN_LIGHT := {
 	"thunder_beetle": [0.9, 0.3],
 }
 
+## The light over a small foe (design bible 12.258). The grades of passes 833 and 834 saw
+## small foes "sunk in the scene": each body was one even value from helm to boot. Its top
+## is raised and its feet lowered, by height, on its own paint. A mid tone moves most, so
+## an outline stays black and a light does not burn out. Nothing is drawn round the
+## figure: it is not a rim light (12.5). Guardians have lights of their own, and take none.
+const OVER_TOP := 0.6
+const OVER_FEET := 0.12
+## The share of it a zone's foes take, where not the whole. The Boughs' air is pale (12.112)
+## and a foe there reads dark on light: lifting its helm would sink it into the sky.
+const OVER_SHARE := {"boughs": 0.2}
+
+const GUARDIANS_DIR := "res://scripts/bosses/"
+
 static var _materials := {}
 
 
@@ -139,11 +152,11 @@ static var _materials := {}
 ## gym, a bare test scene): then it draws as painted. A foe named by `foe` (its
 ## script's name) that has an accent gets the zone's material with its accent;
 ## every other foe of the zone shares one.
-static func material_for(zone: String, foe := "") -> ShaderMaterial:
+static func material_for(zone: String, foe := "", tall := 0.0, feet := 0.0) -> ShaderMaterial:
 	if not Backdrop.ZONE_HAZE.has(zone):
 		return null
 	var who := foe if ACCENTS.has(foe) or KEYS.has(foe) or GUARDIANS.has(foe) or OWN_LIGHT.has(foe) else ""
-	var key := zone + "/" + who
+	var key := "%s/%s/%d/%d" % [zone, who, roundi(tall), roundi(feet)]
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
@@ -157,6 +170,8 @@ static func material_for(zone: String, foe := "") -> ShaderMaterial:
 		mat.set_shader_parameter("fill", Vector2(FILL_GAIN, FILL_ADD) * fill_share(who))
 		mat.set_shader_parameter("fill_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("fill_band", Vector4(FILL_LO, FILL_FULL, FILL_HOLD, FILL_END))
+		if tall > 0.0:
+			mat.set_shader_parameter("over", Vector4(tall, feet, OVER_TOP * over_share(zone), OVER_FEET))
 		if KEYS.has(who) or GUARDIANS.has(who):
 			var k: Array = KEYS[who] if KEYS.has(who) else GUARDIANS[who]
 			mat.set_shader_parameter("key", Vector2(k[0], k[1]))
@@ -169,6 +184,15 @@ static func material_for(zone: String, foe := "") -> ShaderMaterial:
 			mat.set_shader_parameter("lift", Vector2(a[4], a[5]))
 		_materials[key] = mat
 	return _materials[key]
+
+
+## The material `foe` rests in where it stands: its zone's, with the light over it reaching
+## from its feet to its height (12.258). A guardian takes none; it is told by where its
+## script is kept, as it joins the "boss" group only once it is ready.
+static func material_of(foe: Enemy) -> ShaderMaterial:
+	var script: Script = foe.get_script()
+	var tall := 0.0 if script != null and script.resource_path.begins_with(GUARDIANS_DIR) else foe.body_size.y
+	return material_for(zone_of(foe), id_of(foe), tall, tall * 0.5 if foe.body_centered else 0.0)
 
 
 ## The name a foe's accent is listed under: its script's file name.
@@ -267,6 +291,17 @@ static func lit(c: Color, zone: String, foe := "") -> Color:
 		out = out.lerp(lifted(c, foe), w)
 	out.a = c.a
 	return out
+
+
+static func over_share(zone: String) -> float:
+	return float(OVER_SHARE.get(zone, 1.0))
+
+
+## `c` as the light over a small foe leaves it, `up` of the way from its feet (0) to its
+## height (1): the shader's last sum, for the tests.
+static func under_light(c: Color, up: float, zone := "") -> Color:
+	var k := 1.0 + lerpf(-OVER_FEET, OVER_TOP * over_share(zone), smoothstep(0.0, 1.0, up)) * (1.0 - luma(c))
+	return Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0), c.a)
 
 
 ## `c` on the cast's key for `foe` (KEYS): its value to the key's gamma, its

@@ -25,6 +25,12 @@ static func color(id: String) -> Color:
 	return DATA.get(id, DATA.torrent)["color"]
 
 
+## Says how to change spell, once there is a second one to change to.
+static func tell_how_to_change(abilities: Dictionary) -> void:
+	if ORDER.filter(func(id: String) -> bool: return bool(abilities.get(id, false))).size() > 1:
+		GameState.toast.emit("Change spell: %s or %s." % [Controls.key_name("spell_next"), Controls.button_name("spell_next")])
+
+
 ## The spell after `current` that the player owns, or `current` if there is none.
 static func next_owned(current: String, abilities: Dictionary) -> String:
 	var start := ORDER.find(current)
