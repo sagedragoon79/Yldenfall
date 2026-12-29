@@ -1742,5 +1742,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 840)",
+  "overall": 6.6,
+  "note": "Pass 840 spread (eight rooms, three fight frames and a shop). 6.6 at pass 839 too, a different grader. What works: rooms built round one memorable landmark, the Sky Steps the best composed, the hero's hair and cape, the Drowned Warden's raised trident. The plaza is no longer the weakest frame, but its upper half is still empty sky and its door frames look like flat stickers. Weakest: the Smelter, whose crucible lights almost nothing in a cold, flat violet room. Its defects in order: painted landmarks before flat silhouette backdrops; weak hits; foes small and close to the scenery in value; light sources that don't light the world; large dead areas; a squat Warden; stair-stepped ceilings; one white spike comb in five zones; the shop's portrait and frame; tiny props.",
+  "areas": {
+   "Art and cohesion": 6.5,
+   "Environments": 7.1,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.2,
+   "UI and menus": 6.4,
+   "Atmosphere and lighting": 7.0
+  }
  }
 ]
