@@ -409,7 +409,7 @@ func test_the_warden_cache_needs_the_stride() -> void:
 ## off the far wall with the Glove, never without the Boots; with them, a jump
 ## and a second jump under it take it.
 func test_the_stride_in_the_windloft_needs_the_featherstep_boots() -> void:
-	for mode: String in ["floor", "run", "ledge", "wall"]:
+	for mode: String in ["floor", "run", "ledge", "ladder", "wall"]:
 		var reached := 0
 		for k in range(2, 40, 3):
 			if await _try_the_windloft_stride(false, mode, k):
@@ -422,11 +422,44 @@ func test_the_stride_in_the_windloft_needs_the_featherstep_boots() -> void:
 	check(with_boots >= 6, "with them, a jump and a second jump under it take it (%d of 13)" % with_boots)
 
 
+## Sean was shut in the Windloft (2026-12-28): it could be entered without the Boots,
+## and the way out was a climb up one wall, which a wall no longer gives (bible 6.3).
+## With the Glove and the Pick alone, the ladder is the way back to the North Bough.
+func test_the_windloft_can_be_left_without_the_boots() -> void:
+	var w := make_world({}, "boughs/windloft", cell_feet(16, 19))
+	var p := w.player
+	p.abilities["boots"] = false
+	p.abilities["glove"] = true
+	p.abilities["delvers_pick"] = true
+	await frames(4)
+	p.input.move_x = -1
+	for i in 120:
+		await frames(1)
+		if p.global_position.x <= cell_feet(9, 19).x:
+			break
+	p.input.move_x = 0
+	p.input.up = true
+	for i in 400:
+		await frames(1)
+		if p.global_position.y <= cell_feet(9, 10).y + 1.0:
+			break
+	check(p.global_position.y <= cell_feet(9, 10).y + 1.0, "he climbs to the ledge (%s)" % p.global_position)
+	p.input.up = false
+	p.input.move_x = -1
+	for i in 200:
+		await frames(1)
+		if w.room.id != "boughs/windloft":
+			break
+	check(w.room.id == "boughs/north_bough", "and walks out to the North Bough (%s)" % w.room.id)
+	w.queue_free()
+	await frames(1)
+
+
 ## One try at the Windloft's Stride: `mode` is where the jump starts (under it,
 ## a run along the floor, the entry ledge, or a wall jump off the east wall near
 ## the vault), `k` the frames before the second press.
 func _try_the_windloft_stride(boots: bool, mode: String, k: int) -> bool:
-	var start := {"floor": cell_feet(24, 19), "run": cell_feet(14, 19), "ledge": cell_feet(3, 10), "wall": cell_feet(38, 6)}
+	var start := {"floor": cell_feet(24, 19), "run": cell_feet(14, 19), "ledge": cell_feet(3, 10), "ladder": cell_feet(9, 10), "wall": cell_feet(38, 6)}
 	var w := make_world({}, "boughs/windloft", start[mode])
 	var p := w.player
 	p.abilities["boots"] = boots
@@ -439,6 +472,9 @@ func _try_the_windloft_stride(boots: bool, mode: String, k: int) -> bool:
 		"run", "ledge":
 			p.input.move_x = 1
 			await frames(k)
+		"ladder":
+			p.input.move_x = 1
+			await frames(k % 6)
 		"wall":
 			p.input.move_x = 1
 			await frames(10)

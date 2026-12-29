@@ -96,6 +96,20 @@ func _save_spots(reach: Reach) -> Array:
 	return out
 
 
+## Where every spot must be able to get back to: the game's first room. A shrine is
+## not enough: it saves you where you stand, so a room with one and no way out is the
+## worst trap of all (the Windloft was, 2026-12-28; bible 4.1). `before_pick`: the
+## Foreman's hall counts too, since beating him gives the Delver's Pick, which opens
+## the way out of his rooms.
+func _way_home(reach: Reach, nodes: Dictionary, before_pick := false) -> Array:
+	var out := [reach.spot_of(START_ROOM, "P")]
+	if before_pick:
+		for k: String in nodes:
+			if Reach.unkey(k)[0] == "tower/foreman_hall":
+				out.append(k)
+	return out
+
+
 func test_start_spot_exists() -> void:
 	var reach := Reach.new(_texts(), {})
 	check(reach.spot_of(START_ROOM, "P") != "", "the new game spawn is a standing spot")
@@ -185,8 +199,8 @@ func test_fracture_caches_need_the_fracture_spell() -> void:
 func test_no_soft_locks_with_glove() -> void:
 	var reach := Reach.new(_texts(), {"glove": true}, true)
 	var nodes := reach.reachable(reach.spot_of(START_ROOM, "P"))
-	var stuck := reach.stuck(nodes, _save_spots(reach))
-	check(stuck.is_empty(), "with the glove, every reachable spot can get back to a save: %s" % [stuck.slice(0, 6)])
+	var stuck := reach.stuck(nodes, _way_home(reach, nodes, true))
+	check(stuck.is_empty(), "with the glove, every reachable spot can walk back to Hearthroot: %s" % [stuck.slice(0, 6)])
 
 
 func test_amber_keeps_everything_reachable() -> void:
@@ -199,7 +213,7 @@ func test_amber_keeps_everything_reachable() -> void:
 				and not DELVERS_PICK_SECRETS.has([p[0], p[2], p[3]]) and not FRACTURE_SECRETS.has([p[0], p[2], p[3]]):
 			missing.append(p)
 	check(missing.is_empty(), "with amber, every pickup is still reachable: missing %s" % [missing])
-	var stuck := reach.stuck(nodes, _save_spots(reach))
+	var stuck := reach.stuck(nodes, _way_home(reach, nodes, true))
 	check(stuck.is_empty(), "with amber, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
@@ -222,7 +236,7 @@ func test_with_the_delvers_pick_everything_is_reachable() -> void:
 				and not FRACTURE_SECRETS.has([p[0], p[2], p[3]]):
 			missing.append(p)
 	check(missing.is_empty(), "with the Delver's Pick every pickup is reachable: missing %s" % [missing])
-	var stuck := reach.stuck(nodes, _save_spots(reach))
+	var stuck := reach.stuck(nodes, _way_home(reach, nodes))
 	check(stuck.is_empty(), "with the Delver's Pick, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
@@ -315,7 +329,7 @@ func test_featherstep_boots_reach_the_high_perch() -> void:
 				and not THUNDER_ROOMS.has(p[0]) and not WIND_SECRETS.has([p[0], p[2], p[3]]) and not FRACTURE_SECRETS.has([p[0], p[2], p[3]]):
 			missing.append(p)
 	check(missing.is_empty(), "with the Featherstep Boots every pickup is reachable: missing %s" % [missing])
-	var stuck := reach.stuck(with_boots, _save_spots(reach))
+	var stuck := reach.stuck(with_boots, _way_home(reach, with_boots))
 	check(stuck.is_empty(), "with the Featherstep Boots, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
@@ -459,7 +473,7 @@ func test_the_turned_wind_reaches_the_thicket_niche() -> void:
 		if not reach.touchable(turned, p[0], p[2], p[3]) and not FRACTURE_SECRETS.has([p[0], p[2], p[3]]):
 			missing.append(p)
 	check(missing.is_empty(), "with the wind turned, every pickup in the game is reachable: missing %s" % [missing])
-	var stuck := reach.stuck(turned, _save_spots(reach))
+	var stuck := reach.stuck(turned, _way_home(reach, turned))
 	check(stuck.is_empty(), "with the wind turned, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
@@ -608,7 +622,7 @@ func test_elven_stride_crosses_the_gap_to_the_warden_cache() -> void:
 	for s: Array in FIRE_SECRETS:
 		check(not reach.touchable(strided, s[0], s[1], s[2]), "%s is out of reach behind the bramble" % [s])
 	check(THUNDER_ROOMS.all(func(id: String) -> bool: return not rooms.has(id)), "the conduit gate keeps the Spire Stair shut")
-	var stuck := reach.stuck(strided, _save_spots(reach))
+	var stuck := reach.stuck(strided, _way_home(reach, strided))
 	check(stuck.is_empty(), "with the Stride, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
@@ -629,7 +643,7 @@ func test_fire_and_thunder_open_the_spires_gates() -> void:
 		if THUNDER_ROOMS.has(p[0]) and not reach.touchable(lit, p[0], p[2], p[3]):
 			missing.append(p)
 	check(missing.is_empty(), "every pickup past the conduit gate (Vorrhallow too, with the Stillstone) is reachable: missing %s" % [missing])
-	var stuck := reach.stuck(lit, _save_spots(reach))
+	var stuck := reach.stuck(lit, _way_home(reach, lit))
 	check(stuck.is_empty(), "with Emberfall and Tempest Lance, no soft-locks: %s" % [stuck.slice(0, 6)])
 
 
