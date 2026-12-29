@@ -5113,7 +5113,7 @@ The grades of passes 829 to 831 still named the Sky Steps the weakest frame, or 
 - **Grass and undersides are calmer in all the Spires.** The cap and its tufts are on the moss ramp, not the leaf. An island's keel has its rim and its lit face in the stone's own greys (12.82).
 - **What was played is here still.** The purse, its three decks, the launch deck, the veil and both doors are cell for cell where they were. The purse still takes the Boots, and the way out still takes the Stride.
 
-**A pod is baked once.** Each was some two hundred rectangles, drawn again every tick, and fifty of them made this room the heaviest in the game. A frame there, with the hero running, takes about 3.7 ms alone, against 7.0 at pass 830.
+**A pod is baked once.** Each was some two hundred rectangles, drawn again every tick, and fifty of them made this room the heaviest in the game. A frame there, with the hero running, takes about 3.7 ms alone, against 7.0 at pass 830. A room's keels are planned once as it loads, not twice, which takes about 120 ms off this one.
 
 The three ruins are PixelLab pictures, put on the master palette by `tools/art/great_belfry.py` and `tools/art/broken_towers.py`. PixelLab leaves a wide margin round anything it cuts out itself, whatever size is asked for, so the first four belfries came out a third too small. A blockout in flat shapes on a flat green key, with the background kept, holds the size to the pixel; the script takes the key off.
 

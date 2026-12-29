@@ -20,6 +20,7 @@
 - **The cliffs step in and out**, with a bramble of two canes and pods that are shut here and there.
 - **Calmer grass and undersides**, in every room of the Spires.
 - **A thorn pod is baked once.** The room's frame takes about 3.7 ms alone, against 7.0 at pass 830.
+- **A room of the Spires plans its keels once.** It planned them twice, the first time only to learn which cells float, and that took about 120 ms of the Sky Steps' load. The room loads in about 350 ms, where the suite had it at 525, past the budget of 500.
 - **The workbench photographs a tall room from a spot of its own** (`VIEWS` in `capture_all.py`), so a landmark isn't cut off.
 - **What was played is kept**: the purse, its decks, the last leap, its veil and both doors are cell for cell where they were.
 

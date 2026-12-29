@@ -811,10 +811,8 @@ func _break_soffits(grid: Array[String], decor: Decor) -> void:
 	for cell: Vector2i in _secret_cells:
 		bare[cell + Vector2i.DOWN] = true
 	if zone in StoneKeel.ZONES:
-		var blocked := _solid_look.duplicate()
-		blocked.merge(_planks)
-		for keel: Dictionary in StoneKeel.plan(_solid_look, blocked, size_tiles, id.hash(), _haunch_cells()):
-			for cell: Vector2i in keel.cells:
+		for mass: Array[Vector2i] in StoneKeel.floating(_solid_look, size_tiles):
+			for cell: Vector2i in mass:
 				bare[cell + Vector2i.DOWN] = true
 	_broken_soffit.setup(zone, _solid_look, _haunch_cells(), _plain_slopes(), bare, _planks, size_tiles, id.hash())
 
