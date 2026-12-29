@@ -221,6 +221,9 @@ func _ready() -> void:
 		var unheard := unheard_sounds()
 		record("every sound heard", unheard.is_empty(),
 			"a whole run plays every sound in assets/sfx at least once (not heard: %s)" % [unheard])
+	else:
+		# tools/run_tests_split.py puts its parts' lists together: a sound none of them heard fails.
+		print("Unheard: %s" % ",".join(unheard_sounds()))
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	for f in _failures:
 		print("  - " + f)

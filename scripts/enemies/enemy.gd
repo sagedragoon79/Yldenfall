@@ -19,6 +19,7 @@ const HEAD_HEIGHT := 36.0
 const DISSOLVE := 0.45
 const DISSOLVE_SHADER := preload("res://shaders/dissolve.gdshader")
 const WASH_SHADER := preload("res://shaders/wash.gdshader")
+const STRUCK_SHADER := preload("res://shaders/struck.gdshader")
 ## How white a foe is drawn (bible 6.7): `FLASH_WASH` on the frame a blow lands
 ## and through every tell's pulse, `FLASH_SOFT_WASH` for the rest of a hit flash,
 ## pale enough that the foe's inner lines still read. The two `SHEET_` values are
@@ -78,6 +79,19 @@ const HIT_RIM := 0.95
 const CHIP_DARK := 0.3
 const CHIP_TOP := 6
 static var _chip_colors := {}
+## The white pop is an impact frame (bible 12.261, pass 838). Half a coat of flat white, held
+## for the whole arc, left a pale lump beside a pale arc. A foe drawn from a sheet goes to
+## three hard tones of its own paint instead: ink, its own hue, white (shaders/struck.gdshader).
+## Of its first cell's opaque pixels, `STRUCK_INK` go to ink and those past `STRUCK_HOT` to
+## white, whatever the foe's own key, so a dark foe is struck as bright as a pale one.
+const STRUCK_INK := 0.34
+const STRUCK_HOT := 0.64
+static var _struck_materials := {}
+## False for a foe whose resting material hides part of it, which the pop would show (the
+## Drowned Warden under his water): it pops in the plain white coat.
+var pops_in_tones := true
+## The pop's material while this foe wears it.
+var _struck_worn: ShaderMaterial
 ## A tell gathers on the weapon (bible 12.88, pass 611). The pass 610 grade read the
 ## rim and tint over a whole foe as "a flat yellow full-body tint, a debug overlay".
 ## A foe drawn from a sheet with a point in `TELL_POINTS` keeps its body in its own
@@ -933,7 +947,7 @@ func draw_sheet(sheet: String, anim: String, t: float, white := false, offset :=
 	if glint_layer != null:
 		glint_layer.queue_redraw()
 	var f := Sheet.frame_at(sheet, anim, t)
-	var over := flash_overlay(white)
+	var over := flash_overlay(white, 1.0, sheet)
 	var glint := not dead and _flash <= 0.0 and glints_in(sheet, anim)
 	_hit_rim_drawn = _sheet_white and not _tell_drawn
 	_glint_drawn = 0.0
@@ -1286,15 +1300,63 @@ func _sheet_transform(offset: Vector2) -> Transform2D:
 ## the white pop on the frame a blow lands, the pale tint for the rest of a hit
 ## flash, the tell's tint with no blow behind it. `k` scales its alpha (a foe
 ## half seen). Call it once per drawing, whether `white` or not.
-func flash_overlay(white: bool, k := 1.0) -> Color:
+##
+## A drawing that names its `sheet` pops in that sheet's three tones (12.261) and wears no
+## overlay through the pop: the alpha is 0, and the material does the work.
+func flash_overlay(white: bool, k := 1.0, sheet := "") -> Color:
 	var soft := _flash_is_soft()
 	if dead and _flash <= 0.0:
 		# The dead warn of nothing: no tell's tint on a guardian's fall (pass 781).
 		white = false
 	_sheet_white = white
 	_tell_drawn = white and _flash <= 0.0
+	var pops := white and not _tell_drawn and not soft and not dead and sheet != "" and pops_in_tones
+	if pops:
+		_struck_worn = struck_material(sheet)
+		material = _struck_worn
+	elif struck_drawn():
+		material = _rest_material
 	if _tell_drawn:
 		_sheet_white_alpha = SHEET_TELL
 		return Color(TELL_TINT, SHEET_TELL * k)
 	_sheet_white_alpha = SHEET_SOFT_WHITE if soft else SHEET_WHITE
+	if pops:
+		return Color(1.0, 1.0, 1.0, 0.0)
 	return Color(SOFT_TINT if soft else Color.WHITE, _sheet_white_alpha * k)
+
+
+## True while this foe is drawn in the three tones of a blow's pop (12.261).
+func struck_drawn() -> bool:
+	return _struck_worn != null and material == _struck_worn
+
+
+## The pop's material for `sheet`, one for every foe drawn from it.
+static func struck_material(sheet: String) -> ShaderMaterial:
+	if not _struck_materials.has(sheet):
+		var m := ShaderMaterial.new()
+		m.shader = STRUCK_SHADER
+		m.set_shader_parameter("steps", struck_tones(sheet))
+		_struck_materials[sheet] = m
+	return _struck_materials[sheet]
+
+
+## The two lumas `sheet` is cut at for the pop: its first cell's opaque pixels, in order of
+## luma, at `STRUCK_INK` and at `STRUCK_HOT` of the way up.
+static func struck_tones(sheet: String) -> Vector2:
+	var s := Sheet.get_sheet(sheet)
+	var cell: Vector2 = s.cell
+	var img := (s.tex as Texture2D).get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(cell)))
+	if img.is_compressed():
+		img.decompress()
+	var lumas: Array[float] = []
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				lumas.append(FoeLight.luma(c))
+	if lumas.is_empty():
+		return Vector2(0.2, 0.4)
+	lumas.sort()
+	# Just past it: a sheet holds few tones, and the one it stands on is ink too.
+	var ink := lumas[int(lumas.size() * STRUCK_INK)] + 0.004
+	return Vector2(ink, maxf(lumas[int(lumas.size() * STRUCK_HOT)], ink + 0.02))

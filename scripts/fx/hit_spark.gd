@@ -67,27 +67,23 @@ const BURST_INNER := 14.0
 const BURST_REACH := 50.0
 const BURST_SHORT := 0.68
 const BURST_WIDTH := 5.0
-const BURST_CORE := Color("ffe2a0")
+const BURST_CORE := Color("ffb13a")
 const BURST_LINE := Color("120c16")
 ## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
 ## BURST_FIT_MIN of it (pass 657, bible 12.133).
 const BURST_FIT_FULL := 30.0
 const BURST_FIT_MIN := 0.7
-## The impact glow (pass 695, bible 12.172): the pass 690 grade still found "a small
-## starburst, no impact frame". For the burst's life the blow lights the room behind
-## it: BLOOM_BANDS stepped discs of warm light, BLOOM_RADIUS world px at the widest,
-## centred between the contact and the cut's middle and drawn on the streak's layer
-## under the cut, so the room behind the hero and the foe lights up while both stay
-## drawn whole over it. Each band is a flat tone (pixel art, no smooth gradient), the
-## bands stacked to BLOOM_ALPHA at the heart, each outer one fainter, so the rim
-## fades out with no hard edge; it swells
-## BLOOM_SWELL as it fades. Scaled with the spark (the heavy one is 1.6x).
-const BLOOM_RADIUS := 48.0
-const BLOOM_BANDS := 5
-const BLOOM_ALPHA := 0.44
-const BLOOM_SWELL := 0.25
-const BLOOM := Color("ffd88a")
-const BLOOM_HEART := Color("fff4d6")
+## The hush (pass 838, bible 12.261). A blow lit the room behind it in warm bands (12.172),
+## and the pale foe, the pale arc and the pale spikes all stood on a pale disc. It takes the
+## light away instead: for the burst's life HUSH_BANDS stepped discs of near-black, HUSH_RADIUS
+## world px at the widest, darken the room behind the hero and the foe, drawn on the streak's
+## layer under both. The bands stack to HUSH_ALPHA at the heart, each outer one fainter, so
+## the rim has no edge; it swells HUSH_SWELL as it fades. The heavy one is 1.6x.
+const HUSH_RADIUS := 64.0
+const HUSH_BANDS := 8
+const HUSH_ALPHA := 0.6
+const HUSH_SWELL := 0.25
+const HUSH := Color("0c0a14")
 
 var dir := Vector2.RIGHT
 var size := 1.0
@@ -103,8 +99,8 @@ var life := LIFE
 var streak_drawn := 0.0
 ## How strong the burst was in the last drawing (0 when none was drawn).
 var burst_drawn := 0.0
-## How strong the impact glow was in the last drawing (0 when none was drawn).
-var bloom_drawn := 0.0
+## How strong the hush was in the last drawing (0 when none was drawn).
+var hush_drawn := 0.0
 ## The node the streak is drawn on, at STREAK_Z.
 var streak_layer: Node2D
 
@@ -199,26 +195,25 @@ func burst() -> float:
 	return 1.0 if t <= 0.5 else 1.0 - (t - 0.5) / 0.5
 
 
-## The impact glow's bands now, relative to the spark: [radius, color] for each,
+## The hush's bands now, relative to the spark: [radius, color] for each,
 ## widest first, radii in whole pixels; empty once the burst is gone.
-func bloom_bands() -> Array:
+func hush_bands() -> Array:
 	var k := burst()
 	var out := []
 	if k <= 0.0:
 		return out
-	var r := BLOOM_RADIUS * size * (1.0 + BLOOM_SWELL * (1.0 - k))
-	for i in BLOOM_BANDS:
-		var f := 1.0 - float(i) / BLOOM_BANDS
+	var r := HUSH_RADIUS * size * (1.0 + HUSH_SWELL * (1.0 - k))
+	for i in HUSH_BANDS:
+		var f := 1.0 - float(i) / HUSH_BANDS
 		# The bands stack, each inner one a bigger share (1, 2, 3...), so the heart
-		# holds BLOOM_ALPHA and the rim fades out with no hard edge.
-		var a := BLOOM_ALPHA * k * (i + 1) * 2.0 / (BLOOM_BANDS * (BLOOM_BANDS + 1))
-		var c := BLOOM_HEART if i == BLOOM_BANDS - 1 else BLOOM
-		out.append([roundf(r * f), Color(c, a)])
+		# holds HUSH_ALPHA and the rim fades out with no hard edge.
+		var a := HUSH_ALPHA * k * (i + 1) * 2.0 / (HUSH_BANDS * (HUSH_BANDS + 1))
+		out.append([roundf(r * f), Color(HUSH, a)])
 	return out
 
 
-## The impact glow's middle, relative to the spark: halfway to the cut's middle.
-func bloom_center() -> Vector2:
+## The hush's middle, relative to the spark: halfway to the cut's middle.
+func hush_center() -> Vector2:
 	return (streak_center() * 0.5).round()
 
 
@@ -249,7 +244,7 @@ func burst_rays() -> Array:
 
 
 ## The burst: each ray a spike, broad at its root behind the foe and pointed at its tip,
-## in pale gold inside a near-black line one pixel wide. It thins as it goes and never
+## in amber inside a near-black line one pixel wide. It thins as it goes and never
 ## turns see-through.
 func _draw_burst() -> void:
 	var k := burst()
@@ -284,10 +279,10 @@ func streak_center() -> Vector2:
 ## The streak's tapered blaze: pointed ends, widest at the middle, a warm glow
 ## under a white core. It stretches a little as it fades.
 func _draw_streak() -> void:
-	var bands := bloom_bands()
-	bloom_drawn = burst() if not bands.is_empty() else 0.0
+	var bands := hush_bands()
+	hush_drawn = burst() if not bands.is_empty() else 0.0
 	for b: Array in bands:
-		streak_layer.draw_circle(bloom_center(), float(b[0]), b[1])
+		streak_layer.draw_circle(hush_center(), float(b[0]), b[1])
 	_draw_burst()
 	var k := streak()
 	streak_drawn = k

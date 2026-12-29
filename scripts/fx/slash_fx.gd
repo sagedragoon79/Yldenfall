@@ -4,8 +4,8 @@ extends Node2D
 ##
 ## Two looks (pass 535, bible 6.7): the code-drawn arcs below, or a sheet
 ## (assets/vfx/slash_smear.png, heavy_smear.png). Since pass 820 (bible 12.239) the sheet
-## is drawn by tools/art/slashgen.py: a broad crescent, pointed at both ends, white-hot on
-## its leading edge and cold steel behind it, 3 frames at 30 fps. The sheet
+## is drawn by tools/art/slashgen.py: a broad crescent, pointed at both ends, bright on
+## its leading edge and deeper blue behind it, 3 frames at 30 fps. The sheet
 ## is drawn for a side cut facing right, sweeping top to bottom; the other cuts mirror or
 ## quarter-turn it, which keeps every pixel whole. The thrust keeps its code streak.
 ## SHEET_SHIPPED holds the kept decision; --slash-look=code|sheet forces one for a capture.
@@ -30,10 +30,11 @@ const Z := 2
 ## hit frame as a tangle of hero, arc, burst and beetle in orange and gold. The smear
 ## was the impact's cream and gold; it is now the cold light of steel, so the cut reads
 ## apart from the warm burst where it lands. The sheet is drawn in its own steel
-## (slashgen.py), and the code look in the same.
-const COLOR := Color("aac6e6")
-const EDGE := Color("e6f2ff")
-const HEAVY := Color("c4dcff")
+## (slashgen.py), and the code look in the same. A clear blue from edge to edge since pass
+## 838 (12.261): white is the struck foe's alone.
+const COLOR := Color("548cec")
+const EDGE := Color("b0dcff")
+const HEAVY := Color("7cb0ff")
 
 var _kind := "side"
 var _facing := 1

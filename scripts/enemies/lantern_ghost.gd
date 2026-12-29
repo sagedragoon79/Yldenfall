@@ -143,7 +143,7 @@ func _draw() -> void:
 	var f := Sheet.frame_at(SHEET, now[0], now[1])
 	# A ghost: drawn as faint as the fog lets it be seen.
 	var a := seen if not dead else 1.0
-	var over := flash_overlay(white, maxf(a, 0.5))
+	var over := flash_overlay(white, maxf(a, 0.5), SHEET)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
 	if growth != null:
 		growth.draw_shards(self, SHEET, now[0], f, a)

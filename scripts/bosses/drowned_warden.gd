@@ -206,6 +206,7 @@ func _ready() -> void:
 	_lap.z_index = LAP_LAYER - z_index
 	_lap.draw.connect(_draw_lap)
 	add_child(_lap)
+	pops_in_tones = false
 	if _rest_material != null:
 		# His own copy: it holds this pool's surface.
 		_rest_material = _rest_material.duplicate() as ShaderMaterial
