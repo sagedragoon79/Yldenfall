@@ -48,6 +48,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `broken_towers.py` (`--sheet OUT.png`). Paint a large landmark over a flat blockout on a green key, background kept, or it comes out a third too small.
 - The Hall of Still Water's great window with its stopped flood, and Thane Vorrund's throne (bible 12.252), from their PixelLab pictures: `python3 tools/art/still_flood.py`
   (`--sheet OUT.png` to look at them, dry, lit and together).
+- What the platforms stand on, four painted supports a zone (bible 12.253), from their PixelLab sheets: `python3 tools/art/support_paint.py` (`--sheet OUT.png` to look at them).
 - The ladders, one style to a zone (bible 12.257), from their PixelLab pictures: `python3 tools/art/ladders.py` (`--sheet OUT.png` to look at them).
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
