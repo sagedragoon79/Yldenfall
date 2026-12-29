@@ -237,7 +237,7 @@ func test_every_action_of_play_is_on_the_controls_page() -> void:
 		check(Controls.primary_key(action) == KEY_F13, "and keeps it through a save")
 		Settings.reset_keys()
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
-	check(bible.contains("### 12.252 "), "the bible tells it")
+	check(bible.contains("### 12.256 "), "the bible tells it")
 	_restore()
 
 
