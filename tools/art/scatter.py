@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts a town's scatter, the carts, wells, fences and wood that stand between its houses
-(design bible 12.251), out of the PixelLab prop sheets in art/pixellab/towns/<town>/.
+(design bible 12.255), out of the PixelLab prop sheets in art/pixellab/towns/<town>/.
 
 Each piece is one still in assets/sprites/scatter_<town>_<piece>, at the hero's 2x density,
 placed in a room by `prop: x, y, scatter_<town>_<piece>` and drawn by `SetPiece`.

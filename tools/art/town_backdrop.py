@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lays out a town's own backdrop (design bible 12.251) from its PixelLab pictures in
+"""Lays out a town's own backdrop (design bible 12.255) from its PixelLab pictures in
 art/pixellab/towns/<town>/: the town behind the street, the far side of it in the fog,
 and the sky, as assets/bg/<town>_mid.png, _ridge.png and _far.png.
 

@@ -787,7 +787,7 @@ def spires_grass(rng):
     c = Cell()
     lean = rng.uniform(3, 6)
     for _ in range(rng.randint(7, 11)):
-        blade(c, rng.randint(2, 28), rng.randint(6, 14), lean, "leaf-3", "leaf-5", "gold-6")
+        blade(c, rng.randint(2, 28), rng.randint(6, 14), lean, "moss-2", "moss-4", "ochre-5")
     return c
 
 

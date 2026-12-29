@@ -44,13 +44,15 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Heart Stair's lesser heart (bible 12.247), from its two PixelLab pictures: `python3 tools/art/lesser_heart.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Drowned Market's great scale (bible 12.248), from its PixelLab picture: `python3 tools/art/great_scale.py` (`--sheet OUT.png` to look at it, lit and dark).
 - The Drift Well's hung shard and its loose stones (bible 12.249), from its PixelLab picture: `python3 tools/art/hung_shard.py` (`--sheet OUT.png` to look at it).
+- The Sky Steps' great belfry and its two broken towers (bible 12.251), from their PixelLab pictures: `python3 tools/art/great_belfry.py` and
+  `broken_towers.py` (`--sheet OUT.png`). Paint a large landmark over a flat blockout on a green key, background kept, or it comes out a third too small.
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
 - The swing's smear (bible 12.239): `python3 tools/art/slashgen.py` (`--sheet OUT.png` to look at it). The hit spark's sheet: `python3 tools/art/sparkfix.py`.
 - What the deep mass holds, buried roots, glass seams and broken beds (bible 12.229): `python3 tools/art/deepgen.py` (`--sheet OUT.png` to look at them).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
-  `python3 tools/art/townsfolk.py`. Those painted in PixelLab (`art/pixellab/people/<id>/`, bible 12.251): `python3 tools/art/people_paint.py`.
+  `python3 tools/art/townsfolk.py`. Those painted in PixelLab (`art/pixellab/people/<id>/`, bible 12.255): `python3 tools/art/people_paint.py`.
   A town's own backdrop and the scatter between its houses, from `art/pixellab/towns/<town>/`: `python3 tools/art/town_backdrop.py` and `python3 tools/art/scatter.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
   `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). A new house is painted over a blockout with `house_paint.py`, which says how. The key doors and the water-clock (bible 12.214):
   `python3 tools/art/doors_and_clock.py`. Room decor atlases:

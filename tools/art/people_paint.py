@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the painted townspeople (design bible 12.251).
+"""Packs the painted townspeople (design bible 12.255).
 
 A person in art/pixellab/people/<id>/ (f00.png on, one idle loop at the hero's 2x density,
 144x160 a frame) takes the place of the one townsfolk.py draws in code, which leaves them

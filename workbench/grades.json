@@ -1638,5 +1638,18 @@
    "UI and menus": 6.2,
    "Atmosphere and lighting": 7.1
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 832)",
+  "overall": 6.4,
+  "note": "Pass 832 spread (eight rooms, three fight frames and a shop). 6.7 at pass 831 with a different grader and nearly the same set, so read the list, not only the number. What works: the Sky Steps, the weakest frame of the last two grades, are named the strongest: a clear warm focal point, and ruined towers that double as platforms. The Threshold is close behind. Weakest: Thane Vorrund's leap tell, for its hall more than the tell. Its defects in order: Vorrund's hall is empty and he has no presence; the Evercrown's flat triangular backdrop; Skyrend's ambiguous wind-up and her assembled wings; the Heartwood's tiled bark; the Smelter's compressed values; a hit that hides the foe; the plaza sparse; the Marsh Road murky, its red seal pulling the eye; a generic shop.",
+  "areas": {
+   "Art and cohesion": 6.3,
+   "Environments": 6.8,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.0,
+   "UI and menus": 6.2,
+   "Atmosphere and lighting": 6.9
+  }
  }
 ]

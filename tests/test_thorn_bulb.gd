@@ -222,3 +222,60 @@ func test_thorn_the_husk_is_dark_and_bristles() -> void:
 			var col: Color = px[1]
 			check(col.g <= col.r, "%s: the vine is bark, not leaf (#%s)" % [a, col.to_html(false)])
 		bulb.queue_free()
+
+
+## Pass 832 (bible 12.251): up a cliff the vine is one bramble. A second cane wanders out
+## from the wall and back, breaks off here and there, and meets itself from pod to pod; some
+## pods are shut, never two together, so the embers stand unevenly.
+func test_thorn_a_cliffs_bramble_is_uneven() -> void:
+	var room := Room.from_text("zone: spires\n---\n#####\n" + "#o..#\n".repeat(40) + "#####")
+	arena.add_child(room)
+	var run: Array = room.get_children().filter(func(c: Node) -> bool: return c is ThornBulb)
+	run.sort_custom(func(p: ThornBulb, q: ThornBulb) -> bool: return p.position.y < q.position.y)
+	var shut := 0
+	var pairs := 0
+	var before := false
+	for bulb: ThornBulb in run:
+		var dark: bool = bulb.seam_pixels().is_empty()
+		shut += 1 if dark else 0
+		pairs += 1 if dark and before else 0
+		before = dark
+	check(shut >= 5 and shut <= 20, "some pods are shut, most burn (%d of %d)" % [shut, run.size()])
+	check(pairs == 0, "never two shut together (%d)" % pairs)
+	var least := 99.0
+	var most := 0.0
+	var gone := 0
+	var jump := 0.0
+	var last := -1.0
+	for k in 640:
+		var off := ThornBulb.cane_at(k, 24)
+		if off < 0.0:
+			gone += 1
+		else:
+			least = minf(least, off)
+			most = maxf(most, off)
+			if last >= 0.0:
+				jump = maxf(jump, absf(off - last))
+		last = off
+	check(most - least >= 4.0, "the second cane wanders (%.1f to %.1f px off the wall)" % [least, most])
+	check(gone > 0 and gone < 320, "and breaks off here and there (%d of 640 px)" % gone)
+	check(jump <= 1.5, "without a jog (%.1f px at most)" % jump)
+	room.queue_free()
+
+
+## Pass 832: a pod was some two hundred rectangles, drawn again every tick. It is baked once.
+func test_thorn_a_pod_is_baked() -> void:
+	var bulb := ThornBulb.new()
+	bulb.anchor = Vector2i.LEFT
+	bulb.position = Vector2(88, 88)
+	arena.add_child(bulb)
+	var img := bulb._pod_tex.get_image()
+	var wrong := 0
+	var last := {}
+	for px: Array in bulb.pod_pixels():
+		last[px[0]] = px[1]
+	for at: Vector2i in last:
+		if not img.get_pixelv(at + Vector2i.ONE * ThornBulb.CANVAS).is_equal_approx(last[at]):
+			wrong += 1
+	check(wrong == 0, "the picture is the pod, pixel for pixel (%d wrong)" % wrong)
+	bulb.queue_free()

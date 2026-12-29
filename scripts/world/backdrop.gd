@@ -174,7 +174,7 @@ const PERSON_BOX := Rect2(-12, -46, 24, 46)
 
 var zone := ""
 ## The town whose own far, ridge and mid layers stand in for the zone's, or ""
-## (a room's `backdrop:`; tools/art/town_backdrop.py, design bible 12.251).
+## (a room's `backdrop:`; tools/art/town_backdrop.py, design bible 12.255).
 var town := ""
 ## The room the layers are slid for (see set_room).
 var room_id := ""

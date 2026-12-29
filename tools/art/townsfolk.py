@@ -10,7 +10,7 @@ line, and is built from their "look":
   style   hair: short, long, bun, braid or bald
   pose    rest, hip, clasp or hold            hold  what is in the leading hand (PROPS)
   tall    world pixels added to their height
-Someone painted in PixelLab (people_paint.py, bible 12.251) is left alone here.
+Someone painted in PixelLab (people_paint.py, bible 12.255) is left alone here.
 
 The figure is measured in body units, with a man 46 or 47 tall, and BODY makes him as
 tall as the hero (bible 12.212). Give a `look` its lengths in body units.

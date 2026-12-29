@@ -1,5 +1,5 @@
 extends TestSuite
-## A town's own backdrop and the scatter between its houses (design bible 12.251).
+## A town's own backdrop and the scatter between its houses (design bible 12.255).
 
 
 ## {room id: its header lines} for every room.
