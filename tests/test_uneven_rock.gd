@@ -70,8 +70,8 @@ func test_a_town_and_the_trials_keep_an_even_edge() -> void:
 
 ## Past a room's top the rock is no lighter than the shaded mass that hangs under it.
 func test_the_rock_over_a_ceiling_is_no_lighter_than_the_ceiling() -> void:
-	# (Behind the Boughs' bark the soffit's own shade runs on up: tests/test_bark_wall.gd.)
-	var room := _room("heartwood/taproot_vault")
+	# (Behind the Boughs' bark and the Heartwood's roots the soffit's own shade runs on up: tests/test_bark_wall.gd.)
+	var room := _room("haar/hag_mire")
 	var field := room._deep_shade.field()
 	var dist := DeepShade.distance_field(room._padded_solids, room._padded_size)
 	var least := 1.0
