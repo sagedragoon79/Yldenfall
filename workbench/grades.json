@@ -1677,5 +1677,18 @@
    "UI and menus": 6.5,
    "Atmosphere and lighting": 7.4
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 835)",
+  "overall": 6.8,
+  "note": "Pass 835 spread (eight rooms, three fight frames and a shop). 6.9 at pass 834 with a different grader, so read the list, not only the number. What works: Thane Vorrund's hall is the strongest frame again, the Sky Steps close behind; the landmarks. Weakest: the shop, and of the world the Smelter. Its defects in order: landmarks outclass their surroundings; foes tiny and underdesigned, though they are lit from over them now; terrain masses empty or repeating; platforms like pasted strips; hits without force; a prototype shop; the hero sunk at rest; mixed pixel density in the vines; hazards like stickers; a generic HUD.",
+  "areas": {
+   "Art and cohesion": 6.7,
+   "Environments": 7.2,
+   "Characters and foes": 6.2,
+   "Combat readability": 6.3,
+   "UI and menus": 6.0,
+   "Atmosphere and lighting": 7.2
+  }
  }
 ]
