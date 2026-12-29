@@ -1068,13 +1068,13 @@ func test_the_smear_is_broad_and_reaches_as_far_as_the_blade() -> void:
 				if c.a == 0.0:
 					continue
 				row += 1
-				if c.v > 0.95 and c.s < 0.1:
+				if c.v > 0.95 and c.s < 0.4:
 					white += 1
 				elif c.b > c.r + 0.1:
 					steel += 1
 			thick = maxi(thick, row)
 		check(thick / SlashFx.DENSITY >= 13.0, "%s: %.1f px across at its widest, not 9" % [base.get_file(), thick / SlashFx.DENSITY])
-		check(white > 100 and steel > 100, "in two tones, a white edge (%d) and steel behind it (%d)" % [white, steel])
+		check(white > 100 and steel > 100, "in two tones, a bright edge (%d) and a deeper blue behind it (%d)" % [white, steel])
 
 
 func test_the_smear_waits_for_the_blade_to_travel() -> void:

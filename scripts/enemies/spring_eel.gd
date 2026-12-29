@@ -151,7 +151,7 @@ func _draw() -> void:
 		ang = atan2(_dir.y, absf(_dir.x))
 	var white := flashing() or (state == "coil" and telegraph_pulse())
 	var f := Sheet.frame_at("spring_eel", a, now[1])
-	var over := flash_overlay(white)
+	var over := flash_overlay(white, 1.0, "spring_eel")
 	draw_set_transform(Vector2.ZERO, ang * facing, Vector2(facing, 1))
 	Sheet.draw(self, "spring_eel", a, f)
 	if white:

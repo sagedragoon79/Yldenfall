@@ -16,7 +16,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 
 - Godot **4.7.2** (pinned in `tools/godot-version.txt`). GDScript with static typing.
 - Run tests: `GODOT=<godot binary> tools/run_tests.sh` (must pass before merging). The same suite in parts, 12 at a time:
-  `GODOT=<godot binary> python3 tools/run_tests_split.py` (all but the check that every sound is heard, which CI makes).
+  `GODOT=<godot binary> python3 tools/run_tests_split.py` (the whole suite; CI runs it this way too).
 - Screenshot a room: `GODOT=<godot binary> tools/screenshot.sh out.png [tileX,tileY] [room]`.
   Uses `xvfb-run` where present (Linux, CI); elsewhere (Windows) it opens the window off-screen.
   Look at screenshots of anything visual you change.
