@@ -5250,6 +5250,25 @@ Sap set in the seams was tried and taken out: at 1x it read as stray yellow bloc
 
 Judged by eye at 1x in ten rooms (`shots/pass-836-heartwood-walls.png`). `tests/test_root_wall.gd`, and `test_the_shipped_root_wall_is_fresh` in `tools/art/test_tilegen.py`.
 
+### 12.260 A wall is not a ruled line (pass 837)
+
+The pass 836 grade: rooms are "cut out in ruler-straight verticals and square openings", the Hornet Gallery and Deep Roots by name. The tops had their mounds (12.103) and the ceilings their broken pieces (12.223), and once the walls flowed (12.259) the upright edges were the last ruled lines in the frame.
+
+`BrokenFace` (`scripts/world/broken_face.gd`) lets the zone's own wall swell past each upright edge into the open air, in the eight zones whose ceilings break.
+
+- **Roots, bark, flesh and earth come out in lips**: a long swell down the face that tucks back under itself, large and small by turns, up to 15 px, with a line that wanders 3 px between them. The Haar's earth is frayed too.
+- **Laid stone stands proud in piers** of two to nine courses, up to 10 px, stepped back at the head and foot.
+- **Nothing looks like a ledge.** A lip has no flat top, and no step out is wider than half a pier's reach. A swell has no collision, so one that looks like a foothold would be a lie.
+- **It stays out of the way.** The reach follows the open air across from the wall, and is 5 px at most within three cells of a floor. A way two cells wide keeps its walls whole. Nothing swells over a door, a pod, a ladder, water, wind, or what grows on the wall.
+- **A secret's cover swells with its wall**, on the cover, so a straight face doesn't give it away and the swell fades with it.
+- **A cling holds the swell.** The hero is drawn over it, so the reaching hand lies on bark and not on the edge of a tile.
+
+Built as three meshes when the ground changes, in 3 to 5 ms; no cost per frame. No layout or collision changed.
+
+- **Not done here.** An opening's square corners, and the straight front of a floor's cap at a pit.
+
+Judged by eye at 1x in fifteen rooms of all eight zones (`shots/pass-837-broken-faces.png`). `tests/test_broken_face.gd`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
