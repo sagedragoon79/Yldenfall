@@ -1782,7 +1782,7 @@ func test_the_camera_leads_the_way_up_or_down_a_ladder() -> void:
 	cam.queue_free()
 
 
-## Bible 12.253: he climbs with his back to the camera, on frames that follow the rungs
+## Bible 12.257: he climbs with his back to the camera, on frames that follow the rungs
 ## and not the clock, and pushes up over the top plank.
 func test_the_climb_follows_the_rungs() -> void:
 	var room := make_room(LADDERS)
@@ -1827,7 +1827,7 @@ func test_the_climb_follows_the_rungs() -> void:
 	check(is_equal_approx(Ladders.RUN / Ladders.DENSITY, PlayerVisual.CLIMB_CYCLE), "and the painted run is one cycle long")
 
 
-## Bible 12.253: every ladder is painted in its zone's style, whole from posts to foot.
+## Bible 12.257: every ladder is painted in its zone's style, whole from posts to foot.
 func test_ladders_are_painted_in_their_zones_style() -> void:
 	check(Ladders.ART.get_size() == Vector2(Ladders.WIDTH * Ladders.COLUMNS.size(), Ladders.POSTS + Ladders.RUN + Ladders.FOOT), "the sheet holds every style's posts, run and foot")
 	for zone: String in Ladders.STYLES:

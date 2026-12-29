@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the painted ladders (design bible 6.11 and 12.253).
+"""Packs the painted ladders (design bible 6.11 and 12.257).
 
 Each style is one PixelLab picture of five rungs (art/pixellab/scenery/ladders/<style>/base.png), at
 the hero's 2x density. Its rungs are set exactly PITCH apart, so the hero's hands always close on

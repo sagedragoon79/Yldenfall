@@ -3472,7 +3472,7 @@ def test_vorrhallows_ridge_is_arcades_and_not_spikes():
 
 
 def test_the_shipped_ladders_are_fresh_and_evenly_runged():
-    """Design bible 12.253: the packed ladders are the script's, and a rung is every 24 rows."""
+    """Design bible 12.257: the packed ladders are the script's, and a rung is every 24 rows."""
     from PIL import Image
     import ladders
     shipped = np.array(Image.open(ladders.OUT).convert("RGBA"))

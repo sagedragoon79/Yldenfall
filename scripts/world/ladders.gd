@@ -1,6 +1,6 @@
 class_name Ladders
 extends Node2D
-## The room's ladders (legend `"`, design bible 6.11 and 12.253): painted wood, one style to a
+## The room's ladders (legend `"`, design bible 6.11 and 12.257): painted wood, one style to a
 ## zone, drawn behind the tiles so the top cell's plank sits over the rails. The rails stand
 ## on above the plank as posts to hold, and a ladder that hangs in the air ends in cut rails.
 ## Climbing is the player's (`Player.on_ladder`); this only draws them. Packed by

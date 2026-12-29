@@ -821,9 +821,9 @@ The source game was a game of ladders: every climb in the Ylden went up one. The
 | Regrab | after you jump or are knocked off, the same ladder can't be grabbed for 0.25 s |
 | Hits | any damage knocks you off the rungs |
 | Attacks | none while climbing (as in the source game): jump off to fight |
-| Feel | hand over hand with his back to you, on frames that follow the rungs (12.253); a hollow knock and a creak of the rungs (`ladder`) each time a hand takes a new one, every 24 px |
+| Feel | hand over hand with his back to you, on frames that follow the rungs (12.257); a hollow knock and a creak of the rungs (`ladder`) each time a hand takes a new one, every 24 px |
 | Camera | leads 64 px up or down the way you climb (6.7, pass 130), so a long shaft shows where you are going |
-| Look | painted, in the zone's own style, a rung every 12 px, the rails standing 28 px above the top plank; drawn behind the tiles (12.253) |
+| Look | painted, in the zone's own style, a rung every 12 px, the rails standing 28 px above the top plank; drawn behind the tiles (12.257) |
 
 **Held to the table (pass 280):** the take-hold row's rules and the attacks row had no test of their own until pass 280. `test_a_ladder_refreshes_air_moves_and_holds_no_attacks` checks three things. Catching a hanging ladder from the air with the double jump and the air dash spent gives both back. Up during a swing does not take hold until the swing ends. On the rungs, a swing, a Rune Dagger throw or a spell pressed there does nothing (no swing, no dagger, no mana spent, no bolt), and you stay on. Leaving out the refresh or the swing guard makes it fail.
 
@@ -5144,7 +5144,7 @@ The rule: a guardian's arena shows what he did, and its light falls on him.
 
 Judged by eye at 1x and 2x beside the frame from before (`shots/pass-833-still-water.png`), in both phases and with the hall at rest. `test_the_hall_of_still_water_stands_round_its_window`, `test_the_stopped_flood_falls_when_he_is_at_rest` and `test_the_leaps_axe_stands_clear_of_him_and_kindles` (`tests/test_vorrund_arena.gd`), and `test_the_shipped_still_flood_and_throne_are_fresh` and `test_vorrhallows_ridge_is_arcades_and_not_spikes` in `tools/art/test_tilegen.py`.
 
-### 12.253 Ladders are painted, and he climbs them (2026-12-28)
+### 12.257 Ladders are painted, and he climbs them (2026-12-28)
 
 Sean: "ladders need better graphic and hero needs a true ladder climbing animation". A ladder was two lines and some dashes drawn by code, thinner than the hero's arm. He went up it in the wall cling, facing the camera.
 
