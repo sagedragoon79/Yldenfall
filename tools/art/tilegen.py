@@ -3731,32 +3731,70 @@ BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 CORE_GLOW = 0.5  # the most of the core glow's pixels that are lit, at the foot
 
 
+# The Evercrown's far wall (design bible 12.249, pass 830): the inside of a flower that has
+# closed on the hall. Rows of great petals, each row lower, larger and darker than the one
+# behind it. (how far down the tips stand, how far they stray, half a petal's width, tones),
+# all in world pixels, far to near; the tones are (lit rim, lit face, body, shadow, vein).
+EVERCROWN_PETALS = (
+    (40, 30, 78, 7, ("crystal-1", "night-1", "crystal-0", "night-0", "night-1")),
+    (150, 44, 100, 5, ("crystal-2", "crystal-1", "night-1", "crystal-0", "crystal-1")),
+    (300, 50, 128, 3, ("crystal-1", "night-1", "crystal-0", "night-0", "night-1")),
+)
+
+
+def petal_half(t):
+    """Half a petal's width at `t` of the way down from its tip (1 is its full width): a
+    drawn-out point that swells into a round shoulder."""
+    t = min(1.0, max(0.0, t))
+    return math.sin(t * math.pi / 2) ** 0.8 * (0.72 + 0.28 * t)
+
+
+def evercrown_petal(img, cx, tip, half, tones, seed):
+    """One petal of the far wall, `tip` world pixels down, lit from the upper left. Its
+    veins leave the midrib in curves and stop short of its edge; no line on it is ruled."""
+    rim, lit, body, dark, vein = tones
+    lean = (hash2(seed, 1, 77) - 0.5) * half * 0.9
+    long = half * 2.3
+    for y in range(tip, BG_H // D):
+        t = (y - tip) / long
+        wide = half * petal_half(t)
+        axis = cx + lean * (1.0 - min(t, 1.0)) ** 2 + math.sin(t * 2.6 + seed) * half * 0.07
+        # The edge is torn a little, in slow runs of its own on each side.
+        west = axis - wide + hash2(y // 7, seed, 5) * 2.0
+        east = axis + wide - hash2(y // 9, seed, 6) * 3.0
+        for x in range(math.ceil(west), math.floor(east) + 1):
+            u = (x - axis) / max(wide, 1.0)
+            # Tone by tone from the lit edge to the shadow, on edges that wander.
+            stray = math.sin(y / 23.0 + seed) * 0.07 + (hash2(y // 5, seed, 8) - 0.5) * 0.05
+            col = lit if u < -0.52 + stray - t * 0.18 else (dark if u > 0.42 + stray - t * 0.1 else body)
+            if x - west < 2.0 and y * D < BG_H * 0.8:  # over the core's glow, whose color this is
+                col = rim
+            rib = max(0.5, 2.6 * min(1.0, t * 1.5) * (1.3 - min(t, 1.2)))
+            if abs(x - axis) < rib and 0.08 < t < 1.25:
+                col = vein if x >= axis else col
+            else:
+                # Each vein climbs away from the midrib; `k` counts them down the petal.
+                k = (t * long + abs(u) ** 0.7 * wide * 0.62) / 34.0 + seed * 0.37
+                i = int(k)
+                reach = 0.45 + 0.4 * hash2(i, seed, 9 + int(u > 0))
+                if (k - i) * 34.0 < 1.0 and abs(u) < reach and t < 1.4 and hash2(i, seed, 12 + int(u > 0)) > 0.25:
+                    col = vein
+            put_block(img, x * D, y * D, c(col))
+
+
 def evercrown_far():
     img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
-    gradient(img, "night-0", "crystal-1")
+    gradient(img, "night-0", "crystal-0")
     rng = random.Random(77)
-    # The stillglass's hollow heart: vast ribbed walls curving away like the inside
-    # of a shell, cyan veins of light pulsing through them toward a wine glow.
-    for i in range(9):
-        cx = int((i + rng.uniform(0.0, 0.5)) * BG_W / 9)
-        w = rng.randrange(30, 60) * D
-        bend = rng.uniform(-60, 60) * D
-        for y in range(BG_H):
-            k = y / BG_H
-            x0 = cx + int(math.sin(k * math.pi) * bend)
-            for dx in range(w):
-                col = "night-1" if dx > w * 0.35 else "crystal-1"
-                if (y + dx) % (22 * D) < D:
-                    col = "night-0"
-                put(img, x0 + dx, y, c(col))
-    # Veins: wandering lines of cyan light.
-    for _ in range(14):
-        x, y = rng.randrange(BG_W), rng.randrange(BG_H)
-        for t in range(rng.randrange(80, 240) * D // 2):
-            put(img, x, y, c("sky-5" if t % 7 else "sky-6"))
-            put(img, x + 1, y, c("sky-3"))
-            x += rng.choice([-1, 0, 1])
-            y += 1 if rng.random() > 0.3 else -1
+    wide = BG_W // D
+    for row, (down, stray, half, count, tones) in enumerate(EVERCROWN_PETALS):
+        # Every other petal of a row first, so its neighbours overlap it on both sides.
+        order = sorted(range(count), key=lambda i: (i % 2, i))
+        at = {i: ((i + 0.5 * (row % 2) + rng.uniform(-0.14, 0.14)) * wide / count, down + rng.uniform(-1, 1) * stray,
+                  half * rng.uniform(0.86, 1.16)) for i in range(count)}
+        for i in order:
+            cx, tip, size = at[i]
+            evercrown_petal(img, cx, int(tip), size, tones, row * 20 + i)
     # A wine glow far below: the core. Not red (bible 12.48), and an ordered
     # dither one world pixel fine that thickens downward to CORE_GLOW of the
     # pixels: the older random 4 px blocks read as a band of checker noise

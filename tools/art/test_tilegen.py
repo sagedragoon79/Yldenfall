@@ -3426,5 +3426,41 @@ def test_the_shipped_great_scale_is_fresh():
     assert shipped.tobytes() == great_scale.sheet().tobytes(), "assets/scenery/great_scale.png is stale: run great_scale.py"
 
 
+def test_the_shipped_hung_shard_is_fresh():
+    # The Drift Well's landmark, packed from its PixelLab picture (bible 12.249, pass 830).
+    from PIL import Image
+    import hung_shard
+    shipped = Image.open(hung_shard.OUT).convert("RGBA")
+    assert shipped.tobytes() == hung_shard.sheet().tobytes(), "assets/scenery/hung_shard.png is stale: run hung_shard.py"
+
+
+def test_no_line_on_the_evercrowns_far_wall_is_ruled():
+    # Bible 12.249 (pass 830): the far wall was ribs crossed by one ruled diagonal every 22
+    # world pixels, behind every room of the zone. It is petals now, whose veins curve.
+    img = tg.evercrown_far()
+    px = img.load()
+    wide, high = tg.BG_W // tg.D, tg.BG_H // tg.D
+    at = [[px[x * tg.D, y * tg.D] for x in range(wide)] for y in range(int(high * 0.8))]
+    longest = 0
+    for way in (-1, 1):
+        for x0 in range(wide):
+            run = 0
+            for y in range(1, len(at)):
+                x = (x0 + way * y) % wide
+                here = at[y][x]
+                # A line: unlike the wall on both its sides, which are alike.
+                line = at[y][(x - 2) % wide] == at[y][(x + 2) % wide] != here
+                run = run + 1 if line else 0
+                longest = max(longest, run)
+    assert longest < 24, f"a ruled diagonal runs {longest} world pixels"
+    # Three values at least hold large parts of it, so its rows stand apart.
+    tones = {}
+    for row in at:
+        for col in row:
+            tones[col] = tones.get(col, 0) + 1
+    large = [n for n in tones.values() if n > 0.08 * wide * len(at)]
+    assert len(large) >= 4, f"the wall holds {len(large)} large tones"
+
+
 if __name__ == "__main__":
     main()

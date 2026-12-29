@@ -178,7 +178,7 @@ func test_a_foe_is_keyed_off_its_own_light() -> void:
 ## Bible 12.237: in the Evercrown, whose walls are his crystal's own violet, his light is a
 ## cold pale one and his steel is lifted; his glass stays the cyan every other foe's is.
 func test_the_crystal_dwarf_stands_off_the_evercrown() -> void:
-	var w := make_world({}, "evercrown/drift_well", cell_feet(4, 24))
+	var w := make_world({}, "evercrown/drift_well", cell_feet(8, 16))
 	await frames(4)
 	var foe: CrystalDwarf = null
 	for c in w.room.get_children():
