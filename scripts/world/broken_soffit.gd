@@ -436,7 +436,9 @@ func _build(first: int, bases: PackedInt32Array, depths: PackedInt32Array, laid:
 		else:
 			_span(over, x, y - up, y, TOP)
 		# The side that faces the key light, up and to the left (12.3).
-		var body := LIT if west < d and i > 0 and not laid else TOP
+		# On a grown wall's quiet face that came out as stripes, column by column, so a piece
+		# there hangs in one shade (12.250).
+		var body := LIT if west < d and i > 0 and not laid and not _grown else TOP
 		var half := d - maxi(2, d / 3)
 		_span(hang, x, y, y + half, body)
 		_span(hang, x, y + half, y + d - 1, LOW)

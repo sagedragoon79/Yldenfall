@@ -3462,5 +3462,28 @@ def test_no_line_on_the_evercrowns_far_wall_is_ruled():
     assert len(large) >= 4, f"the wall holds {len(large)} large tones"
 
 
+def test_the_shipped_petal_wall_is_fresh():
+    # The Evercrown's flesh as one drawing (bible 12.250, pass 831).
+    from PIL import Image
+    import fleshgen
+    for name, made in zip(("wall", "plates"), fleshgen.sheet()):
+        shipped = Image.open(tg.TILES / f"evercrown_{name}.png").convert(made.mode)
+        assert shipped.tobytes() == made.tobytes(), f"assets/tiles/evercrown_{name}.png is stale: run fleshgen.py"
+
+
+def test_few_pores_open_along_the_evercrowns_edges():
+    # A white dot in every other cell ran the length of each floor (bible 12.250).
+    T = tg.T
+    pore = tg.c("sky-6")
+    seeds = [s for s in range(tg.EDGE_SEED, tg.INTERIOR_SEED)][:60]
+    dots = 0
+    for seed in seeds:
+        img = tg.Image.new("RGBA", (T, T), tg.CLEAR)
+        tg.paint_meteor(img, 0, 0, seed, "night")
+        dots += sum(img.getpixel((x, y)) == pore for x in range(T) for y in range(T))
+    a_pore = 12     # pixels, about
+    assert dots / a_pore < len(seeds) * 1.0, f"{dots} pore pixels in {len(seeds)} edge tiles"
+
+
 if __name__ == "__main__":
     main()
