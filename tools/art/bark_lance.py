@@ -3,7 +3,7 @@
 
 His lance reaches about 72 world px in front of him (`BarkKnight.LANCE_TO`), and while he roots
 it is a ledge you stand on, so the art must reach that far at the lance's height
-(`BarkKnight.LANCE_Y`). A PixelLab canvas is 256 px, which holds only the first 20 or so world
+(`BarkKnight.LANCE_Y`). A PixelLab canvas is 256 px, which holds only the first 30 or so world
 px of it. So each frame is set on a wider canvas and the lance drawn on to its full length, built
 from the clip's own pixels (one column of its shaft, repeated, then its thorn point), so it keeps
 the frame's colours, thickness and outline. The importer then scales and outlines it with the
@@ -31,8 +31,8 @@ ARMORED = {"mid": 129, "shaft_x": 204, "feet_x": 140}
 BARE = {"mid": 109, "shaft_x": 176, "feet_x": 88}
 # Rows taken above and below the middle: the lance with the thorn's barbs.
 HALF = 17
-# World px per source px: the manifest's "height" (36) over the reference frame's figure (243 px).
-WORLD = 36.0 / 243.0
+# World px per source px: the manifest's "height" (60) over the reference frame's figure (243 px).
+WORLD = 60.0 / 243.0
 LANCE_TO = 72.0
 
 # strip -> (clip folder, its numbers, {frame: world px the lance reaches past his middle})

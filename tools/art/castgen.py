@@ -1531,7 +1531,7 @@ def main():
     write_sheet("durgan", (128, 88), (60, 84), DURGAN, lambda r: r(None), density=ZD_SCALE)
     write_sheet("bog_puffcap", (40, 40), (20, 38), BOG_PUFFCAP, lambda r: r(None), density=BM_SCALE)
     write_sheet("drowned_dwarf", (72, 64), (32, 61), DROWNED_DWARF, lambda r: r(None), density=DD_SCALE)
-    write_sheet("bark_knight", (112, 64), (36, 61), BARK_KNIGHT, lambda r: r(None), density=BK_SCALE)
+    write_sheet("bark_knight", (124, 80), (46, 77), BARK_KNIGHT, lambda r: r(None), density=BK_SCALE)
     write_sheet("seed_bomber", (56, 44), (28, 22), SEED_BOMBER, lambda r: r(None), density=SB_SCALE)
     write_sheet("marsh_hag", (56, 52), (24, 49), MARSH_HAG, lambda r: r(None), density=MH_SCALE)
     write_sheet("gloamweaver", (104, 76), (52, 74), GLOAMWEAVER, autosprite_only, density=2)

@@ -913,7 +913,7 @@ Sean asked for a crouch (2026-11-09) and chose what it does: duck attacks, a cro
 **What ducks it (2026-11-10).** A crouch beats a blow aimed at your head, and three foes now throw one, each as part of a pattern a crouch alone does not answer. All aim at `Enemy.HEAD_HEIGHT`, 36 px above your feet: inside a standing body, over a crouched one.
 - **The Shade Knight's high cut** (7): the second blow of his combo sweeps across at head height. His thrust before it still lands on a crouched hero, so the answer is parry the thrust and duck the cut (or parry both). His riposte stays at the chest.
 - **The Silt Adder's strike** (7): in its hood it draws its head level with yours, so on the ground a crouch ducks the strike. It glides back to its column harmless, so a ducked strike is not paid for with a scrape. On a ladder you can't crouch, so the climb past it is still timed (6.11).
-- **The Bark Knight Captain's thrust** (8, since pass 818): his lance goes out level from his shoulder, so a crouch lets it pass, and he roots with it over your head, open. His knights, half his height, thrust at the chest and catch a crouch, and below half his health he vaults down on one.
+- **The Bark Knight Captain's thrust** (8, since pass 818): his lance goes out level from his shoulder, so a crouch lets it pass, and he roots with it over your head, open. His knights, a head shorter, thrust at the waist and catch a crouch, and below half his health he vaults down on one.
 
 `test_crouch_numbers_match_bible_6_15`, `test_down_on_the_ground_crouches_and_turns_in_place`, `test_a_jump_dash_or_guard_stands_you_up_from_a_crouch`, `test_a_crouch_cuts_low_and_shoots_low`, `test_a_crouch_pinned_under_a_low_roof_creeps_out`, `test_the_placeholder_crouch_squats_the_idle` and `test_the_crouch_answers_keys_and_the_pad` (the real keys and pad); `test_a_crouch_ducks_the_shade_knights_high_cut_but_not_his_thrust` and `test_a_crouch_ducks_the_silt_adders_strike`.
 
@@ -1579,7 +1579,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
 
 Mini-bosses (about one per zone): The Foreman (rock golem), Marsh Hag Matriarch, Bark Knight Captain, Clockwork Alpha. All four are built (the Matriarch last, in pass 179).
 
-**The Bark Knight Captain (built pass 171).** `scripts/bosses/bark_captain.gd`, on a PixelLab sheet since pass 818: the first knight the Ylden grew, twice as tall as his Bark Knights, with five plates of bark over pale heartwood, a crown of living leaves and a bough lance six tiles long. He keeps the Thorn Yard (`boughs/thorn_yard`, 46,-8, 40x23), through a new east gate in Sylvarre (door 3), on the `miniboss` theme. 240 HP. His moves, each with a tell of at least the minimum: His bough is footing like his knights' lances (pass 176, `test_the_captains_bough_holds_your_weight_until_he_pulls_free`): you land and stand on it, Down + Jump drops through it, the Delver's Pick pogoes off it, and when he pulls it from under you the usual coyote time still lets you jump before you fall to the floor. Emberfall burns his whole bark coat off at once, as it does his knights' (pass 177); a plate still grows back each time he pulls free, so the Emberfall spell bought in Polesend is the Thorn Yard's answer to his guard, at 20 MP a cast.
+**The Bark Knight Captain (built pass 171).** `scripts/bosses/bark_captain.gd`, on a PixelLab sheet since pass 818: the first knight the Ylden grew, a third taller than his Bark Knights (12.254), with five plates of bark over pale heartwood, a crown of living leaves and a bough lance six tiles long. He keeps the Thorn Yard (`boughs/thorn_yard`, 46,-8, 40x23), through a new east gate in Sylvarre (door 3), on the `miniboss` theme. 240 HP. His moves, each with a tell of at least the minimum: His bough is footing like his knights' lances (pass 176, `test_the_captains_bough_holds_your_weight_until_he_pulls_free`): you land and stand on it, Down + Jump drops through it, the Delver's Pick pogoes off it, and when he pulls it from under you the usual coyote time still lets you jump before you fall to the floor. Emberfall burns his whole bark coat off at once, as it does his knights' (pass 177); a plate still grows back each time he pulls free, so the Emberfall spell bought in Polesend is the Thorn Yard's answer to his guard, at 20 MP a cast.
 
 - **Thrust** (0.65 s tell, braced with the lance back): when you are level and within about seven tiles he drives the lance out to 110 px for 18, parryable. It goes out 36 px above the ground, the height of your head, so a crouch lets it pass over (6.15). Then he roots for 1.3 s and the lance stays out as a one-way bough you can stand on or pogo off.
 - **Vault** (phase 2, 0.7 s tell): when you keep your distance or stand off his level, he pole-vaults high and comes down lance-first where you stood, for 20. He hangs planted in the floor for 1.4 s.
@@ -5178,6 +5178,20 @@ The rule: what holds a platform up is a thing of its place, with an outline of i
 - **Not done here.** A brace into a wall is still one drawn strut, and the Tower's hung decks still hang on straight chains.
 
 The pictures are PixelLab's, over flat blockouts on a key (12.251). Judged by eye at 1x and 2x in 22 rooms, beside the frames from before (`shots/pass-834-platform-supports.png`). `test_plank_every_standing_run_stands_on_painted_supports` (every standing run of every room), `test_plank_a_painted_support_reaches_from_the_board_to_the_floor` and `test_plank_a_room_holds_its_supports_picture` (`tests/test_plank_supports.gd`), and `test_the_shipped_platform_supports_are_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.254 The Bark Knight stands as tall as the hero (2026-12-28)
+
+Sean: "the bark knight is tiny". He was drawn 36 px tall, for the old hero. The hero has stood 59 px since pass 508, so an armored knight came up to his waist.
+
+- **He is 60 px tall**, from the same PixelLab clips, scaled again from their 243 px figure. Nothing was generated.
+- **His body is 20 by 54** (it was 18 by 32), so a blow at the chest or the head lands.
+- **His lance goes out at 30 px** (it was 18), which is where it is drawn. It still reaches 72 px, and a crouch (26 px) still doesn't let it pass (6.15). Bare, he holds it at 35 px, and the ledge it makes is there.
+- **His numbers are the same**: health, damage, brace, roots and pace.
+- **The Captain** is 78 px, a third taller, and has the crown of leaves, five plates and the longer lance.
+
+- **Not done here.** The Shade Knight (40 px), the Spire Sentinel (43 px) and the Marsh Hag (37 px) were also drawn for the old hero.
+
+Judged by eye at 1x in `boughs/thicket_road` and `boughs/canopy_bridge`.
 
 ### 12.256 Every action can be found and moved (2026-12-28)
 
