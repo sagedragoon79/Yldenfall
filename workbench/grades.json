@@ -1612,5 +1612,18 @@
    "UI and menus": 6.8,
    "Atmosphere and lighting": 7.5
   }
+ },
+ {
+  "t": "Dec 28, 2026 (pass 830)",
+  "overall": 7.0,
+  "note": "Pass 830 spread (eight rooms, three fight frames and a shop). 7.1 at pass 829 with a different grader and nearly the same set, so read the list, not only the number. What works: the Drift Well, the weakest frame of the last grade, is named the strongest: the shard, its debris and the falling light are one clear focal point, framed by the arch, cold blue against dull violet. The Marsh Road is a close second. Weakest: the Sky Steps. Its defects in order: Thane Vorrund's leap tell weak beside bright pink shards; the Sky Steps' scattered platforms; Skyrend's jointed wings and stray lines; the Evercrown's wall cells at one size; small foes lost or pasted in; the Smelter grey and empty round its ladle; a generic shop; the plaza's bare street and lone doorways; the Thorn Yard's rectangular opening; a struck foe washed out.",
+  "areas": {
+   "Art and cohesion": 7.1,
+   "Environments": 7.4,
+   "Characters and foes": 6.6,
+   "Combat readability": 6.5,
+   "UI and menus": 6.4,
+   "Atmosphere and lighting": 7.4
+  }
  }
 ]
