@@ -767,7 +767,7 @@ func test_waterfalls_stay_cheap() -> void:
 ## Thane Vorrund's fight at full tilt: a mashing player who can't die, 30 seconds,
 ## the second half on his throne with the Stillstone turned whenever it is ready.
 func test_thane_vorrund_fight_soak_stays_lean() -> void:
-	var w := make_world({}, "vorrhallow/throne_hall", cell_feet(10, 19))
+	var w := make_world({}, "vorrhallow/throne_hall", cell_feet(10, 28))
 	w.player.max_hp = 99999
 	w.player.hp = 99999
 	w.player.abilities["stillstone"] = true

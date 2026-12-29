@@ -3440,6 +3440,36 @@ def test_the_shipped_belfry_and_towers_are_fresh():
         assert green == 0, f"{path.name} has {green} px of its key on it"
 
 
+def test_the_shipped_still_flood_and_throne_are_fresh():
+    """Thane Vorrund's window and throne (bible 12.252) are what their script makes, with no key left on them."""
+    from PIL import Image
+    import still_flood
+    for name, make in still_flood.PICTURES.items():
+        shipped = Image.open(still_flood.OUT[name]).convert("RGBA")
+        assert shipped.tobytes() == make().tobytes(), f"{still_flood.OUT[name].name} is stale: run still_flood.py"
+        for n, (r, g, b, a) in shipped.getcolors(1 << 20):
+            assert not a or (g - max(r, b) <= 40 and min(r, b) - g <= 120), f"{name}: {n} px of its key ({r}, {g}, {b})"
+    # Dry, the window has none of the torrent in it: its middle is one dark.
+    window = Image.open(still_flood.OUT["window"]).convert("RGBA")
+    assert len(window.crop((160, 250, 290, 500)).getcolors(1 << 20)) <= 2, "the dry window still shows the water"
+
+
+def test_vorrhallows_ridge_is_arcades_and_not_spikes():
+    """The far city stands in arches seen through (bible 12.252), where rows of flat spikes stood."""
+    import numpy as np
+    from PIL import Image
+    import tilegen
+    a = np.array(Image.open(tilegen.BG / "vorrhallow_ridge.png").convert("RGBA"))[..., 3] > 0
+    crest = np.where(a.any(0), a.argmax(0), len(a))
+    water = tilegen.ARCADE_ROWS[0][0]
+    # Under its crest an arch is open: the share of columns with air between the crest and the water.
+    through = np.mean([not a[crest[x]:water, x].all() for x in range(a.shape[1])])
+    assert through > 0.3, f"{through:.2f} of the ridge is seen through"
+    # A broken wall is level for a block at a time; a spike never is.
+    level = np.mean(np.abs(np.diff(crest)) <= 1)
+    assert level > 0.85, f"the crest is level along {level:.2f} of its length"
+
+
 def test_the_shipped_hung_shard_is_fresh():
     # The Drift Well's landmark, packed from its PixelLab picture (bible 12.249, pass 830).
     from PIL import Image
