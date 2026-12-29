@@ -25,6 +25,8 @@
 
 Changed by eye: the towers were first drawn in code from the zone's wall drawing. They read as flat stepped pyramids beside the painted belfry, so both are painted too.
 
+Found by the first full run of the suite: the great island's belly hung a row too low over the drifting slab, so the leap to the west tower had no headroom and nothing past the room could be reached. A scree against the east cliff also put the hero's head in the thorns. The belly lies to the east now, and the low knoll is back where it was.
+
 PixelLab: 175 generations (subscription), seven pictures, three kept. The first four belfries came out a third too small, because PixelLab leaves a margin round what it cuts out itself. A flat blockout on a green key, with the background kept, held the size at the first try, three times.
 
 Before and after: `shots/pass-832-sky-steps.png`.
