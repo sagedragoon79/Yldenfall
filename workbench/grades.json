@@ -1664,5 +1664,18 @@
    "UI and menus": 6.3,
    "Atmosphere and lighting": 7.3
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 834)",
+  "overall": 6.9,
+  "note": "Pass 834 spread (eight rooms, three fight frames and a shop). 6.8 at pass 833 with a different grader and a partly different set, so read the list, not only the number. What works: Thane Vorrund's hall is named the strongest frame again, the Sky Steps close behind; each zone has its own identity, and no frame is said to stand on a stock trestle. Weakest: the plaza. Its defects in order: platforms' boards are thin, even strips that don't join their supports; small foes sink into the scene; attacks lack staging; stepped terrain with a repeating fill; far layers and vines drawn in another style than the landmarks; rooms with empty middles; light with no source; the hero's detail merging at play scale; a generic shop and minimap; hazards that don't share one language.",
+  "areas": {
+   "Art and cohesion": 6.8,
+   "Environments": 7.3,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.3,
+   "UI and menus": 6.5,
+   "Atmosphere and lighting": 7.4
+  }
  }
 ]
