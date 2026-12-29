@@ -10,6 +10,7 @@ line, and is built from their "look":
   style   hair: short, long, bun, braid or bald
   pose    rest, hip, clasp or hold            hold  what is in the leading hand (PROPS)
   tall    world pixels added to their height
+Someone painted in PixelLab (people_paint.py, bible 12.251) is left alone here.
 
 The figure is measured in body units, with a man 46 or 47 tall, and BODY makes him as
 tall as the hero (bible 12.212). Give a `look` its lengths in body units.
@@ -28,6 +29,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from people_paint import painted  # noqa: E402
 from pixelrig import OUTLINE, PAL, ROOT, SPRITES, Canvas, ik, neighbors4, shifted, write_sheet  # noqa: E402
 
 ## World pixels to a body unit: the hero grew from 46 to 59 and the people with him.
@@ -626,7 +628,8 @@ def main(argv=()):
     only = next((a[7:].split(",") for a in argv if a.startswith("--only=")), None)
     folk = {n: i for n, i in people().items() if only is None or n in only}
     for npc_id, info in folk.items():
-        write(npc_id, info)
+        if npc_id not in painted():
+            write(npc_id, info)
     if "--sheet" in argv:
         contact(list(folk), argv[argv.index("--sheet") + 1], cols=min(8, len(folk)))
 

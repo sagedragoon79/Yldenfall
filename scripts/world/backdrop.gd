@@ -173,6 +173,9 @@ const MAX_HOLES := 16
 const PERSON_BOX := Rect2(-12, -46, 24, 46)
 
 var zone := ""
+## The town whose own far, ridge and mid layers stand in for the zone's, or ""
+## (a room's `backdrop:`; tools/art/town_backdrop.py, design bible 12.251).
+var town := ""
 ## The room the layers are slid for (see set_room).
 var room_id := ""
 ## The far, ridge and mid layers of the current zone, by suffix.
@@ -188,15 +191,16 @@ func _ready() -> void:
 	z_index = -50
 
 
-func set_zone(next: String) -> void:
-	if next == zone:
+func set_zone(next: String, next_town := "") -> void:
+	if next == zone and next_town == town:
 		return
 	zone = next
+	town = next_town
 	_layers.clear()
 	for c in get_children():
 		c.queue_free()
 	for suffix: String in LAYERS:
-		var path := DIR + "%s_%s.png" % [zone, suffix]
+		var path := DIR + "%s_%s.png" % [town if town != "" else zone, suffix]
 		if not ResourceLoader.exists(path):
 			continue
 		var layer := Parallax2D.new()

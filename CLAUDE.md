@@ -49,7 +49,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - What the deep mass holds, buried roots, glass seams and broken beds (bible 12.229): `python3 tools/art/deepgen.py` (`--sheet OUT.png` to look at them).
 - Player sprite sheet: `python3 tools/art/spritegen.py`. Enemy sheets: `python3 tools/art/castgen.py`.
   Townspeople, from their `look` in `data/npcs.json` (rerun after adding a person; `--sheet OUT.png` to look at them):
-  `python3 tools/art/townsfolk.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
+  `python3 tools/art/townsfolk.py`. Those painted in PixelLab (`art/pixellab/people/<id>/`, bible 12.251): `python3 tools/art/people_paint.py`.
+  A town's own backdrop and the scatter between its houses, from `art/pixellab/towns/<town>/`: `python3 tools/art/town_backdrop.py` and `python3 tools/art/scatter.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
   `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). A new house is painted over a blockout with `house_paint.py`, which says how. The key doors and the water-clock (bible 12.214):
   `python3 tools/art/doors_and_clock.py`. Room decor atlases:
   `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.

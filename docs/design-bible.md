@@ -5082,6 +5082,20 @@ The rule: where a room breaks a law of the world, the thing that breaks it is in
 
 Judged by eye at 1x beside the frame from before (`shots/pass-830-drift-well.png`). `test_the_drift_well_rises_round_the_hung_shard` and `test_the_hung_shard_rides_its_own_updraft` (`tests/test_rooms.gd`), `test_lamp_lights_a_haunch_and_not_the_stone_behind` (`tests/test_lamp_light.gd`), and `test_the_shipped_hung_shard_is_fresh` and `test_no_line_on_the_evercrowns_far_wall_is_ruled` in `tools/art/test_tilegen.py`.
 
+### 12.251 A town is lived in (2026-12-28, Lampwick first)
+
+Sean: "The villagers could use a pixellab glow up. The backgrounds need a level up as well. The towns could also use some scatter to fill in the gaps between buildings so it looks like a town." The painted houses (12.213) had left what stood round them behind: people drawn in code in flat ramps, a wall of fog with a few boughs, and bare street from door to door. Lampwick is the first town done, and the pattern for the rest.
+
+- **People are painted** (`tools/art/people_paint.py`, `art/pixellab/people/<id>/`). Made in PixelLab with the hero as the style image, so the two share an outline, a grain and a light, and each breathes through an eight-frame idle with their feet planted. They keep their clothes, their trade and their place from 12.212. Five are painted: the Ringreader (who stands in every town), Odo, Marta, Nell and Bram. `townsfolk.py` still draws everyone else.
+- **A town has its own backdrop** (`backdrop:` in the room file; `tools/art/town_backdrop.py`). Three layers take the place of the zone's: the back street (the chandler's, a lantern house, a net loft and three houses over a boardwalk), the far side of town in the fog (a lookout, a windmill, a chapel), and a fog sky with one veiled moon. They scroll and fade as every zone's do (12.5), so the street in front stays the clearest thing. The zone's foreground and hanging frame stay.
+- **Scatter stands in the gaps** (`tools/art/scatter.py`, `scatter_<town>_<piece>`): barrels, a well, a rain barrel, a fence, a woodpile, a loaded cart, ore baskets, a rack of drying eels, a candle shrine. It says what the town does and what it lost. It is drawn behind the people, blocks nothing, and stands clear of every door.
+
+**The rule:** nobody walks more than a few steps in a town past nothing.
+
+- **Not done here.** The other five towns with houses, Hearthroot, and everyone in them. The zones' own backdrops. The shop portraits are still the old heads.
+
+`tests/test_town_dressing.gd` holds the layers, their loop, the scatter's footing and the doors.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each

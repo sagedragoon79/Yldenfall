@@ -21,6 +21,8 @@ const EFFECTS := {
 		{"kind": "lamp", "at": Vector2(-7.0, -39.5)},
 	],
 	"shop_sundries": [{"kind": "lamp", "at": Vector2(38.5, -56.5)}],
+	"scatter_lampwick_cart": [{"kind": "lamp", "at": Vector2(42.0, -41.0)}],
+	"scatter_lampwick_shrine": [{"kind": "fire", "at": Vector2(0.0, -22.0)}],
 }
 const FIRE := Color(1.0, 0.55, 0.2)
 const LAMP := Color(1.0, 0.75, 0.4)
