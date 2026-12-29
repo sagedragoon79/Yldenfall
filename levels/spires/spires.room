@@ -16,6 +16,17 @@ npc: 66, 13, spires_cartographer
 sign: 70, 19, THE OLD BELL CELLAR. Choked with bramble the year the storm turned.|THE SPIRES rise beyond, through the bell tower.
 door: 1, spires/fallen_bridge, 2
 door: 2, spires/spire_foot, 1
+backdrop: carillon
+prop: 6, 19, scatter_carillon_lightning_rod
+prop: 11, 19, scatter_carillon_heather
+prop: 26, 19, scatter_carillon_great_bell
+prop: 33, 19, scatter_carillon_bell_frame
+prop: 37, 19, scatter_carillon_bench
+prop: 50, 19, scatter_carillon_flour
+prop: 54, 19, scatter_carillon_barrow
+prop: 62, 19, scatter_carillon_bell_rope
+prop: 65, 19, scatter_carillon_slates
+prop: 68, 19, scatter_carillon_railing
 ---
 ################################################################################
 ################################################################################

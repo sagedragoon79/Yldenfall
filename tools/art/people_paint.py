@@ -20,12 +20,17 @@ SRC = ROOT / "art" / "pixellab" / "people"
 DENSITY = 2
 FPS = 5
 # Rows taken out of a boot or a plain skirt, for someone a hair too tall for a door in their town.
-SHORTER = {"lampwick_cartographer": (128, 132), "lampwick_keymaster": (134,), "lampwick_widow": (118,)}
+SHORTER = {"lampwick_cartographer": (128, 132), "lampwick_keymaster": (134,), "lampwick_widow": (118,),
+           "arms_dealer": (130, 134), "amberlee_grocer": (108, 110, 112, 114, 118, 122), "polesend_scribe": (106, 109, 112, 118, 124, 128), "polesend_drinker": (112, 118, 124), "spires_grocer": (106, 108, 111, 114, 118, 122)}
+# And one who came out a little short for a dwarf: these rows of the coat are there twice.
+TALLER = {"vorrhallow_houndkeeper": (78, 82)}
 
 
 def painted():
-    """The ids of everyone who has a painting."""
-    return sorted(d.name for d in SRC.iterdir() if (d / "f00.png").exists()) if SRC.exists() else []
+    """The ids of everyone who has a painting. Someone glad is the same person, so shares theirs."""
+    ids = [d.name for d in SRC.iterdir() if (d / "f00.png").exists()] if SRC.exists() else []
+    people = json.loads((ROOT / "data" / "npcs.json").read_text(encoding="utf8"))
+    return sorted(ids + [f"{i}_glad" for i in ids if f"{i}_glad" in people])
 
 
 def rhythm(npc_id, n):
@@ -44,8 +49,16 @@ def without(im, rows):
     return im
 
 
+def doubled(im, rows):
+    """`im` with `rows` there twice and what stood over them lifted."""
+    for row in rows:
+        im.paste(im.crop((0, 1, im.width, row + 1)), (0, 0))
+    return im
+
+
 def pack(npc_id):
-    frames = [without(Image.open(f).convert("RGBA"), SHORTER.get(npc_id, ())) for f in sorted((SRC / npc_id).glob("f*.png"))]
+    who = npc_id.removesuffix("_glad")
+    frames = [doubled(without(Image.open(f).convert("RGBA"), SHORTER.get(who, ())), TALLER.get(who, ())) for f in sorted((SRC / who).glob("f*.png"))]
     boxes = [f.getbbox() for f in frames]
     mid = frames[0].width // 2
     half = max(max(mid - b[0], b[2] - mid) for b in boxes) + PAD
@@ -59,7 +72,7 @@ def pack(npc_id):
     mask.paste((255, 255, 255, 255), mask=sheet.getchannel("A"))
     manifest = {
         "cell": list(cell), "origin": [half, ground - top], "columns": len(frames), "density": DENSITY, "own_palette": True,
-        "animations": {"idle": {"row": 0, "frames": [{} for _ in frames], "seq": rhythm(npc_id, len(frames)), "fps": FPS, "loop": True}},
+        "animations": {"idle": {"row": 0, "frames": [{} for _ in frames], "seq": rhythm(who, len(frames)), "fps": FPS, "loop": True}},
     }
     sheet.save(OUT / f"npc_{npc_id}.png")
     mask.save(OUT / f"npc_{npc_id}_mask.png")

@@ -18,6 +18,17 @@ sign: 66, 19, KETTLEFORGE LIFT. Down to the Tower Foot.|Mind the chain, it bites
 prop: 71, 19, lift
 door: 1, tower/kettleforge_lift, 2
 door: 2, tower/mine_mouth, 1
+backdrop: kettleforge
+prop: 6, 19, scatter_kettleforge_ore_cart
+prop: 10, 19, scatter_kettleforge_kegs
+prop: 24, 19, scatter_kettleforge_anvil
+prop: 34, 19, scatter_kettleforge_boiler
+prop: 38, 19, scatter_kettleforge_shrine
+prop: 51, 19, scatter_kettleforge_trough
+prop: 55, 19, scatter_kettleforge_ore_cart
+prop: 59, 19, scatter_kettleforge_tool_rack
+prop: 65, 19, scatter_kettleforge_brazier
+prop: 75, 19, scatter_kettleforge_brick_barrow
 ---
 ################################################################################
 ################################################################################

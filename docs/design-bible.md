@@ -5192,17 +5192,18 @@ Sean: "the bark knight is tiny". He was drawn 36 px tall, for the old hero. The 
 
 Judged by eye at 1x in `boughs/thicket_road` and `boughs/canopy_bridge`.
 
-### 12.255 A town is lived in (2026-12-28, Lampwick first)
+### 12.255 A town is lived in (2026-12-28 Lampwick, 2026-12-29 every town)
 
-Sean: "The villagers could use a pixellab glow up. The backgrounds need a level up as well. The towns could also use some scatter to fill in the gaps between buildings so it looks like a town." The painted houses (12.213) had left what stood round them behind: people drawn in code in flat ramps, a wall of fog with a few boughs, and bare street from door to door. Lampwick is the first town done, and the pattern for the rest.
+Sean: "The villagers could use a pixellab glow up. The backgrounds need a level up as well. The towns could also use some scatter to fill in the gaps between buildings so it looks like a town." The painted houses (12.213) had left what stood round them behind: people drawn in code in flat ramps, a wall of fog with a few boughs, and bare street from door to door. Lampwick was the first town done. Sean, of the rest: "Yes, all towns."
 
-- **People are painted** (`tools/art/people_paint.py`, `art/pixellab/people/<id>/`). Made in PixelLab with the hero as the style image, so the two share an outline, a grain and a light, and each breathes through an eight-frame idle with their feet planted. They keep their clothes, their trade and their place from 12.212. Five are painted: the Ringreader (who stands in every town), Odo, Marta, Nell and Bram. `townsfolk.py` still draws everyone else.
+- **People are painted** (`tools/art/people_paint.py`, `art/pixellab/people/<id>/`). Made in PixelLab with the hero as the style image, so the two share an outline, a grain and a light, and each breathes through an eight-frame idle with their feet planted. They keep their clothes, their trade and their place from 12.212. All fifty are painted, the spring keepers and the Vorrhallow households among them, and someone glad wears the same painting. `townsfolk.py` draws only a person added since, until they are painted. A person who comes out a few rows too tall for a door has those rows cut from their skirts (`SHORTER`).
 - **A town has its own backdrop** (`backdrop:` in the room file; `tools/art/town_backdrop.py`). Three layers take the place of the zone's: the back street (the chandler's, a lantern house, a net loft and three houses over a boardwalk), the far side of town in the fog (a lookout, a windmill, a chapel), and a fog sky with one veiled moon. They scroll and fade as every zone's do (12.5), so the street in front stays the clearest thing. The zone's foreground and hanging frame stay.
+- **Each town's back street is its own**: Sylvarre's woven towers and rope bridges, Polesend's stilt houses and net lofts under Lampwick's sky, Amberlee's root-grown houses among the great trunks, Carillon's belfries under a violet storm, Kettleforge's copper roofs beneath the Tower's arches and cogs, Hearthroot's leaning gables and garlands at dusk. Hearthroot's files are named `roottown`, since `hearthroot` is its zone's. Its rooms are taller, so its street is painted 180 rows lower. Reeve's Hall and the Hall of Rings are indoors and keep the zone's.
 - **Scatter stands in the gaps** (`tools/art/scatter.py`, `scatter_<town>_<piece>`): barrels, a well, a rain barrel, a fence, a woodpile, a loaded cart, ore baskets, a rack of drying eels, a candle shrine. It says what the town does and what it lost. It is drawn behind the people, blocks nothing, and stands clear of every door.
 
 **The rule:** nobody walks more than a few steps in a town past nothing.
 
-- **Not done here.** The other five towns with houses, Hearthroot, and everyone in them. The zones' own backdrops. The shop portraits are still the old heads.
+- **Not done here.** The zones' own backdrops. The shop portraits are still the old heads. The Vorrhallow rooms have their people painted and nothing else, being no town. Props painted from a corner, with their tops showing, were left out (12.3's strict side view).
 
 `tests/test_town_dressing.gd` holds the layers, their loop, the scatter's footing and the doors.
 

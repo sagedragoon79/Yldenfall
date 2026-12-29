@@ -18,7 +18,8 @@ func test_a_town_backdrop_is_whole_and_loops() -> void:
 		for line: String in _headers()[id]:
 			if line.begins_with("backdrop:"):
 				towns[line.trim_prefix("backdrop:").strip_edges()] = true
-	check(towns.has("lampwick"), "Lampwick has a backdrop of its own")
+	for town: String in ["lampwick", "polesend", "sylvarre", "amberlee", "carillon", "kettleforge", "roottown"]:
+		check(towns.has(town), "%s has a backdrop of its own" % town)
 	for town: String in towns:
 		for suffix: String in Backdrop.LAYERS:
 			var path := Backdrop.DIR + "%s_%s.png" % [town, suffix]
@@ -41,6 +42,20 @@ func _step(img: Image, a: int, b: int) -> float:
 		var q := img.get_pixel(b, y)
 		total += absf(p.a - q.a) + absf(p.get_luminance() * p.a - q.get_luminance() * q.a)
 	return total / (img.get_height() / 4.0)
+
+
+## A street with painted houses on it has its own town behind it and scatter between them.
+func test_every_town_with_houses_is_dressed() -> void:
+	var headers := _headers()
+	var towns := 0
+	for id: String in headers:
+		var lines := Array(headers[id])
+		if not lines.any(func(l: String) -> bool: return l.contains(", house_")):
+			continue
+		towns += 1
+		check(lines.any(func(l: String) -> bool: return l.begins_with("backdrop:")), "%s has its backdrop" % id)
+		check(lines.filter(func(l: String) -> bool: return l.contains(", scatter_")).size() >= 6, "%s has its scatter" % id)
+	check(towns >= 6, "the towns are found (%d)" % towns)
 
 
 ## The next room of the zone gets the zone's layers back.
@@ -88,4 +103,4 @@ func test_scatter_stands_in_the_gaps() -> void:
 				check(room.is_solid_at(under) or room.tiles.get_cell_source_id(Vector2i(x, foot)) != -1, "%s: %s has ground at tile %d" % [id, piece.sheet, x])
 				check(not room.is_solid_at(under - Vector2(0, Room.TILE)), "%s: %s is not in a wall at tile %d" % [id, piece.sheet, x])
 		room.queue_free()
-	check(pieces >= 9, "the scatter is built (%d)" % pieces)
+	check(pieces >= 70, "the scatter is built (%d)" % pieces)

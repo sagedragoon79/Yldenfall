@@ -4,6 +4,8 @@ map: 1, -1
 screens: 1, 1
 npc: 43, 29, king
 door: 1, hearthroot/plaza, 3
+prop: 34, 30, scatter_hearthroot_flowers
+prop: 20, 30, scatter_hearthroot_spear_rack
 ---
 ############################################################
 ############################################################
