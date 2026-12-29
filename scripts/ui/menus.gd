@@ -482,7 +482,7 @@ static func open_pause(tree: SceneTree, p: Player, on_quit: Callable) -> bool:
 		return [
 			{"label": "Resume", "detail": "Back to the Tree."},
 			oint,
-			{"label": "Equipment", "detail": "Swap between the blades, armor, shields, headgear and cloaks you have, and dye your cloak."},
+			{"label": "Equipment", "detail": "Choose your spell, swap the blades, armor, shields, headgear and cloaks you have, and dye your cloak."},
 			{"label": "Inventory", "detail": "Your spells, relics, rings, keys and shards, and what each does."},
 			{"label": "Options", "detail": OPTIONS_DETAIL},
 			{"label": "Controls", "detail": CONTROLS_DETAIL},
@@ -565,6 +565,8 @@ const HAIR_PREFIX := "hair:"
 const OWN_COLORS := "dye:own"
 ## An Equipment row for the projectile slot carries this before what it throws.
 const PROJECTILE_PREFIX := "projectile:"
+## And one for a spell, its id in `Spells.DATA`.
+const SPELL_PREFIX := "spell:"
 
 
 ## The Equipment page (pause menu, pass 186): every blade, armor, shield and
@@ -604,6 +606,14 @@ static func equipment_rows() -> Array:
 			if worn and slot != "blade":
 				detail += "  Choose it again to take it off."
 			out.append({"label": item.name, "right": "Worn" if worn else "", "detail": detail, "enabled": true, "id": id})
+	# The spells (design bible 5.6): choosing one puts it on the Cast button.
+	var spells := Spells.ORDER.filter(func(id: String) -> bool: return bool(GameState.data.abilities.get(id, false)))
+	if not spells.is_empty():
+		out.append({"label": "Spells, one ready", "header": true})
+		for id: String in spells:
+			out.append({"label": String(Spells.DATA[id].name), "right": "Ready" if String(GameState.data.spell) == id else "",
+				"detail": "%s  In play, %s or %s changes it." % [ability_info(id)[1], Controls.key_name("spell_next"), Controls.button_name("spell_next")],
+				"enabled": true, "id": SPELL_PREFIX + id})
 	# The projectile slot (design bible 5.6): what you have to throw; choosing one
 	# puts it on the Throw button.
 	var thrown: Array = GameState.projectiles(GameState.data.abilities)
@@ -681,6 +691,13 @@ static func choose_equipment(id: String, p: Player) -> void:
 	if id.begins_with(BELT_PREFIX):
 		GameState.data.belt_at = int(id.trim_prefix(BELT_PREFIX))
 		Sfx.play("cloth", 0.0)
+		return
+	if id.begins_with(SPELL_PREFIX):
+		var spell := id.trim_prefix(SPELL_PREFIX)
+		if p.abilities.get(spell, false):
+			p.equipped_spell = spell
+			GameState.capture(p)
+			Sfx.play("blip", 0.0, -2.0)
 		return
 	if id.begins_with(PROJECTILE_PREFIX):
 		GameState.data.equipment[GameState.PROJECTILE_PLACE] = id.trim_prefix(PROJECTILE_PREFIX)

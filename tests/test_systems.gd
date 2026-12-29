@@ -177,8 +177,7 @@ func test_the_pad_can_be_rebound() -> void:
 	check(not Settings.bind_button("heal", JOY_BUTTON_A), "the potion, on a trigger, can't take a button another action needs")
 	check(Controls.primary_button("spell") == JOY_BUTTON_A and Controls.primary_button("heal") == -1, "and nothing moves")
 	check(Settings.bind_button("heal", JOY_BUTTON_PADDLE1) and Controls.button_name("heal") == "P1", "but it can take a free one")
-	for b: int in [JOY_BUTTON_START, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
-		check(not Settings.bind_button("attack", b), "%s stays with the action the page doesn't list" % Controls.PAD_NAMES[b])
+	check(not Settings.bind_button("attack", JOY_BUTTON_START), "Start stays with the pause, which the page doesn't list")
 	check(Controls.primary_button("pause") == JOY_BUTTON_START and Controls.primary_button("attack") == JOY_BUTTON_X, "Start still pauses")
 	Settings.load_settings()
 	Settings.apply()
@@ -213,6 +212,70 @@ func test_the_pad_can_be_rebound() -> void:
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("**The pad, rebound (pass 365):**"), "bible 14 tells the pad's rebinding")
 	_restore()
+
+
+## Sean, 2026-12-28: "There is no way to change spells", then "its not in the
+## controls. I would like to be able to map things to my extra buttons". Every
+## action of play is on the Controls page, and takes a paddle or the key one sends.
+func test_every_action_of_play_is_on_the_controls_page() -> void:
+	Settings.path = TEMP_SETTINGS
+	for action: String in Controls.BINDINGS:
+		if action != "pause" and not action.begins_with("debug_"):
+			check(action in Settings.REBINDABLE and Menus.ACTION_NAMES.has(action), "%s is on the page" % action)
+	check(Controls.button_name("belt_next") == "RS right" and Controls.button_name("belt_use") == "RS down", "the belt's row names the stick")
+	for action: String in ["spell_next", "stillstone", "belt_next", "belt_use"]:
+		check(Settings.bind_button(action, JOY_BUTTON_PADDLE1), "%s takes a paddle" % action)
+		_press_pad(JOY_BUTTON_PADDLE1, true)
+		check(Input.is_action_pressed(action), "and the paddle does it")
+		_press_pad(JOY_BUTTON_PADDLE1, false)
+		Settings.reset_keys()
+		# A paddle that its maker's app turns into a key, one no keyboard has.
+		Settings.bind_key(action, KEY_F13)
+		check(Controls.key_name(action) == "F13", "%s takes F13 (%s)" % [action, Controls.key_name(action)])
+		Settings.load_settings()
+		Settings.apply()
+		check(Controls.primary_key(action) == KEY_F13, "and keeps it through a save")
+		Settings.reset_keys()
+	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
+	check(bible.contains("### 12.252 "), "the bible tells it")
+	_restore()
+
+
+## The Haar Wyrm is a hydra in a tunnel, not a snake (Sean, 2026-12-28, of Brigid's line).
+func test_nobody_says_the_haar_wyrm_coils() -> void:
+	var told := FileAccess.get_file_as_string("res://data/npcs.json")
+	check(told.contains("The Haar Wyrm crouches in the dark behind the Haar Spring"), "Brigid says where it lies")
+	check(not told.to_lower().contains("coil"), "and no one says it coils")
+
+
+## The Equipment page chooses the spell (Sean, 2026-12-28).
+func test_the_equipment_page_chooses_the_spell() -> void:
+	var w := make_world(_town(), "test/town")
+	var p := w.player
+	await frames(2)
+	var rows := func() -> Array:
+		GameState.capture(p)
+		return Menus.equipment_rows().filter(func(r: Dictionary) -> bool: return String(r.get("id", "")).begins_with(Menus.SPELL_PREFIX))
+	for id: String in Spells.ORDER:
+		p.abilities[id] = false
+	check(rows.call().is_empty(), "no spells, no section")
+	var told: Array[String] = []
+	var listen := func(text: String) -> void: told.append(text)
+	GameState.toast.connect(listen)
+	p.abilities.torrent = true
+	p.equipped_spell = "torrent"
+	Spells.tell_how_to_change(p.abilities)
+	check(told.is_empty(), "one spell has nothing to change to")
+	p.abilities.wisplight = true
+	Spells.tell_how_to_change(p.abilities)
+	check(told.size() == 1 and told[0].contains(Controls.button_name("spell_next")), "a second one says which button (%s)" % [told])
+	GameState.toast.disconnect(listen)
+	check(rows.call().map(func(r: Dictionary) -> String: return r.right) == ["Ready", ""], "Deluge is ready")
+	Menus.choose_equipment(Menus.SPELL_PREFIX + "wisplight", p)
+	check(p.equipped_spell == "wisplight" and GameState.data.spell == "wisplight", "choosing Wisplight readies it, and it is saved")
+	check(rows.call().map(func(r: Dictionary) -> String: return r.right) == ["", "Ready"], "and the page says so")
+	Menus.choose_equipment(Menus.SPELL_PREFIX + "death", p)
+	check(p.equipped_spell == "wisplight", "a spell you lack can't be chosen")
 
 
 ## Sean, 2026-11-09: his controller did nothing in play. Pad bindings made in
@@ -263,11 +326,12 @@ func test_a_menu_says_no_in_its_own_voice() -> void:
 	check(not chosen[0] and Sfx.recent == ["menu_refuse"], "a row you can't choose says no, no fizzle (%s)" % [Sfx.recent])
 	menu.close()
 	check(Menus.open_controls(arena.get_tree(), func() -> void: menu.close()), "Controls opens")
-	menu.cursor = 0
+	# The heal sits on a trigger, so it has no button to swap for the Jump's.
+	menu.cursor = Settings.REBINDABLE.find("heal")
 	menu.confirm()
 	Sfx.recent.clear()
-	_menu_pad(menu, JOY_BUTTON_LEFT_STICK)
-	check(Sfx.recent == ["menu_refuse"] and Controls.primary_button("stillstone") == JOY_BUTTON_LEFT_STICK,
+	_menu_pad(menu, JOY_BUTTON_A)
+	check(Sfx.recent == ["menu_refuse"] and Controls.primary_button("jump") == JOY_BUTTON_A,
 		"a pad button the page keeps says no as well (%s)" % [Sfx.recent])
 	menu.close()
 	menu.free()
