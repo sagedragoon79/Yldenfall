@@ -2911,7 +2911,8 @@ def test_the_crystal_halls_near_plane_holds_crystal_masses():
     # masses grow up through it (bible 12.124, pass 648), each lit on its west facet and
     # dark on its east. (No masses fails the first check; masses with no facets the
     # third; the near plane lit in its own fill, the last.)
-    for zone in ("evercrown", "vorrhallow"):
+    # Vorrhallow's ridge is arcades since pass 833 (12.252), so this is the Evercrown's alone.
+    for zone in ("evercrown",):
         img, tops, rows = _near_band(zone)
         px = img.load()
         fill = tg.c(tg._ridge_shade(tg.RIDGE_COLOR[zone][0]))[:3]

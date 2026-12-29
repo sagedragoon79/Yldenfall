@@ -26,6 +26,8 @@ Changed by eye: the water and the throne first outshone the fight, so both are d
 
 Found by the tests: the old vault stopped a held jump 98 px over the king's crown and put the hero down on it. With the vault gone, the scripted climb of pass 714 swung too high, missed, and dropped onto the ward. The script now lets go of Jump and cuts when the crown is in reach, as a player does, and all ten climbs land free for any release from 24 to 64 px.
 
+Found by the art tests: the first arcades let the near row rise over the far one, and their stillglass didn't count as the far row's lights (12.83). The far arches all stand now, and the near row keeps 14 px under them.
+
 PixelLab: 79 generations (subscription): the window and the throne at the first try, two crouches and one repair, and two clips.
 
 Before and after: `shots/pass-833-still-water.png`.
@@ -33,8 +35,8 @@ Before and after: `shots/pass-833-still-water.png`.
 ## Tests
 
 - New: `test_the_hall_of_still_water_stands_round_its_window`, `test_the_stopped_flood_falls_when_he_is_at_rest`, `test_the_leaps_axe_stands_clear_of_him_and_kindles`, and in `tools/art/test_tilegen.py` `test_the_shipped_still_flood_and_throne_are_fresh` and `test_vorrhallows_ridge_is_arcades_and_not_spikes`.
-- Changed: the hall's coordinates in the king's tests, and the scripted climb (above).
-- Mutation checks: the old room, a rim no one asks for, a flood that never falls, a throne that never goes dark, a blade that never kindles, the old crouch, and the old ridge each fail a test.
+- Changed: the hall's coordinates in the king's tests, and the scripted climb (above). `test_the_crystal_halls_near_plane_holds_crystal_masses` is the Evercrown's alone now.
+- Mutation checks: a dais the king does not know the place of, a rim no one asks for, a flood that never falls, a throne that never goes dark, a blade that never kindles, the old crouch, and the old ridge each fail a test.
 
 The result of the local suite is in the pull request.
 

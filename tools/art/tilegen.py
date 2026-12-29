@@ -5287,6 +5287,8 @@ def _ridge_profile(kind, rng, houses=None, ground=None):
     roll = _ridge_roll(rng)
     if ground is not None:
         ground.extend(roll)
+    if kind not in ("mound", "fir", "shard", "crag", "spire"):
+        raise ValueError(f"no ridge profile of kind {kind}: it is painted by a function of its own")
     last = None
     teeth = [0.0] * BG_W
     roofs = [None] * BG_W
@@ -5681,22 +5683,25 @@ def town_range(zone):
 # behind it shows, and each row is darker than the one behind.
 ARCADE_FAR = ("stone-2", "stone-1", "sky-1", "night-1", "sky-0")     # lit edge, stone, stone in shade, joint, deep shade
 ARCADE_NEAR = ("sky-1", "night-1", "sky-0", "night-0", "night-0")
-ARCADE_WATER = 0.80            # where the far row's water stands, as a share of the layer's height
 # Each row: its water (canvas y), a bay's width, a pier's, its springing over the water, the
-# wall over the arch, and the share of bays that have fallen.
-ARCADE_ROWS = ((int(BG_H * 0.80), 104 * D, 20 * D, 74 * D, 34 * D, 0.34), (int(BG_H * 0.88), 150 * D, 30 * D, 50 * D, 26 * D, 0.5))
+# wall over the arch, and the share of bays that have fallen. The far row's arches all stand,
+# so the near row's crest is always well under it (12.83).
+ARCADE_ROWS = ((int(BG_H * 0.80), 104 * D, 20 * D, 80 * D, 34 * D, 0.0), (int(BG_H * 0.90), 150 * D, 30 * D, 40 * D, 24 * D, 0.5))
+ARCADE_RING = 5 * D            # the least of a broken wall that is left over an arch
+ARCADE_CLEAR = 14 * D          # how far under the far crest the near one stays, at the least
 
 
-def _arcade_row(px, rng, row, ramp, alpha, seed):
+def _arcade_row(px, rng, row, ramp, alpha, seed, under=None):
     """One row of round arches on broad piers, broken along its top, its feet in the
-    water. Returns the highest row of each column."""
+    water. No column of it stands over the row `under` gives. Returns the highest row of
+    each column."""
     water, bay, pier, spring, over, fallen = row
     cols = [np.array(c(n)[:3], np.uint8) for n in ramp]
     block, joint = crag.walling(BG_W, BG_H, 7 * D, seed)
     n = round(BG_W / bay)
     edges = [round(i * BG_W / n + rng.uniform(-0.1, 0.1) * bay) for i in range(n)]
     down = [rng.random() < fallen for _ in range(n)]
-    if not any(down):
+    if fallen and not any(down):
         down[0] = True
     chip = (crag.noise(BG_W, 1, 30 * D, 8, seed + 3)[0] - 0.5) * 34 * D + (crag.noise(BG_W, 1, 7 * D, 8, seed + 4)[0] - 0.5) * 12 * D
     # It broke along its joints: whole blocks are gone, so the top steps.
@@ -5728,7 +5733,11 @@ def _arcade_row(px, rng, row, ramp, alpha, seed):
                         top, soffit = water - max(0.0, heap), None
                     else:
                         top = crown + (stub / 0.42) ** 2 * half * 0.9
+            if soffit is not None and not down[i]:
+                top = min(top, soffit - ARCADE_RING)
             top = int(round(top))
+            if under is not None:
+                top = max(top, int(under[xx]))
             low = int(soffit) if soffit is not None else BG_H
             if low - top < 3 * D and soffit is not None:
                 continue
@@ -5759,8 +5768,9 @@ def arcade_range(zone):
     seed = sum(ord(ch) for ch in zone)
     rng = random.Random(seed + 1300)
     px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    tops = None
     for k, (row, ramp) in enumerate(zip(ARCADE_ROWS, (ARCADE_FAR, ARCADE_NEAR))):
-        _arcade_row(px, rng, row, ramp, RIDGE_A if k == 0 else 255, seed + 50 * k)
+        tops = _arcade_row(px, rng, row, ramp, RIDGE_A if k == 0 else 255, seed + 50 * k, None if k == 0 else tops + ARCADE_CLEAR)
         water = row[0]
         # The flood the row stands in: opaque to the row before it, a broken line of light on
         # its face, and the piers' own dark lying down in it.
@@ -5773,13 +5783,13 @@ def arcade_range(zone):
         px[water:water + D] = c(glint)
         light = [x for x in range(20 * D, BG_W, 170 * D)]
         for x in light if k == 0 else []:
-            # A stillglass splinter in the water, here and there.
+            # A stillglass splinter in the water, here and there: the row's distant lights.
             x = (x + rng.randrange(80 * D)) % BG_W
             tall = rng.randrange(8, 18) * D
             for h in range(tall):
                 w = max(1, int((1 - h / tall) * 3 * D))
                 for d in range(-w, w):
-                    px[water - h, (x + d + h // 3) % BG_W] = c("crystal-2" if d < 0 else "crystal-1")
+                    px[water - h, (x + d + h // 3) % BG_W] = c(RIDGE_LIGHT[zone] if d < 0 else "crystal-1", RIDGE_A)
     return Image.fromarray(px, "RGBA")
 
 
