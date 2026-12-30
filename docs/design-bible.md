@@ -654,7 +654,7 @@ Signature items (the Climbing Glove, the Featherstep Boots, the Elven Stride, th
 |-------|---------|
 | The four blades | Stay as weapons, drawn as a layer |
 | Leather, Riveted Coat, Knight's Plate, Elven Plate | The four tiers of the Armor gem. A save that owns one gets the matching gem |
-| Buckler, Kite Shield, Warding Shield | Stay, drawn as a layer; warding becomes resistance by kind |
+| Buckler, Kite Shield, Warding Shield | Stay, drawn as a layer (built, 12.273); warding becomes resistance by kind |
 | Elven Helm | A Head item, not drawn |
 | Temper Blade I and II | Stay |
 | The 14 dyes | Stay; they colour the cloak |
@@ -810,7 +810,7 @@ The Thistledown Cloak (5.6; until 2026-11-17 the Wanderer skill Feather Fall [2]
 | Settling | a fast fall brakes to glide speed at 1,500 px/s²; a slow one falls into it at the normal fall gravity |
 | Air control | unchanged (1,400 / 900 px/s², run speed 165), so a glide carries about 2.75 px across for every 1 px down |
 | Leaving it | release Jump, or hold Down to drop at full speed; landing, a wall, a dash, water, wind or an updraft end it |
-| Feel | a wide squash and a soft whoosh (`glide`) as it opens; the cloak-spread apex pose held; a feather shed every 0.14 s |
+| Feel | a wide squash and a soft whoosh (`glide`) as it opens; the fall's flutter, arms out and the cloak full of air (12.274); a feather shed every 0.14 s |
 
 The glide replaces gravity while it lasts. It doesn't refresh any air move, so it never opens a route a double jump and a dash couldn't reach. It makes long drops readable and gentle, and makes crossing wide gaps easier for players who bought it.
 
@@ -937,8 +937,8 @@ Fourteen numbers came with the lab:
 | `air_sharpness` | 8 | Above 0, air steering is a damp at this rate in place of the air acceleration |
 | `turn_time` | 0.14 | Above 0, a reversal at a run shows a turn for this long |
 | `turn_flip` | 0.07 | The first part of that turn, when he still faces the way he ran |
-| `skid_time` | 0.16 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
-| `land_time` | 0.07 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
+| `skid_time` | 0.24 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
+| `land_time` | 0.09 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
 | `sheathe_time` | 2 | Above 0, the sword is put away this long after the last swing, block, parry or riposte |
 | `draw_time` | 0.07 | How long the sword takes from his back to his fist (looks only: a swing never waits for it) |
 | `sheathe_move` | 0.25 | How long it takes from his fist to his back |
@@ -5514,6 +5514,40 @@ The rule: paint a wide layer as things, not as strips. Ask for a tree, and lay t
 
 Judged by eye at 1x beside the frame from before (`shots/pass-849-marsh-road.png`), in ten of the zone's rooms, and in the Marsh Hag Matriarch's, the Haar Wyrm's and a hag's tells. `test_the_haar_stands_before_its_drowned_wood`, `test_the_haars_backdrop_is_at_the_canvass_own_grain`, `test_one_pale_break_lies_in_the_haars_fog`, `test_the_haars_near_trees_leave_the_wood_open`, `test_no_scrap_of_the_hut_grows_with_the_reeds` and `test_the_shipped_haar_backdrops_are_fresh` in `tools/art/test_tilegen.py`, and `test_the_marsh_roads_break_lies_behind_the_punt` in `tests/test_backdrop_room_shift.gd`.
 
+### 12.273 The hero holds the shield he bought (2026-12-30)
+
+The 128 px hero's guard held a plain brown box, the same one for all three shields, because the shields were only ever painted into the older sets' block clips. Now each is painted for him, and drawn as a layer at his shield fist as the sword is at the other (5.6).
+
+- **They are the shop's own shields** (12.265): the ware's picture, squeezed to a shield turned the way he faces, painted over in PixelLab (`tools/art/shield_paint.py`). The Buckler is 36 texels tall, the Warding Shield 54 and the Kite Shield 60, against his 120, so the dearer guard covers more of him.
+- **They are turned, not flat.** He is seen in strict profile, so the shield is too: the thick rim is on his side and the painted face bulges the way he looks. The rim lies over the fist (`PlayerVisual.SHIELD_GRIP`).
+- **No dye reaches them.** The sprite's shader recolors any violet as his hair and any strong green as his cloak, and the Warding Shield's enamel is violet. The painter draws those texels in under the shader's threshold.
+- **The fist is marked where it is.** Three frames of the guard and the catch had their fist point up to 5 px off, which a box hid and a shield would not.
+
+`test_the_hero_holds_the_shield_he_wears`.
+
+### 12.274 The hero moves like an elf (2026-12-30)
+
+Sean: "The hero still looks stiff with animations. Elves should feel agile, fluid and graceful." He was right in three places. The
+jump was three held pictures. The run kept both fists at the chest over an upright back. The cuts moved the arm and left
+the feet planted, then snapped to a standing pose. All of it is remade in PixelLab on the same neutral body.
+
+- **The run** leans 17 to 21 degrees into the stride and pumps both arms, twelve frames at 22 a second (it was eight).
+- **The jump** is one leap cut in three, four frames each: a knee drives up (`rise`), the arms open fore and aft over the top
+  (`apex`), and he comes down stretched, the cloak lifting over his shoulder (`fall`, which loops while he falls). Feather Fall
+  shows the fall's flutter in place of a held apex.
+- **The cuts use the whole body.** The first lunges and folds over its follow-through. The second steps through and opens the chest. The
+  heavy third springs off the ground behind a rising cut and lands low. The up cut dips, then arches back. Their timing is
+  unchanged: the blade still travels on the second frame, or the third for the heavy, and no hitbox moved.
+- **A spent cut lets go.** From `PlayerVisual.RECOVER_FRAME` on, a run, a walk or a jump takes over, so he no longer slides along
+  finishing a pose.
+- **Links are clips.** A stop and a landing play their own (`skid`, `land`), and a turn brakes on his heels, then pushes off low.
+  An ordinary jump landed at a run goes straight into the stride. `skid_time` is 0.24 (from 0.16) and `land_time` 0.09 (from 0.07), so the
+  clips can be read. They are looks only, and never hold him.
+
+A prompt that says "cut" draws a sword into his hand, which the game draws itself, so these ask for an empty fist.
+Judged frame by frame in the game with the sword drawn (`--shot-pose=run:3:armed` holds a frame with the blade in his fist). Tests:
+`test_the_hero_moves_through_the_air_and_out_of_a_cut` and `test_feel_lab_links_a_turn_a_stop_and_a_landing`.
+
 ### 12.275 Hearthroot lies under the Ylden's roots (pass 850)
 
 The pass 849 grade named the Fountain Plaza (`hearthroot/plaza`) the weakest frame: "flat brown sky under a stone ceiling", light shafts that "fall out of solid masonry", tiny banners along the vault, doors that were "flat dark slabs", and houses in one brown range. The town has been "a stone town carved into the roots" since section 3, and no root of any size was in sight. The West Gate, Market Row and the East Gate share the backdrop, so they change with it.
@@ -5680,6 +5714,7 @@ All weapons, armor, shields, rings, keys, spells, consumables, shards, abilities
   - **Voices (pass 254):** `Sfx` plays through a pool of 12 voices. It handed them out in turn, so the thirteenth sound always took the oldest voice, however long that sound had left. Footsteps alone come several a second when you run, and a fight adds cuts, hits and tells, so a 2.4 s victory (`boss_won`) or a 1.4 s phase break was cut off within about a second of starting. Now each voice keeps the time its sound ends (its length over its pitch, in real time, since the mixer ignores pause and slow-mo). A new sound takes a free voice, or else the one nearest its end, so a long stinger stands through a busy moment and a footstep gives way. A burst of one sound in a single frame takes one voice: a spray of eight coins, which used to sum eight copies and take two-thirds of the pool, rings once. `Sfx.recent` still lists every ask. Test: `test_a_long_sound_keeps_its_voice_through_a_busy_moment`.
 - **Phase breaks (pass 96):** when a boss's health crosses one of its `PHASES` marks, `BossArena` plays the `phase_break` stinger (a deep impact, a reversed swell and a ringing fifth), ducks the music under it and the screen shakes. Then the boss theme rises a semitone, and its tempo with it (`Music.intensify`, `pitch_scale` 2^(1/12) per phase, eased over 0.8 s), the old key-change lift. A new track starts back as written.
   - **In real time (pass 476):** the music's fades, ducks and phase lifts ran on game time, so at 70% Game speed (14) a 1.2 s fade took 1.7 s, a boss's slow motion after its death blow (30%) stretched the fade under it toward four seconds, and hitstop stalled a fade or the phase break's duck mid-way. They ignore the time scale now (`Tween.set_ignore_time_scale`): the music is heard in real time, as the sounds always were. `test_the_music_moves_in_real_time_at_every_game_speed` fades a track in and lifts it at 70% and at 30%, and fades one in through hitstop, each in its own time.
+  - **One move at a time (2026-12-30):** the two music players take turns, so a third track inside one fade got back the first one's player with its fade-out still running, which pulled the new track quiet and then stopped it. A new fade, duck or lift on a player now replaces the one still running (`test_a_quick_change_of_music_is_not_silenced_by_the_last_fade`).
   - **A phase reached another way (pass 252):** the break watched health alone. Gloamweaver comes down for good once all four lanterns are broken (8.3), and the four cost her only 72 of 260 HP, so she entered her third phase above the first mark with no stinger, no stagger and no lift in the music. Her health then crossed the two marks later and rang twice for a change that had already happened. Now the arena also counts the boss's own `phase`: a boss in phase n has passed n - 1 marks, whichever came first. The last lantern is one break, straight to the second level, and the health marks after it ring nothing. Every other guardian moves its `phase` on the same marks, so nothing else changes. Test: `test_her_last_lantern_breaks_the_phase_as_her_health_would`.
 - **Attack sounds (pass 102):** every enemy and boss attack is heard as well as seen. Entering a telegraph state plays a rising cue at once, picked by what is coming: `tell_blade` (a scrape climbing in pitch: a blade drawn back), `tell_heavy` (a low groan swelling up: a slam, dive or plunge), `tell_charge` (a wobbling hum rising to a whine: a shot or spell), or the zone foe's own call (a buzz, screech, wail, swell). The strike has its own sound (a `whoosh` for swoops and lunges, `slash`, `heavy`, `zap` and so on), and every death plays `enemy_die`. `test_every_attack_tell_and_strike_has_a_sound` scans the enemy and boss scripts and fails on any attack state that starts in silence.
   - **Tells the scan could not read (pass 278):** most guardians pick a move and enter it as `set_state(pick + "_tell")`, or through a helper (`_open`, `_tell`), and the scan reads only a named state. Fifteen tells of seven guardians started in silence and were heard only as the blow came: the Foreman's pound and throw, Durgan's drill and slam, Snapcrown's bite, whip and spit, the Drowned Warden's thrust and undertow, Thane Vorrund's chop, sweep and burst, the Likeness's cut, heavy, cast and dash, and every tell of the Everbloom's avatar. Each now plays its cue as it starts, by what is coming: `tell_blade` for a cut, thrust, whip or lunge, `tell_heavy` for a chop, pound, slam, bite or heaved rock, `tell_charge` for a spell, spit, drill spinning up or gathering pull. Sounds the guardian already made at the start (the Foreman's charge roar, the Warden's wave swell, the brood's rustle) stay. `test_every_guardian_tell_is_heard_as_it_starts` fights every guardian in its arena for 25 s, pushing it past its phase marks halfway, and fails on any tell entered without a sound in that frame or the two after (35 tells across 14 guardians).
@@ -5792,7 +5827,7 @@ Sean asked for the hero and his gear to be made in PixelLab, quality first. The 
   generations for 12 frames at 256 px) stay in strict profile when the prompt says so, and draw props well (the jump,
   walk, the Delver's Pick pogo and swing). v3-mode attacks turned toward the camera on the recovery; skeleton-v3 jumps came
   out stiff. Outfit transfer works but costs 25 per 3 frames, too dear for whole clips.
-- **The jump is three poses of its own (pass 755).** The 128 px hero's first jump (2026-11-26) rose upright with the
+- **The jump is three poses of its own (pass 755; each has moved since 12.274).** The 128 px hero's first jump (2026-11-26) rose upright with the
   legs together, so in a fight picture he read as the idle stance lifted off the floor (pass 754). The clip is now
   written as skeleton-v3 poses, not a prompt: `rise` drives the front knee up to the waist with the back leg trailing
   and the cloak streaming, `apex` tucks both knees, and `fall` scissors the legs apart (frames 2, 4 and 6 of

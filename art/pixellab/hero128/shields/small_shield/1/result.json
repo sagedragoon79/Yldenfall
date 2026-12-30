@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "5d179ca9-4405-4505-8646-e3d7e05b5f94",
+ "status": "completed",
+ "created_at": "2026-12-30T19:40:01.833008+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 64,
+  "action": "Removing background",
+  "height": 64,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Redraw this as a small round wooden buckler with an iron rim and a domed iron boss, held up on a fighter's arm and seen from the side in a side-scrolling game. The shield is turned to face right: its painted front is seen at a steep angle, so it is narrow, and its curved front bulges toward the right. Its thick rim edge shows down the left side. Keep exactly the same size, place, height and narrow width. Upright, straight. Crisp clean pixel art, dark one-pixel outline, light from the upper left. Only the shield: no arm, no hand, no person, no shadow.",
+  "status": "completed",
+  "asset_id": "3d25fabd-3fa2-5672-bfc4-6f0c548546b5",
+  "image_id": "3d25fabd-3fa2-5672-bfc4-6f0c548546b5",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/3d25fabd-3fa2-5672-bfc4-6f0c548546b5/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T194017Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=947723f1cea0c4cbad9403589e37f3c1cf5431ac92d8dbbea45f766c82555d92",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "d776b989-7f91-4536-8d27-ba9b9e9a95bf",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "3d25fabd-3fa2-5672-bfc4-6f0c548546b5",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T19:40:01.870773+00:00"
+ }
+}

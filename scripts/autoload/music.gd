@@ -37,6 +37,9 @@ var _active := 0
 var _amb: AudioStreamPlayer
 var _streams := {}
 
+## The move running on each player's volume and pitch: [player, property] to Tween.
+var _moves := {}
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -63,6 +66,7 @@ func play(name: String, fade := FADE) -> void:
 	var old := _players[_active]
 	_active = 1 - _active
 	var next := _players[_active]
+	_stop_tween(next, "pitch_scale")
 	next.pitch_scale = 1.0
 	_fade(old, SILENT_DB, fade, true)
 	var stream := stream_for(name)
@@ -80,7 +84,7 @@ func duck(time: float, depth_db := 14.0) -> void:
 	var p := _players[_active]
 	if not p.playing:
 		return
-	var tw := create_tween().set_ignore_time_scale(true)
+	var tw := _tween(p, "volume_db")
 	tw.tween_property(p, "volume_db", MUSIC_DB - depth_db, 0.15)
 	tw.tween_interval(maxf(time - 0.8, 0.0))
 	tw.tween_property(p, "volume_db", MUSIC_DB, 0.65)
@@ -92,7 +96,7 @@ func intensify(level: int) -> void:
 	if level == intensity:
 		return
 	intensity = level
-	var tw := create_tween().set_ignore_time_scale(true)
+	var tw := _tween(_players[_active], "pitch_scale")
 	tw.tween_property(_players[_active], "pitch_scale", pitch_for(level), PHASE_SHIFT_TIME)
 
 
@@ -198,7 +202,23 @@ func stream_for(name: String) -> AudioStream:
 ## ignore the game's time scale, so the Game speed option, a boss's slow
 ## motion and hitstop never stretch or stall them.
 func _fade(p: AudioStreamPlayer, to_db: float, time: float, stop_after: bool) -> void:
-	var tw := create_tween().set_ignore_time_scale(true)
+	var tw := _tween(p, "volume_db")
 	tw.tween_property(p, "volume_db", to_db, maxf(time, 0.01))
 	if stop_after:
 		tw.tween_callback(p.stop)
+
+
+## A new move of a player's `property`, in place of the one still running: the two
+## players take turns, so a track that starts inside the last fade-out would
+## otherwise be pulled quiet, and stopped, by it.
+func _tween(p: AudioStreamPlayer, property: String) -> Tween:
+	_stop_tween(p, property)
+	var tw := create_tween().set_ignore_time_scale(true)
+	_moves[[p, property]] = tw
+	return tw
+
+
+func _stop_tween(p: AudioStreamPlayer, property: String) -> void:
+	var old: Tween = _moves.get([p, property])
+	if old != null and old.is_valid():
+		old.kill()

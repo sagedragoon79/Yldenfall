@@ -63,7 +63,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   A town's own backdrop and the scatter between its houses, from `art/pixellab/towns/<town>/`: `python3 tools/art/town_backdrop.py` and `python3 tools/art/scatter.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
   `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). A new house is painted over a blockout with `house_paint.py`, which says how. The Fountain Plaza's two great doors (bible 12.275): `python3 tools/art/hearth_doors.py` (`--sheet OUT.png`). The key doors and the water-clock (bible 12.214):
   `python3 tools/art/doors_and_clock.py`. Room decor atlases:
-  `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.
+  `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1` (`slash1:1:armed` puts the sword in his fist).
 - Boss practice (a development tool, design bible 11): launch with `-- --practice` for the title's Boss practice row, or
   `--practice=N` to start guardian N (the rush's order) at its door with its par kit. Reports go to `user://practice_log.csv`.
   Rerun `tools/levels/practice_kits.tscn` (headless) after moving a Life Fruit, Mana Dew or Potion Shard, and update `BossPractice.KITS`.
@@ -77,6 +77,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   Draw UI text with `PixelFont.draw`, never `draw_string` with another font.
 - The shop's painted keepers, wares and counters, and the carved frame every menu wears (bible 12.265): `python3 tools/art/shop_pictures.py` (`--sheet OUT.png`), from what
   `shop_paint.py` asks PixelLab for. The Heartwood's hardened sap: `python3 tools/art/ambergen.py`. A new shopkeeper needs a bust, and a new ware a painting, from `shop_paint.py`.
+- The hero's three shields (bible 12.273), painted over the shop's wares: `python3 tools/art/shield_paint.py` (`--sheet OUT.png` to look at them).
 - Item icons (`UiArt` loads them; rerun after adding an item, or repainting a ware): `python3 tools/art/icongen.py`
   (`--sheet OUT.png` writes a 4x contact sheet to look at).
 

@@ -4177,6 +4177,23 @@ func test_the_music_moves_in_real_time_at_every_game_speed() -> void:
 	check(note.contains("`test_the_music_moves_in_real_time_at_every_game_speed`"), "the bible names the test")
 
 
+## The two music players take turns, so a third track inside one fade gets back the first
+## one's player: its old fade-out ran on, pulled the new track quiet and then stopped it.
+func test_a_quick_change_of_music_is_not_silenced_by_the_last_fade() -> void:
+	Music.play("hearthroot", 0.1)
+	await frames(12)
+	Music.play("boughs", 2.0)
+	await frames(4)
+	Music.play("tower", 0.5)
+	var p: AudioStreamPlayer = Music._players[Music._active]
+	await frames(40)
+	check(absf(p.volume_db - Music.MUSIC_DB) < 0.01, "the third track comes in whole (%.1f dB)" % p.volume_db)
+	await frames(90)
+	check(absf(p.volume_db - Music.MUSIC_DB) < 0.01, "and stays, past the end of the first one's fade (%.1f dB)" % p.volume_db)
+	Music.play("", 0.0)
+	await frames(2)
+
+
 ## Words and menus are read in real time (pass 483): the Game speed option,
 ## a boss's slow motion and hitstop slow the game, never the text typing out,
 ## a menu's input grace or the ending's cards.
