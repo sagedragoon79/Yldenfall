@@ -1794,5 +1794,18 @@
    "UI and menus": 7.4,
    "Atmosphere and lighting": 7.6
   }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 844)",
+  "overall": 7.4,
+  "note": "After pass 844 (Skyrend's wings and the storm behind them). Strongest frame: the Smelter, \"a story and a value plan\". Weakest: the Fallen Bridge in the zone just repainted: \"dark spires, islands, arches, and rain merge into one brown-violet mass\", with repeated floating slabs and no landmark in the play space. Skyrend's dive is no longer the weakest, but its folded pose is \"a confusing shape\". Its defects in order: small foes lack presence; hits are muddled at the point of contact; heavy, stair-stepped brick borders; the storm zone's values compressed; weak guardian staging (Skyrend's pose, the Warden cut off at the pier); styles that don't match; the hero not always clear of the room; large empty areas; hazards and pickups without one language; a generic minimap and shop text. A different grader from pass 843's 7.2: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.4,
+   "Environments": 7.9,
+   "Characters and foes": 6.9,
+   "Combat readability": 6.7,
+   "UI and menus": 7.5,
+   "Atmosphere and lighting": 7.9
+  }
  }
 ]
