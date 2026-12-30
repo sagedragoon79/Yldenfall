@@ -16,7 +16,7 @@
 
 - **Two great roots of the Ylden stand over the far roofs**, with galleries, houses and lit windows on them, against one wide gap of dusk.
 - **The dusk is amber**, and **lit windows keep their light** through the haze.
-- **No shafts and no small hangings** under the vault, in the West Gate, the plaza and Market Row.
+- **No shafts and no small hangings** under the vault, in the West Gate, the plaza, Market Row and the East Gate.
 - **The Reeve's Hall and the temple have painted doors**, each its own, with lanterns that light the stone.
 
 No layout, door, timing or number changed.

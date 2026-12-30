@@ -5516,7 +5516,7 @@ Judged by eye at 1x beside the frame from before (`shots/pass-849-marsh-road.png
 
 ### 12.273 Hearthroot lies under the Ylden's roots (pass 850)
 
-The pass 849 grade named the Fountain Plaza (`hearthroot/plaza`) the weakest frame: "flat brown sky under a stone ceiling", light shafts that "fall out of solid masonry", tiny banners along the vault, doors that were "flat dark slabs", and houses in one brown range. The town has been "a stone town carved into the roots" since section 3, and no root of any size was in sight. The West Gate and Market Row share the backdrop, so they change with it.
+The pass 849 grade named the Fountain Plaza (`hearthroot/plaza`) the weakest frame: "flat brown sky under a stone ceiling", light shafts that "fall out of solid masonry", tiny banners along the vault, doors that were "flat dark slabs", and houses in one brown range. The town has been "a stone town carved into the roots" since section 3, and no root of any size was in sight. The West Gate, Market Row and the East Gate share the backdrop, so they change with it.
 
 - **Two great roots stand over the far roofs** (`roots` in `town_backdrop.py`, two PixelLab pictures). One comes down like a tower, with three galleries of lit windows cut in it and houses hung on its sides. The other arches away from behind it, with a street of four houses on its back and lanterns under it. Past them is one wide gap of open dusk.
 - **The dusk is light again.** The painted sky was always amber; the haze took it to brown. The town's far layer has a fainter haze of its own (`Backdrop.TOWN_LIGHT`), and its glow stands higher, behind the roots, so they are dark on light.
@@ -5531,7 +5531,7 @@ The rule: when a frame's sky is empty, ask what the place's own story says is up
 
 - **Not done here.** The other towns' windows still dim with the haze. The roots stand at one distance; the vault's stair-stepped shoulders are as they were.
 
-Judged by eye at 1x beside the frame from before (`shots/pass-850-fountain-plaza.png`), at five places in the three streets, and in the five other towns touched. `test_the_yldens_roots_stand_over_hearthroots_roofs`, `test_hearthroots_windows_are_its_light`, `test_the_shipped_hearthroot_streets_backdrop_is_fresh` and `test_the_shipped_hearth_doors_are_fresh_and_keyed` in `tools/art/test_tilegen.py`; `test_hearthroots_vault_lets_no_light_through`, `test_hearthroots_windows_and_dusk_are_its_light` and `test_the_plazas_two_doors_are_painted` in `tests/test_town_dressing.gd`.
+Judged by eye at 1x beside the frame from before (`shots/pass-850-fountain-plaza.png`), at six places in the four streets, and in the five other towns touched. `test_the_yldens_roots_stand_over_hearthroots_roofs`, `test_hearthroots_windows_are_its_light`, `test_the_shipped_hearthroot_streets_backdrop_is_fresh` and `test_the_shipped_hearth_doors_are_fresh_and_keyed` in `tools/art/test_tilegen.py`; `test_hearthroots_vault_lets_no_light_through`, `test_hearthroots_windows_and_dusk_are_its_light` and `test_the_plazas_two_doors_are_painted` in `tests/test_town_dressing.gd`.
 
 ## 13. Asset Production Plan
 

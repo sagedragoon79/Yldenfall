@@ -106,7 +106,7 @@ func test_scatter_stands_in_the_gaps() -> void:
 	check(pieces >= 70, "the scatter is built (%d)" % pieces)
 
 
-const STREETS := ["hearthroot/west_gate", "hearthroot/plaza", "hearthroot/market"]
+const STREETS := ["hearthroot/west_gate", "hearthroot/plaza", "hearthroot/market", "hearthroot/east_gate"]
 
 
 ## Pass 850 (12.273): Hearthroot's streets lie under a whole vault, so no shaft of light falls
