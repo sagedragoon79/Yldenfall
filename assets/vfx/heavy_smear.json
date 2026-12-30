@@ -5,76 +5,76 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "sourceSize": {
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "pivot": {
-    "x": 0.14285714285714285,
-    "y": 0.5
+    "x": 0.4,
+    "y": 0.6296296296296297
    },
    "duration": 33
   },
   {
    "filename": "heavy_smear 1.png",
    "frame": {
-    "x": 98,
+    "x": 140,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "sourceSize": {
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "pivot": {
-    "x": 0.14285714285714285,
-    "y": 0.5
+    "x": 0.4,
+    "y": 0.6296296296296297
    },
    "duration": 33
   },
   {
    "filename": "heavy_smear 2.png",
    "frame": {
-    "x": 196,
+    "x": 280,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "sourceSize": {
-    "w": 98,
-    "h": 116
+    "w": 140,
+    "h": 162
    },
    "pivot": {
-    "x": 0.14285714285714285,
-    "y": 0.5
+    "x": 0.4,
+    "y": 0.6296296296296297
    },
    "duration": 33
   }
@@ -84,8 +84,8 @@
   "image": "heavy_smear.png",
   "format": "RGBA8888",
   "size": {
-   "w": 294,
-   "h": 116
+   "w": 420,
+   "h": 162
   },
   "scale": "1"
  }

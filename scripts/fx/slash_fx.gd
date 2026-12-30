@@ -18,6 +18,9 @@ const SHEET_SHIPPED := true
 static var trial := ""
 const SHEET := "res://assets/vfx/slash_smear"
 const HEAVY_SHEET := "res://assets/vfx/heavy_smear"
+## The back cut's own (pass 848, bible 12.271): swept from the floor up and over the hero.
+const BACK_SHEET := "res://assets/vfx/back_smear"
+const BACK_HEAVY_SHEET := "res://assets/vfx/back_heavy_smear"
 ## The crouch's cut (pass 820): flat along the floor, no taller than what it cuts.
 const LOW_SHEET := "res://assets/vfx/low_smear"
 ## Two sheet pixels to a world pixel (GameCamera.DETAIL), like the hit spark.
@@ -69,10 +72,19 @@ func setup(kind: String, facing: int, combo := 1, heavy := false, size := 1.0) -
 	# Under a struck foe (Enemy.STRUCK_Z, pass 599), so the foe's flash shows whole.
 	z_index = Z
 	if kind != "thrust" and uses_sheet():
-		_sheet = HitSpark.load_sheet(LOW_SHEET if kind == "low" else HEAVY_SHEET if heavy else SHEET)
+		_sheet = HitSpark.load_sheet(sheet_for(kind, combo, heavy))
 		life = _sheet.frames.size() / float(_sheet.fps)
 		_life = life
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## The sheet a cut plays.
+static func sheet_for(kind: String, combo: int, heavy: bool) -> String:
+	if kind == "low":
+		return LOW_SHEET
+	if kind == "side" and combo == 2:
+		return BACK_HEAVY_SHEET if heavy else BACK_SHEET
+	return HEAVY_SHEET if heavy else SHEET
 
 
 ## The sheet frame showing now (-1 for the code look).
@@ -155,7 +167,8 @@ func _draw() -> void:
 ## The sheet's arc sweeps down the right of its pivot (the arc's centre). A side cut
 ## facing left mirrors it; the up cut turns it a quarter back (over the head, left to
 ## right) and the down cut a quarter on (under the feet, right to left). The second
-## combo hit runs the other way, so a chain still reads as back-and-forth cuts.
+## combo hit runs the other way, a side cut on a sheet of its own (BACK_SHEET), so a chain
+## still reads as back-and-forth cuts.
 func _draw_sheet() -> void:
 	draw_set_transform_matrix(placement())
 	draw_texture(_sheet.frames[frame()], -_sheet.pivot)
@@ -163,7 +176,8 @@ func _draw_sheet() -> void:
 
 
 ## Where the sheet lands: its pivot (the arc's centre) moved to the cut's centre, turned
-## for an up or down cut, mirrored for a side cut facing left, flipped for the back cut.
+## for an up or down cut, mirrored for a side cut facing left, flipped for a back cut that
+## has no sheet of its own.
 func placement() -> Transform2D:
 	var at := Vector2(_facing * 6, -22)
 	var turn := 0.0
@@ -180,7 +194,7 @@ func placement() -> Transform2D:
 			flip.x = float(_facing)
 		_:
 			flip.x = float(_facing)
-	if _combo == 2:
+	if _combo == 2 and _kind != "side":
 		# Flipping the sheet across its own sweep axis (before the turn) reverses the sweep.
 		flip.y = -1.0
 	return Transform2D(turn, flip * _size / DENSITY, 0.0, at)

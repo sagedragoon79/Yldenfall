@@ -1,0 +1,92 @@
+{
+ "frames": [
+  {
+   "filename": "back_heavy_smear 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 162
+   },
+   "pivot": {
+    "x": 0.4,
+    "y": 0.6296296296296297
+   },
+   "duration": 33
+  },
+  {
+   "filename": "back_heavy_smear 1.png",
+   "frame": {
+    "x": 140,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 162
+   },
+   "pivot": {
+    "x": 0.4,
+    "y": 0.6296296296296297
+   },
+   "duration": 33
+  },
+  {
+   "filename": "back_heavy_smear 2.png",
+   "frame": {
+    "x": 280,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 162
+   },
+   "pivot": {
+    "x": 0.4,
+    "y": 0.6296296296296297
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "tools/art/slashgen.py",
+  "image": "back_heavy_smear.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 420,
+   "h": 162
+  },
+  "scale": "1"
+ }
+}

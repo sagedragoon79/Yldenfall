@@ -976,7 +976,7 @@ func test_the_slash_smear_plays_the_vfx_sheet() -> void:
 	check(sheet.frames.size() == 3 and big.frames.size() == 3, "three frames each")
 	check(is_equal_approx(float(sheet.fps), 30.0), "at 30 fps (%s)" % sheet.fps)
 	check(SlashFx.DENSITY == float(GameCamera.DETAIL), "drawn at the game's detail")
-	for pair: Array in [[sheet, 34.0, 44.0], [big, 44.0, 56.0]]:
+	for pair: Array in [[sheet, 50.0, 66.0], [big, 60.0, 78.0]]:
 		var used := (pair[0].frames[0] as Texture2D).get_image().get_used_rect().size / SlashFx.DENSITY
 		check(used.y >= pair[1] and used.y <= pair[2], "the first frame is already a long edge (%s)" % used)
 	var room := make_room(ARENA)
@@ -1006,7 +1006,12 @@ func test_the_slash_smear_plays_the_vfx_sheet() -> void:
 		cuts["%s%d%d" % c] = s.placement()
 		s.free()
 	check(cuts["side11"].x.x > 0.0 and cuts["side-11"].x.x < 0.0, "a left-facing cut mirrors the sheet")
-	check(cuts["side11"].y.y > 0.0 and cuts["side12"].y.y < 0.0, "the back cut sweeps the other way")
+	check(SlashFx.sheet_for("side", 2, false) == SlashFx.BACK_SHEET and SlashFx.sheet_for("side", 1, false) == SlashFx.SHEET
+			and cuts["side12"].y.y > 0.0, "the back cut has a sheet of its own, and is not the first turned over (12.271)")
+	var upward := SlashFx.new()
+	upward.setup("up", 1, 2)
+	check(upward.placement().determinant() * cuts["up11"].determinant() < 0.0, "a back cut upward still sweeps the other way")
+	upward.free()
 	check(is_equal_approx(cuts["up11"].get_rotation(), -PI / 2.0)
 			and is_equal_approx(cuts["down11"].get_rotation(), PI / 2.0), "up and down cuts turn a quarter")
 	check(is_equal_approx(absf(cuts["side11"].get_scale().x), 0.5), "two sheet pixels to a world pixel")
@@ -1075,6 +1080,36 @@ func test_the_smear_is_broad_and_reaches_as_far_as_the_blade() -> void:
 			thick = maxi(thick, row)
 		check(thick / SlashFx.DENSITY >= 13.0, "%s: %.1f px across at its widest, not 9" % [base.get_file(), thick / SlashFx.DENSITY])
 		check(white > 100 and steel > 100, "in two tones, a bright edge (%d) and a deeper blue behind it (%d)" % [white, steel])
+
+
+## Pass 848 (bible 12.271): the grades called the arc thin and hidden between the bodies. A
+## standing cut comes from behind the hero, over his head and down to the floor, forward or back.
+func test_a_standing_cut_sweeps_over_the_hero() -> void:
+	for cut: Array in [[1, 1, false], [1, 2, false], [-1, 1, false], [-1, 2, false], [1, 3, true], [1, 2, true]]:
+		var s := SlashFx.new()
+		s.setup("side", cut[0], cut[1], cut[2])
+		var box := _smear_box(s)
+		var back := -box.position.x if cut[0] > 0 else box.end.x
+		check(back >= 10.0, "%s: its tail starts %.1f px behind him" % [cut, back])
+		check(box.position.y <= -56.0, "%s: it goes over his head (%.1f)" % [cut, box.position.y])
+		check(box.end.y <= 6.0, "%s: and no part of it runs under the floor (%.1f)" % [cut, box.end.y])
+		# His face is never under it: a box about his drawn head, clear in every frame.
+		var hidden := 0
+		var to_hero := s.placement()
+		for f: Texture2D in s._sheet.frames:
+			var img := f.get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					if img.get_pixel(x, y).a > 0.0:
+						var at := to_hero * (Vector2(x, y) + Vector2(0.5, 0.5) - (s._sheet.pivot as Vector2))
+						if absf(at.x) <= 7.0 and at.y >= -47.0 and at.y <= -34.0:
+							hidden += 1
+		check(hidden == 0, "%s: his face stays clear of it (%d px over it)" % [cut, hidden])
+		s.free()
+	# The two run opposite ways: the first ends at the floor, the back cut over his head.
+	var first := (HitSpark.load_sheet(SlashFx.SHEET).frames[2] as Texture2D).get_image().get_used_rect()
+	var back_cut := (HitSpark.load_sheet(SlashFx.BACK_SHEET).frames[2] as Texture2D).get_image().get_used_rect()
+	check(first.end.y > back_cut.end.y and first.position.y > back_cut.position.y, "the first cut ends low (%s), the back cut high (%s)" % [first, back_cut])
 
 
 func test_the_smear_waits_for_the_blade_to_travel() -> void:

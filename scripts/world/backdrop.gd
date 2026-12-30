@@ -108,7 +108,7 @@ const SHIFT_SALT := "#3"
 ## pillars stand to either side of the dwarf king (12.269). In the Flooded Hall the first king
 ## stands whole in the middle, before the light in the mist, and the pillars to either side (12.270).
 const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0,
-		"vorrhallow/kings_kennels/mid": 96.0,
+		"vorrhallow/kings_kennels/mid": 304.0, "vorrhallow/kings_kennels/ridge": 64.0,
 		"vorrhallow/flooded_hall/far": 16.0, "vorrhallow/flooded_hall/ridge": 240.0, "vorrhallow/flooded_hall/mid": 0.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
