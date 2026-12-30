@@ -2,6 +2,7 @@ name: Marsh Road
 zone: haar
 map: 32, -7
 screens: 1, 1
+fog: 0.55
 sign: 4, 26, POLESEND, EAST. The road is sealed with fire that does not burn the fog.|The flood went down and left a scribe's punt in the tree. He sits in it yet, by his lamp, with his scroll.
 prop: 34, 21, scribes_punt
 deck: 30, 15, 39, 15

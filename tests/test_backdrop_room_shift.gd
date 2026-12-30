@@ -65,6 +65,28 @@ func test_the_kennels_king_stands_clear_of_the_masonry() -> void:
 	check(midway >= 265.0 and midway + KING_HALF <= 354.0 + east * 0.5, "from the middle of the room his crown clears the vault's haunch (%.0f)" % midway)
 
 
+## The Marsh Road (12.272): the fog's pale break lies behind the scribe's punt, no great oak of the
+## wood stands behind him, and the room's own fog is thin enough to see it by.
+func test_the_marsh_roads_break_lies_behind_the_punt() -> void:
+	var id := "haar/marsh_road"
+	var room := Room.from_file("res://levels/haar/marsh_road.room", id)
+	arena.add_child(room)
+	var punt := room.get_children().filter(func(n: Node) -> bool: return n is ScribesPunt)[0] as ScribesPunt
+	var stands := Rect2(punt.position + ScribesPunt.place().position, ScribesPunt.place().size)
+	var scale := Backdrop.SIZE.x / 1280.0
+	# HAAR_BREAK in tools/art/tilegen.py. The room is one view, so the camera stands at 0.
+	var light := Vector2(720, 440) * scale + Vector2(Backdrop.room_shift(id, "far"), Backdrop.OFFSET.y)
+	check(stands.has_point(light), "the light's heart is behind the punt (%s in %s)" % [light, stands])
+	# The two standing oaks' trunks in tools/art/marsh_wood.py.
+	for trunk: float in [400.0, 1040.0]:
+		var x := fposmod(trunk * scale + Backdrop.room_shift(id, "ridge"), Backdrop.SIZE.x)
+		check(x < stands.position.x - 40.0 or x > stands.end.x + 40.0, "an oak's trunk is clear of it (%.0f)" % x)
+	var fog := float(room.header.get("fog", 1.0))
+	check(fog >= 0.5 and fog <= 0.6, "the fog is thinner than the Haar's, and still there (%.2f)" % fog)
+	room.queue_free()
+	await frames(1)
+
+
 func test_backdrop_shift_no_two_rooms_of_a_zone_show_the_same_backdrop() -> void:
 	var rooms := 0
 	for zone: String in DirAccess.get_directories_at("res://levels"):

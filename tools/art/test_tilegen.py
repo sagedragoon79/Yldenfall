@@ -2084,8 +2084,28 @@ def test_evercrown_cells_join_across_tile_edges():
             f"evercrown tiles {a} and {b} draw different cells ({same}/{T * T} agree)")
 
 
+def _one(name):
+    """Runs one test by name: (its name, what it said if it failed)."""
+    import traceback
+    try:
+        globals()[name]()
+    except Exception:
+        return name, traceback.format_exc()
+    return name, None
+
+
 def main():
+    """`--jobs=N` runs the tests in N processes, for they share nothing, and reports every failure."""
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 1)
+    if jobs > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(jobs) as pool:
+            failed = [(n, why) for n, why in pool.map(_one, [t.__name__ for t in tests]) if why]
+        for n, why in failed:
+            print(f"FAILED  {n}\n{why}")
+        print(f"\n{len(tests) - len(failed)} checks passed, {len(failed)} failed")
+        sys.exit(1 if failed else 0)
     for t in tests:
         t()
         print(f"ok  {t.__name__}")
@@ -2662,6 +2682,78 @@ def test_vorrhallows_glass_comes_to_a_point():
     assert longest <= 2, f"a shard ends {longest} px wide"
 
 
+def _luma(img):
+    return np.array(img).astype(int)[..., :3] @ np.array([0.299, 0.587, 0.114])
+
+
+def test_the_haar_stands_before_its_drowned_wood():
+    # Bible 12.272 (pass 849). The ridge was mounds in contour lines. It is far trees, then the chapel and
+    # the oaks, then a bank of reeds, each a step darker. (The mounds fail the first check, one value the second.)
+    assert tg.RIDGE_KIND["haar"] == "marsh", "the marsh has its wood"
+    img = tg.ridge("haar")
+    a, luma = np.array(img).astype(int), _luma(img)
+
+    def plane(x0, x1, y0, y1):
+        at = (slice(tg.MARSH_TOP + y0, tg.MARSH_TOP + y1), slice(x0, x1))
+        return np.mean(luma[at][a[at][..., 3] > 0])
+
+    far, oak, mud = plane(600, 625, 100, 180), plane(380, 420, 180, 300), plane(0, 1280, 470, 500)
+    assert far > oak * 1.25 and oak > mud * 1.5, f"the planes stand at {far:.0f}, {oak:.0f} and {mud:.0f}"
+    open_ = a[tg.MARSH_TOP:tg.MARSH_TOP + 290, :, 3] == 0
+    assert 0.5 < open_.mean() < 0.85, f"{open_.mean():.2f} of the air is open between the trees"
+    steps = np.abs(np.diff(luma, axis=1, append=luma[:, :1])).mean(0)
+    assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+    assert steps[511] <= np.percentile(steps, 99), f"the chapel's stretch ends in a line: {steps[511]:.1f}"
+
+
+def test_the_haars_backdrop_is_at_the_canvass_own_grain():
+    # Most grades since pass 846 name backdrops "in coarser pixels than the sprites". These three layers hold
+    # detail one canvas pixel wide. (Laid in 2 px blocks, as the other zones' are, none does.)
+    for name, layer in (("far", tg.far_layer), ("ridge", tg.ridge_layer), ("mid", tg.mid_layer)):
+        a = np.array(layer("haar").convert("RGBA"))
+        cells = a.reshape(tg.BG_H // 2, 2, tg.BG_W // 2, 2, 4).swapaxes(1, 2).reshape(-1, 4, 4)
+        broken = (cells != cells[:, :1]).any((1, 2)).mean()
+        assert broken > 0.02, f"{name}: only {broken:.3f} of its 2 px cells hold any finer detail"
+
+
+def test_one_pale_break_lies_in_the_haars_fog():
+    # Bible 12.272, after 12.268's rule: the fog was one murk from side to side. (The break out, or as dim as
+    # the wood before it, fails this.)
+    luma = _luma(tg.haar_far())
+    cx, cy, rx, ry = tg.HAAR_BREAK
+    heart = np.median(luma[cy - ry // 4:cy + ry // 4, cx - rx // 4:cx + rx // 4])
+    away = np.median(np.roll(luma, tg.BG_W // 2, 1)[cy - ry // 4:cy + ry // 4, cx - rx // 4:cx + rx // 4])
+    assert heart > 1.8 * away, f"the break is {heart:.0f} in a fog of {away:.0f}"
+    assert (luma > 130).mean() < 0.2, "it is one place, not the whole sky"
+    wood = np.array(tg.ridge("haar"))
+    assert heart > 1.5 * np.percentile(_luma(tg.ridge("haar"))[wood[..., 3] > 0], 90), "the wood stands dark on it"
+    seam = np.abs(luma[:, 0] - luma[:, -1]).mean()
+    assert seam < 12, f"the sky's two ends differ by {seam:.0f}"
+
+
+def test_the_haars_near_trees_leave_the_wood_open():
+    a = np.array(tg.haar_mid())
+    ink = a[tg.NEAR_TREES_AT[0][1]:tg.MARSH_TOP + tg.REEDS_LOWER + 330, :, 3] > 0
+    assert 0.12 < ink.mean() < 0.4, f"the near trees cover {ink.mean():.2f} of the air"
+    assert (a[-170:, :, 3] == 255).all(), "and stand in mud to the layer's foot"
+
+
+def test_no_scrap_of_the_hut_grows_with_the_reeds():
+    # Bible 12.272: the hut's boards share the reeds' ink, and its shards came along when the bank was laid on.
+    import marsh_wood
+    _, _, grown = marsh_wood.bank()
+    for x0, y0, x1, y1 in marsh_wood.HUT:
+        assert not grown[y0:y1, x0:x1].any() and not grown[y0:y1, 1024 - x1:1024 - x0].any()
+    assert grown[380:440].mean() > 0.3, "the reeds are there"
+
+
+def test_the_shipped_haar_backdrops_are_fresh():
+    from PIL import Image
+    for painter, name in ((tg.far_layer, "haar_far"), (tg.ridge_layer, "haar_ridge"), (tg.mid_layer, "haar_mid")):
+        shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
+        assert shipped.tobytes() == painter("haar").convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
+
+
 def test_the_shipped_vorrhallow_backdrops_are_fresh():
     from PIL import Image
     for painter, name in ((tg.far_layer, "vorrhallow_far"), (tg.ridge_layer, "vorrhallow_ridge"), (tg.mid_layer, "vorrhallow_mid")):
@@ -2920,8 +3012,9 @@ def test_a_bough_tapers_to_its_twigs():
 
 
 def test_every_bough_of_a_near_layer_grows_in_from_an_edge():
-    # The Boughs' and the Haar's limbs started in open air, each with a square sawn end.
-    for name, fn, tones in (("boughs", tg.boughs_mid, tg.BOUGH_BARK), ("haar", tg.haar_mid, ("night-0",))):
+    # The Boughs' limbs started in open air, each with a square sawn end. (So did the Haar's, until its
+    # near trees were painted whole in pass 849.)
+    for name, fn, tones in (("boughs", tg.boughs_mid, tg.BOUGH_BARK),):
         # Without the fog, which lies over a limb in bands and would part it in two.
         fog, tg.fog_band = tg.fog_band, lambda *a: None
         try:
@@ -3125,7 +3218,7 @@ def test_a_hanging_lantern_lights_the_air_with_no_ring():
 
 def test_the_shipped_lantern_layers_are_fresh():
     from PIL import Image
-    for zone in ("hearthroot", "haar"):
+    for zone in ("hearthroot",):
         shipped = Image.open(tg.BG / f"{zone}_mid.png").convert("RGBA")
         assert shipped.tobytes() == tg.mid_layer(zone).convert("RGBA").tobytes(), f"assets/bg/{zone}_mid.png is stale"
 

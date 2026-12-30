@@ -106,10 +106,12 @@ const SHIFT_SALT := "#3"
 ## the Fallen Bridge's islands hang to either side of the Bridge Bearer (12.268). The storm
 ## ledge, whose own place that nearly was, takes another (12.101). In the king's kennels the near
 ## pillars stand to either side of the dwarf king (12.269). In the Flooded Hall the first king
-## stands whole in the middle, before the light in the mist, and the pillars to either side (12.270).
+## stands whole in the middle, before the light in the mist, and the pillars to either side (12.270). On the Marsh Road the
+## pale break lies behind the scribe's punt, with nothing before it but the fallen oak (12.272).
 const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0,
 		"vorrhallow/kings_kennels/mid": 304.0, "vorrhallow/kings_kennels/ridge": 64.0,
-		"vorrhallow/flooded_hall/far": 16.0, "vorrhallow/flooded_hall/ridge": 240.0, "vorrhallow/flooded_hall/mid": 0.0}
+		"vorrhallow/flooded_hall/far": 16.0, "vorrhallow/flooded_hall/ridge": 240.0, "vorrhallow/flooded_hall/mid": 0.0,
+		"haar/marsh_road/far": 16.0, "haar/marsh_road/ridge": 0.0, "haar/marsh_road/mid": 864.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
 

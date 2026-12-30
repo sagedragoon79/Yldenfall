@@ -25,7 +25,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   `assets/music/` (.ogg, .mp3 or .wav) replaces a placeholder. Check the mix for clipping and stray levels:
   `python3 tools/audio/levels.py --check`. Palette: `python3 tools/art/palette.py`.
 - Regenerate zone tilesets and parallax backgrounds: `python3 tools/art/tilegen.py` (every new
-  zone folder in `levels/` needs a material spec there; a test checks it).
+  zone folder in `levels/` needs a material spec there; a test checks it). Its tests: `python3 tools/art/test_tilegen.py --jobs=10`.
 - The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - The High Boughs' wood, one large drawing, and the map of its plates that the deep shade reads (bible 12.243): `python3 tools/art/barkgen.py` (`--sheet OUT.png`).
 - The Evercrown's flesh, one large drawing of petals, and its map for the deep shade (bible 12.250): `python3 tools/art/fleshgen.py` (`--sheet OUT.png`).
@@ -51,7 +51,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   (`--sheet OUT.png` to look at them, dry, lit and together).
 - What the platforms stand on, four painted supports a zone (bible 12.253), from their PixelLab sheets: `python3 tools/art/support_paint.py` (`--sheet OUT.png` to look at them).
 - The ladders, one style to a zone (bible 12.257), from their PixelLab pictures: `python3 tools/art/ladders.py` (`--sheet OUT.png` to look at them).
-- The Windward Climb's great mill (bible 12.262), from its PixelLab picture: `python3 tools/art/great_mill.py` (`--sheet OUT.png`). The Fountain Plaza's back wall (bible 12.263), the same way: `three_mouths.py`; the Smelter's crucible and furnaces (bible 12.264): `smelter_hall.py`. The Sunken Spring's drowned halls and piers (bible 12.266) the Storm Spires' lightning-works and islands (bible 12.267) and Vorrhallow's dwarf kings and pillars (bible 12.269) are packed by `tilegen.py`. The Fallen Bridge's Bridge Bearer (bible 12.268): `bridge_bearer.py`. A new landmark or backdrop:
+- The Windward Climb's great mill (bible 12.262), from its PixelLab picture: `python3 tools/art/great_mill.py` (`--sheet OUT.png`). The Fountain Plaza's back wall (bible 12.263), the same way: `three_mouths.py`; the Smelter's crucible and furnaces (bible 12.264): `smelter_hall.py`. The Sunken Spring's drowned halls and piers (bible 12.266) the Storm Spires' lightning-works and islands (bible 12.267) and Vorrhallow's dwarf kings and pillars (bible 12.269) are packed by `tilegen.py`; so is the Haar's drowned wood (bible 12.272), which `marsh_wood.py` puts together from cut-outs (`--sheet OUT.png`). The Fallen Bridge's Bridge Bearer (bible 12.268): `bridge_bearer.py`. A new landmark or backdrop:
   add its blockout to `tools/art/scene_paint.py`, which asks PixelLab for it at its final size.
 - The stillglass grown through each Evercrown foe (bible 12.236): `python3 tools/art/glassgen.py` (`--sheet OUT.png` to look at it). Rerun it
   after `castgen.py` changes one of those foes' sheets.
