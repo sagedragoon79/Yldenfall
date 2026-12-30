@@ -71,6 +71,11 @@ const ZONE_HAZE := {
 const ZONE_AIR := {
 	"boughs": Color8(116, 141, 130),
 }
+## A town whose windows are its light (design bible 12.275): the layers' lit panes, painted in
+## exactly PANE (tools/art/town_backdrop.py), keep PANE_SHARE of it through the haze, and
+## its dusk is fainter in the haze than a zone's far layer, so there is light behind the roofs.
+const PANE := Color8(237, 206, 110)
+const TOWN_LIGHT := {"roottown": {"pane": 0.85, "far": {"desat": 0.25, "fade": 0.3}}}
 ## The layers that take a zone's day air, and how far each fades into it at its top
 ## (AIR_FADE) and at its foot (AIR_MIST): a valley mist, deeper low down where the
 ## play line and its foes stand in front of the layer, while the crests keep the
@@ -232,7 +237,7 @@ func set_zone(next: String, next_town := "") -> void:
 		sprite.scale = SIZE / sprite.texture.get_size()
 		sprite.centered = false
 		sprite.position = OFFSET
-		sprite.material = layer_material(zone, suffix)
+		sprite.material = layer_material(zone, suffix, town)
 		layer.add_child(sprite)
 		layer.scroll_offset = Vector2(Backdrop.room_shift(room_id, suffix), 0.0)
 		_layers[suffix] = layer
@@ -451,8 +456,15 @@ static func layer_haze(a_zone: String, suffix: String) -> Color:
 
 ## A zone's atmospheric-perspective material for one of its layers: the haze, or
 ## the day air at its own fade (layer_haze, AIR_FADE).
-static func layer_material(a_zone: String, suffix: String) -> ShaderMaterial:
+static func layer_material(a_zone: String, suffix: String, a_town := "") -> ShaderMaterial:
 	var mat := atmos_material(suffix, layer_haze(a_zone, suffix))
+	if mat != null and TOWN_LIGHT.has(a_town):
+		var light: Dictionary = TOWN_LIGHT[a_town]
+		if suffix == "far":
+			mat.set_shader_parameter("desat", light.far.desat)
+			mat.set_shader_parameter("fade", light.far.fade)
+		else:
+			mat.set_shader_parameter("pane", light.pane)
 	if mat != null and ZONE_AIR.has(a_zone) and AIR_FADE.has(suffix):
 		mat.set_shader_parameter("fade", AIR_FADE[suffix])
 		mat.set_shader_parameter("mist", AIR_MIST[suffix])

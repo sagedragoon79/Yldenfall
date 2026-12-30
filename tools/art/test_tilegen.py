@@ -3333,6 +3333,58 @@ def test_the_shipped_three_mouths_are_fresh_and_keyed():
         assert warm < 10, f"the streak under mouth {cx} glows ({warm} px)"
 
 
+def _roottown():
+    from PIL import Image
+    import town_backdrop as town
+    return town, {k: np.array(Image.open(town.BG / f"roottown_{k}.png").convert("RGBA")) for k in ("far", "ridge", "mid")}
+
+
+def test_the_shipped_hearthroot_streets_backdrop_is_fresh():
+    """What stands behind Hearthroot's streets (bible 12.275) is what its script makes."""
+    town, shipped = _roottown()
+    for name, im in town.street("hearthroot").items():
+        assert shipped[name].tobytes() == im.convert("RGBA").tobytes(), f"roottown_{name}.png is stale: run town_backdrop.py"
+
+
+def test_the_yldens_roots_stand_over_hearthroots_roofs():
+    """The upper half of the view, flat dusk until pass 850, holds the roots, and one wide gap of open sky (bible 12.275)."""
+    town, shipped = _roottown()
+    ridge = shipped["ridge"][..., 3] > 0
+    air = ridge[164:480]       # from under the vault's crown to the roofs, in canvas rows
+    assert air.mean() > 0.35, f"the roots fill {air.mean():.2f} of the air"
+    open_sky = ~air.any(0)
+    twice, run, widest = np.concatenate([open_sky, open_sky]), 0, 0
+    for o in twice:
+        run = run + 1 if o else 0
+        widest = max(widest, run)
+    assert 300 <= widest <= 600, f"one gap of open sky, {widest} px wide"
+    # Nothing of it ends in the air: every column of root at the vault runs down from behind the stone.
+    assert ridge[110:164].any(1).all(), "the roots go up behind the vault"
+
+
+def test_hearthroots_windows_are_its_light():
+    """Its lit panes are the one color the haze leaves alone, and no sunlit roof tile is painted in it (bible 12.275)."""
+    town, shipped = _roottown()
+    pane = {k: (shipped[k][..., :3] == town.PANE).all(-1) & (shipped[k][..., 3] > 0) for k in ("ridge", "mid")}
+    assert pane["ridge"].sum() > 1500 and pane["mid"].sum() > 200, "windows are lit in both rows"
+    assert max(p.mean() for p in pane.values()) < 0.004, "and they are windows, not walls or roofs"
+    text = (town.ROOT / "shaders" / "atmosphere.gdshader").read_text(encoding="utf8")
+    assert "vec3({:.1f}, {:.1f}, {:.1f})".format(*town.PANE) in text, "the shader keeps that color lit"
+
+
+def test_the_shipped_hearth_doors_are_fresh_and_keyed():
+    """The Reeve's Hall's and the temple's doors (bible 12.275) are what their script makes, on their sills, with no key left."""
+    from PIL import Image
+    import hearth_doors
+    shipped = np.array(Image.open(hearth_doors.OUT).convert("RGBA"))
+    assert shipped.tobytes() == hearth_doors.sheet().tobytes(), "hearth_doors.png is stale: run hearth_doors.py"
+    r, g, b, a = (shipped[..., i].astype(int) for i in range(4))
+    assert not ((a > 0) & (np.minimum(r, b) - g > 40)).any(), "their key is on them"
+    wide = hearth_doors.CELL[0]
+    for i in range(2):
+        assert (a[-1, wide * i:wide * (i + 1)] > 0).sum() > wide * 0.5, f"door {i} stands on its sill"
+
+
 def test_the_shipped_still_flood_and_throne_are_fresh():
     """Thane Vorrund's window and throne (bible 12.252) are what their script makes, with no key left on them."""
     from PIL import Image

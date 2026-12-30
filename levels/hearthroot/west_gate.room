@@ -6,6 +6,8 @@ sign: 8, 30, Hearthroot, the root town.|Press Up to read signs, talk to people a
 npc: 30, 30, townsfolk_gate
 door: 1, hearthroot/plaza, 1
 backdrop: roottown
+shafts: none
+bare: 0, 2, 59, 13
 prop: 27, 30, scatter_hearthroot_spear_rack
 prop: 33, 30, scatter_hearthroot_notices
 prop: 38, 30, scatter_hearthroot_hay

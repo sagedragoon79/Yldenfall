@@ -13,6 +13,8 @@ prop: 48, 30, shop_cartographer
 door: 1, hearthroot/plaza, 2
 door: 2, hearthroot/east_gate, 1
 backdrop: roottown
+shafts: none
+bare: 0, 2, 59, 13
 prop: 6, 30, scatter_hearthroot_barrels
 prop: 18, 30, scatter_hearthroot_bread_table
 prop: 30, 30, scatter_hearthroot_flowers

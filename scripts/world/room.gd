@@ -275,12 +275,14 @@ func build(text: String) -> void:
 
 	# Volumetric light shafts raking down the open air (design bible 12.17), drawn
 	# behind the tiles so solid geometry occludes them and in front of the backdrop.
-	var shaft := LightShaft.new()
-	shaft.name = "LightShaft"
-	shaft.zone = zone
-	shaft.room_size = Vector2(size_tiles * TILE)
-	shaft.seed = id.hash()
-	add_child(shaft)
+	# None fall under a whole vault (header `shafts: none`, 12.275): no gap lets them in.
+	if String(header.get("shafts", "")) != "none":
+		var shaft := LightShaft.new()
+		shaft.name = "LightShaft"
+		shaft.zone = zone
+		shaft.room_size = Vector2(size_tiles * TILE)
+		shaft.seed = id.hash()
+		add_child(shaft)
 
 	# Which cells look like ground, so each wall tile can match its neighbours.
 	var amber := _amber_on()
@@ -527,6 +529,7 @@ func build(text: String) -> void:
 			var marker := DoorMarker.new()
 			marker.zone = zone
 			marker.door = n
+			marker.leads_to = parts[1].strip_edges()
 			_spawn(marker, Vector2((r.position.x + r.size.x * 0.5) * TILE, r.end.y * TILE))
 
 	for spec: String in lists.get("label", []):

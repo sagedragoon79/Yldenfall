@@ -483,6 +483,74 @@ def marsh_leaner():
     return _near_tree((374, 30, 662, 384), 1.6)
 
 
+def _cottage(d, x, foot, wide, tall, pitch, panes):
+    """A small house of the root quarter: (`panes` are its lit windows, from its left foot)."""
+    d.rectangle((x, foot - tall, x + wide, foot), fill=(122, 106, 90, 255))
+    d.polygon([(x - 7, foot - tall + 3), (x + wide // 2, foot - tall - pitch), (x + wide + 7, foot - tall + 3)], fill=(150, 74, 48, 255))
+    for px, py in panes:
+        d.rectangle((x + px, foot - py, x + px + 8, foot - py + 12), fill=(244, 196, 84, 255))
+
+
+ROOT, ROOT_LIT = (98, 74, 60, 255), (124, 96, 74, 255)
+
+
+def root_arch():
+    """Hearthroot's far side: one root of the Ylden arches over the roofs, with a street on its back (12.275)."""
+    im = Image.new("RGBA", (512, 512), KEY)
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 0), (128, 0), (150, 76), (206, 126), (290, 150), (372, 176), (430, 236), (462, 330), (488, 430), (511, 511),
+               (366, 511), (376, 420), (352, 330), (306, 272), (236, 244), (150, 232), (84, 190), (30, 120), (0, 60)], fill=ROOT)
+    d.line([(150, 226), (116, 300), (128, 380), (96, 511)], fill=ROOT, width=30, joint="curve")
+    d.line([(20, 90), (110, 170), (240, 200), (346, 236), (410, 330), (430, 500)], fill=ROOT_LIT, width=12, joint="curve")
+    _cottage(d, 168, 124, 46, 40, 34, ((8, 28), (28, 28)))
+    _cottage(d, 232, 144, 58, 56, 40, ((8, 44), (34, 44), (22, 22)))
+    _cottage(d, 306, 162, 44, 38, 32, ((16, 28),))
+    _cottage(d, 366, 196, 40, 48, 36, ((8, 36), (22, 18)))
+    for x, y in ((250, 214), (300, 222), (196, 200), (394, 300), (410, 360), (404, 420)):
+        d.rounded_rectangle((x, y, x + 11, y + 17), 5, fill=(244, 196, 84, 255))
+    for x, n in ((180, 60), (214, 96), (262, 66), (300, 110), (330, 60)):
+        d.line([(x, 246), (x + 3, 246 + n)], fill=ROOT, width=5)
+        if n > 90:
+            d.rectangle((x - 3, 246 + n, x + 9, 262 + n), fill=(244, 196, 84, 255))
+    return im
+
+
+def root_tower():
+    """And another comes down like a tower, its rooms cut in it, tier over tier."""
+    im = Image.new("RGBA", (464, 576), KEY)
+    d = ImageDraw.Draw(im)
+    d.polygon([(110, 0), (372, 0), (336, 90), (318, 200), (326, 320), (356, 430), (440, 575), (24, 575), (116, 440), (150, 330), (158, 200), (142, 90)], fill=ROOT)
+    d.line([(320, 150), (382, 100), (463, 84)], fill=ROOT, width=30, joint="curve")
+    d.line([(156, 260), (96, 236), (52, 272), (40, 330)], fill=ROOT, width=20, joint="curve")
+    d.line([(190, 0), (206, 180), (196, 340), (150, 575)], fill=ROOT_LIT, width=16, joint="curve")
+    for y, x0, x1 in ((176, 136, 344), (306, 128, 350), (430, 100, 380)):
+        d.rectangle((x0, y, x1, y + 8), fill=(140, 100, 66, 255))
+    _cottage(d, 330, 176, 50, 50, 38, ((10, 38), (30, 38)))
+    _cottage(d, 96, 306, 52, 46, 36, ((10, 34), (30, 34)))
+    _cottage(d, 344, 430, 58, 58, 42, ((8, 44), (36, 44), (22, 22)))
+    for x, y in ((190, 128), (230, 120), (270, 132), (196, 252), (240, 246), (286, 256), (178, 380), (226, 372), (276, 382), (306, 378)):
+        d.rounded_rectangle((x, y, x + 13, y + 22), 6, fill=(244, 196, 84, 255))
+    return im
+
+
+def hearth_doors():
+    """The two great doors on the Fountain Plaza, the Reeve's Hall's and the temple's, 64 by 80 world px each."""
+    im = Image.new("RGBA", (320, 192), KEY)
+    d = ImageDraw.Draw(im)
+    for i, (x, leaf) in enumerate(((16, (110, 62, 40, 255)), (176, (62, 78, 92, 255)))):
+        d.polygon([(x, 191), (x, 74), (x + 20, 42), (x + 64, 24), (x + 108, 42), (x + 128, 74), (x + 128, 191)], fill=(140, 124, 104, 255))
+        d.rounded_rectangle((x + 32, 72, x + 96, 240), 32, fill=leaf)
+        d.line([(x + 64, 74), (x + 64, 191)], fill=(50, 34, 30, 255), width=2)
+        d.rectangle((x + 24, 186, x + 104, 191), fill=(170, 154, 130, 255))
+        if i == 0:
+            d.polygon([(x + 52, 62), (x + 64, 34), (x + 76, 62)], fill=(214, 164, 70, 255))
+        else:
+            d.ellipse((x + 50, 36, x + 78, 64), outline=(196, 206, 204, 255), width=4)
+        for lx in (x + 11, x + 107):
+            d.rectangle((lx, 104, lx + 9, 122), fill=(244, 196, 84, 255))
+    return im
+
+
 def amber():
     """A pool of the Heartwood's sap, set hard: its worn top edge, honey under it and dark at the foot."""
     im = Image.new("RGBA", (512, 128), KEY)
@@ -510,6 +578,12 @@ NEAR_TREE = ("One huge ancient dead bog tree, {what}, a side-scroller parallax l
     "Dim and low in contrast, softly lit along the upper left edges. No leaves, no lights, no water, no ground." + KEYED + STYLE)
 NEAR_USE = ("the same tree painted too small and enlarged, on a flat magenta key: keep its exact outline, size, place, colours and hanging moss, "
             "and paint it again with fine one-pixel detail instead of the coarse blocks")
+
+ROOT_WORDS = ("The far side of an old town built on the roots of a world tree, one large piece of a side-scroller parallax layer, painted exactly over the blockout. {what} "
+    "The windows glow warm amber. Deep grooved brown bark with moss on its upper edges, lit softly from the upper left, dark along its undersides. "
+    "Large calm shapes with fine one-pixel detail, never blocky. No leaves, no sky, no ground, no people." + KEYED + STYLE)
+ROOT_USE = ("blockout at final size on a flat magenta key: keep the exact outline of the root (brown), the houses with their red roofs, "
+            "and every lit window (yellow) where it is, and paint the finished picture over it")
 
 SPECS = {
     "marsh_chapel": (marsh_chapel, MARSH_WORDS.format(middle="In the middle plane stands a small old stone chapel, sunk to its eaves and leaning, with one tall pointed slate steeple and one narrow open window, beside it "
@@ -598,6 +672,17 @@ SPECS = {
         "blockout at final size on a flat green key: keep the exact narrow width, height and place of the two pillars (slate blue) and their crystals (magenta), and paint the finished pillars over it"),
     "marsh_hollow": (marsh_hollow, NEAR_TREE.format(what="broken off with a jagged splintered top, with one deep dark hollow in its trunk and two short limbs"), NEAR_USE),
     "marsh_leaner": (marsh_leaner, NEAR_TREE.format(what="tall and bare, leaning to the right, its trunk twisted, with two crooked limbs near its top"), NEAR_USE),
+    "root_arch": (root_arch, ROOT_WORDS.format(what="One colossal ancient tree root, as thick as a house, comes down from the top left corner, arches over to the right like a natural bridge and plunges down to the bottom right corner; a thinner root drops from it at the left. "
+        "On the back of the arch stands a crooked row of exactly four small old timber-framed houses with steep red tile roofs and little chimneys, joined by a wooden walkway with a rail. "
+        "Small round-topped windows are cut into the flank of the root itself. Thin rootlets hang under the arch, and two of them carry one small amber lantern each at the end."), ROOT_USE),
+    "root_tower": (root_tower, ROOT_WORDS.format(what="One colossal ancient tree root comes straight down from the top edge like a tower, narrow at its waist and spreading wide in gnarled buttress roots at the bottom. One side root leaves it to the right near the top, another curls down at the left. "
+        "A whole quarter of a town is carved into it: three tiers of round-topped windows are cut into the bark, each tier over a narrow wooden gallery with a rail that runs round the root, and exactly three small timber-framed houses with steep red tile roofs cling to its sides on those galleries. Short ladders join the galleries."), ROOT_USE),
+    "hearth_doors": (hearth_doors,
+        "Two separate old stone doorways of a medieval town, standing side by side with a wide gap between them, each painted exactly over its blockout and seen strictly from the front. "
+        "Each is a thick arch of small worn warm grey-brown stone blocks with chips, moss and fine cracks, with a pair of closed heavy wooden door leaves and one worn stone step, and one small iron lantern with an amber flame on each side of the arch. "
+        "The left one is the hall of the town's reeve: carved dark red-brown oak leaves with iron straps and ring handles, and one golden carved leaf on the stone over the arch. "
+        "The right one is a temple: slate-blue painted leaves carved with rings like the rings of a cut tree, and one pale stone ring set over the arch. Finest one-pixel detail, never blocky." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline, size and place of the two doorways, their leaves, the gold leaf, the pale ring and the four lanterns (yellow), and paint the finished doorways over it"),
     "hard_amber": (amber,
         "A long level slab of tree sap that has hardened into solid translucent amber, seen strictly from the side in cross section, painted exactly over the blockout, filling the whole canvas from edge to edge. "
         "Its top edge is a worn, polished, dimly lit crust. Under it the amber is deep honey brown and grows steadily darker to near-black umber at the bottom. "
@@ -658,8 +743,9 @@ SPECS = {
 
 # Pictures that must sit beside a finished one. What they are shown of it is a swatch of its bark,
 # moss and reeds: shown the whole picture, PixelLab painted its layout over again.
-SWATCH = {"marsh_fallen": "marsh_swatch", "marsh_graves": "marsh_swatch"}
+SWATCH = {"marsh_fallen": "marsh_swatch", "marsh_graves": "marsh_swatch", "root_arch": "town_swatch", "root_tower": "town_swatch"}
 MATCH = "a swatch of materials, not a layout: match its fine one-pixel grain, its thin dark outlines, its bark, hanging moss and reeds, and its grey tones"
+MATCHES = {"town_swatch": "a swatch of materials, not a layout: match its fine one-pixel grain, its thin dark outlines, its timber framing, red roof tiles, stone and lit windows"}
 
 
 def request(name):
@@ -675,7 +761,7 @@ def request(name):
         png = io.BytesIO()
         done.save(png, "PNG")
         refs.append({"image": {"type": "base64", "base64": base64.b64encode(png.getvalue()).decode(), "format": "png"},
-                     "size": {"width": done.width, "height": done.height}, "usage_description": MATCH})
+                     "size": {"width": done.width, "height": done.height}, "usage_description": MATCHES.get(SWATCH[name], MATCH)})
     return {"description": words, "image_size": dims, "no_background": False, "reference_images": refs}
 
 

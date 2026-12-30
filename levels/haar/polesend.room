@@ -27,7 +27,7 @@ prop: 9, 16, scatter_polesend_shrine
 prop: 12, 16, scatter_polesend_boat
 prop: 36, 16, scatter_polesend_mooring
 prop: 46, 16, scatter_polesend_ale
-prop: 64, 16, scatter_polesend_smoke_rack
+prop: 63, 16, scatter_polesend_smoke_rack
 prop: 58, 16, scatter_polesend_eel_traps
 prop: 74, 16, scatter_polesend_reeds
 prop: 77, 16, scatter_polesend_pole_rack

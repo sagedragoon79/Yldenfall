@@ -5334,7 +5334,7 @@ The pass 839 grade named Hearthroot's plaza the weakest frame. Since every town 
 
 The rule: when a room's surroundings are painted, its landmark is painted next, at the same grain. A picture in coarser marks than its neighbors is a clash of styles too.
 
-- **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open.
+- **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open. (Both done in pass 850, 12.275.)
 
 Judged by eye at 1x beside the frame from before, dry and with all three springs (`shots/pass-840-three-mouths.png`). `tests/test_spring_wall.gd`, and `test_the_shipped_three_mouths_are_fresh_and_keyed` in `tools/art/test_tilegen.py`.
 
@@ -5547,6 +5547,25 @@ the feet planted, then snapped to a standing pose. All of it is remade in PixelL
 A prompt that says "cut" draws a sword into his hand, which the game draws itself, so these ask for an empty fist.
 Judged frame by frame in the game with the sword drawn (`--shot-pose=run:3:armed` holds a frame with the blade in his fist). Tests:
 `test_the_hero_moves_through_the_air_and_out_of_a_cut` and `test_feel_lab_links_a_turn_a_stop_and_a_landing`.
+
+### 12.275 Hearthroot lies under the Ylden's roots (pass 850)
+
+The pass 849 grade named the Fountain Plaza (`hearthroot/plaza`) the weakest frame: "flat brown sky under a stone ceiling", light shafts that "fall out of solid masonry", tiny banners along the vault, doors that were "flat dark slabs", and houses in one brown range. The town has been "a stone town carved into the roots" since section 3, and no root of any size was in sight. The West Gate, Market Row and the East Gate share the backdrop, so they change with it.
+
+- **Two great roots stand over the far roofs** (`roots` in `town_backdrop.py`, two PixelLab pictures). One comes down like a tower, with three galleries of lit windows cut in it and houses hung on its sides. The other arches away from behind it, with a street of four houses on its back and lanterns under it. Past them is one wide gap of open dusk.
+- **The dusk is light again.** The painted sky was always amber; the haze took it to brown. The town's far layer has a fainter haze of its own (`Backdrop.TOWN_LIGHT`), and its glow stands higher, behind the roots, so they are dark on light.
+- **The windows are the town's light.** Every lit pane is painted in one color (`Backdrop.PANE`), and the haze leaves that color alone. The roof tiles that had been taken for windows, and gilded, are tiles again.
+- **No shaft falls from a whole vault** (header `shafts: none`), and nothing small hangs at its crown (`bare:`), 25 tiles over the street.
+- **The two great doors are painted** (`tools/art/hearth_doors.py`, `DoorMarker.PAINTED`): the Reeve's Hall's in carved red oak under a gold leaf, the temple's in slate blue under a pale ring. Their lanterns light the stone. They stand 85 px tall where the drawn ones stood 56, and open as they did.
+- **Four towns' far rows meet themselves.** Sylvarre's, Polesend's, Carillon's and Kettleforge's were cut through a house where the layer repeats. `tests/test_town_dressing.gd` was written to catch that (12.255), but it was never in the runner's list, so it had never run. It runs now, and `test_every_suite_is_in_the_runners_list` holds every suite to the list. It found three props out of place too, in the plaza, Amberlee and Polesend, and they are moved.
+
+No layout, door, timing or number changed.
+
+The rule: when a frame's sky is empty, ask what the place's own story says is up there, and paint that.
+
+- **Not done here.** The other towns' windows still dim with the haze. The roots stand at one distance; the vault's stair-stepped shoulders are as they were.
+
+Judged by eye at 1x beside the frame from before (`shots/pass-850-fountain-plaza.png`), at six places in the four streets, and in the five other towns touched. `test_the_yldens_roots_stand_over_hearthroots_roofs`, `test_hearthroots_windows_are_its_light`, `test_the_shipped_hearthroot_streets_backdrop_is_fresh` and `test_the_shipped_hearth_doors_are_fresh_and_keyed` in `tools/art/test_tilegen.py`; `test_hearthroots_vault_lets_no_light_through`, `test_hearthroots_windows_and_dusk_are_its_light` and `test_the_plazas_two_doors_are_painted` in `tests/test_town_dressing.gd`.
 
 ## 13. Asset Production Plan
 
