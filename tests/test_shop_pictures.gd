@@ -88,7 +88,8 @@ func test_the_shop_shows_what_it_sells() -> void:
 	check(Menus.open_shop(arena.get_tree(), "hearthroot_arms", p), "the arms shop opens")
 	check(menu.portrait == "arms_dealer" and menu.shows_portrait(), "with its keeper's portrait (%s)" % menu.portrait)
 	var frame := menu.portrait_frame()
-	check(menu.panel.encloses(frame.grow(1)) and frame.size.x == UiArt.PORTRAIT_SIZE + ListMenu.PORTRAIT_PAD * 2.0, "framed inside the panel's corner (%s)" % frame)
+	check(frame.position.x > menu.panel.position.x and frame.end.x < menu.panel.end.x and frame.size.x == UiArt.PORTRAIT_SIZE + ListMenu.PORTRAIT_PAD * 2.0, "framed at the panel's right (%s)" % frame)
+	check(frame.position.y == menu.panel.position.y - ListMenu.PORTRAIT_RISE and frame.position.y > 0.0 and frame.end.y < menu.rows_top(), "its head over the panel's edge, its foot clear of the first row (%s)" % frame)
 	check(menu.panel.position.x + 14.0 + menu.subtitle_width() <= frame.position.x - 4.0, "the greeting wraps before the portrait (%.0f wide)" % menu.subtitle_width())
 	check(menu.has_icons(), "its rows carry icons")
 	var top := 100.0
@@ -253,7 +254,7 @@ func test_a_ware_is_weighed_against_what_you_wear() -> void:
 	await frames(2)
 	var counter := menu.counter_rect()
 	check(menu.compare_shown() == menu.rows[menu.cursor].compare and not menu.compare_shown().is_empty(), "the chosen ware's comparison is on the counter")
-	var side := UiArt.ICON_SIZE * ListMenu.COUNTER_SCALE
+	var side := UiArt.WARE_SIZE
 	var table := menu.compare_rect(counter)
 	check(menu.counter_center(counter).x + side * 0.5 < table.position.x and counter.encloses(table), "the ware stands left of its table (%s, %s)" % [menu.counter_center(counter), table])
 	var lay := menu.compare_layout(table)
@@ -274,11 +275,114 @@ func test_a_ware_is_weighed_against_what_you_wear() -> void:
 	for line: Dictionary in long_lay.lines:
 		check(line.y - 9.0 >= menu.counter_rect().position.y and line.y + 2.0 <= menu.counter_rect().end.y, "and none runs off the counter (%.0f)" % line.y)
 	menu.close()
-	# A ware with nothing to weigh keeps the middle of the counter.
+	# A ware with nothing to weigh leaves the shelves behind it in the light.
 	check(Menus.open_shop(arena.get_tree(), "hearthroot_charts", p), "the chart shop opens")
 	await frames(2)
-	check(menu.compare_shown().is_empty() and menu.counter_center(menu.counter_rect()) == menu.counter_rect().get_center(), "a chart stands in the middle, alone")
+	check(menu.compare_shown().is_empty() and menu.counter_center(menu.counter_rect()).x == roundf(menu.counter_rect().position.x + menu.counter_rect().size.x * ListMenu.COMPARE_ICON_AT), "a chart stands under the same lamp, alone")
 	menu.close()
 	menu.queue_free()
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("### 12.93") and bible.contains("`test_a_ware_is_weighed_against_what_you_wear`"), "the bible names the test")
+
+
+## Pass 842 (bible 12.265): the pass 841 grade named the shop the weakest frame:
+## "generic, a large dead area, a coarse shirt icon". A ware stands on the shop's own
+## counter as a painting, in front of what that trade keeps on its shelves.
+func test_a_ware_stands_painted_on_the_shops_own_counter() -> void:
+	var room := make_room(grid_rows(12, 8))
+	var p := make_player(room, Vector2i(4, 6))
+	p.gold = 9000
+	GameState.set_flag("spring:sky")
+	var menu := ListMenu.new()
+	arena.add_child(menu)
+	await frames(2)
+	var sheet := UiArt.ware_texture().get_image()
+	var stood := 0
+	var trades := {}
+	for shop_id: String in GameData.table("shops"):
+		check(Menus.open_shop(arena.get_tree(), shop_id, p), "%s opens" % shop_id)
+		check(menu.trade == Menus.trade(shop_id) and ListMenu.COUNTERS.has(menu.trade), "%s has a wall of its trade (%s)" % [shop_id, menu.trade])
+		trades[menu.trade] = true
+		for i in menu.rows.size():
+			menu.cursor = i
+			var r := menu.counter_rect()
+			if r == Rect2():
+				continue
+			var id := menu.counter_item()
+			if not check(UiArt.has_ware(id), "%s has a painting to stand on %s's counter" % [id, shop_id]):
+				continue
+			stood += 1
+			# Its foot is on the counter's top, all of it is in the picture, and the art's last row has paint in it.
+			var foot := menu.counter_top(r)
+			check(foot - UiArt.WARE_SIZE >= r.position.y and foot < r.end.y - 3.0, "%s stands whole on %s's counter (%.0f in %s)" % [id, shop_id, foot, r])
+			var from := menu.counter_window(r)
+			check(Rect2(Vector2.ZERO, ListMenu.COUNTERS[menu.trade].get_size()).encloses(from) and from.size == r.size * 2.0, "the wall fills the counter at 2x (%s)" % from)
+			check(is_equal_approx((from.position.y + (foot - r.position.y) * 2.0) * 0.5, ListMenu.COUNTER_TOP), "and its painted top is under the ware's foot")
+			var cell := UiArt.ware_region(id)
+			var paint := 0
+			for x in int(cell.size.x):
+				paint += int(sheet.get_pixel(int(cell.position.x) + x, int(cell.end.y) - 1).a > 0.5)
+			check(paint > 0, "%s's painting reaches its cell's foot, so it does not float" % id)
+		menu.close()
+	check(stood >= 25 and trades.size() == 3, "wares stand on the counters of three trades (%d, %s)" % [stood, trades.keys()])
+	check(Menus.trade("kettleforge_smith") == "arms" and Menus.trade("spires_scrolls") == "charts" and Menus.trade("hearthroot_items") == "goods", "a smith, a scribe and a grocer")
+	check(menu.trade == "goods" or Menus.open_shop(arena.get_tree(), "hearthroot_items", p), "the trade is set on each open")
+	menu.close()
+	menu.queue_free()
+
+
+## The carved frame (bible 12.265) closes round every panel the game opens, at the
+## painting's own density, and stays on the screen and off the words.
+func test_the_carved_frame_closes_round_every_panel() -> void:
+	var menu := ListMenu.new()
+	arena.add_child(menu)
+	await frames(1)
+	var screen := Rect2(0, 0, 640, 360)
+	var art := Rect2(Vector2.ZERO, ListMenu.FRAME.get_size())
+	var game: Script = load("res://scripts/game.gd")
+	var consts := game.get_script_constant_map()
+	for panel: Rect2 in [ListMenu.PANEL, consts.TITLE_PANEL, consts.PRACTICE_PANEL]:
+		menu.panel = panel
+		var outer := panel.grow(ListMenu.FRAME_OUT)
+		check(screen.encloses(outer), "the frame is on the screen (%s)" % outer)
+		var length := [0.0, 0.0, 0.0, 0.0]
+		for piece: Dictionary in menu.frame_pieces():
+			var at: Rect2 = piece.at
+			var from: Rect2 = piece.from
+			check(outer.encloses(at) and art.encloses(from) and from.size == at.size * 2.0, "a piece at 2x, inside the frame (%s from %s)" % [at, from])
+			if at.position.y == outer.position.y:
+				length[0] += at.size.x
+			if at.end.y == outer.end.y:
+				length[1] += at.size.x
+			if at.position.x == outer.position.x:
+				length[2] += at.size.y
+			if at.end.x == outer.end.x:
+				length[3] += at.size.y
+		check(length == [outer.size.x, outer.size.x, outer.size.y, outer.size.y], "each side is covered once, from corner to corner (%s round %s)" % [length, outer])
+	check(ListMenu.FRAME_BAND - ListMenu.FRAME_OUT <= 6.0, "the band stops short of the chosen row")
+	menu.queue_free()
+
+
+## The hardened sap (bible 4.4 and 12.265) is one painted pool, not a tile repeated:
+## its crust is on top, and neighbors show neighboring parts of the painting.
+func test_hardened_sap_is_one_painted_pool() -> void:
+	GameState.set_flag("spring:heartwood")
+	var room := Room.from_file("res://levels/heartwood/amberlee.room", "heartwood/amberlee")
+	arena.add_child(room)
+	await frames(2)
+	var found := room.find_children("*", "HardAmber", true, false)
+	if not check(found.size() == 1, "Amberlee's sap has set hard"):
+		return
+	var amber := found[0] as HardAmber
+	check(amber.cells.size() == 14, "all of the pool (%d)" % amber.cells.size())
+	var art := Rect2(Vector2.ZERO, HardAmber.ART.get_size())
+	for c: Vector2i in amber.cells:
+		var w := amber.window(c)
+		check(art.encloses(w) and w.size == Vector2.ONE * Room.TILE * 2.0, "a cell shows its part at 2x (%s)" % w)
+		check((w.position.y == 0.0) == (not amber.cells.has(c + Vector2i.UP)), "the crust is on the top row alone")
+		if amber.cells.has(c + Vector2i.RIGHT):
+			check(amber.window(c + Vector2i.RIGHT).position.x == w.end.x, "the picture runs on into the next cell")
+		if amber.cells.has(c + Vector2i.DOWN):
+			check(amber.window(c + Vector2i.DOWN).position == Vector2(w.position.x, w.end.y), "and down into the one below")
+		check(room.is_solid_at(Vector2(c) * Room.TILE + Vector2(8, 8)), "and you stand on it")
+	room.queue_free()

@@ -2006,3 +2006,121 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-29,generate-image-v2,scenery/great_furnace/paint,25.0 generations,"done 92a18b9b-0c17-4dad-827c-9d97fe8c5189, 1 image(s)","great_furnace, over a blockout on a magenta key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/dwarf_works/paint,25.0 generations,"done 0c593366-258e-46d9-9cc4-1a9d178f29bd, 1 image(s)","dwarf_works, over a blockout on a magenta key. Subscription generations"
 2026-12-29,generate-image-v2,scenery/great_crucible/paint,25.0 generations,"done 6343c994-8182-420a-a557-31d6e74fd2c1, 1 image(s)","great_crucible, over a blockout on a magenta key. Subscription generations"
+2026-12-29,portrait-character-pro,shop/keepers/amberlee_armorer,?,queued 5300932f-4d54-4c2d-9428-7f71e6542d19,amberlee_armorer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/arms_dealer,?,queued 5ffbf653-d714-429f-8384-68365471cd57,arms_dealer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/arms_dealer,15.0 generations,"done 5ffbf653-d714-429f-8384-68365471cd57, 1 image(s)",arms_dealer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/amberlee_armorer,15.0 generations,"done 5300932f-4d54-4c2d-9428-7f71e6542d19, 1 image(s)",amberlee_armorer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/hearthroot_dyer,?,queued b76f2f0b-90d3-4426-9b30-58870cb4d7ae,hearthroot_dyer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/hearthroot_cartographer,?,queued 9d67c8cc-5107-4a8a-8916-7f024549325b,hearthroot_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/sylvarre_grocer,?,queued 3d246fe1-fbeb-4e78-99fb-efb4f6ae8d4d,sylvarre_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/amberlee_grocer,?,queued f1fe51ad-e517-4f3e-b92f-acde5f1b03e0,amberlee_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_cartographer,?,queued af053010-fb8a-47bb-a536-1f638861296a,kettleforge_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_smith,?,queued 15f54afc-e048-4ea2-b310-a9ae350f21a4,kettleforge_smith: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/merchant,?,queued 989ea0b1-e0da-4fe3-98af-d8817fbaee19,merchant: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_grocer,?,queued e81f1655-50b6-426e-ad9d-ecdde11dbbe5,kettleforge_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/amberlee_grocer,15.0 generations,"done f1fe51ad-e517-4f3e-b92f-acde5f1b03e0, 1 image(s)",amberlee_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_smith,15.0 generations,"done 15f54afc-e048-4ea2-b310-a9ae350f21a4, 1 image(s)",kettleforge_smith: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/sylvarre_cartographer,?,queued b06af9b8-0ac2-4b2d-b6d0-541d8f35042a,sylvarre_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_armorer,?,queued 2fedc62b-52c3-4b63-82d4-dfb4a3406700,spires_armorer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/hearthroot_cartographer,15.0 generations,"done 9d67c8cc-5107-4a8a-8916-7f024549325b, 1 image(s)",hearthroot_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_scribe,?,queued b329d0ef-087b-45e1-8c6b-5c65ac571328,spires_scribe: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/long_sword,?,queued ac73be24-50ca-43e9-b645-4cb893c6f319,long_sword: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/ointment,?,queued 7b2a061f-5330-419f-87dd-9de77d138ac2,ointment: a ware for the shop's counter. Subscription generations
+2026-12-29,generate-image-v2,shop/counter_arms/paint,?,queued 9410a5e0-f6ef-42ef-982a-cb93c13f3488,"counter_arms, over a blockout. Subscription generations"
+2026-12-29,portrait-character-pro,shop/keepers/hearthroot_dyer,15.0 generations,"done b76f2f0b-90d3-4426-9b30-58870cb4d7ae, 1 image(s)",hearthroot_dyer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/leather_armor,?,queued 34499b8d-acba-4c75-be70-43f20be393ec,leather_armor: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_grocer,?,queued a00eac04-8a87-4e27-b76d-15b80866c37d,spires_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_cartographer,15.0 generations,"done af053010-fb8a-47bb-a536-1f638861296a, 1 image(s)",kettleforge_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/merchant,15.0 generations,"done 989ea0b1-e0da-4fe3-98af-d8817fbaee19, 1 image(s)",merchant: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/kettleforge_grocer,15.0 generations,"done e81f1655-50b6-426e-ad9d-ecdde11dbbe5, 1 image(s)",kettleforge_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_cartographer,?,queued 14b9c653-9f28-446e-ade6-84d575e4e734,spires_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/vorrhallow_cartographer,?,queued 4db43017-938d-42ed-a35f-436692cc9790,vorrhallow_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/sylvarre_grocer,15.0 generations,"done 3d246fe1-fbeb-4e78-99fb-efb4f6ae8d4d, 1 image(s)",sylvarre_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/long_sword,5.0 generations,"done ac73be24-50ca-43e9-b645-4cb893c6f319, 1 image(s)",long_sword: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/ointment,5.0 generations,"done 7b2a061f-5330-419f-87dd-9de77d138ac2, 1 image(s)",ointment: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/leather_armor,5.0 generations,"done 34499b8d-acba-4c75-be70-43f20be393ec, 1 image(s)",leather_armor: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/sylvarre_cartographer,15.0 generations,"done b06af9b8-0ac2-4b2d-b6d0-541d8f35042a, 1 image(s)",sylvarre_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_scribe,15.0 generations,"done b329d0ef-087b-45e1-8c6b-5c65ac571328, 1 image(s)",spires_scribe: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_armorer,15.0 generations,"done 2fedc62b-52c3-4b63-82d4-dfb4a3406700, 1 image(s)",spires_armorer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/spires_grocer,15.0 generations,"done a00eac04-8a87-4e27-b76d-15b80866c37d, 1 image(s)",spires_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/vorrhallow_cartographer,15.0 generations,"done 4db43017-938d-42ed-a35f-436692cc9790, 1 image(s)",vorrhallow_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,generate-image-v2,shop/counter_arms/paint,25.0 generations,"done 9410a5e0-f6ef-42ef-982a-cb93c13f3488, 1 image(s)","counter_arms, over a blockout. Subscription generations"
+2026-12-29,portrait-character-pro,shop/keepers/spires_cartographer,15.0 generations,"done 14b9c653-9f28-446e-ade6-84d575e4e734, 1 image(s)",spires_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,generate-image-v2,scenery/hard_amber/paint,?,queued 4cac3a7a-5a82-4079-b7ea-e301714a703e,"hard_amber, over a blockout on a magenta key. Subscription generations"
+2026-12-29,generate-image-v2,scenery/hard_amber/paint,15.0 generations,"done 4cac3a7a-5a82-4079-b7ea-e301714a703e, 1 image(s)","hard_amber, over a blockout on a magenta key. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/copper_key,?,queued 37d54e18-2c33-473e-8701-1771a0ad8a24,copper_key: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/polesend_grocer,?,queued 7ce4db8d-f28c-4774-99d1-faf22c02de4f,polesend_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,generate-image-v2,shop/frame/paint,?,queued 25ac5bdf-983a-4973-a8da-6343ce7db44e,"frame, over a blockout. Subscription generations"
+2026-12-29,portrait-character-pro,shop/keepers/lampwick_cartographer,?,queued f948216c-58e9-4891-a7f2-4860f4c1d95d,lampwick_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,generate-image-v2,shop/counter_charts/paint,?,queued af26c19c-38ba-432c-bf35-8747b587e616,"counter_charts, over a blockout. Subscription generations"
+2026-12-29,generate-image-v2,shop/counter_goods/paint,?,queued bf81924f-2d13-4e3d-81fb-084f7162a27f,"counter_goods, over a blockout. Subscription generations"
+2026-12-29,portrait-character-pro,shop/keepers/vorrhallow_keymaster,?,queued a37c30db-5a83-4626-a99c-5650f311dde2,vorrhallow_keymaster: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/lampwick_keymaster,?,queued d8550eb7-fe81-48ce-84b1-9770e2118091,lampwick_keymaster: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/polesend_scribe,?,queued 18fcccf3-7fd7-4d3e-a34a-cdd49c9c9813,polesend_scribe: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/copper_key,5.0 generations,"done 37d54e18-2c33-473e-8701-1771a0ad8a24, 1 image(s)",copper_key: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/small_shield,?,queued c20220ce-d696-41aa-be93-5c67182f53b8,small_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/polesend_grocer,15.0 generations,"done 7ce4db8d-f28c-4774-99d1-faf22c02de4f, 1 image(s)",polesend_grocer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/small_shield,5.0 generations,"done c20220ce-d696-41aa-be93-5c67182f53b8, 1 image(s)",small_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/dwarvish_broad_sword,?,queued 45a7beba-48e1-433c-a4e3-7b32b48b6dbb,dwarvish_broad_sword: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/silver_key,?,queued e54d51f7-55d2-489e-b5f7-445c5f3d89b3,silver_key: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/vorrhallow_keymaster,15.0 generations,"done a37c30db-5a83-4626-a99c-5650f311dde2, 1 image(s)",vorrhallow_keymaster: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/polesend_scribe,15.0 generations,"done 18fcccf3-7fd7-4d3e-a34a-cdd49c9c9813, 1 image(s)",polesend_scribe: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/thorn_key,?,queued ba0babdb-0fba-4be8-a0be-3b16a00b72dd,thorn_key: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/gold_key,?,queued 15b7b8cf-c3bc-44ed-a3a3-ec7b83f0bb24,gold_key: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/lampwick_keymaster,15.0 generations,"done d8550eb7-fe81-48ce-84b1-9770e2118091, 1 image(s)",lampwick_keymaster: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/mana_dew,?,queued 6eba7f2b-9769-4c50-be90-bd15743c8c40,mana_dew: a ware for the shop's counter. Subscription generations
+2026-12-29,portrait-character-pro,shop/keepers/lampwick_cartographer,15.0 generations,"done f948216c-58e9-4891-a7f2-4860f4c1d95d, 1 image(s)",lampwick_cartographer: a shopkeeper's bust from their own sprite. Subscription generations
+2026-12-29,generate-image-v2,shop/counter_goods/paint,25.0 generations,"done bf81924f-2d13-4e3d-81fb-084f7162a27f, 1 image(s)","counter_goods, over a blockout. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/life_fruit,?,queued 41725ad3-de6b-4b90-8f1e-9323fc280539,life_fruit: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/amber_band,?,queued 63a1b549-fcff-4614-b33b-ea40376a76dd,amber_band: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/dwarvish_broad_sword,5.0 generations,"done 45a7beba-48e1-433c-a4e3-7b32b48b6dbb, 1 image(s)",dwarvish_broad_sword: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/silver_key,5.0 generations,"done e54d51f7-55d2-489e-b5f7-445c5f3d89b3, 1 image(s)",silver_key: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/tonic,?,queued 518493a7-3726-4130-9143-689a7cbdd7d6,tonic: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/elixir,?,queued 6186ad2f-8d58-4b87-be0f-09a4ee990a2d,elixir: a ware for the shop's counter. Subscription generations
+2026-12-29,generate-image-v2,shop/counter_charts/paint,25.0 generations,"done af26c19c-38ba-432c-bf35-8747b587e616, 1 image(s)","counter_charts, over a blockout. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/hawthorn_spikes,?,queued 5c64a463-ff69-400b-907f-98760f71f1c6,hawthorn_spikes: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/thorn_key,5.0 generations,"done ba0babdb-0fba-4be8-a0be-3b16a00b72dd, 2 image(s)",thorn_key: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/riveted_coat,?,queued e3eb017c-d59b-4036-a5d0-c6cdbd6836f1,riveted_coat: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/gold_key,5.0 generations,"done 15b7b8cf-c3bc-44ed-a3a3-ec7b83f0bb24, 1 image(s)",gold_key: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/large_shield,?,queued 30f5126b-7f0f-4e84-b970-44aee2be5de5,large_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/mana_dew,5.0 generations,"done 6eba7f2b-9769-4c50-be90-bd15743c8c40, 1 image(s)",mana_dew: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/whetstone_ring,?,queued bf1930b4-f468-4e2e-8f2a-59721e4a7387,whetstone_ring: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/amber_band,5.0 generations,"done 63a1b549-fcff-4614-b33b-ea40376a76dd, 1 image(s)",amber_band: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/temper_1,?,queued be1caeb3-a1b2-4ad0-8d36-627627ba5700,temper_1: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/hawthorn_spikes,5.0 generations,"done 5c64a463-ff69-400b-907f-98760f71f1c6, 1 image(s)",hawthorn_spikes: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/temper_2,?,queued 439a66be-1eae-4b5c-a9f5-2a56136d4c03,temper_2: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/tonic,5.0 generations,"done 518493a7-3726-4130-9143-689a7cbdd7d6, 1 image(s)",tonic: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/stride_knot,?,queued 90d29faf-d31a-4ef3-b94f-5ec32b6b2317,stride_knot: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/elixir,5.0 generations,"done 6186ad2f-8d58-4b87-be0f-09a4ee990a2d, 1 image(s)",elixir: a ware for the shop's counter. Subscription generations
+2026-12-29,generate-image-v2,shop/frame/paint,25.0 generations,"done 25ac5bdf-983a-4973-a8da-6343ce7db44e, 1 image(s)","frame, over a blockout. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/moonthread_circlet,?,queued 0f5f6e49-91eb-4e49-9e89-6eaf4ab00c02,moonthread_circlet: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/stormglass_circlet,?,queued bc30477c-4365-4da1-9d09-57a088d9fcd8,stormglass_circlet: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/life_fruit,5.0 generations,"done 41725ad3-de6b-4b90-8f1e-9323fc280539, 2 image(s)",life_fruit: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/thistledown_cloak,?,queued 0b121c81-912e-484a-8c55-0f9c251bf8a6,thistledown_cloak: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/riveted_coat,5.0 generations,"done e3eb017c-d59b-4036-a5d0-c6cdbd6836f1, 1 image(s)",riveted_coat: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/hollowmist_cloak,?,queued 94f080d5-bda4-4283-8f19-8c634423f826,hollowmist_cloak: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/whetstone_ring,5.0 generations,"done bf1930b4-f468-4e2e-8f2a-59721e4a7387, 1 image(s)",whetstone_ring: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/full_plate,?,queued a8dd519e-f3d0-4dab-a11d-734a6d824519,full_plate: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/large_shield,5.0 generations,"done 30f5126b-7f0f-4e84-b970-44aee2be5de5, 2 image(s)",large_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/magic_shield,?,queued 1d83e9f9-b7d7-43f4-a96c-eee44cd6e195,magic_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/temper_1,5.0 generations,"done be1caeb3-a1b2-4ad0-8d36-627627ba5700, 1 image(s)",temper_1: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/fire_scroll,?,queued f0b76340-7427-40d4-856f-9c8b110c97d2,fire_scroll: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/temper_2,5.0 generations,"done 439a66be-1eae-4b5c-a9f5-2a56136d4c03, 1 image(s)",temper_2: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/wisplight_scroll,?,queued 93da8431-ed77-4443-99b9-b02d5cf7f091,wisplight_scroll: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/stormglass_circlet,5.0 generations,"done bc30477c-4365-4da1-9d09-57a088d9fcd8, 1 image(s)",stormglass_circlet: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/dewcatch_torc,?,queued cde4ab89-9fdd-4214-a985-eabe7ccd36cb,dewcatch_torc: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/stride_knot,5.0 generations,"done 90d29faf-d31a-4ef3-b94f-5ec32b6b2317, 2 image(s)",stride_knot: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/hollowmist_cloak,5.0 generations,"done 94f080d5-bda4-4283-8f19-8c634423f826, 2 image(s)",hollowmist_cloak: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/thistledown_cloak,5.0 generations,"done 0b121c81-912e-484a-8c55-0f9c251bf8a6, 2 image(s)",thistledown_cloak: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/chart,?,queued f03eca23-7b32-45f0-be97-8a275a4b3317,chart: a ware for the shop's counter. Subscription generations
+2026-12-29,generate-image-v2,shop/frame/paint,?,queued b27a2b4b-0699-40c7-bc4d-76fc4479cef1,"frame, over a blockout. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/full_plate,5.0 generations,"done a8dd519e-f3d0-4dab-a11d-734a6d824519, 1 image(s)",full_plate: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/magic_shield,5.0 generations,"done 1d83e9f9-b7d7-43f4-a96c-eee44cd6e195, 1 image(s)",magic_shield: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/fire_scroll,5.0 generations,"done f0b76340-7427-40d4-856f-9c8b110c97d2, 2 image(s)",fire_scroll: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/wisplight_scroll,5.0 generations,"done 93da8431-ed77-4443-99b9-b02d5cf7f091, 1 image(s)",wisplight_scroll: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/dewcatch_torc,5.0 generations,"done cde4ab89-9fdd-4214-a985-eabe7ccd36cb, 1 image(s)",dewcatch_torc: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/chart,5.0 generations,"done f03eca23-7b32-45f0-be97-8a275a4b3317, 1 image(s)",chart: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/moonthread_circlet,5.0 generations,"done 0f5f6e49-91eb-4e49-9e89-6eaf4ab00c02, 2 image(s)",moonthread_circlet: a ware for the shop's counter. Subscription generations
+2026-12-29,generate-image-v2,shop/frame/paint,25.0 generations,"done b27a2b4b-0699-40c7-bc4d-76fc4479cef1, 1 image(s)","frame, over a blockout. Subscription generations"
+2026-12-29,create-image-pro-flash,shop/wares/elven_plate,?,queued a8305982-ad0b-44a6-afe5-eac0c79de495,elven_plate: a ware for the shop's counter. Subscription generations
+2026-12-29,create-image-pro-flash,shop/wares/elven_plate,5.0 generations,"done a8305982-ad0b-44a6-afe5-eac0c79de495, 2 image(s)",elven_plate: a ware for the shop's counter. Subscription generations

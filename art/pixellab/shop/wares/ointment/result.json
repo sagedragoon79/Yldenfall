@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "7b2a061f-5330-419f-87dd-9de77d138ac2",
+ "status": "completed",
+ "created_at": "2026-12-30T04:12:34.209125+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one squat round wooden jar of thick green balm, its bark lid leaning against it, a strip of linen tied round the jar. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "6bb8146d-3e83-54b0-a479-aa9e96052f14",
+  "image_id": "6bb8146d-3e83-54b0-a479-aa9e96052f14",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/6bb8146d-3e83-54b0-a479-aa9e96052f14/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041248Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=a1c50a01f60c9588e130b68aebeb36f8f359d683e02409679ab7ba9ddb3fd38c",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "b2ce6eee-89a0-46fb-a8d0-2600cb0a67bc",
+  "billing_charged": true,
+  "source_image_id": "6bb8146d-3e83-54b0-a479-aa9e96052f14",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:12:34.246612+00:00"
+ }
+}

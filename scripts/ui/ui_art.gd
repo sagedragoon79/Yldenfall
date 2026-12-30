@@ -1,15 +1,20 @@
 class_name UiArt
 extends RefCounted
-## The menus' pictures (design bible 12.44): an icon for every item and a
-## portrait for every person with a look, both drawn by tools/art/icongen.py at
-## 2x density like the HUD's icons, so one texel is half a UI pixel.
+## The menus' pictures (design bible 12.44 and 12.265): an icon for every item,
+## drawn by tools/art/icongen.py, and, painted and packed by
+## tools/art/shop_pictures.py, a bust for every shopkeeper and what a counter's
+## wares look like up close. All at 2x density like the HUD's icons, so one texel
+## is half a UI pixel.
 
 const ICONS := "res://assets/ui/item_icons"
 const PORTRAITS := "res://assets/ui/portraits"
+const WARES := "res://assets/ui/wares"
 ## An icon's side in UI pixels.
 const ICON_SIZE := 14.0
 ## A portrait's side in UI pixels.
-const PORTRAIT_SIZE := 40.0
+const PORTRAIT_SIZE := 64.0
+## A painted ware's side in UI pixels. Its foot is on its cell's foot.
+const WARE_SIZE := 48.0
 ## A picture on a row you can't choose is drawn this faint.
 const DIM := Color(1, 1, 1, 0.4)
 
@@ -56,6 +61,33 @@ static func draw_icon(ci: CanvasItem, item_id: String, pos: Vector2, modulate :=
 	if not has_icon(item_id):
 		return false
 	ci.draw_texture_rect_region(icon_texture(), Rect2(pos.round(), Vector2.ONE * ICON_SIZE), icon_region(item_id), modulate)
+	return true
+
+
+## The painting an item shares: every chart is one map, half unrolled.
+static func ware_of(item_id: String) -> String:
+	return "chart" if item_id.begins_with("chart_") else item_id
+
+
+static func has_ware(item_id: String) -> bool:
+	var a := _atlas(WARES, "items")
+	return a.texture != null and a.index.has(ware_of(item_id))
+
+
+static func ware_region(item_id: String) -> Rect2:
+	return _region(_atlas(WARES, "items"), ware_of(item_id)) if has_ware(item_id) else Rect2()
+
+
+static func ware_texture() -> Texture2D:
+	return _atlas(WARES, "items").texture
+
+
+## Draws an item's painting with its top left corner at `pos`, WARE_SIZE UI pixels
+## square. Returns false, and draws nothing, for an item with none.
+static func draw_ware(ci: CanvasItem, item_id: String, pos: Vector2, modulate := Color.WHITE) -> bool:
+	if not has_ware(item_id):
+		return false
+	ci.draw_texture_rect_region(ware_texture(), Rect2(pos.round(), Vector2.ONE * WARE_SIZE), ware_region(item_id), modulate)
 	return true
 
 

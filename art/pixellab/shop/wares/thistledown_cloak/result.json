@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "0b121c81-912e-484a-8c55-0f9c251bf8a6",
+ "status": "completed",
+ "created_at": "2026-12-30T04:18:19.700480+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one hooded cloak of soft pale lilac cloth with a white thistledown collar, hanging on a wooden stand. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "ccdf40d4-0bde-5d7e-8cb0-9f3f685be9e4",
+  "image_id": "ccdf40d4-0bde-5d7e-8cb0-9f3f685be9e4",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/ccdf40d4-0bde-5d7e-8cb0-9f3f685be9e4/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041836Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=219b4351f3185f4969419a1ee73e1e71217471f801c9321463677c5c19ed83e0",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "5d563d20-4a1e-4b49-bbf6-a928c748a0da",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "ccdf40d4-0bde-5d7e-8cb0-9f3f685be9e4",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:18:19.730192+00:00"
+ }
+}

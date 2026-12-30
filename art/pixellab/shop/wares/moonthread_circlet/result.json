@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "0f5f6e49-91eb-4e49-9e89-6eaf4ab00c02",
+ "status": "completed",
+ "created_at": "2026-12-30T04:18:17.874649+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one slender elven circlet of twined silver threads with a pale blue moonstone at the brow. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "0f0361f0-31ad-50be-adde-4dfc5fe964a3",
+  "image_id": "0f0361f0-31ad-50be-adde-4dfc5fe964a3",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/0f0361f0-31ad-50be-adde-4dfc5fe964a3/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041941Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=7ab762a82512c293db863164bb97bf8fd2b41083d7d179cca201a11d18202dc7",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "7a7010dc-69ac-4993-9cd1-8d1a47c70c08",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "0f0361f0-31ad-50be-adde-4dfc5fe964a3",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:18:17.910988+00:00"
+ }
+}

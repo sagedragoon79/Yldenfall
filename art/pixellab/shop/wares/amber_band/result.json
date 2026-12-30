@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "63a1b549-fcff-4614-b33b-ea40376a76dd",
+ "status": "completed",
+ "created_at": "2026-12-30T04:17:56.659545+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one finger ring of old gold set with a large round piece of honey-colored amber. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "588f338c-4906-5d7c-8beb-7f4432b35bb6",
+  "image_id": "588f338c-4906-5d7c-8beb-7f4432b35bb6",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/588f338c-4906-5d7c-8beb-7f4432b35bb6/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041810Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=a12903ca81d3a2f0c890a702cac6eefa092bb9ab91f7ad98a721e48530cd3b94",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "e2eb9cb7-c3c6-41f7-ac4b-3072060de014",
+  "billing_charged": true,
+  "source_image_id": "588f338c-4906-5d7c-8beb-7f4432b35bb6",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:17:56.69568+00:00"
+ }
+}

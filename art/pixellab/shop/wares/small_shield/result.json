@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "c20220ce-d696-41aa-be93-5c67182f53b8",
+ "status": "completed",
+ "created_at": "2026-12-30T04:17:23.112633+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one small round wooden buckler with an iron rim and a domed iron boss in its middle, seen from the front. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "c17653b2-ab49-53ea-b36c-bd9dd8aa7855",
+  "image_id": "c17653b2-ab49-53ea-b36c-bd9dd8aa7855",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/c17653b2-ab49-53ea-b36c-bd9dd8aa7855/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041734Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=de6d04c3c4f3806e7f3c4594b0d6d14f34d08bb92dc56b2c3306fb25d0b392e8",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "7146d140-ac8a-41cc-abd6-ec8c88005a09",
+  "billing_charged": true,
+  "source_image_id": "c17653b2-ab49-53ea-b36c-bd9dd8aa7855",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:17:23.145213+00:00"
+ }
+}

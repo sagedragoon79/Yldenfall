@@ -2485,6 +2485,7 @@ The pass 550 grade called the shop "a plain box with no item icons or portrait" 
 - **It leads its row.** A `ListMenu` row may name an `icon` (an item id). When any row has one, every label moves right by `ICON_INSET` (18) so the names stay in a column. On a row you can't choose, the icon fades with its name (`UiArt.DIM`).
 - **The keeper's portrait.** The same script draws head and shoulders for everyone with a `look` in `data/npcs.json`, from the same fields as their sprite (robe, trim, skin, hair, hat, beard, ears, build): 40 UI pixels at 2x density, facing left. A shop's menu frames its keeper (`Menus.keeper`, the first person whose `shop` it is) in the panel's top right corner; the greeting wraps before the frame and the rows start under it.
 - **Only the shop, so far.** Other menus have no portrait and no icons and are laid out as before. The Equipment and Inventory pages and the dialogue box (13.3) can take the same pictures later.
+- **Painted since pass 842 (12.265).** The keepers' portraits, the frame, the counter and the wares on it are paintings; the drawn portraits are gone, and only a shopkeeper has one.
 
 `UiArt` loads both sheets (`assets/ui/item_icons`, `assets/ui/portraits`). `test_the_shop_shows_what_it_sells` checks that every item has a shaded icon of its own, that look-alikes differ, that every shop has a keeper with a portrait, that every shelf row names its item's icon, and the menu's layout with and without them.
 
@@ -3085,7 +3086,7 @@ Judged by eye at 1x and 2x in the canopy bridge and Sylvarre. `tools/art/test_ti
 
 The pass 610 grade: "the shop panel is plain: dead area round one small icon, a crude portrait, no comparison with equipped gear". The pass 615 grade said "a large dead area" again. The counter (12.44, pass 605) stood one icon in the middle of a room 324 px wide, and to learn whether the Wayfarer's Sword was better than the blade in your hand you read its description and remembered your own.
 
-- **The ware steps aside.** When the chosen ware can be weighed, it stands a fifth of the way along the counter (`ListMenu.COMPARE_ICON_AT`) and a table fills the counter from two fifths on (`COMPARE_FROM`). A ware with nothing to weigh (a chart, a scroll, a dye, a Life Fruit) keeps the middle, as before.
+- **The ware steps aside.** When the chosen ware can be weighed, it stands a fifth of the way along the counter (`ListMenu.COMPARE_ICON_AT`) and a table fills the counter from two fifths on (`COMPARE_FROM`). A ware with nothing to weigh (a chart, a scroll, a dye, a Life Fruit) kept the middle until pass 842; it stands at the same place now, under the counter's painted lamp (12.265).
 - **Yours, an arrow, the ware's, a mark.** Each line names one number, gives yours in a dim tone, an arrow, then the ware's: "Cut 8 → 11". A triangle after it points up in green when the ware is better and down in red when it is worse, so color is never the only sign; a number that is the same, or neither better nor worse (a second hand), has no mark. A caption heads the table: "Yours: Short Sword", "Nothing worn there." or "You wear this." (then only the ware's own numbers, with no arrow).
 - **What is weighed** (`Menus.compare`, `COMPARE_STATS`). Gear, against what you wear in its place: a blade's cut and heavy with its own tempers in, reach, swing time, hands and sweep; armor; a shield's guard, ward and whether it turns shots; a helmet's health, armor, ward, spell cost and spell power; a trinket's or a cloak's one rule. A ring is set against an empty hand if you have one. A temper, against your blade as it is ("Your Short Sword: Cut 8 → 9"). A key, a Barkbalm, a tonic, an Amber Draught and a bundle of spikes, against how many you carry ("Carried 1 → 2", under "You can carry 3.").
 - **A cost is a cost.** A slower swing is marked worse beside the cuts that are marked better. A short counter (four rows above it) fits a caption and five lines (`COMPARE_LINE`, 11 px), and drops from the end, so a blade's costs stand before its sweep.
@@ -5356,6 +5357,23 @@ The rule: a thing that glows lights what stands near it, or it reads as a sticke
 - **Not done here.** The rubble supports under the ledges (12.253) are as they were.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-841-smelter.png`), at four places in the Smelter, and in the Tower Foot, the Rail Gallery and the Gear Pit. `tests/test_crucible.gd`, and `test_the_tower_stands_before_its_dead_works` and `test_the_shipped_crucible_and_furnace_are_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.265 The shop is painted (pass 842)
+
+The pass 841 grade named the shop panel the weakest frame: "generic, a large dead area, a coarse shirt icon, and a flat yellow slab at its lower right that looks like a placeholder". Everything round the words is a painting now, from PixelLab, at the hero's 2x density.
+
+- **Every menu wears a carved frame** (`ListMenu.frame_pieces`): a slim band of dark root wood with a worn gold line, and three gilded oak leaves in each corner, the leaf of the health bar. It is four corners and a strip of each side, never stretched, so it fits a panel of any size. This replaces the double line and brackets of 12.44.
+- **The keepers are painted busts** (64 UI pixels, 40 before), each made from that person's own sprite (12.255), so the face on the panel is the one behind the stall. The portrait stands up over the panel's top edge.
+- **A ware stands on the shop's own counter.** The wall behind it is the trade's: shields and helmets at a smith's or an armorer's, jars and herbs at a grocer's, rolled maps and books at a mapmaker's or a scribe's (`Menus.trade`). The left third is bare planks under a lamp, where the ware stands; the shelves on the right are dark, with a shade over them, so the comparison (12.93) reads.
+- **32 wares are painted large** (`UiArt.draw_ware`, 48 UI pixels). The charts share one map. A ware you can't afford stands in shade. An item with no painting stands there as its icon.
+- **Bulky icons are their paintings made small**: armor, shields, the Life Fruit and the Barkbalm (`SHRUNK` in `icongen.py`). Thin things (keys, scrolls, blades) lose their shape that way, so they stay drawn.
+- **The yellow slab was Amberlee's sap, set hard** (4.4). A pool is one painted cross section now (`HardAmber`): a worn crust, honey under it, dark at the foot, with old leaves and bubbles caught in it. Every room of the Heartwood with sap has it.
+
+The rule: a menu is a place in this world, made of what the world is made of.
+
+- **Not done here.** The HUD's plate and the minimap keep their gold brackets. A shelf of six wares or more has no room for a counter, and the dyer's has no pictures of her cloth. Only shopkeepers have a bust; the dialogue box has none.
+
+Asked for by `tools/art/shop_paint.py`, packed by `tools/art/shop_pictures.py` and `tools/art/ambergen.py`. Judged by eye at 1x in seven shops, the title, the pause menu and the Equipment page (`shots/pass-842-shop.png`). `test_a_ware_stands_painted_on_the_shops_own_counter`, `test_the_carved_frame_closes_round_every_panel` and `test_hardened_sap_is_one_painted_pool` in `tests/test_shop_pictures.gd`, and `test_the_shops_pictures_are_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 
