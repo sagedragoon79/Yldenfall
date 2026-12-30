@@ -4,6 +4,8 @@ map: 25, -6
 screens: 2, 1
 ambience: mine
 chest_gold: 260
+prop: 19, 30, great_furnace
+prop: 68, 30, great_furnace_cold
 prop: 30, 30, crucible
 sign: 4, 30, The great crucible of Kettleforge. The dwarves say it was cast in the Tree's own heartwood fire.|It poured again the day the Hammer fell.
 sign: 74, 30, The rails run on into a wall of fog. The cut beyond is drowned in Haar.|The dwarves who followed the ore that way never came back.

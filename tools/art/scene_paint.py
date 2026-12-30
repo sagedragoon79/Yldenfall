@@ -99,6 +99,76 @@ def mouths(parts=False):
     return im
 
 
+def works():
+    """The Hollin Tower's ridge layer: the dwarves' dead works, three planes of furnaces and stacks. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    wide = 640
+    # (color, the row its roofs run on, ((middle, half width, top, shape), ...))
+    planes = (((112, 100, 134, 255), 196, ((40, 26, 70, "stack"), (150, 58, 118, "dome"), (262, 22, 40, "stack"), (330, 40, 96, "tower"), (452, 24, 60, "stack"), (552, 62, 112, "dome"))),
+              ((72, 64, 90, 255), 270, ((90, 66, 176, "dome"), (196, 24, 128, "stack"), (302, 54, 190, "tower"), (418, 72, 170, "dome"), (520, 26, 122, "stack"), (604, 36, 196, "tower"))),
+              ((38, 32, 48, 255), 338, ((30, 60, 276, "dome"), (170, 44, 288, "tower"), (276, 20, 236, "stack"), (372, 70, 268, "dome"), (490, 46, 282, "tower"), (580, 20, 240, "stack"))))
+    for col, foot, things in planes:
+        for cx, half, top, shape in things:
+            for off in (-wide, 0, wide):
+                x = cx + off
+                if shape == "dome":
+                    d.pieslice((x - half, top, x + half, top + half * 2), 180, 360, fill=col)
+                    d.rectangle((x - half, top + half, x + half, 384), fill=col)
+                    d.rectangle((x - 9, top - 26, x + 9, top + 20), fill=col)
+                elif shape == "stack":
+                    d.polygon([(x - half * 0.6, top), (x + half * 0.6, top), (x + half, 384), (x - half, 384)], fill=col)
+                    d.rectangle((x - half * 0.8, top, x + half * 0.8, top + 9), fill=col)
+                else:
+                    d.rectangle((x - half, top, x + half, 384), fill=col)
+                    d.rectangle((x - half - 6, top, x + half + 6, top + 9), fill=col)
+        d.rectangle((0, foot, 688, 384), fill=col)
+    return im
+
+
+def crucible():
+    """The Smelter's great crucible, tipped over its trough (crucible.gd). The metal that falls between them is the game's."""
+    im = Image.new("RGBA", (448, 448), KEY)
+    d = ImageDraw.Draw(im)
+    iron, band, metal, stone = (92, 86, 112, 255), (56, 50, 70, 255), (246, 176, 60, 255), (120, 116, 108, 255)
+    cx, cy, tip = 208, 136, math.radians(20)
+
+    def at(x, y):
+        return (cx + x * math.cos(tip) - y * math.sin(tip), cy + x * math.sin(tip) + y * math.cos(tip))
+
+    d.rectangle((70, 14, 346, 34), fill=band)                       # the yoke
+    for x in (82, 334):
+        d.rectangle((x - 7, 0, x + 7, 150), fill=band)              # its two arms
+    bowl = [at(112 * math.cos(a), 128 * math.sin(a)) for a in [math.pi * i / 40 for i in range(41)]]
+    d.polygon(bowl, fill=iron)
+    for y in (34, 78):
+        half = 112 * math.sqrt(1 - (y / 128) ** 2)
+        d.line([at(-half, y), at(half, y)], fill=band, width=9)
+    d.polygon([at(116 * math.cos(a), 34 * math.sin(a)) for a in [math.tau * i / 60 for i in range(60)]], fill=band)
+    d.polygon([at(102 * math.cos(a), 24 * math.sin(a)) for a in [math.tau * i / 60 for i in range(60)]], fill=metal)
+    d.polygon([at(96, -14), at(134, 0), at(98, 26)], fill=band)     # the pouring lip
+    d.rectangle((24, 404, 424, 447), fill=stone)                    # the trough
+    d.rectangle((40, 404, 408, 414), fill=metal)
+    return im
+
+
+def furnace():
+    """The great furnace behind the crucible: it feeds it from the spout on its right side."""
+    im = Image.new("RGBA", (448, 576), KEY)
+    d = ImageDraw.Draw(im)
+    brick, dark, iron, fire = (128, 88, 74, 255), (84, 58, 56, 255), (70, 64, 86, 255), (250, 170, 60, 255)
+    d.polygon([(150, 0), (254, 0), (274, 170), (130, 170)], fill=dark)          # the stack
+    d.polygon([(110, 160), (294, 160), (356, 330), (372, 575), (32, 575), (48, 330)], fill=brick)
+    for y in (160, 246, 330, 520):
+        half = 96 + (y - 160) * 0.42 if y <= 330 else 166
+        d.rectangle((202 - half, y, 202 + half, y + 14), fill=iron)
+    d.pieslice((120, 366, 284, 530), 180, 360, fill=fire)
+    d.rectangle((120, 448, 284, 520), fill=fire)
+    d.ellipse((182, 270, 222, 310), fill=fire)
+    d.polygon([(300, 200), (436, 226), (436, 246), (300, 240)], fill=iron)      # the spout
+    return im
+
+
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
@@ -128,6 +198,30 @@ SPECS = {
         "Along the foot of the wall runs one long low empty stone trough. On each outer pier hangs one small iron lantern on a bracket, with a warm amber flame. "
         "No water anywhere. Nothing stands in front of the wall. Intricate, finely textured, painted at the finest one-pixel detail, never blocky or chunky." + KEYED + STYLE,
         "blockout at final size on a flat magenta key: keep the exact outline of the wall, the three dark niches, the three spouts (brown), the long trough, the two lanterns (yellow), and the carved tree with its three roots (palest), and paint the finished wall over it"),
+    "dwarf_works": (works,
+        "The vast dead ironworks of the dwarves inside a mountain-sized hall, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Three clearly separate planes, each one flat step of value apart: the farthest is pale dusty violet grey, the middle is mid violet grey, the nearest is very dark violet. "
+        "Each plane is a row of old dwarven buildings: round-shouldered brick blast furnaces with iron hoops and short chimneys, tall tapering smokestacks with collars, and square hoist towers with flat tops, round windows and girders. "
+        "Big riveted pipes and a few iron walkways join them. They are cold and long abandoned: broken bricks, bent pipes, hanging chains. Only a few tiny furnace slots still glow dull ember red. "
+        "Large calm shapes, few small marks, soft dusty haze lying between the planes. The planes run on past the left and the right edge and fill everything down to the bottom edge. "
+        "Everything above the roofs is one perfectly flat pure magenta (#ff00ff) background, with no sky and no smoke on it." + STYLE,
+        "blockout at final size on a flat magenta key: keep the furnaces, the stacks, the towers and the three value steps where they are, and paint the finished ironworks over it"),
+    "great_crucible": (crucible,
+        "A gigantic ancient dwarven foundry crucible, painted exactly over the blockout. "
+        "A huge round-bottomed iron pot, tipped down to the right, hangs from a heavy riveted iron yoke beam by two thick iron arms at its sides. "
+        "The pot is dark violet-grey cast iron, scorched and scaled, with two broad riveted hoops round its bowl, angular dwarven knotwork cast into the band between them, a thick rolled rim and one jutting pouring lip on the right. "
+        "It is brim-full of molten metal: white-gold in the middle, orange at the edge, with a few dark plates of floating crust. Hot orange light from the metal and from below catches the rim, the lip and the lower right of the bowl. "
+        "Separate from it, at the very bottom, lies one long low casting trough of thick worn stone blocks with iron clamps, with a straight channel of glowing orange metal along its top. "
+        "Nothing at all joins the pot and the trough: no metal falls and the space between them is empty flat background." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline and tilt of the pot, its yoke and two arms, the open mouth full of metal (orange), the pouring lip on the right and the long trough at the bottom, and paint the finished crucible over it"),
+    "great_furnace": (furnace,
+        "A colossal ancient dwarven blast furnace, painted exactly over the blockout, filling the canvas. "
+        "It is built of many small scorched red-brown and umber bricks with violet shadows, bound by four broad riveted black iron hoops, tapering up into a round brick smokestack. "
+        "Low in its middle is one great round-topped arched hearth mouth, framed by heavy worn arch stones and barred by a dark iron grate; behind the grate a deep bed of white-gold and orange coals burns, and its light licks the bricks round the arch. "
+        "Over it one small round iron-rimmed peephole glows orange. A thick iron spout juts out of its right shoulder, sloping gently down to its open end. "
+        "Soot streaks run up from the mouth. Pipes with rivets climb its left side. "
+        "Nothing stands in front of it and no metal runs from the spout." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline of the furnace, the stack, the four iron hoops, the glowing arched mouth and round peephole (orange) and the iron spout on the right, and paint the finished furnace over it"),
 }
 
 
