@@ -630,6 +630,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(Taproot.new(), pos)
 		"crucible":
 			_spawn(Crucible.new(), pos)
+		"great_furnace", "great_furnace_cold":
+			_spawn(GreatFurnace.new(kind == "great_furnace"), pos)
 		"fallen_bell":
 			_spawn(FallenBell.new(), pos)
 		"gear_train":

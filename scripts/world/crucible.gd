@@ -1,218 +1,140 @@
 class_name Crucible
 extends Node2D
-## The great crucible of the Smelter (room prop `crucible`), a Tower landmark:
-## an iron pot as wide as a house hung on chains, tipped to pour molten ore
-## in a glowing stream into a stone trough. The stream ripples, the trough
-## crusts and glows, and sparks jump where the metal lands. Scenery only (the
-## metal never touches the walkway). The origin is the bottom center of the
-## trough, on the floor.
+## The great crucible of the Smelter (room prop `crucible`), a Tower landmark: an iron
+## pot as wide as a house, hung from a yoke on two chains and tipped to pour molten ore
+## into a stone trough. The great furnace behind it (`GreatFurnace`) fills it from its
+## spout, so it never runs dry. Sparks jump where the metal lands.
 ##
-## Pass 543 (bible 12.35): the pass 540 grade called it "the smelter's clean
-## vector lava cauldron". It was smooth polygons in two iron tones with a flat
-## orange disc for the metal. Now it is painted in whole world pixels on master
-## palette ramps, lit from the upper left: the pot, its hoops, rivets, lugs and
-## chains, and the trough's stone blocks are baked once into an image
-## (`build_image`); the molten surface, the stream and the channel are pixel
-## cells recoloured as the metal rolls, stepped at `STEP_FPS` like hand-drawn
-## frames.
+## Painted since pass 841 (design bible 12.264): the pass 840 grade saw "an excellent
+## crucible that lights almost nothing". The pot and the trough are one PixelLab picture,
+## packed by `tools/art/smelter_hall.py`; the metal that falls, the glints that run down
+## the trough and the sparks are drawn here in the picture's own pixels, in steps of
+## `STEP_FPS`. It is the room's sun: it lights the ground, the air and whoever passes.
+##
+## Scenery only: the metal never touches the walkway. The Stillstone holds it.
+## The origin is the ground at the middle of the trough.
+
+const ART: Texture2D = preload("res://assets/scenery/great_crucible.png")
+## Canvas pixels to a world pixel.
+const DENSITY := 2.0
+## The rows of the picture the pot and the trough are on.
+const POT_ROWS := Vector2(0, 360)
+const TROUGH_ROWS := Vector2(366, 448)
+## Where the pot's picture and the trough's start, in world pixels from the origin.
+const POT_AT := Vector2(-164, -233)
+const TROUGH_AT := Vector2(-112, -38)
+## Where the pour leaves the pot's lip, and where it lands.
+const LIP := Vector2(16, -120)
+const LAND_Y := -28.0
+## Where the furnace's spout lets go of its metal, and where that meets the pot's.
+const FEED := Vector2(-82, -199)
+const FEED_Y := -162.0
+## The trough's channel from end to end, and its row, where glints run.
+const CHANNEL := Rect2(-99, -29, 198, 2)
+## Where the chains take the yoke, and where they end, above the room's ceiling.
+const HOOKS: Array[Vector2i] = [Vector2i(-121, -233), Vector2i(15, -233)]
+const CHAIN_TOP := -470
 
 const OUTLINE := Color("120f19")  # night-0
-## Iron, dark to lit (stone-1 to stone-5).
+## Iron, dark to lit (stone-1 to stone-4).
 const IRON: Array[Color] = [Color("2f2c3a"), Color("4a465d"), Color("645e82"), Color("867ba2")]
-const IRON_GLINT := Color("aca1ba")
-## The molten light thrown back up onto the pot's lower right (bark-2, bark-3).
-const BOUNCE := Color("783c2b")
-const BOUNCE_HOT := Color("aa6336")
-## The trough's stone (ash-1 to ash-4).
-const MORTAR := Color("363330")
-const STONE_DARK := Color("58544c")
-const STONE := Color("797767")
-const STONE_LIGHT := Color("989885")
-## The metal, cold crust to white heat (bark-1, bark-2, ember-3, ember-4, gold-4, gold-5, gold-7).
-const HEAT: Array[Color] = [Color("48201e"), Color("783c2b"), Color("c02a20"), Color("e55439"), Color("f0c02e"), Color("edce6e"), Color("f7f1de")]
-const MOLTEN := Color("e55439")
-const HOT := Color("f0c02e")
-const WHITE_HOT := Color("f7f1de")
-## Every tone above, for the palette test.
-const TONES := [OUTLINE, IRON[0], IRON[1], IRON[2], IRON[3], IRON_GLINT, BOUNCE, BOUNCE_HOT, MORTAR, STONE_DARK, STONE, STONE_LIGHT, HEAT[0], HEAT[1], HEAT[2], HEAT[3], HEAT[4], HEAT[5], HEAT[6]]
+## The metal, from its skin to white heat (ember-3, ember-4, gold-4, gold-5, gold-7).
+const HEAT: Array[Color] = [Color("c02a20"), Color("e55439"), Color("f0c02e"), Color("edce6e"), Color("f7f1de")]
+## Every tone drawn here, for the palette test.
+const TONES := [OUTLINE, IRON[0], IRON[1], IRON[2], IRON[3], HEAT[0], HEAT[1], HEAT[2], HEAT[3], HEAT[4]]
 
-## Where the pot hangs, from the origin, and how far it is tipped (radians).
-const POT := Vector2(-34, -132)
-const TIP := 0.38
-## The pot's half width, the depth of its bowl and the half height of its mouth.
-const POT_RX := 34.0
-const BOWL_RY := 41.0
-const MOUTH_RY := 11.0
-## The lip of iron round the mouth, and the metal inside it.
-const RIM := 2.0
-const TROUGH_W := 150
-## Where the chains end, above the room's ceiling.
-const CHAIN_TOP := -470
-## The baked image's rectangle, in world pixels from the origin.
-const IMG := Rect2i(-90, -480, 180, 480)
-## The light, from the upper left and toward the viewer.
-const LIGHT := Vector3(-0.55, -0.65, 0.52)
+## The light it throws: from the pot's mouth and from where the pour lands.
+const GLOW := Color("f0923a")
+const MOUTH := Vector2(-52, -157)
+const REACH := 330.0
+## How much of its color hangs in the air round the pour, near and far.
+const AIR_ALPHA := 0.3
+const AIR_FAR := 380.0
+const AIR_FAR_ALPHA := 0.34
+## The light on whoever walks past: how wide it falls, and how strong.
+const WASH := Vector2(300, 210)
+const WASH_ALPHA := 0.1
+## Over every actor and under the near layers.
+const WASH_Z := 3
+## How dim it falls between two breaths.
+const LOW := 0.84
+## The metal's value on the picture's cold parts.
+const TONE := Color(0.86, 0.86, 0.86)
 ## The metal's frames per second.
-const STEP_FPS := 10.0
+const STEP_FPS := 12.0
 
 var t := 0.0
 ## Live sparks: [position, velocity, life].
 var sparks: Array = []
 var _rng := RandomNumberGenerator.new()
-var _glow: Node2D
-var _tex: ImageTexture
-## The molten surface: [cell, local position on the mouth, 0 to 1 from center to rim].
-var _mouth: Array = []
+var _chains: ImageTexture
+var _wash: Node2D
+## The falling metal, drawn again only as its frame turns, and the sparks over it.
+var _metal: Node2D
+var _spray: Node2D
+var _frame := -1
 
 
 func _ready() -> void:
 	z_index = -2
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_rng.seed = 11
-	_tex = ImageTexture.create_from_image(build_image())
-	_mouth = mouth_cells()
-	_glow = Node2D.new()
+	_chains = ImageTexture.create_from_image(build_chains())
+	add_child(FallLight.new(Vector2(LIP.x, LAND_Y - 14.0), GLOW, REACH, 1.0))
+	add_child(FallLight.new(MOUTH, GLOW, REACH, 1.0))
+	_metal = Node2D.new()
+	_metal.draw.connect(_draw_metal)
+	add_child(_metal)
+	_spray = Node2D.new()
+	_spray.draw.connect(_draw_sparks)
+	add_child(_spray)
+	_wash = Node2D.new()
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_glow.material = mat
-	_glow.z_index = 1
-	_glow.draw.connect(_draw_glow)
-	add_child(_glow)
+	_wash.material = mat
+	_wash.z_as_relative = false
+	_wash.z_index = WASH_Z
+	_wash.draw.connect(_draw_wash)
+	add_child(_wash)
 
 
-## The point on the pot's lip the stream leaves from: the rim's low end.
+## The point on the pot's lip the stream leaves from.
 func lip() -> Vector2:
-	return lip_at()
+	return LIP
 
 
-static func lip_at() -> Vector2:
-	return POT + Vector2(POT_RX + RIM, -1.0).rotated(TIP)
+## How bright the metal is now: two slow, uneven beats.
+func heat() -> float:
+	return lerpf(LOW, 1.0, 0.5 + 0.3 * sin(t * 1.7) + 0.2 * sin(t * 4.9))
 
 
-## A world pixel's position in the pot's own frame (untipped, from its center).
-static func local(cell: Vector2i) -> Vector2:
-	return (Vector2(cell) + Vector2(0.5, 0.5) - POT).rotated(-TIP)
+## Where the two pictures stand in the world, from the origin.
+static func place(rows: Vector2, at: Vector2) -> Rect2:
+	return Rect2(at, Vector2(ART.get_width() * 0.5, rows.y - rows.x) / DENSITY)
 
 
-static func in_bowl(q: Vector2) -> bool:
-	return q.y >= 0.0 and pow(q.x / POT_RX, 2) + pow(q.y / BOWL_RY, 2) <= 1.0
+## The rows of picture `i` of the sheet: 0 with no light on it, 1 the light.
+static func cell(rows: Vector2, i: int) -> Rect2:
+	var wide := ART.get_width() * 0.5
+	return Rect2(i * wide, rows.x, wide, rows.y - rows.x)
 
 
-## Inside the mouth's ellipse, grown by `grow` pixels.
-static func in_mouth(q: Vector2, grow: float) -> bool:
-	return pow(q.x / (POT_RX + grow), 2) + pow(q.y / (MOUTH_RY + grow), 2) <= 1.0
-
-
-## How brightly the light falls on the bowl at `q`, -1 to 1: the bowl as half
-## an ellipsoid, its normal tipped with the pot.
-static func bowl_light(q: Vector2) -> float:
-	var n2 := Vector2(q.x / POT_RX, q.y / BOWL_RY)
-	var nz := sqrt(maxf(0.0, 1.0 - n2.length_squared()))
-	var w := n2.rotated(TIP)
-	return Vector3(w.x, w.y, nz).normalized().dot(LIGHT.normalized())
-
-
-## A 2 x 2 ordered dither, so the steps between iron tones are pixelled
-## rather than banded.
-static func dither(c: Vector2i) -> float:
-	return [[0.0, 0.5], [0.75, 0.25]][posmod(c.y, 2)][posmod(c.x, 2)] - 0.375
-
-
-## The iron tone at a bowl cell.
-static func iron_at(c: Vector2i, q: Vector2) -> Color:
-	var lit := bowl_light(q)
-	var level := clampi(floori((lit + 0.18) * 2.8 + dither(c) * 0.45), 0, 3)
-	var col := IRON[level]
-	if lit > 0.93:
-		col = IRON_GLINT
-	# Two hoops round the bowl: a dark band with a lit upper edge.
-	var across := sqrt(maxf(0.0, 1.0 - pow(q.x / POT_RX, 2)))
-	for hoop: Vector2 in [Vector2(9.0, 5.0), Vector2(23.0, 8.0)]:
-		var d := q.y - (hoop.x + hoop.y * across)
-		if d >= -1.0 and d < 1.0:
-			col = IRON[0] if level <= 1 else IRON[1]
-			# Rivets along the hoop.
-			if d < 0.0 and posmod(roundi(q.x), 7) == 0:
-				col = IRON_GLINT if level >= 2 else IRON[3]
-		elif d >= -2.0 and d < -1.0:
-			col = IRON[mini(level + 1, 3)]
-	# The metal's glow caught on the silhouette facing the trough.
-	var n := Vector2(q.x / POT_RX, q.y / BOWL_RY)
-	var edge := n.length()
-	if edge > 0.93 and level <= 1:
-		var toward := n.rotated(TIP).normalized().dot(Vector2(0.45, 0.89))
-		if toward > 0.9 and edge > 0.97:
-			col = BOUNCE_HOT
-		elif toward > 0.6:
-			col = BOUNCE
-	return col
-
-
-## The static half of the prop, baked once: chains, the pot and the trough.
-static func build_image() -> Image:
-	var img := Image.create(IMG.size.x, IMG.size.y, false, Image.FORMAT_RGBA8)
+## The two chains, from the dark over the ceiling down to the yoke, baked once.
+## The image's top left is at (HOOKS[0].x - 4, CHAIN_TOP - 8).
+static func build_chains() -> Image:
+	var from := chains_at()
+	var img := Image.create(HOOKS[1].x - HOOKS[0].x + 9, HOOKS[0].y - from.y + 4, false, Image.FORMAT_RGBA8)
 	var put := func(c: Vector2i, col: Color) -> void:
-		var p := c - IMG.position
-		if p.x >= 0 and p.y >= 0 and p.x < IMG.size.x and p.y < IMG.size.y:
+		var p := c - from
+		if p.x >= 0 and p.y >= 0 and p.x < img.get_width() and p.y < img.get_height():
 			img.set_pixel(p.x, p.y, col)
-	# Chains from the dark above to the pot's two lugs.
-	for hook: Vector2i in hooks():
+	for hook in HOOKS:
 		_chain(put, hook)
-	# The pot.
-	var body := {}
-	var lo := Vector2i(POT - Vector2(50, 50))
-	for y in range(lo.y, lo.y + 100):
-		for x in range(lo.x, lo.x + 100):
-			var c := Vector2i(x, y)
-			var q := local(c)
-			if in_mouth(q, RIM) and not in_mouth(q, 0.0):
-				# The lip: its far side lit on top, its near side in its own shade.
-				if q.y < 0.0:
-					body[c] = IRON[3] if q.x < 4.0 else IRON[2]
-				else:
-					body[c] = IRON[2] if q.x < -4.0 else IRON[1]
-			elif in_bowl(q) and not in_mouth(q, 0.0):
-				body[c] = iron_at(c, q)
-			elif in_mouth(q, 0.0):
-				body[c] = Color.TRANSPARENT  # the metal, drawn live
-	# A selective outline: none where the lit upper-left iron meets the dark.
-	var rim := {}
-	for c: Vector2i in body:
-		for s: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var e: Vector2i = c + s
-			if body.has(e):
-				continue
-			var lit_face: bool = (body[c] == IRON[2] or body[c] == IRON[3] or body[c] == IRON_GLINT) and (s == Vector2i.LEFT or s == Vector2i.UP)
-			if not lit_face:
-				rim[e] = true
-	for c: Vector2i in rim:
-		put.call(c, OUTLINE)
-	for c: Vector2i in body:
-		if body[c].a > 0.0:
-			put.call(c, body[c])
-	# The lugs the chains hold.
-	for hook: Vector2i in hooks():
-		for y in range(-2, 3):
-			for x in range(-2, 3):
-				var edge := absi(x) == 2 or absi(y) == 2
-				var col := OUTLINE if edge else IRON[2]
-				if not edge and (x < 0 or y < 0) and x + y < 0:
-					col = IRON[3]
-				elif not edge and x + y > 0:
-					col = IRON[1]
-				if edge and absi(x) == 2 and absi(y) == 2:
-					continue
-				put.call(hook + Vector2i(x, y), col)
-	_trough(put)
 	return img
 
 
-## Where the chains meet the pot, on its rim.
-static func hooks() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for side: float in [-1.0, 1.0]:
-		out.append(Vector2i((POT + Vector2(side * POT_RX * 0.88, -MOUTH_RY * 0.55).rotated(TIP)).floor()))
-	return out
+static func chains_at() -> Vector2i:
+	return Vector2i(HOOKS[0].x - 4, CHAIN_TOP - 8)
 
 
 ## A chain of iron links, face-on and edge-on in turn, every 8 pixels.
@@ -240,141 +162,88 @@ static func _chain(put: Callable, hook: Vector2i) -> void:
 		y0 = top
 
 
-## The trough: dressed stone blocks round a channel, lit along its top.
-static func _trough(put: Callable) -> void:
-	var x0 := -TROUGH_W / 2
-	var x1 := x0 + TROUGH_W
-	for y in range(-13, 0):
-		for x in range(x0 - 1, x1 + 1):
-			var c := Vector2i(x, y)
-			if x == x0 - 1 or x == x1 or y == -13:
-				put.call(c, OUTLINE)
-				continue
-			# Two courses of blocks, the lower one offset by half a block.
-			var course := 0 if y < -6 else 1
-			var bx := posmod(x - x0 + course * 8, 16)
-			var col := STONE_DARK
-			if y == -12:
-				col = STONE_LIGHT if posmod(x * 7 + 3, 23) > 1 else STONE  # a few chips in the lit top
-			elif y == -6 or bx == 0:
-				col = MORTAR
-			elif bx == 1 or y == -11 or y == -5:
-				col = STONE
-			elif y == -1:
-				col = MORTAR
-			put.call(c, col)
-	# The channel cut along the top, crusted cold (the live metal draws over it).
-	for x in range(x0 + 4, x1 - 4):
-		put.call(Vector2i(x, -11), OUTLINE)
-		for y in range(-10, -7):
-			put.call(Vector2i(x, y), HEAT[0])
-		put.call(Vector2i(x, -7), OUTLINE)
-
-
-## The cells of the molten surface, each with its place on the mouth.
-static func mouth_cells() -> Array:
+## A fall of metal at frame time `tq`, from `top` down to row `foot`: [rectangle, tone] in
+## the picture's own pixels, a wavering column that thins as it falls, with a white heart.
+static func fall_cells(top: Vector2, foot: float, wide: float, tq: float) -> Array:
 	var out: Array = []
-	var lo := Vector2i(POT - Vector2(45, 45))
-	for y in range(lo.y, lo.y + 90):
-		for x in range(lo.x, lo.x + 90):
-			var c := Vector2i(x, y)
-			var q := local(c)
-			if in_mouth(q, 0.0):
-				out.append([c, q, sqrt(pow(q.x / POT_RX, 2) + pow(q.y / MOUTH_RY, 2))])
+	var px := 1.0 / DENSITY
+	var rows := int((foot - top.y) * DENSITY)
+	for i in rows:
+		var k := float(i) / rows
+		var w := maxi(3, roundi(lerpf(wide, wide * 0.6, sqrt(k)) * DENSITY))
+		var x := top.x + roundf((5.0 * sqrt(k) + sin(tq * 9.0 - i * 0.05) * 0.9) * DENSITY) / DENSITY
+		var left := x - floorf(w * 0.5) * px
+		var y := top.y + i * px
+		out.append([Rect2(left, y, w * px, px), HEAT[1]])
+		out.append([Rect2(left + px, y, (w - 2) * px, px), HEAT[2]])
+		# Bright beads run down it.
+		if w >= 5 and posmod(i - floori(tq * 220.0), 34) < 22:
+			out.append([Rect2(left + 2 * px, y, (w - 4) * px, px), HEAT[4] if posmod(i - floori(tq * 220.0), 34) < 14 else HEAT[3]])
 	return out
 
 
-## The metal's tone at `q` on the mouth, `r` from its center to its rim, at
-## frame time `tq`: a bright pool under a rolling skin of crust, cooler at the
-## iron's edge.
-static func molten_tone(q: Vector2, r: float, tq: float) -> Color:
-	var skin := sin(q.x * 0.31 + tq * 1.4 + 1.7 * sin(q.y * 0.45)) * sin(q.y * 0.8 - tq * 0.9 + q.x * 0.13)
-	skin += 0.4 * sin(q.x * 0.87 - q.y * 0.6 + tq * 2.1)
-	var level := 4
-	if r > 0.92:
-		level = 2
-	elif r > 0.8:
-		level = 3
-	if skin > 0.85:
-		level = mini(level, 1)
-	elif skin > 0.6:
-		level = mini(level, 3)
-	elif skin < -0.95 and r < 0.7:
-		level = 6 if skin < -1.2 else 5
-	return HEAT[level]
-
-
-## The stream's pixels at frame time `tq`: from the lip to the trough, a
-## wavering column with a white-hot core.
-static func stream_cells(tq: float) -> Array:
+## The glints that run both ways down the trough from where the pour lands.
+static func glints(tq: float) -> Array:
 	var out: Array = []
-	var top := lip_at()
-	var y0 := floori(top.y)
-	var y1 := -10
-	for y in range(y0, y1):
-		var k := float(y - y0) / float(y1 - y0)
-		var wob := roundi(sin(tq * 9.0 + y * 0.06) * 0.8)
-		var cx := floori(top.x + 4.0 * sqrt(k) + wob)
-		var w := 5 if k < 0.35 else (4 if k < 0.75 else 3)
-		var left := cx - w / 2
-		for i in w:
-			var col := MOLTEN if i == 0 or i == w - 1 else HOT
-			if i == w / 2 and posmod(y + floori(tq * 30.0), 7) < 3:
-				col = WHITE_HOT
-			out.append([Vector2i(left + i, y), col])
+	for i in 14:
+		var way := -1.0 if i % 2 == 0 else 1.0
+		var far := fposmod(tq * (26.0 + i * 1.7) + i * 23.0, 120.0)
+		var x := LIP.x + 5.0 + way * far
+		var long := 6.0 * (1.0 - far / 140.0)
+		if x > CHANNEL.position.x and x + long < CHANNEL.end.x:
+			out.append([Rect2(roundf(x * DENSITY) / DENSITY, CHANNEL.position.y + (i % 3) * 0.5, roundf(long * DENSITY) / DENSITY, 0.5), HEAT[4] if far < 40.0 else HEAT[3]])
 	return out
-
-
-## The channel's glow at frame time `tq`: hottest where the stream lands.
-static func channel_tone(x: int, row: int, tq: float) -> Color:
-	var heat := clampf(1.0 - absf(x - lip_at().x - 4.0) / (TROUGH_W * 0.6), 0.0, 1.0)
-	var flick := 0.5 + 0.5 * sin(tq * 4.0 + x * 0.3)
-	var level := floori(heat * 4.6 + flick * 0.8 + dither(Vector2i(x, row)) * 0.8)
-	if row == 0:
-		level += 1  # the top of the run is brightest
-	return HEAT[clampi(level, 0, 5)]
 
 
 func _process(delta: float) -> void:
+	if TimeStop.active():
+		return
 	t += delta
-	if _rng.randf() < delta * 14.0:
-		var at := Vector2(lip().x + 4.0 + _rng.randf_range(-3, 3), -12)
-		sparks.append([at, Vector2(_rng.randf_range(-70, 70), _rng.randf_range(-150, -60)), _rng.randf_range(0.3, 0.6)])
+	if _rng.randf() < delta * 26.0:
+		var at := Vector2(LIP.x + 5.0 + _rng.randf_range(-4, 4), LAND_Y)
+		sparks.append([at, Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-190, -60)), _rng.randf_range(0.35, 0.8)])
 	for s: Array in sparks:
 		s[1].y += 380.0 * delta
 		s[0] += s[1] * delta
 		s[2] -= delta
 	sparks = sparks.filter(func(s: Array) -> bool: return s[2] > 0.0)
+	if floori(t * STEP_FPS) != _frame:
+		_frame = floori(t * STEP_FPS)
+		_metal.queue_redraw()
 	queue_redraw()
-	_glow.queue_redraw()
-
-
-func _px(c: Vector2i, col: Color) -> void:
-	draw_rect(Rect2(c.x, c.y, 1, 1), col)
+	_spray.queue_redraw()
+	_wash.queue_redraw()
 
 
 func _draw() -> void:
+	var lit := heat()
+	var pour := Vector2(LIP.x, LAND_Y - 20.0)
+	_air(self, pour, Vector2(AIR_FAR, AIR_FAR), AIR_FAR_ALPHA)
+	_air(self, MOUTH, Vector2(150, 110), AIR_ALPHA * lit)
+	_air(self, pour, Vector2(170, 120), AIR_ALPHA * lit)
+	draw_texture(_chains, Vector2(chains_at()))
+	draw_texture_rect_region(ART, place(POT_ROWS, POT_AT), cell(POT_ROWS, 0), TONE)
+	draw_texture_rect_region(ART, place(TROUGH_ROWS, TROUGH_AT), cell(TROUGH_ROWS, 0), TONE)
+	draw_texture_rect_region(ART, place(POT_ROWS, POT_AT), cell(POT_ROWS, 1), Color(1, 1, 1, lit))
+	draw_texture_rect_region(ART, place(TROUGH_ROWS, TROUGH_AT), cell(TROUGH_ROWS, 1), Color(1, 1, 1, lit))
+
+
+func _draw_metal() -> void:
 	var tq := floorf(t * STEP_FPS) / STEP_FPS
-	draw_texture(_tex, Vector2(IMG.position))
-	for m: Array in _mouth:
-		_px(m[0], molten_tone(m[1], m[2], tq))
-	for x in range(-TROUGH_W / 2 + 4, TROUGH_W / 2 - 4):
-		for row in 3:
-			_px(Vector2i(x, -10 + row), channel_tone(x, row, tq))
-	for s: Array in stream_cells(tq):
-		_px(s[0], s[1])
-	# Sparks off the landing point.
+	for c: Array in fall_cells(FEED, FEED_Y, 5.0, tq + 0.4) + fall_cells(LIP, LAND_Y, 8.0, tq) + glints(tq):
+		_metal.draw_rect(c[0], c[1])
+
+
+func _draw_sparks() -> void:
 	for s: Array in sparks:
 		var life: float = s[2]
-		_px(Vector2i(s[0].floor()), WHITE_HOT if life > 0.35 else HEAT[5])
+		_spray.draw_rect(Rect2((s[0] * DENSITY).floor() / DENSITY, Vector2.ONE * (1.0 if life > 0.3 else 0.5)), HEAT[4] if life > 0.4 else HEAT[2])
 
 
-func _draw_glow() -> void:
-	var pulse := 0.5 + 0.5 * sin(t * 1.7)
-	var warm := Color(MOLTEN.r, MOLTEN.g * 0.7, MOLTEN.b * 0.3, 0.014 + 0.008 * pulse)
-	for i in 9:
-		_glow.draw_circle(Vector2(lip().x, -14), 110.0 - i * 11.0, warm)
-	for i in 5:
-		_glow.draw_circle(POT, 60.0 - i * 10.0, Color(warm.r, warm.g, warm.b, 0.012))
-	var top := lip()
-	_glow.draw_rect(Rect2(top.x - 6, top.y, 12, -top.y - 10), Color(HOT.r, HOT.g, HOT.b, 0.08))
+## The warm light that falls on whoever walks past.
+func _draw_wash() -> void:
+	_air(_wash, Vector2(LIP.x, LAND_Y - 20.0), WASH, WASH_ALPHA * heat())
+
+
+static func _air(on: CanvasItem, at: Vector2, reach: Vector2, alpha: float) -> void:
+	on.draw_texture_rect(GreatBud.air(), Rect2(at - reach, reach * 2.0), false, Color(GLOW, alpha))

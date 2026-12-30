@@ -2369,7 +2369,7 @@ The pass 540 grade listed the Evercrown's "hot-magenta platforms and chains" amo
 
 Hangers are sinew strands (night-5, night-3, crystal-1 since 12.48; drawn like rope), and posts and braces are night-ramp tissue. Painted in whole world pixels. Judged by eye at 1x and 3x in `evercrown/veins` against the pass 541 build: the shelves keep their read as platforms against the violet backdrop while no longer the loudest colour in the room. `tools/art/test_tilegen.py` checks the palette (mostly night, a glaze of crystal, no hot crystal), the world-pixel grain, the unbroken lit top over shaded lobes, the outline and the seamless tile; `tests/test_plank_supports.gd` checks the sinew look.
 
-### 12.35 The Smelter's crucible is a pixel prop (pass 543)
+### 12.35 The Smelter's crucible is a pixel prop (pass 543) (one painted picture since pass 841, 12.264)
 
 The pass 540 grade listed "the smelter's clean vector lava cauldron" among its flat single-fill props. The great crucible in `tower/smelter` (`Crucible`, `scripts/world/crucible.gd`) was smooth polygons in two iron tones, with a flat orange disc for the metal and five yellow ovals rolling on it. It is now painted in whole world pixels on master palette ramps, lit from the upper left like the rest of the game:
 
@@ -3320,7 +3320,7 @@ Judged by eye at 1x and 4x in the plaza (the door in its wall, the chest on the 
 
 - **Not done here.** Decor that stands on the floor (statues, the fountain, set pieces) and the guardians have no pool. On the darkest floors (the Heartwood's moss, the Haar's mire) the pool is faint by nature.
 
-### 12.111 A ridge has forms, not one value (pass 635) (the firs are great crowns since pass 839, 12.262)
+### 12.111 A ridge has forms, not one value (pass 635) (the firs are great crowns since pass 839, 12.262; the Tower's crags are its dead works since pass 841, 12.264)
 
 The pass 630 grade: "midground layers are flat cutouts that repeat: the sawtooth band, the tower skyline, the wavy bands", and before it "muddy one-value cutouts over a third of the frame". Past the thin lit faces of 12.83, each natural ridge's far plane was one colour: its middle 80 percent spanned 4 to 8 steps of luma. The change is in `tools/art/tilegen.py` (the ridge painter, 12.12) and touches only the woods, hills, crystal and crags (`RIDGE_FORMED`); the town's roofline and the Spires keep 12.94 and 12.98.
 
@@ -5336,6 +5336,26 @@ The rule: when a room's surroundings are painted, its landmark is painted next, 
 - **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open.
 
 Judged by eye at 1x beside the frame from before, dry and with all three springs (`shots/pass-840-three-mouths.png`). `tests/test_spring_wall.gd`, and `test_the_shipped_three_mouths_are_fresh_and_keyed` in `tools/art/test_tilegen.py`.
+
+### 12.264 The Smelter is lit by its fires (pass 841)
+
+The pass 840 grade named the Smelter (`tower/smelter`) the weakest frame: "an excellent crucible that lights almost nothing, in a cold, flat violet room of thin girders, an empty midground and pasted-in rubble supports". It is the hottest room in the game now.
+
+- **The crucible is one PixelLab picture** at the hero's density (`Crucible`, `tools/art/smelter_hall.py`), about twice the width of the pot drawn in code, hung from a riveted yoke on its two chains over a stone trough. This replaces the drawing of 12.35. The metal that falls, the glints in the trough and the sparks are still drawn live, in the picture's own pixels, at 12 steps a second.
+- **A great furnace feeds it** (`GreatFurnace`, room prop `great_furnace`): a tower of scorched brick whose stack goes up into the vault. Its spout pours into the pot, so the pot never runs dry.
+- **Its twin across the hall is cold** (`great_furnace_cold`): the same furnace with its fire out. The second vault has a landmark too, and the room tells what the dwarves left.
+- **The fire lights the room.** The pour, the pot's mouth and the hearth are lamps for the room's light, so the floor, the vault's edge and whoever walks past turn warm. Color hangs in the air round the pour. The Stillstone holds the metal and the fire.
+- **The far end stays cold**, so the heat has something to be measured against.
+
+**The Tower stands before its dead works.** The ridge behind the Tower's rooms was a range of crags, inside a tower. It is one painted picture now: the dwarves' ironworks in three planes, pale, middle and dark, with a few slots and windows still ember red (`works_range` in `tilegen.py`). The Trials keep the crags.
+
+All three pictures are painted over blockouts (`tools/art/scene_paint.py`) and were kept at the first try. Each sheet holds the thing with its fire out beside its fire alone, so one picture serves the lit furnace, the cold one and the flicker.
+
+The rule: a thing that glows lights what stands near it, or it reads as a sticker.
+
+- **Not done here.** The rubble supports under the ledges (12.253) are as they were.
+
+Judged by eye at 1x beside the frame from before (`shots/pass-841-smelter.png`), at four places in the Smelter, and in the Tower Foot, the Rail Gallery and the Gear Pit. `tests/test_crucible.gd`, and `test_the_tower_stands_before_its_dead_works` and `test_the_shipped_crucible_and_furnace_are_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

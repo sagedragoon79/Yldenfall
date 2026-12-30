@@ -4999,7 +4999,7 @@ RIDGE_KIND = {
     "heartwood": "root", "boughs": "crown",
     "haar": "mound", "sunken": "mound",
     "evercrown": "shard", "vorrhallow": "arcade",
-    "tower": "crag", "trials": "crag",
+    "tower": "works", "trials": "crag",
     # The Spires stand on ruined spires of their own (pass 601): with one roofline
     # each, the town's window-dotted skyline repeated in the storm (pass 600 grade).
     "hearthroot": "roof", "spires": "spire",
@@ -5949,6 +5949,58 @@ def crown_range():
     return Image.fromarray(px)
 
 
+# The Hollin Tower's ridge (design bible 12.264, pass 841). It was a range of crags, inside a
+# tower. It is the dwarves' dead ironworks now, a PixelLab picture in three planes, painted
+# over the blockout in scene_paint.py: furnaces, smokestacks and hoists, a few still aglow.
+WORKS = ROOT / "art" / "pixellab" / "scenery" / "dwarf_works" / "base.png"
+WORKS_TOP = 112 * D            # the canvas row the picture starts at
+WORKS_VALUE = 0.62             # the picture's value: a ridge stays under the play plane's
+WORKS_LIGHTEST = 140           # and no channel of its walls reaches this
+WORKS_NEAR = (236, 34)         # the near plane starts under this picture row, where a patch's value first falls to this
+WORKS_FAR = (105, 134, 1.8)    # over the first value is the far plane: its tones spread from the second by this
+WORKS_PALEST = 126             # but the haze behind it, which is paler still, falls back to this
+WORKS_RAMPS = ("stone", "night")
+WORKS_WINDOWS = ((315, 169, 8), (615, 139, 8))  # the round windows still lit from within: middle and radius, in the picture
+WORKS_EMBER = (120, 50)        # a color is a furnace slot when its red is over the first, and stands this far over its blue
+
+
+def works_range():
+    """The Hollin Tower's ridge layer: three planes of furnaces and stacks with dust between them."""
+    from great_bud import onto, ramps
+    art = seam_cut(np.array(Image.open(WORKS).convert("RGBA")), BG_W // D)
+    r, g, b = (art[..., i].astype(int) for i in range(3))
+    solid = np.maximum.accumulate(np.minimum(r, b) - g <= 60, 0)  # only the dark over the roofs is open
+    slots = (r > WORKS_EMBER[0]) & (r - b > WORKS_EMBER[1])
+    tones = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
+    shades = ramps(WORKS_RAMPS)
+    paint = tones[0].astype(float)
+    over, middle, spread = WORKS_FAR
+    far = paint.mean(-1) > over
+    haze = paint.mean(-1) > 143
+    paint[far] = middle + (paint[far] - middle) * spread
+    paint[haze] = WORKS_PALEST
+    held = onto(paint * WORKS_VALUE, shades[shades.max(1) < WORKS_LIGHTEST])
+    out = np.zeros_like(art)
+    out[solid, :3] = held[tones[1].reshape(-1)]
+    row, col = np.indices(slots.shape)
+    for x, y, wide in WORKS_WINDOWS:
+        slots |= ((row - y) ** 2 + (col - x) ** 2 <= wide ** 2) & ((col - x) % 5 != 0)  # behind bars
+    out[solid & slots, :3] = c(RIDGE_LIGHT["tower"])[:3]
+    out[solid, 3] = RIDGE_A
+    # The near plane is opaque, from its own roofs down.
+    value = art[..., :3].mean(-1)
+    patch = sum(np.roll(np.roll(value, dy, 0), dx, 1) for dy in range(-4, 5) for dx in range(-4, 5)) / 81
+    dark = patch < WORKS_NEAR[1]
+    dark[:WORKS_NEAR[0]] = False
+    dark[300:] = True
+    out[np.maximum.accumulate(dark, 0), 3] = 255
+    big = out.repeat(D, 0).repeat(D, 1)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    rows = min(len(big), BG_H - WORKS_TOP)
+    px[WORKS_TOP:WORKS_TOP + rows] = big[:rows]
+    return Image.fromarray(px)
+
+
 def ridge(zone):
     """The distant ridgeline silhouette for `zone` (design bible 12.12): the
     zone's far crest filled from the horizon down, over a transparent sky, so
@@ -5966,6 +6018,8 @@ def ridge(zone):
         return root_range(zone)
     if RIDGE_KIND[zone] == "crown":
         return crown_range()
+    if RIDGE_KIND[zone] == "works":
+        return works_range()
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
@@ -6117,7 +6171,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("spire", "roof", "root", "crown"):
+    if RIDGE_KIND[zone] in ("spire", "roof", "root", "crown", "works"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

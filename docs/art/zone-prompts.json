@@ -300,7 +300,7 @@
     "name": "Hollin Tower",
     "town": "Kettleforge",
     "summary": "The Hollin dwarves' mining tower, bolted into the trunk of the Ylden, and their city Kettleforge inside it. Its gears, winches and ore roads have stood still since the dwarves went quiet, and the Iron Dwarves still guard the works on their king's last order. A long vertical climb of iron, stone and cold forges.",
-    "look": "Cut stone plates a tile wide in cool blue-violet grey, some pitted, framed by riveted iron girders. The halls are tall and dark. Far back, the tower's shafts stand in three storeys, each on a gallery floor with a lit lip and a railing, and great gears turn slowly in the dark between them, with sparks and lamp glints. Nearer, lattice trusses hang from the roof to their own depths, each ending in a pulley block and hook, and bolted posts rise from the floor to carry beams on knee braces. Chains hang everywhere. Small hanging lamps and wall lamps burn lamp orange, each throwing a soft pool on the stone, and pale light shafts slant through the dust. Rust streaks the iron. Platforms are iron-framed trestles with grey ash planks, and plank ledges hang on chains. The Smelter's great crucible pours a white-hot stream into a glowing trough; the Gear Pit's rusted gears with brass hubs stand in its back wall. A dark fringe of rubble and crag silhouettes runs along the bottom.",
+    "look": "Cut stone plates a tile wide in cool blue-violet grey, some pitted, framed by riveted iron girders. The halls are tall and dark. Far back, the tower's shafts stand in three storeys, each on a gallery floor with a lit lip and a railing, and great gears turn slowly in the dark between them, with sparks and lamp glints. Nearer, lattice trusses hang from the roof to their own depths, each ending in a pulley block and hook, and bolted posts rise from the floor to carry beams on knee braces. Chains hang everywhere. Small hanging lamps and wall lamps burn lamp orange, each throwing a soft pool on the stone, and pale light shafts slant through the dust. Rust streaks the iron. Platforms are iron-framed trestles with grey ash planks, and plank ledges hang on chains. Behind them stand the dwarves' dead ironworks in three planes, furnaces, smokestacks and hoist towers, with a few slots still ember red. The Smelter's great crucible, fed by a burning brick furnace, pours a white-hot stream into a glowing trough and lights the hall round it orange; a second furnace across the hall is cold; the Gear Pit's rusted gears with brass hubs stand in its back wall. A dark fringe of rubble and crag silhouettes runs along the bottom.",
     "palette": [
       "blue-violet stone grey",
       "iron dark",
@@ -317,7 +317,7 @@
       },
       {
         "name": "Smelter",
-        "text": "The great iron crucible hangs on chains and pours a white-hot stream of metal into a stone trough; the rails run on into a wall of fog."
+        "text": "The great iron crucible hangs on chains before a burning brick furnace that fills it, and pours a white-hot stream of metal into a stone trough. Its light warms the floor and the vault. A twin furnace across the hall is cold; the rails run on into a wall of fog."
       },
       {
         "name": "Gear Pit",

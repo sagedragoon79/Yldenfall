@@ -970,6 +970,20 @@ def test_the_boughs_stand_over_great_crowns():
     assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
 
 
+def test_the_tower_stands_before_its_dead_works():
+    # Bible 12.264 (pass 841). The Tower's ridge was a range of crags, inside a tower, in one
+    # flat value. It is the dwarves' ironworks in three planes, far to near each a step darker.
+    # (The crags fail the first check, one value for every plane the second.)
+    assert tg.RIDGE_KIND["tower"] == "works" != tg.RIDGE_KIND["trials"]
+    a = np.array(tg.ridge("tower")).astype(int)
+    luma = a[..., :3] @ np.array([0.299, 0.587, 0.114])
+    far, mid, near = (np.median(luma[tg.WORKS_TOP + r0 * tg.D:tg.WORKS_TOP + r1 * tg.D][a[tg.WORKS_TOP + r0 * tg.D:tg.WORKS_TOP + r1 * tg.D, :, 3] > 0])
+                      for r0, r1 in ((60, 115), (200, 235), (330, 365)))
+    assert far > mid * 1.2 and mid > near * 1.2, f"the planes stand at {far:.0f}, {mid:.0f} and {near:.0f}"
+    steps = np.abs(np.diff(luma[:, :: tg.D], axis=1, append=luma[:, :1])).mean(0)
+    assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+
+
 def test_a_seam_cut_joins_two_ends():
     # A picture whose ends don't match is joined along the line where they differ least.
     rng = np.random.default_rng(5)
@@ -3471,6 +3485,22 @@ def test_the_shipped_mill_is_fresh_and_its_beams_lie_on_rows():
     for x, tiles in ((60, 5), (395, 9)):
         beam = ground - tiles * 32
         assert a[beam + 1, x] and not a[beam - 2, x], f"no beam starts {tiles} tiles over the ground"
+
+
+def test_the_shipped_crucible_and_furnace_are_fresh():
+    """The Smelter's crucible and furnace (bible 12.264) are what their script makes, with no key left on
+    them, and with their fire out nothing on them is as bright as the fire."""
+    from PIL import Image
+    import smelter_hall
+    for name in smelter_hall.NAMES:
+        shipped = np.array(Image.open(smelter_hall.shipped(name)).convert("RGBA"))
+        assert shipped.tobytes() == smelter_hall.sheet(name).tobytes(), f"{name}.png is stale: run smelter_hall.py"
+        r, g, b, a = (shipped[..., i].astype(int) for i in range(4))
+        assert not ((a > 0) & (np.minimum(r, b) - g > 40)).any(), f"{name}: its key is on it"
+        wide = shipped.shape[1] // 2
+        fire = shipped[:, wide:, 3] > 0
+        assert fire.sum() > 4000, f"{name} holds only {fire.sum()} px of fire"
+        assert shipped[:, :wide, :3][fire].max() < 130, f"{name} glows with its fire out"
 
 
 def test_the_shipped_three_mouths_are_fresh_and_keyed():
