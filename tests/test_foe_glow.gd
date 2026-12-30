@@ -6,7 +6,7 @@ extends TestSuite
 
 
 func _dwarf() -> CrystalDwarf:
-	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(4, 15))
+	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(13, 25))
 	await frames(4)
 	for c in w.room.get_children():
 		if c is CrystalDwarf:

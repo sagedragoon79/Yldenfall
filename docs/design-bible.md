@@ -2855,7 +2855,7 @@ The pass 585 grade, of the same three tell frames: no longer a missing texture, 
 
 Judged by eye at 1x and 3x in the three sheet-foe tell frames before and after, and Skyrend's at both washes.
 
-### 12.74 The Flooded Hall is vaulted, and its east vault has fallen (pass 587)
+### 12.74 The Flooded Hall is vaulted, and its east vault has fallen (pass 587) (one great vault since pass 847, 12.270)
 
 The pass 585 grade named four rooms that "read as rectangular boxes: flat ceilings, straight walls and one thick tile border", the Flooded Hall among them, and saw "the same chest on the same thin table" in nearly every room. By 12.63's rule, one room per pass; this is the first of the four.
 
@@ -3376,7 +3376,7 @@ Judged by eye at 1x and 4x in the plaza (lantern, strongbox, coins, keg on the t
 
 - **Not done here.** A lantern by a strongbox throws no light on its floor (12.43's room light is for the room's own lamps).
 
-### 12.115 The still water mirrors the hall, and its glass grows through the stone (pass 639) (the glass is painted since pass 846, 12.269)
+### 12.115 The still water mirrors the hall, and its glass grows through the stone (pass 639) (the glass is painted since pass 846, 12.269) (the Flooded Hall has a second, broader water behind this one since pass 847, 12.270)
 
 The pass 635 grade: "the flooded hall's purple shards float with no anchoring and its water has no reflection". Vorrhallow's tide (4.4) was a dithered teal band with a breathing surface line (broken glints since pass 697, 12.174), and nothing above it showed in it. The hall's stillglass had been seated on its pillars (12.51), lit its own stone (12.82) and grown in four habits (12.100), but each near growth still met its column at one dark crust, and the far glass was drawn nearly as bright as the near.
 
@@ -5432,7 +5432,7 @@ This changes 12.71 (the far sky's average and its brightest pixel, now that part
 
 Judged by eye at 1x beside the frames from before (`shots/pass-845-fallen-bridge.png`), at rest and in a stroke, and in the Roost, the Sky Steps, the Storm Ledge, the Broken Shrine and Carillon. `test_the_fallen_bridge_has_its_bearer` (`tests/test_rooms.gd`), `test_a_far_bolt_lights_the_storm_and_nothing_nearer` (`tests/test_storm_backdrop.gd`), `test_the_stoops_tell_is_a_folded_wing` (`tests/test_skyrend_art.gd`), and `test_the_spires_stand_against_a_break_in_the_storm` and `test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane` in `tools/art/test_tilegen.py`.
 
-### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846)
+### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846) (the far mist has one light in it since pass 847, 12.270)
 
 The pass 845 grade named the sword hit in Vorrhallow the weakest frame: the struck hound "becomes a small, cream-colored scribble", flash, sparks and outline in one noise, in a hall of "dim repeated arches".
 
@@ -5457,6 +5457,25 @@ The rule: at the moment of a hit the foe is one whole shape, and everything else
 - **Not done here.** No damage, reach or timing changed, and foes are the size they were. The brick round the halls still climbs in steps.
 
 Judged by eye at 1x beside the frames from before (`shots/pass-846-dwarf-kings.png`, `shots/pass-846-hits.png`), in six of the zone's rooms and in the hit frames of all seven zones that have one. `test_vorrhallow_stands_before_the_dwarf_kings` and `test_vorrhallows_glass_comes_to_a_point` in `tools/art/test_tilegen.py`, `test_a_pops_tones_fall_in_broad_masses` in `tests/test_hit_flash.gd`, and `tests/test_hit_impact.gd`.
+
+### 12.270 The first king stands in his water (pass 847)
+
+The pass 846 grade named the Flooded Hall (`vorrhallow/flooded_hall`) the weakest frame, in the zone that pass had painted: "everything sits in one narrow blue-violet band", the water a thin strip, both kings cropped or headless, and nothing to lead the eye. The room was 22 rows tall in a view of 34, so its floor was a third of the way up the picture.
+
+- **60x34, in the one map cell it had.** You wade in by a low way at either side, and one great vault opens over you. Its west side is whole. Its east side has fallen in, and lies in a heap with the chest on top, as in 12.74.
+- **The first king is the landmark**, whole from his crown to his hammer, in the middle of the room. He is the ridge's own king (12.269). The room slides its three layers by hand (`Backdrop.SHIFT_SET`), so nothing stands before him, a pillar frames him at each side, and the broken king is behind the walls.
+- **One light lies in the still mist** (`still_light` in `tilegen.py`), pale and cold, and this room puts it behind his head. It is on the zone's far layer, so every hall of Vorrhallow has a lit place now, and the kings and the pillars stand dark on it. This is 12.268's rule.
+- **The flood reaches back to his feet** (`StillMere`, room prop `still_mere`). It is 80 px deep behind the walk, where the water was one tile. It mirrors the backdrop's three layers, in strips that sway more the nearer they are, under a tone of its own that is palest at the far shore. The light lies down it in broken dashes. It is the palest broad thing in the room, so a foe or the hero stands dark on it.
+- **You wade in the same water as before.** The `tide:` stands in front, a tile deep. The mere is scenery: it stops no one and hides nothing. The Stillstone holds its sway, and it goes with the tide once Thane Vorrund is at rest, which bares the city under it.
+- **Two spiked pits, not one**, with the second Crystal Dwarf between them, under the king. Both foes, the chest, the tablet and both doors are kept, and the room asks for no ability. An old save that opened the chest has it open.
+
+No picture is new: the mere draws the ones the zone has, and nothing was spent.
+
+The rule: water is a floor that shows what stands over it. Where a hall is flooded, show the water's breadth as well as its edge.
+
+- **Not done here.** The vault still climbs in steps under its haunches. The Drowned Nave keeps its thin strip of water. The hit's spark and arc, second in the same grade, are next.
+
+Judged by eye at 1x beside the frame from before (`shots/pass-847-flooded-hall.png`), flooded, drained and in a Crystal Dwarf's tell, and in seven more rooms of the zone. `tests/test_flooded_hall.gd`, and `test_one_light_lies_in_the_still_mist` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

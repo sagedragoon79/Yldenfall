@@ -168,7 +168,7 @@ func test_stone_that_stands_in_water_takes_it() -> void:
 
 
 func test_standing_water_meets_the_stone_too() -> void:
-	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(10, 19))
+	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(15, 27))
 	await frames(2)
 	var tide: Tide = w.room.tide
 	if not check(tide != null, "the hall has its water"):

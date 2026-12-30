@@ -53,6 +53,7 @@ const MOVED_RESTS := {
 ## Pickups a newer build moved: old id -> new id. A pickup's id is its room and
 ## cell, so a save that took it at the old cell would find it again (pass 213).
 const MOVED_PICKUPS := {
+	"vorrhallow/flooded_hall:40,15": "vorrhallow/flooded_hall:45,23",  # pass 847, the room rebuilt at 60x34
 	"vorrhallow/drowned_market:49,12": "vorrhallow/drowned_market:49,16",  # pass 829, the Glass Key, into the high pan
 	"vorrhallow/drowned_market:63,9": "vorrhallow/drowned_market:63,13",  # pass 829, the chest
 	"vorrhallow/drowned_nave:31,5": "vorrhallow/drowned_nave:31,6",  # pass 67

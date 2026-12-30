@@ -105,9 +105,11 @@ const SHIFT_SALT := "#3"
 ## The layers set by hand, where a room's own landmark would stand before a far one:
 ## the Fallen Bridge's islands hang to either side of the Bridge Bearer (12.268). The storm
 ## ledge, whose own place that nearly was, takes another (12.101). In the king's kennels the near
-## pillars stand to either side of the dwarf king (12.269).
+## pillars stand to either side of the dwarf king (12.269). In the Flooded Hall the first king
+## stands whole in the middle, before the light in the mist, and the pillars to either side (12.270).
 const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0,
-		"vorrhallow/kings_kennels/mid": 96.0}
+		"vorrhallow/kings_kennels/mid": 96.0,
+		"vorrhallow/flooded_hall/far": 16.0, "vorrhallow/flooded_hall/ridge": 240.0, "vorrhallow/flooded_hall/mid": 0.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
 
@@ -257,6 +259,13 @@ func set_room(next: String) -> void:
 	for suffix: String in _layers:
 		(_layers[suffix] as Parallax2D).scroll_offset = Vector2(Backdrop.room_shift(room_id, suffix), 0.0)
 	_slide_near()
+
+
+## The picture a layer of the current zone shows, or null (StillMere mirrors them).
+func layer_sprite(suffix: String) -> Sprite2D:
+	if not _layers.has(suffix):
+		return null
+	return (_layers[suffix] as Parallax2D).get_child(0) as Sprite2D
 
 
 ## Slides the foreground (NEAR_FORE) and the hanging frame (NEAR_HANG) for the room.
