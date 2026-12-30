@@ -810,7 +810,7 @@ The Thistledown Cloak (5.6; until 2026-11-17 the Wanderer skill Feather Fall [2]
 | Settling | a fast fall brakes to glide speed at 1,500 px/s²; a slow one falls into it at the normal fall gravity |
 | Air control | unchanged (1,400 / 900 px/s², run speed 165), so a glide carries about 2.75 px across for every 1 px down |
 | Leaving it | release Jump, or hold Down to drop at full speed; landing, a wall, a dash, water, wind or an updraft end it |
-| Feel | a wide squash and a soft whoosh (`glide`) as it opens; the cloak-spread apex pose held; a feather shed every 0.14 s |
+| Feel | a wide squash and a soft whoosh (`glide`) as it opens; the fall's flutter, arms out and the cloak full of air (12.274); a feather shed every 0.14 s |
 
 The glide replaces gravity while it lasts. It doesn't refresh any air move, so it never opens a route a double jump and a dash couldn't reach. It makes long drops readable and gentle, and makes crossing wide gaps easier for players who bought it.
 
@@ -937,8 +937,8 @@ Fourteen numbers came with the lab:
 | `air_sharpness` | 8 | Above 0, air steering is a damp at this rate in place of the air acceleration |
 | `turn_time` | 0.14 | Above 0, a reversal at a run shows a turn for this long |
 | `turn_flip` | 0.07 | The first part of that turn, when he still faces the way he ran |
-| `skid_time` | 0.16 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
-| `land_time` | 0.07 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
+| `skid_time` | 0.24 | Above 0, letting go at a run shows a braced stop for this long, or until you move |
+| `land_time` | 0.09 | Above 0, a landing shows a bend of the knees for this long, up to three times it from a big drop |
 | `sheathe_time` | 2 | Above 0, the sword is put away this long after the last swing, block, parry or riposte |
 | `draw_time` | 0.07 | How long the sword takes from his back to his fist (looks only: a swing never waits for it) |
 | `sheathe_move` | 0.25 | How long it takes from his fist to his back |
@@ -5525,6 +5525,29 @@ The 128 px hero's guard held a plain brown box, the same one for all three shiel
 
 `test_the_hero_holds_the_shield_he_wears`.
 
+### 12.274 The hero moves like an elf (2026-12-30)
+
+Sean: "The hero still looks stiff with animations. Elves should feel agile, fluid and graceful." He was right in three places. The
+jump was three held pictures. The run kept both fists at the chest over an upright back. The cuts moved the arm and left
+the feet planted, then snapped to a standing pose. All of it is remade in PixelLab on the same neutral body.
+
+- **The run** leans 17 to 21 degrees into the stride and pumps both arms, twelve frames at 22 a second (it was eight).
+- **The jump** is one leap cut in three, four frames each: a knee drives up (`rise`), the arms open fore and aft over the top
+  (`apex`), and he comes down stretched, the cloak lifting over his shoulder (`fall`, which loops while he falls). Feather Fall
+  shows the fall's flutter in place of a held apex.
+- **The cuts use the whole body.** The first lunges and folds over its follow-through. The second steps through and opens the chest. The
+  heavy third springs off the ground behind a rising cut and lands low. The up cut dips, then arches back. Their timing is
+  unchanged: the blade still travels on the second frame, or the third for the heavy, and no hitbox moved.
+- **A spent cut lets go.** From `PlayerVisual.RECOVER_FRAME` on, a run, a walk or a jump takes over, so he no longer slides along
+  finishing a pose.
+- **Links are clips.** A stop and a landing play their own (`skid`, `land`), and a turn brakes on his heels, then pushes off low.
+  An ordinary jump landed at a run goes straight into the stride. `skid_time` is 0.24 (from 0.16) and `land_time` 0.09 (from 0.07), so the
+  clips can be read. They are looks only, and never hold him.
+
+A prompt that says "cut" draws a sword into his hand, which the game draws itself, so these ask for an empty fist.
+Judged frame by frame in the game with the sword drawn (`--shot-pose=run:3:armed` holds a frame with the blade in his fist). Tests:
+`test_the_hero_moves_through_the_air_and_out_of_a_cut` and `test_feel_lab_links_a_turn_a_stop_and_a_landing`.
+
 ## 13. Asset Production Plan
 
 ### 13.1 Tools and when to use each
@@ -5784,7 +5807,7 @@ Sean asked for the hero and his gear to be made in PixelLab, quality first. The 
   generations for 12 frames at 256 px) stay in strict profile when the prompt says so, and draw props well (the jump,
   walk, the Delver's Pick pogo and swing). v3-mode attacks turned toward the camera on the recovery; skeleton-v3 jumps came
   out stiff. Outfit transfer works but costs 25 per 3 frames, too dear for whole clips.
-- **The jump is three poses of its own (pass 755).** The 128 px hero's first jump (2026-11-26) rose upright with the
+- **The jump is three poses of its own (pass 755; each has moved since 12.274).** The 128 px hero's first jump (2026-11-26) rose upright with the
   legs together, so in a fight picture he read as the idle stance lifted off the floor (pass 754). The clip is now
   written as skeleton-v3 poses, not a prompt: `rise` drives the front knee up to the waist with the back leg trailing
   and the cloak streaming, `apex` tucks both knees, and `fall` scissors the legs apart (frames 2, 4 and 6 of

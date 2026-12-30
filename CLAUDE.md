@@ -63,7 +63,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   A town's own backdrop and the scatter between its houses, from `art/pixellab/towns/<town>/`: `python3 tools/art/town_backdrop.py` and `python3 tools/art/scatter.py`. The towns' painted houses, from `art/pixellab/houses/` (bible 12.213):
   `python3 tools/art/house_fronts.py` (`--sheet OUT.png` to check the doors and panes). A new house is painted over a blockout with `house_paint.py`, which says how. The key doors and the water-clock (bible 12.214):
   `python3 tools/art/doors_and_clock.py`. Room decor atlases:
-  `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1`.
+  `python3 tools/art/decorgen.py`. Screenshot one player frame with `--shot-pose=slash1:1` (`slash1:1:armed` puts the sword in his fist).
 - Boss practice (a development tool, design bible 11): launch with `-- --practice` for the title's Boss practice row, or
   `--practice=N` to start guardian N (the rush's order) at its door with its par kit. Reports go to `user://practice_log.csv`.
   Rerun `tools/levels/practice_kits.tscn` (headless) after moving a Life Fruit, Mana Dew or Potion Shard, and update `BossPractice.KITS`.

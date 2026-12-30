@@ -722,3 +722,20 @@ func test_the_jump_is_not_the_idle_stance_in_the_air() -> void:
 		check(o < JUMP_OVERLAP, "the %s is a pose of its own, not the idle stance in the air (overlap %.2f)" % [pose, o])
 	var f: Dictionary = d.animations.rise.frames[0]
 	check(f.has("hand") and f.has("blade"), "the rise still marks the sword hand")
+
+
+func test_the_hero_moves_through_the_air_and_out_of_a_cut() -> void:
+	# Design bible 12.274: he was three held pictures in the air, and stood still to finish a cut.
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/hero128.json"))
+	for pose: String in ["rise", "apex", "fall"]:
+		check((d.animations[pose].frames as Array).size() >= 4, "the %s moves" % pose)
+	check(bool(d.animations.fall.loop) and not bool(d.animations.rise.loop), "the fall flutters for as long as it lasts")
+	check((d.animations.run.frames as Array).size() == 12, "twelve frames to a stride")
+	for clip: String in ["run", "rise", "apex", "fall", "slash1", "slash2", "slash3", "slash_up", "land", "skid"]:
+		for f: Dictionary in d.animations[clip].frames:
+			check(f.has("hand") and f.has("blade"), "%s marks the sword hand on every frame" % clip)
+	for clip: String in PlayerVisual.RECOVER_FRAME:
+		var at: int = PlayerVisual.RECOVER_FRAME[clip]
+		check(at > int(PlayerVisual.STRIKE_FRAME[clip]) + 1 and at < (d.animations[clip].frames as Array).size(), "%s follows through before it lets go" % clip)
+		check(PlayerVisual.flows_on(clip, at, "run") and not PlayerVisual.flows_on(clip, at - 1, "run"), "%s flows into a run once it is spent" % clip)
+		check(not PlayerVisual.flows_on(clip, at, "idle"), "%s settles by itself when he stands" % clip)

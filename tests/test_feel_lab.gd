@@ -128,14 +128,19 @@ func test_feel_lab_links_a_turn_a_stop_and_a_landing() -> void:
 	check(p.link == "turn", "reversing at a run plays the turn (%s)" % p.link)
 	check(p.velocity.x < 0.0 and p.facing == -1, "while he already runs the new way")
 	check(PlayerVisual.look_dir(p) == 1, "still looking the way he ran, at first")
-	check(PlayerVisual.link_frame(p, "run") == ["hurt", 2], "shown as the lean back on his heels")
+	check(PlayerVisual.link_frame(p, "run") == ["skid", 1], "shown as the lean back on his heels")
 	await frames(6)
 	check(PlayerVisual.look_dir(p) == -1, "then he looks where he runs")
+	check(PlayerVisual.link_frame(p, "run") == ["land", 2], "pushing off low")
 	await frames(8)
 	check(p.link == "", "and the turn ends by itself")
 	p.input.move_x = 0
 	await frames(2)
 	check(p.link == "skid", "letting go at a run braces to a stop (%s)" % p.link)
+	var braked: Array = PlayerVisual.link_frame(p, "idle")
+	await frames(6)
+	var eased: Array = PlayerVisual.link_frame(p, "idle")
+	check(braked[0] == "skid" and eased[0] == "skid" and eased[1] > braked[1], "a clip that plays, not one held picture (%s, %s)" % [braked, eased])
 	p.input.move_x = 1
 	await frames(1)
 	check(p.link != "skid", "which moving again ends at once")
@@ -150,7 +155,8 @@ func test_feel_lab_links_a_turn_a_stop_and_a_landing() -> void:
 		if i > 3 and p.is_on_floor():
 			break
 	check(p.link == "land", "a jump lands in a bend of the knees (%s)" % p.link)
-	check(PlayerVisual.link_frame(p, "idle")[0] == "crouch", "shown as the first of the crouch")
+	check(PlayerVisual.link_frame(p, "idle")[0] == "land", "shown as the landing's own clip")
+	check(PlayerVisual.link_frame(p, "run").is_empty(), "but a run lands straight into the stride")
 	check(PlayerVisual.link_frame(p, "attack_side").is_empty(), "and never over a swing")
 	await frames(16)
 	check(p.link == "", "which is over in a moment")
