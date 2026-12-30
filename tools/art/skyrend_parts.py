@@ -38,8 +38,9 @@ BODY_CELL = (288, 256)
 BODY_AT = (146, 126)
 WING_CELL = (368, 392)
 WING_AT = (212, 212)
-## The wing's cells: BEATS from high to low, then flung wide, swept back and fallen.
+## The wing's cells: BEATS from high to low, then flung wide, swept back, fallen, and poised to stoop (two, trembling).
 BEATS = 9
+CELLS = BEATS + 5
 
 
 def polar(deg, r):
@@ -47,28 +48,28 @@ def polar(deg, r):
     return np.array([math.cos(a) * r, math.sin(a) * r])
 
 
-def feather(c, root, deg, length, width, ramp, base, rise=0.18, curl=0.0, band=None, shade=0.0):
-    """A flight feather: a long vane with a round tip, a pale shaft, one side lit, nicks in its edge."""
+def feather(c, root, deg, length, width, ramp, base, rise=0.18, curl=0.0, tip=0.0, shade=0.0, under=0.0, slot=0.0):
+    """A flight feather: a long vane with a round tip, one side lit, a nick or two in its edge.
+    `tip` lightens its end, `under` is how much of its root the row above lies on (dark where it
+    comes out), and `slot` narrows its outer half, so the hand's feathers stand apart like fingers."""
     a = math.radians(deg)
     dx, dy = c.x - root[0], c.y - root[1]
     s = dx * math.cos(a) + dy * math.sin(a)
     t = -dx * math.sin(a) + dy * math.cos(a) - curl * s * s
     k = np.clip(s / length, 0, 1)
     half = width * (0.55 + 0.45 * np.clip(k * 2.2, 0, 1)) * np.sqrt(np.clip(1 - np.clip((k - 0.72) / 0.28, 0, 1) ** 2, 0, 1))
-    nick = ((s + 3 * abs(root[0])) % 19.0 < 1.6) & (k > 0.35)
+    half = half * (1 - slot * np.clip((k - 0.42) / 0.2, 0, 1))
+    nick = ((s + 3 * abs(root[0])) % 37.0 < 1.6) & (k > 0.45)
     m = (s >= 0) & (s <= length) & (np.abs(t) <= half - 1.8 * nick)
     c.ring(m, INK)
     side = np.where(t < 0, -1.0, 1.0)
     face = (-math.sin(a) * LIGHT[0] + math.cos(a) * LIGHT[1]) * side
-    e = np.abs(t) / np.maximum(half, 0.8)
-    tone = base + rise * k + 0.15 * face - shade
-    tone += 0.14 * ((e > 0.62) & (face > 0))
-    tone -= 0.07 * (((s - np.abs(t) * 1.2) % 6.0) < 1.0)
-    c.ramp(m, ramp, np.clip(tone, 0.17, 0.97))
-    if band is not None:
-        b = m & (k > band[0]) & (k < band[1])
-        c.ramp(b, CLOUD, np.clip(tone + 0.26, 0.17, 0.97))
-    c.ramp(m & (np.abs(t) < 0.6) & (k < 0.9), ramp, np.clip(tone + 0.17, 0.17, 0.97))
+    # Two flat halves and a shaft: finer lines than these beat against each other over a whole wing.
+    tone = base + rise * k + 0.13 * np.sign(face) * (np.abs(face) > 0.12) - shade
+    tone += tip * np.clip((k - 0.74) / 0.1, 0, 1)
+    if under:
+        tone -= 0.24 * np.clip(1 - (k - under) / 0.16, 0, 1)
+    c.ramp(m, ramp, np.clip(tone, 0.02 if under else 0.17, 0.97))
 
 
 def billow(c, lumps, shade=0.0):
@@ -113,6 +114,7 @@ KEYS = {
     'wide': dict(arm=(244, 38), fore=(286, 52), prim=(284, 104, 204, 94), sec=(200, 90, 178, 74)),
     'ahead': dict(arm=(290, 36), fore=(312, 54), prim=(318, 102, 236, 88), sec=(228, 84, 206, 66)),
     'swept': dict(arm=(262, 30), fore=(226, 44), prim=(236, 124, 212, 98), sec=(208, 86, 200, 66)),
+    'poised': dict(arm=(236, 44), fore=(322, 50), prim=(196, 138, 170, 104), sec=(164, 82, 150, 62)),
     'fallen': dict(arm=(200, 34), fore=(158, 46), prim=(166, 112, 184, 88), sec=(178, 74, 170, 60)),
 }
 
@@ -131,60 +133,64 @@ def wing_pose(i, far):
             if abs(lead - inner) < 18:
                 p[n] = (lead, a, lead + math.copysign(18, inner - lead), b)
         return p
+    if i >= BEATS + 3:
+        # Cocked for the stoop: the wrists thrown up and forward, the blades folded back over it.
+        p, by = KEYS['poised'], (i - BEATS - 3) * 4 - (6 if far else 0)
+        return {n: tuple(v + (by if j % 2 == 0 else 0) for j, v in enumerate(q)) for n, q in p.items()}
     return KEYS[('ahead' if far else 'wide', 'swept', 'fallen')[i - BEATS]]
 
 
 def wing(i, far):
+    """One wing as one mass in three values: the arm pale, its coverts blue, its blades dark."""
     c = Canvas(*WING_CELL, WING_AT)
     p = wing_pose(i, far)
     shade = 0.20 if far else 0.0
     elbow = polar(*p['arm'])
     wrist = elbow + polar(*p['fore'])
-    hand = wrist + polar(p['prim'][0], 16)
-    # The side the feathers trail to, for the coverts and the cloud over their roots.
-    trail = polar((p['prim'][2] + p['sec'][0]) / 2, 1)
-    # Flight feathers: the innermost first, so each outer one lies on the one inside it.
-    n = 9
-    for j in range(n):
-        k = j / (n - 1)
-        root = elbow * (1 - k) * 0.55 + (elbow + (wrist - elbow) * k) * (0.45 + 0.55 * k)
-        a = p['sec'][2] + (p['sec'][0] - p['sec'][2]) * k
-        ln = p['sec'][3] + (p['sec'][1] - p['sec'][3]) * k
-        feather(c, root, a, ln + (4, -3, 2, -5, 3, 0, -4, 4, 0)[j], 7.5, QUILL, 0.30, 0.20, 0.0008, None, shade)
-    n = 9
-    for j in range(n):
-        k = j / (n - 1)
-        root = wrist + (hand - wrist) * k
-        a = p['prim'][2] + (p['prim'][0] - p['prim'][2]) * k
-        ln = p['prim'][3] + (p['prim'][1] - p['prim'][3]) * math.sin(k * 1.9) / math.sin(1.9 * 0.83)
-        feather(c, root, a, ln, 7.0, QUILL, 0.26, 0.26, 0.0006, (0.80, 0.90), shade)
-    # Two rows of coverts, storm blue, half the length of the feathers under them.
-    for row, (reach, base) in enumerate(((0.56, 0.20), (0.36, 0.34))):
-        m = 15
-        for j in range(m):
-            k = j / (m - 1)
-            if k < 0.55:
-                q = k / 0.55
-                root = elbow * (0.25 + 0.75 * q) + (wrist - elbow) * q
-                a = p['sec'][2] + (p['sec'][0] - p['sec'][2]) * q
-                ln = p['sec'][3] + (p['sec'][1] - p['sec'][3]) * q
-            else:
-                q = (k - 0.55) / 0.45
-                root = wrist + (hand - wrist) * q
-                a = p['prim'][2] + (p['prim'][0] - p['prim'][2]) * q
-                ln = p['prim'][3] + (p['prim'][1] - p['prim'][3]) * q
-            feather(c, root, a, ln * reach + (j * 7 % 5), 6.0, STORM, base, 0.16, 0.0, None, shade)
-    # The storm itself: cloud banked along the arm, spilling back over the coverts.
-    spots = []
-    rng = np.random.RandomState(11)
-    line = [elbow * 0.1, elbow * 0.6, elbow, elbow + (wrist - elbow) * 0.35, elbow + (wrist - elbow) * 0.7, wrist,
-            wrist + (hand - wrist) * 0.9]
-    size = (13, 14, 15, 14, 13, 11, 8)
-    for back, scale in ((15, 0.62), (7, 0.82), (0, 1.0)):
-        for at, r in zip(line, size):
-            j = rng.uniform(-3, 3, 2)
-            spots.append((at[0] + trail[0] * back * r / 12 + j[0], at[1] + trail[1] * back * r / 12 + j[1], r * scale))
-    billow(c, spots, shade * 0.9)
+    hand = wrist + polar(p['prim'][0], 20)
+
+    def along(k):
+        """Where a feather at `k` is rooted (0 at the shoulder, 1 at the hand), its angle and its length."""
+        if k < 0.55:
+            q = k / 0.55
+            root = elbow * min(1.0, 0.15 + 1.5 * q) + (wrist - elbow) * max(0.0, (q - 0.4) / 0.6)
+            return root, p['sec'][2] + (p['sec'][0] - p['sec'][2]) * q, p['sec'][3] + (p['sec'][1] - p['sec'][3]) * q
+        q = (k - 0.55) / 0.45
+        return (wrist + (hand - wrist) * q, p['prim'][2] + (p['prim'][0] - p['prim'][2]) * q,
+                p['prim'][3] + (p['prim'][1] - p['prim'][3]) * math.sin(q * 1.9) / math.sin(1.9 * 0.83))
+    # The blades, the innermost first, so each outer one lies on the one inside it: seven along the
+    # forearm in one dark mass, and seven from the hand, longer, apart at their ends like fingers.
+    for j in range(7):
+        root, a, ln = along(0.55 * j / 6)
+        feather(c, root, a, ln + (3, -2, 2, -3, 1, 0, 2)[j], 10.0, QUILL, 0.20 + 0.010 * j, 0.10, 0.0008, 0.0, shade, 0.60)
+    for j in range(7):
+        root, a, ln = along(0.55 + 0.45 * (j + 0.4) / 6.4)
+        feather(c, root, a, ln, 9.5, QUILL, 0.26 + 0.022 * j, 0.14, 0.0006, 0.16, shade, 0.56, 0.30)
+    # Three rows of coverts, each half as long as the row it lies on and a step lighter.
+    for reach, n, wide, base in ((0.60, 12, 9.5, 0.24), (0.42, 13, 8.5, 0.38), (0.27, 14, 7.5, 0.52)):
+        for j in range(n):
+            root, a, ln = along(j / (n - 1))
+            feather(c, root, a, ln * reach + (j * 7 % 4), wide, STORM, base, 0.10, 0.0, 0.0, shade, 0.60 if reach > 0.3 else 0.0)
+    # A last short row in the arm's own storm grey, so the pale of the arm ends in feathers.
+    for j in range(13):
+        root, a, ln = along(j / 13)
+        feather(c, root, a, ln * 0.10 + 19 + (j * 5 % 4), 7.0, CLOUD, 0.26, 0.16, 0.0, 0.0, shade * 0.9)
+    # The arm over them: a heavy shoulder that tapers through the elbow and the wrist to the hand,
+    # one bank of storm cloud laid in lapped plumes. (Lumps along the bones read as beads on a string.)
+    back = polar((p['prim'][2] + p['sec'][0]) / 2, 1)
+    bend = elbow + back * 3
+    arm = ((*(back * 3), 19.0), (*(bend * 0.55), 18.0), (*bend, 14.0), (*(bend + (wrist - bend) * 0.5), 11.0), (*wrist, 8.5), (*hand, 3.5))
+    best, run, across, radius, ux, uy = limb(c, arm, True)
+    lap = best + 0.05 * np.sin(run * 0.55) * (best > 0.7)
+    m = lap <= 1
+    c.ring(m, INK)
+    nz = np.sqrt(np.clip(1 - np.clip(best, 0, 1) ** 2, 0.02, 1))
+    v, edge = scales(run, across, 11.0, 0.62)
+    tone = 0.38 + 0.52 * lit(ux, uy, nz * 0.8) + 0.12 * (v - 0.5) - 0.17 * edge - shade * 0.9
+    # The shoulder is the back's own blue, which gives way to the grey plume by plume.
+    blue = run + 5.0 * (v - 0.5) + 6.0 * across < 17
+    c.ramp(m & blue, STORM, np.clip(tone - 0.06, 0.17, 0.97))
+    c.ramp(m & ~blue, CLOUD, np.clip(tone, 0.02, 0.98))
     return c.px
 
 
@@ -198,11 +204,14 @@ POSES = {
                 head=22, gape=26, crest=-26, legs='tucked'),
     'dive': dict(pitch=56, spine=((60, -14, 13), (47, -10, 15), (26, -4, 21), (2, 0, 25), (-22, 2, 20), (-46, 2, 11)),
                  head=-12, gape=14, crest=12, legs='struck'),
+    # Hung over its mark, its head bent to it and its talons reaching down.
+    'aim': dict(pitch=14, spine=((58, -10, 13), (47, -14, 15), (28, -8, 22), (2, 0, 27), (-22, 4, 22), (-46, 6, 12)),
+                head=30, gape=20, crest=-18, legs='struck'),
     'down': dict(pitch=0, spine=((68, 25, 13), (54, 25, 14), (30, 22, 20), (4, 24, 27), (-22, 28, 22), (-46, 34, 13)),
                  head=5, gape=8, crest=22, legs='none'),
 }
 FRAMES = (('fly', 0), ('fly', 1), ('fly', 2), ('fly', 3), ('cry', 0), ('cry', 2), ('dive', 0), ('dive', 2),
-          ('down', 0), ('down', 2))
+          ('down', 0), ('down', 2), ('aim', 0), ('aim', 2))
 
 
 def spun(x, y, deg):
@@ -210,9 +219,9 @@ def spun(x, y, deg):
     return np.array([x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)])
 
 
-def limb(c, pts):
+def limb(c, pts, cap=False):
     """Every point's place on a limb of (x, y, r): how far along it is, how far across (-1 to 1),
-    the limb's radius there and the way it runs."""
+    the limb's radius there and the way it runs. `cap` runs `along` on past its first end."""
     best = np.full(c.x.shape, 1e9)
     along, across, radius = np.zeros(c.x.shape), np.zeros(c.x.shape), np.ones(c.x.shape)
     ux, uy = np.zeros(c.x.shape), np.zeros(c.x.shape)
@@ -227,7 +236,8 @@ def limb(c, pts):
         dist = np.hypot(px, py) / r
         here = dist < best
         best = np.where(here, dist, best)
-        along = np.where(here, run + s, along)
+        past = np.minimum((c.x - x0) * d[0] + (c.y - y0) * d[1], 0) if cap and run == 0 else 0
+        along = np.where(here, run + s + past, along)
         across = np.where(here, dist * np.sign(-px * d[1] + py * d[0]), across)
         radius = np.where(here, r, radius)
         ux, uy = np.where(here, px / r, ux), np.where(here, py / r, uy)
@@ -370,7 +380,7 @@ def body(name, sway):
     for j in (-2.5, 2.5, -1.5, 1.5, -0.5, 0.5):
         wave = 1.6 * math.sin(math.tau * sway / 4 + j)
         a = 180 + turn + j * fan + wave + (14 if name == 'down' else 0)
-        feather(c, rump + polar(a + 90, j * 2.4), a, 84 - 3.5 * abs(j) * 2, 8.0, QUILL, 0.30, 0.20, 0.0, (0.76, 0.88))
+        feather(c, rump + polar(a + 90, j * 2.4), a, 84 - 3.5 * abs(j) * 2, 9.0, QUILL, 0.24, 0.16, 0.0, 0.16, 0.0, 0.46)
     for j in (-1.5, 1.5, -0.5, 0.5):
         feather(c, rump + polar(180 + turn + 90, j * 3.2), 180 + turn + j * fan + (14 if name == 'down' else 0), 40, 7.0, STORM, 0.34, 0.16)
     if p['legs'] == 'tucked':
@@ -403,18 +413,18 @@ def body(name, sway):
 def build():
     with ProcessPoolExecutor(8) as pool:
         bodies = pool.map(body, *zip(*FRAMES))
-        wings = pool.map(wing, list(range(BEATS + 3)) * 2, [False] * (BEATS + 3) + [True] * (BEATS + 3))
+        wings = pool.map(wing, list(range(CELLS)) * 2, [False] * CELLS + [True] * CELLS)
         ramps = (STORM, QUILL, CLOUD, CREAM, GOLD, MOUTH)
         bodies, wings = ([relined(px, INK, ramps) for px in cells] for cells in (bodies, wings))
     return {
-        'body': strip(bodies, 5),
-        'wings': strip(wings, 6),
+        'body': strip(bodies, 6),
+        'wings': strip(wings, 7),
     }
 
 
 ## Where the near and the far wing join the body in each pose (art pixels from its middle).
 SHOULDERS = {'fly': ((-4, -12), (22, -18)), 'cry': ((-2, -14), (26, -20)), 'dive': ((8, -8), (26, 2)),
-             'down': ((-2, 12), (22, 8))}
+             'aim': ((0, -12), (24, -12)), 'down': ((-2, 12), (22, 8))}
 
 
 def main():
@@ -424,8 +434,8 @@ def main():
         img.save(os.path.join(OUT, name + '.png'))
     if '--sheet' in sys.argv:
         w, h = 400, 400
-        shots = (('fly', 0, 0, 1), ('fly', 1, 2, 1), ('fly', 2, 4, 3), ('fly', 3, 6, 5), ('fly', 0, 8, 7),
-                 ('cry', 4, 9, 9), ('dive', 6, 10, 10), ('down', 8, 11, 11))
+        shots = (('fly', 0, 0, 1), ('fly', 1, 2, 1), ('fly', 2, 4, 3), ('fly', 0, 8, 7),
+                 ('cry', 4, 9, 9), ('aim', 10, 12, 12), ('dive', 6, 10, 10), ('down', 8, 11, 11))
         sheet = Image.new('RGBA', (w * 4, h * 2), (58, 36, 40, 255))
         for i, (pose, frame, near, far) in enumerate(shots):
             o = (i % 4 * w + 215, i // 4 * h + 225)
@@ -436,9 +446,9 @@ def main():
                 layer.paste(cell, (o[0] + at[0] - pivot[0], o[1] + at[1] - pivot[1]))
                 sheet.alpha_composite(layer)
             n, f = SHOULDERS[pose]
-            put(parts['wings'], WING_CELL, 6, BEATS + 3 + far, f, WING_AT)
-            put(parts['body'], BODY_CELL, 5, frame, (0, 0), BODY_AT)
-            put(parts['wings'], WING_CELL, 6, near, n, WING_AT)
+            put(parts['wings'], WING_CELL, 7, CELLS + far, f, WING_AT)
+            put(parts['body'], BODY_CELL, 6, frame, (0, 0), BODY_AT)
+            put(parts['wings'], WING_CELL, 7, near, n, WING_AT)
         sheet.convert('RGB').save(sys.argv[sys.argv.index('--sheet') + 1])
 
 

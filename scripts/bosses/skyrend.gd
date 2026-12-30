@@ -112,13 +112,14 @@ const BODY_CELL := Vector2(288, 256)
 const BODY_AT := Vector2(146, 126)
 const WING_CELL := Vector2(368, 392)
 const WING_AT := Vector2(212, 212)
-## The wings' cells: a beat from high to low, then flung wide, swept back and fallen. The far
-## wing's follow the near one's.
+## The wings' cells: a beat from high to low, then flung wide, swept back, fallen, and poised to
+## stoop (two, trembling). The far wing's follow the near one's.
 const BEATS := 9
 const WING_WIDE := 9
 const WING_SWEPT := 10
 const WING_FALLEN := 11
-const WING_POSES := 12
+const WING_POISED := 12
+const WING_POSES := 14
 ## Pose -> its first cell of the body, how many it has, and where the near and the far wing
 ## join it (art pixels from its middle).
 const POSES := {
@@ -126,6 +127,7 @@ const POSES := {
 	"cry": [4, 2, Vector2(-2, -14), Vector2(26, -20)],
 	"dive": [6, 2, Vector2(8, -8), Vector2(26, 2)],
 	"down": [8, 2, Vector2(-2, 12), Vector2(22, 8)],
+	"aim": [10, 2, Vector2(0, -12), Vector2(24, -12)],
 }
 const BOLT := Color("f8f0b0")
 const ARC := Color("b8a8ff")
@@ -763,11 +765,14 @@ func _draw() -> void:
 		_draw_sparks(t)
 
 
-## How it holds its body: crying through a tell, head down in the stoop, slumped once struck.
+## How it holds its body: crying through a tell, bent to its mark before the stoop, head down
+## in it, slumped once struck.
 func pose() -> String:
 	match state:
-		"volley_tell", "dive_tell", "gale_tell":
+		"volley_tell", "gale_tell":
 			return "cry"
+		"dive_tell":
+			return "aim"
 		"dive":
 			return "dive"
 		"fall", "grounded", "dying", "dead":
@@ -775,15 +780,15 @@ func pose() -> String:
 	return "fly"
 
 
-## Which of its cells a wing is in. The volley's tell flings both wide; the dive's holds them
-## high, trembling; the gale's beats them hard; the far wing runs a little ahead of the near.
+## Which of its cells a wing is in. The volley's tell flings both wide; the dive's folds
+## them over its back, trembling (pass 844: held high, it was only another beat); the gale's beats them hard; the far wing runs a little ahead of the near.
 func wing_cell(t: float, far: bool) -> int:
 	var lead := 0.5 if far else 0.0
 	match state:
 		"volley_tell":
 			return WING_WIDE
 		"dive_tell":
-			return (int(t * 15.0) + int(far)) % 2
+			return WING_POISED + (int(t * 15.0) + int(far)) % 2
 		"dive":
 			return WING_SWEPT
 		"fall", "grounded", "dying", "dead":

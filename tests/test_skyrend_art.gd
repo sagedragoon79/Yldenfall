@@ -53,15 +53,15 @@ func test_skyrends_parts_are_whole_and_on_the_palette() -> void:
 		check(stray.is_empty(), "%s keeps to the palette (%s)" % [part, stray.keys()])
 		check(soft == 0, "%s has hard edges (%d soft)" % [part, soft])
 
-## Each wind-up is a shape of its own: both wings flung wide for the volley, held high for
-## the dive; and the stoop and the fall are neither, nor the wingbeat it circles on.
+## Each wind-up is a shape of its own: both wings flung wide for the volley, folded over its
+## bent back for the dive (pass 844); and the stoop and the fall are neither, nor the wingbeat it circles on.
 func test_skyrends_moves_each_have_a_shape() -> void:
 	var b := _roc()
 	var shapes := {}
 	for s: String in ["volley_tell", "dive_tell", "dive", "grounded"]:
 		b.state = s
 		shapes[s] = "%s %d" % [b.pose(), b.wing_cell(0.0, false)]
-	check(shapes["volley_tell"] == "cry 9" and shapes["dive_tell"] == "cry 0", "the two tells differ (%s)" % [shapes])
+	check(shapes["volley_tell"] == "cry 9" and shapes["dive_tell"] == "aim 12", "the two tells differ (%s)" % [shapes])
 	check(shapes["dive"] == "dive 10" and shapes["grounded"] == "down 11", "it stoops with its wings back and lies with them fallen (%s)" % [shapes])
 	b.state = "circle"
 	var seen := {}
@@ -72,6 +72,42 @@ func test_skyrends_moves_each_have_a_shape() -> void:
 	check(b.pose() == "fly" and seen.size() == Skyrend.BEATS, "circling, a beat goes through every cell (%d)" % seen.size())
 	b.queue_free()
 	await frames(1)
+
+## The dive's tell is told by its outline (pass 844: "her wing arms are bead-like lobes", and her
+## wings held high were only another beat): the wing folds back over it, so it stands under three
+## quarters as tall as a wing held high, and a quarter wider at least.
+func test_the_stoops_tell_is_a_folded_wing() -> void:
+	var size := Vector2i(Skyrend.WING_CELL)
+	for far in 2:
+		var row := far * Skyrend.WING_POSES
+		var high := _cell(Skyrend.WINGS, size, row).get_used_rect().size
+		for k in 2:
+			var fold := _cell(Skyrend.WINGS, size, row + Skyrend.WING_POISED + k).get_used_rect().size
+			check(fold.y * 4 < high.y * 3 and fold.x * 4 > high.x * 5, "wing %d folds (%s beside %s)" % [far, fold, high])
+
+## A wing is one mass in three values: a pale arm, blue coverts and dark blades. Past the wrist
+## (120 art pixels from the shoulder) nothing is pale. (A pale bar crossed every feather, 4 to 17%
+## of the blades, and striped the whole fan.)
+func test_a_wing_is_one_mass() -> void:
+	var size := Vector2i(Skyrend.WING_CELL)
+	for i in Skyrend.WING_POSES * 2:
+		var img := _cell(Skyrend.WINGS, size, i)
+		var arm := 0
+		var blades := 0
+		var barred := 0
+		for y in size.y:
+			for x in size.x:
+				var c := img.get_pixel(x, y)
+				if c.a == 0.0:
+					continue
+				var pale := c.get_luminance() > 0.45 and c.s < 0.35
+				if Vector2(x, y).distance_to(Skyrend.WING_AT) > 120.0:
+					blades += 1
+					barred += int(pale)
+				elif pale:
+					arm += 1
+		check(blades > 1000 and barred * 100 < blades * 3, "no pale bar crosses the blades of wing %d (%d of %d)" % [i, barred, blades])
+		check(i >= Skyrend.WING_POSES or arm > 1000, "and the arm of wing %d is the pale of it (%d)" % [i, arm])
 
 ## Struck down, it lies on the floor, not in it or over it.
 func test_skyrend_lies_on_the_floor() -> void:
