@@ -1833,5 +1833,18 @@
    "UI and menus": 7.3,
    "Atmosphere and lighting": 7.6
   }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 847)",
+  "overall": 7.1,
+  "note": "After pass 847 (the Flooded Hall rebuilt round the first dwarf king, with broad still water). Strongest frame: the Smelter, \"one pour of metal lights the whole room\"; the Warden's wave close behind. Weakest: the hit in Vorrhallow's kennels, \"a monument hidden behind its own masonry\": the king cut off by a wall and the chest's ledge. The Flooded Hall is no longer the weakest frame, but is named for its stepped vault, its coarse backdrop and its small foes. Its defects in order: backdrops in coarser pixels than the sprites; stair-stepped ceilings; small foes near their rooms' value; hits without weight; Skyrend's muddled wind-up; dead areas; one spike comb in every zone; stray marks; a plain HUD beside the shop; repeated foreground clumps. Another grader than pass 846's 7.1: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 6.9,
+   "Environments": 7.5,
+   "Characters and foes": 6.7,
+   "Combat readability": 6.6,
+   "UI and menus": 7.3,
+   "Atmosphere and lighting": 7.6
+  }
  }
 ]
