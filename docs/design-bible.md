@@ -2134,7 +2134,7 @@ The lore tablet / sign (every sign in the world is a `LoreTablet`, 11) is drawn 
 
 The layout is tested, not the pixels: `tests/test_lore_tablet.gd` holds `rune_strokes` to its rule across 40 seeds — every stroke stays within the face, the runes fall on at least two lines each opening with an upright stem (never the old flat bars), and the carving is deterministic and differs between signs. Combat is untouched: the sign is `z_index -1` background decor. Judged by eye at 1x and up in the Boughs (`leaf_landing`).
 
-### 12.14 Weathered backdrop masonry (pass 514)
+### 12.14 Weathered backdrop masonry (pass 514) (the Sunken Spring's arcade is gone since pass 843, 12.266)
 
 The painted parallax backdrops (`tools/art/tilegen.py`) drew their brick and column fields on a rigid grid: mortar courses on a fixed vertical period (`y % spacing`) over one flat body colour. The independent grade read that as one repeated stamp — a "regular mortar lattice" and "backdrop brick that tiles obviously" (passes 497, 502, 504). Two shared helpers break the lattice so a backdrop wall reads as real coursed stone:
 
@@ -4460,7 +4460,7 @@ The pass 785 grade said the falls "look like debug overlays": Amber Falls' honey
 
 What the Stillstone does to a fall is unchanged; held water turns paler. Each sheet is baked once a width and repeats, so a fall is a few draws. The Drowned Aqueduct's spill keeps its own drawing (12.55, 12.116). `tests/test_falls.gd` holds the edges, tones, brightness, speeds and landings.
 
-### 12.209 Scenery stands on something, and is no deck (pass 787)
+### 12.209 Scenery stands on something, and is no deck (pass 787) (the Sunken Spring's nearer layers are painted halls since pass 843, 12.266)
 
 The pass 785 grade closed with three finish errors. Each was a shape that belonged to nothing:
 
@@ -5374,6 +5374,24 @@ The rule: a menu is a place in this world, made of what the world is made of.
 - **Not done here.** The HUD's plate and the minimap keep their gold brackets. A shelf of six wares or more has no room for a counter, and the dyer's has no pictures of her cloth. Only shopkeepers have a bust; the dialogue box has none.
 
 Asked for by `tools/art/shop_paint.py`, packed by `tools/art/shop_pictures.py` and `tools/art/ambergen.py`. Judged by eye at 1x in seven shops, the title, the pause menu and the Equipment page (`shots/pass-842-shop.png`). `test_a_ware_stands_painted_on_the_shops_own_counter`, `test_the_carved_frame_closes_round_every_panel` and `test_hardened_sap_is_one_painted_pool` in `tests/test_shop_pictures.gd`, and `test_the_shops_pictures_are_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.266 The Sunken Spring stands before its drowned halls (pass 843)
+
+The pass 842 grade named the Drowned Warden's wave the weakest frame: a strong guardian before "flat slabs, hard bars and speckle", cut off at the waterline. All four rooms of the zone shared that backdrop: mounds drawn as contour lines, an arcade of flat bars, and a far sky whose steps met in single-pixel grain.
+
+- **The ridge is the drowned halls of the first dwarves** (`hall_range` in `tilegen.py`): a ruined wall with tall windows, pale; an aqueduct with one arch down, a step darker; and what fell, darker still. A hall stands under a roof, so this ridge fills the view up to it, where every other zone's rests on the horizon (12.12).
+- **The mid layer is two broken piers** near at hand (`sunken_mid`), with the Ylden's roots down them. They cover under two fifths of the view, so the hall is seen between them. This replaces the arcade of 12.14 and its weed, which stood in the air wherever a room was dry.
+- **The far sky lies in still banks of mist** (`still_mist`). Its steps meet along long slow edges and hold no grain. The dripstone of 12.209 is as it was.
+- **The stone is slate and the water's blue**, with no violet, so the zone's umber masonry and the Warden's verdigris both stand off it.
+- **The spring answers him.** As a tell gathers, light grows in the air round his trident's points (or his lamp) and glitters on the water under it. It hangs behind him, so his paint is not tinted (12.219). For the blows he draws out of the water (the wave, the slam and the undertow) the pool heaves round his waist. It stays under a hero's knee, so it is never taken for the wave.
+
+Both pictures are from PixelLab, painted over blockouts (`tools/art/scene_paint.py`) and kept at the first try.
+
+The rule: a mist is large shapes too. Grain between two steps reads as dirt once it fills a hall.
+
+- **Not done here.** No timing, reach or damage changed. The two islands are as they were, and he still wades behind them. The other zones' far skies keep their grain.
+
+Judged by eye at 1x and 3x beside the frames from before (`shots/pass-843-drowned-halls.png`), in all four rooms and at the height of his wave's tell. `test_the_sunken_spring_stands_before_its_drowned_halls`, `test_the_sunken_springs_painted_layers_are_fresh` and `test_still_mist_has_no_grain` in `tools/art/test_tilegen.py`, and `test_the_spring_gathers_round_the_wardens_tells` in `tests/test_warden_arena.gd`.
 
 ## 13. Asset Production Plan
 

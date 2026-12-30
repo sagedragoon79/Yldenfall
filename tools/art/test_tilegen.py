@@ -788,7 +788,10 @@ def test_ridge_is_horizon_weighted_and_clear_above():
     # The ridgeline sits at the horizon (RIDGE_BASE), its crest rising above and a
     # solid distant ground filled below; the sky above the crest stays clear so
     # the far layer grades through. (Filling from the top instead fails this.)
+    # A hall stands under a roof, so it fills the view up to it (bible 12.266): it has a test of its own.
     for z in tg.RIDGE_KIND:
+        if tg.RIDGE_KIND[z] == "hall":
+            continue
         m = _ridge(z)
         top_frac = m["top"] / (m["w"] * m["q"])
         assert top_frac < 0.02, f"{z}: top quarter is {top_frac:.3f} opaque — the sky is not clear"
@@ -982,6 +985,50 @@ def test_the_tower_stands_before_its_dead_works():
     assert far > mid * 1.2 and mid > near * 1.2, f"the planes stand at {far:.0f}, {mid:.0f} and {near:.0f}"
     steps = np.abs(np.diff(luma[:, :: tg.D], axis=1, append=luma[:, :1])).mean(0)
     assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+
+
+def test_the_sunken_spring_stands_before_its_drowned_halls():
+    # Bible 12.266 (pass 843). The ridge was mounds in contour lines and the mid an arcade of flat
+    # bars. They are a ruined wall, an aqueduct and what fell, each a step darker, and two broken
+    # piers. (The mounds fail the first check, one value for every plane the second.)
+    assert tg.RIDGE_KIND["sunken"] == "hall" != tg.RIDGE_KIND["haar"]
+    a = np.array(tg.ridge("sunken")).astype(int)
+    luma = a[..., :3] @ np.array([0.299, 0.587, 0.114])
+
+    def plane(r0, r1):
+        rows = slice(tg.HALLS_TOP + r0 * tg.D, tg.HALLS_TOP + r1 * tg.D)
+        return np.median(luma[rows][a[rows][..., 3] > 0])
+
+    far, mid, near = plane(60, 160), plane(170, 190), plane(330, 380)
+    assert far > mid * 1.2 and mid > near * 1.2, f"the planes stand at {far:.0f}, {mid:.0f} and {near:.0f}"
+    # The wall stands to the roof, but it is broken, and its windows are open to the cavern.
+    open_ = a[tg.HALLS_TOP:tg.HALLS_TOP + 160 * tg.D, :, 3] == 0
+    assert 0.1 < open_.mean() < 0.45, f"{open_.mean():.2f} of the wall is open"
+    for layer in (tg.ridge("sunken"), tg.sunken_mid()):
+        px = np.array(layer).astype(int)
+        ink = px[..., 3] > 0
+        assert not (ink & (np.minimum(px[..., 0], px[..., 2]) - px[..., 1] > 20)).any(), "the key is on it"
+    steps = np.abs(np.diff(luma[:, :: tg.D], axis=1, append=luma[:, :1])).mean(0)
+    assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+    # Two piers stand clear of each other, so most of the hall is seen between them.
+    piers = np.array(tg.sunken_mid())[..., 3] > 0
+    assert 0.1 < piers.mean() < 0.4, f"the piers cover {piers.mean():.2f} of the view"
+
+
+def test_the_sunken_springs_painted_layers_are_fresh():
+    from PIL import Image
+    for name, layer in (("ridge", tg.ridge_layer), ("mid", tg.mid_layer)):
+        shipped = Image.open(tg.BG / f"sunken_{name}.png").convert("RGBA")
+        assert shipped.tobytes() == layer("sunken").convert("RGBA").tobytes(), f"assets/bg/sunken_{name}.png is stale"
+
+
+def test_still_mist_has_no_grain():
+    # Bible 12.266: the Sunken Spring's far sky was a seam of single-pixel grain, which read as
+    # speckle over the whole hall. (`gradient` fails this: about a third of its seam pixels stand alone.)
+    a = np.array(tg.still_mist("night-0", "sky-2", 86))[:: tg.D, :: tg.D, :3].astype(int).sum(-1)
+    same = sum((np.roll(a, s, ax) == a).astype(int) for s in (1, -1) for ax in (0, 1))
+    assert len(np.unique(a)) >= 4, "it still goes from dark to light"
+    assert (same[1:-1] == 0).mean() < 0.001, f"{(same[1:-1] == 0).mean():.3f} of it is grain"
 
 
 def test_a_seam_cut_joins_two_ends():
@@ -1471,12 +1518,12 @@ def test_flagged_backdrop_fields_use_weathered_courses():
     # partly worn) instead of a fixed `y % spacing` period. Reverting any one of
     # these painters to the old on-the-dot course (dropping its masonry_courses
     # call) fails this. Swept over passes 514 (tower/vorrhallow_mid/hearthroot_far)
-    # and 515 (vorrhallow_far, sunken_mid).
+    # and 515 (vorrhallow_far; sunken_mid is painted since pass 843).
     import inspect
 
     for name in (
         "tower_far", "tower_mid", "vorrhallow_mid",
-        "vorrhallow_far", "sunken_mid",
+        "vorrhallow_far",
     ):
         src = inspect.getsource(getattr(tg, name))
         assert "masonry_courses(" in src, f"{name} no longer uses weathered courses"

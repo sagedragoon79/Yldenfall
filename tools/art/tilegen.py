@@ -3898,9 +3898,19 @@ def dripstone(img, cx, root, way, length, half, tones, seed, upright=False):
             block(img, x, y, c(col))
 
 
+def still_mist(top, bottom, seed):
+    """A sky from `top` down to `bottom` in whole steps, each step's edge a long slow bank of
+    mist. A seam of single-pixel grain read as speckle over a whole hall (bible 12.266)."""
+    ramp = np.array([c(n) for n in gradient_ramp(top, bottom)], np.uint8)
+    wide, tall = BG_W // D, BG_H // D
+    bank = 0.7 * crag.noise(wide, tall, 90, 9, seed) + 0.3 * crag.noise(wide, tall, 26, 4, seed + 1)
+    at = np.arange(tall)[:, None] / (tall - 1) * (len(ramp) - 1) + (bank - 0.5) * 1.3
+    step = np.clip(np.round(at), 0, len(ramp) - 1).astype(int)
+    return Image.fromarray(ramp[step].repeat(D, 0).repeat(D, 1), "RGBA")
+
+
 def sunken_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
-    gradient(img, "night-0", "sky-2")
+    img = still_mist("night-0", "sky-2", 86)
     rng = random.Random(86)
     wide, tall = BG_W // D, BG_H // D
     # Deep under the water: a vast flooded cavern. Dripstone hangs from its roof and
@@ -3922,45 +3932,71 @@ def sunken_far():
             at = cx + rng.randrange(-int(pitch * 0.3), int(pitch * 0.3))
             dripstone(img, at, tall - 1, -1, int(tall * rng.uniform(*reach)), int(half * 1.3), tones, seed + 1)
     # Specks drifting in the water.
-    for _ in range(140):
+    for _ in range(50):
         block(img, rng.randrange(wide), rng.randrange(tall), c(rng.choice(["sky-2", "sky-3", "stone-2"])))
     far_motes(img, rng, ["sky-2", "sky-3", "sky-1"], glows=5)
     return img
 
 
+# The Sunken Spring's ridge and mid layers (design bible 12.266, pass 843): the drowned halls
+# the first dwarves raised over the source, and two broken piers near at hand. They were a
+# row of mounds in contour lines and an arcade of flat bars. Both are PixelLab pictures,
+# painted over the blockouts in scene_paint.py.
+HALLS = ROOT / "art" / "pixellab" / "scenery" / "drowned_halls" / "base.png"
+PIERS = ROOT / "art" / "pixellab" / "scenery" / "drowned_piers" / "base.png"
+HALLS_TOP = 16 * D             # the canvas row each picture starts at: a hall stands up to its roof
+PIERS_TOP = BG_H - 384 * D
+HALLS_VALUE = 0.56             # the pictures' values: both stay under the play plane's
+PIERS_VALUE = 0.62
+HALLS_LIGHTEST = 150           # no channel of either reaches this
+HALLS_NEAR = (276, 30)         # the near plane starts under this picture row, where a patch's value first falls to this
+HALLS_RAMPS = ("slate", "sky")  # no violet: it is the zone's cold water light
+PIERS_RAMPS = ("slate", "sky", "umber", "moss")
+
+
+def _spring_stone(path, value, names):
+    """A Sunken Spring picture on the palette: its two ends joined, its key open."""
+    from great_bud import onto, ramps
+    art = seam_cut(np.array(Image.open(path).convert("RGBA")), BG_W // D)
+    r, g, b = (art[..., i].astype(int) for i in range(3))
+    solid = np.minimum(r, b) - g <= 40
+    tones, back = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
+    shades = ramps(names)
+    held = onto(tones.astype(float) * value, shades[shades.max(1) < HALLS_LIGHTEST])
+    out = np.zeros_like(art)
+    out[solid, :3] = held[back.reshape(-1)]
+    out[solid, 3] = 255
+    return art, out
+
+
+def _on_canvas(out, top):
+    """A picture laid on a layer's canvas from row `top` down."""
+    big = out.repeat(D, 0).repeat(D, 1)
+    px = np.zeros((BG_H, BG_W, 4), np.uint8)
+    rows = min(len(big), BG_H - top)
+    px[top:top + rows] = big[:rows]
+    return px
+
+
+def hall_range():
+    """The Sunken Spring's ridge layer: a ruined wall, an aqueduct with one arch down, and what fell."""
+    art, out = _spring_stone(HALLS, HALLS_VALUE, HALLS_RAMPS)
+    solid = out[..., 3] > 0
+    out[solid, 3] = RIDGE_A
+    value = np.where(solid, art[..., :3].mean(-1), 255.0)
+    patch = sum(np.roll(np.roll(value, dy, 0), dx, 1) for dy in range(-4, 5) for dx in range(-4, 5)) / 81
+    near = patch < HALLS_NEAR[1]
+    near[:HALLS_NEAR[0]] = False
+    near[350:] = True
+    out[np.maximum.accumulate(near, 0) & solid, 3] = 255
+    px = _on_canvas(out, HALLS_TOP)
+    px[HALLS_TOP + len(out) * D:] = c("night-0")
+    return Image.fromarray(px)
+
+
 def sunken_mid():
-    img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
-    rng = random.Random(87)
-    # Nearer: the dwarves' drowned aqueduct, a line of arches on piers, and
-    # long weed swaying up from the bottom.
-    deck = int(BG_H * 0.42)
-    span = BG_W // 5
-    for i in range(5):
-        x0 = i * span
-        pw = rng.randrange(16, 24) * D
-        cs = masonry_courses(deck, BG_H, 560 + i, 16 * D)
-        for y in range(deck, BG_H):
-            for dx in range(pw):
-                # The aqueduct piers: weathered courses on a jittered period with
-                # per-stone value, so the arcade stops reading as one stamped pier
-                # (bible 12.14).
-                col = "stone-2" if dx < pw * 0.25 else masonry_shade(x0 + dx, y, 560 + i, "night-0", "night-1", "stone-2")
-                if y in cs:
-                    col = "night-0"  # a weathered mortar course
-                put(img, x0 + dx, y, c(col))
-        for dx in range(span - pw):
-            k = dx / (span - pw)
-            top = deck + 30 * D - int(math.sin(k * math.pi) * 34 * D)
-            for y in range(deck - 10 * D, top):
-                put(img, x0 + pw + dx, y, c("night-1" if y > deck - 8 * D else "stone-2"))
-    for _ in range(22):
-        x = rng.randrange(BG_W)
-        h = rng.randrange(60, 220) * D
-        for t in range(h):
-            sx = x + int(math.sin(t / (18.0 * D) + x) * 5 * D)
-            put(img, sx, BG_H - 1 - t, c("leaf-2" if t % (7 * D) else "leaf-3"))
-            put(img, sx + D, BG_H - 1 - t, c("night-1"))
-    return img
+    """Nearer: two great broken piers with the Ylden's roots down them."""
+    return Image.fromarray(_on_canvas(_spring_stone(PIERS, PIERS_VALUE, PIERS_RAMPS)[1], PIERS_TOP))
 
 
 def trials_far():
@@ -4997,7 +5033,7 @@ RIDGE_KIND = {
     # The Heartwood stands on great arching roots of its own (pass 642, 12.118): it
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
     "heartwood": "root", "boughs": "crown",
-    "haar": "mound", "sunken": "mound",
+    "haar": "mound", "sunken": "hall",
     "evercrown": "shard", "vorrhallow": "arcade",
     "tower": "works", "trials": "crag",
     # The Spires stand on ruined spires of their own (pass 601): with one roofline
@@ -6020,6 +6056,8 @@ def ridge(zone):
         return crown_range()
     if RIDGE_KIND[zone] == "works":
         return works_range()
+    if RIDGE_KIND[zone] == "hall":
+        return hall_range()
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     body, rim = RIDGE_COLOR[zone]
     rng = random.Random(sum(ord(ch) for ch in zone) + 1300)
@@ -6171,7 +6209,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("spire", "roof", "root", "crown", "works"):
+    if RIDGE_KIND[zone] in ("spire", "roof", "root", "crown", "works", "hall"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 
