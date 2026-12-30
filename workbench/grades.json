@@ -1768,5 +1768,18 @@
    "UI and menus": 6.6,
    "Atmosphere and lighting": 7.6
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 842)",
+  "overall": 7.2,
+  "note": "After pass 842 (the shop is painted). Strongest frame: the Smelter, \"a clear focal point, and its orange light falls on the furnace, trough, and floor\". Weakest: the Drowned Warden's wave tell, a strong guardian in an unfinished-looking hall of flat slabs, hard bars and speckle, cut off at the waterline. The shop panel is no longer the weakest; the carved frame gives the UI \"a real identity\". Its defects in order: backdrops cruder than the foreground; small foes lost in the scene; hits lack weight; quiet guardian tells; stair-stepped terrain edges; empty areas (the plaza's sky); props and barriers that look placed; the shop's ware small and dark, gold shown twice. A different grader from pass 841's 7.1: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.2,
+   "Environments": 7.7,
+   "Characters and foes": 6.7,
+   "Combat readability": 6.4,
+   "UI and menus": 7.4,
+   "Atmosphere and lighting": 7.6
+  }
  }
 ]
