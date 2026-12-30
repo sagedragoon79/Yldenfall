@@ -3080,19 +3080,6 @@ def block(img, wx, wy, col):
             put(img, wx * D + dx, wy * D + dy, col)
 
 
-def deal_habits(rng, n, habits):
-    """`n` of `habits`, every one turning up before any comes again, and no two in a
-    row the same."""
-    out = []
-    while len(out) < n:
-        deal = list(habits)
-        rng.shuffle(deal)
-        if out and deal[0] == out[-1]:
-            deal.append(deal.pop(0))
-        out += deal
-    return out[:n]
-
-
 # The storm sky (design bible 12.268, pass 845): dark cloud over one long pale, cold break along
 # the horizon, so the spires, the islands and the bolts stand against light. It was one wine-brown
 # from top to foot, the value of everything in front of it.
@@ -3131,17 +3118,6 @@ def spires_far():
         lightning(img, int(at * BG_W) + rng.randrange(-20, 20) * D, rng.randrange(90, 110) * D, rng.randrange(230, 250) * D, rng)
     far_motes(img, rng, ["stone-3", "slate-3", "gold-3"], glows=3)
     return img
-
-
-# Vorrhallow's stillglass grows out of the stone (design bible 12.51, pass 563). The
-# independent grade (pass 560) read the backdrops' crystals as "floating spears,
-# attached to no rock": the far layer scattered its clusters anywhere, sky included,
-# and the mid layer ran one thin needle from the middle of each column. A growth now
-# has a seat (a point on a pillar's face and the way the face looks), a fan of
-# broad-based shards around that normal, cracks run back into the stone, and a dark
-# crust across the root. The painters record their seats here so the guard in
-# test_tilegen.py can find them.
-STILLGLASS_SEATS = {}
 
 
 def stillglass_shard(img, rx, ry, ang, length, width, cols):
@@ -3191,328 +3167,52 @@ def stillglass_shard(img, rx, ry, ang, length, width, cols):
             put(img, x, y, c(col))
 
 
-# Glass grows through its stone (design bible 12.115, pass 639). The pass 635 grade
-# still read the hall's near shards as floating: each growth met its column at one
-# dark crust, and the stone a hand's width away was untouched, so nothing said the
-# glass had come from inside the column. Lit seams now run from each root back into
-# the stone, up and down the column along its courses, thinning as they go.
-VEIN_COUNT = 3
-VEIN_REACH = (20, 38)
-
-
-def stillglass_veins(img, rx, ry, face, cols):
-    """Seams of glass from a root at world pixel rx, ry on a face whose normal is
-    `face`, running back into the stone: `cols` is the seam's lit body and its dark
-    edge. Their own rng (seeded by the seat), so a layer's other draws keep theirs.
-    Walked in texels (12.229). Returns the world pixels of the lit body."""
-    rng = random.Random(rx * 7919 + ry * 104729)
-    nx = round(math.sin(face))  # out of the face: +1 a right face, -1 a left one
-    lit = []
-    for k in range(VEIN_COUNT):
-        x, y = (rx - nx * (1 + k)) * D, (ry + rng.randint(-2, 2)) * D
-        up = -1 if k % 2 == 0 else 1
-        length = rng.randint(*VEIN_REACH) * D
-        for t in range(length):
-            # Mostly along the column (its courses run down it), now and then a step
-            # further into the stone; never back out of the face.
-            if rng.random() < 0.15:
-                x -= nx
-            else:
-                y += up
-            edge = t > length * 0.72
-            put(img, x, y, c(cols[1] if edge else cols[0]))
-            if not edge:
-                lit.append((x // D, y // D))
-                if t < length * 0.3:
-                    put(img, x - nx, y, c(cols[0]))  # broad at its root
-                    put(img, x - nx * 2, y, c(cols[1]))
-                else:
-                    put(img, x - nx, y, c(cols[1]))  # its shadowed side, deeper in
-    return lit
-
-
-# A growth has a habit (design bible 12.100, pass 624). The independent grade (pass
-# 620) read the hall's stillglass as "one crystal cluster at several angles": every
-# growth was a leader with two or three lesser shards fanned beside it, so each was
-# the same outline turned. There are four habits now, and they differ in outline:
-#   spray  a leader with lesser shards fanned beside it (the old growth)
-#   blade  one long narrow shard and a short spur at its root
-#   druse  a low, wide crust of short stubby points, none of them a leader
-#   twin   two shards of nearly one length, parting from one root
-# A painter deals them out with `stillglass_habits`, so no two growths in a row
-# share one.
-STILLGLASS_HABITS = ("spray", "blade", "druse", "twin")
-
-
-def stillglass_habits(rng, n):
-    """`n` habits in which every habit turns up before any comes again, and no two
-    in a row are the same."""
-    return deal_habits(rng, n, STILLGLASS_HABITS)
-
-
-def stillglass_growth(img, rx, ry, face, lean, rng, reach, width, cols, crust="crystal-1", glow=None, habit="spray",
-                      stone=None, chip="stone-2", veins=None):
-    """A seated cluster of stillglass at world pixel rx, ry on a stone face whose
-    normal is `face` (0 is up, positive turns right; a pillar's right face is pi/2):
-    the glass's light on the stone round its root (`glow`: far and near tones, or
-    None), cracks into the stone, chips of stone burst out of the face, a leader
-    along `lean` with shorter shards fanned beside it, their roots spread along the
-    face, and a crust laid on the face over them. `stone`, if given, is the set of
-    colours the glow may fall on (a layer drawn over its own sky), and `chip` the
-    tone of the burst stone (None: no chips, and no draws on `rng` for them).
-    `veins` (a body and an edge tone, or None) runs lit seams of glass from the
-    root back through the stone (see `stillglass_veins`)."""
-    tx, ty = math.cos(face), math.sin(face)  # along the face
-    nx, ny = math.sin(face), -math.cos(face)  # out of it
-    span = width * 0.9
-    if glow:
-        # The glass lights its own stone (bible 12.82, pass 597): the pass 595 grade
-        # still read the hall's crystals as unanchored, because the pillar behind each
-        # stayed one dark value right up to the glass. A dithered pool of wine light
-        # now falls on the stone (only where there is stone) round the root, the near
-        # tone close in, thinning out to `reach`.
-        r = reach * 0.9
-        for y in range(int((ry - r) * D), int((ry + r) * D) + 1):
-            for x in range(int((rx - r) * D), int((rx + r) * D) + 1):
-                d = math.hypot(x / D - rx, (y / D - ry) * 0.8) / r
-                if d >= 1 or not (0 <= x < img.width and 0 <= y < img.height):
-                    continue
-                here = img.getpixel((x, y))
-                if here[3] == 0 or here == c("night-0"):
-                    continue  # open air, and the mortar courses, stay as they are
-                if stone is not None and here[:3] not in stone:
-                    continue  # the sky behind a far pillar stays sky
-                # An ordered dither, so the pool reads as light and not as noise.
-                bayer = BAYER4[y % 4][x % 4] / 16
-                lit = (1 - d) ** 1.2
-                if lit > bayer + 0.5:
-                    put(img, x, y, c(glow[1]))
-                elif lit > bayer * 0.8:
-                    put(img, x, y, c(glow[0]))
-    if veins:
-        # Under the glass and its crust, so no seam is drawn over a shard; they
-        # reach past the crust's ends.
-        stillglass_veins(img, rx, ry, face, veins)
-    # Cracks run back into the stone from the root.
-    for _ in range(3):
-        a = face + math.pi + rng.uniform(-0.9, 0.9)
-        u = rng.uniform(-span, span)
-        for i in range(rng.randint(3, 7) * D):
-            put(img, int(round((rx + tx * u) * D + math.sin(a) * i)), int(round((ry + ty * u) * D - math.cos(a) * i)), c("night-0"))
-    # The lesser shards first, so the leader lies over them. None leans back into
-    # the stone: each stays within 1.2 rad of the face's normal.
-    def shard(f, length, wide, u=None):
-        """A shard turned `f` from the lean, its root `u` along the face (by
-        default as far along as it is turned)."""
-        ang = face + max(-1.2, min(1.2, lean + f - face))
-        u = (f / 0.7) * span if u is None else u
-        stillglass_shard(img, rx + tx * u, ry + ty * u, ang, length, wide, cols)
-
-    if habit == "blade":
-        # One long narrow shard, and a short spur beside its root on the side it
-        # leans away from.
-        side = -1 if (lean - face) > 0 else 1
-        shard(side * rng.uniform(0.5, 0.8), reach * rng.uniform(0.3, 0.4), width * 0.6)
-        stillglass_shard(img, rx, ry, lean, reach * 1.1, width * 0.88, cols)
-    elif habit == "druse":
-        # A low wide mound of stubby points grown into each other: four to six along
-        # the face at uneven steps, broad enough to overlap, the middle ones the
-        # tallest (half a leader's reach) and the end ones splayed along the face.
-        n = rng.randint(4, 6)
-        at = sorted(rng.uniform(-1, 1) for _ in range(n))
-        for k in sorted(range(n), key=lambda k: abs(at[k]), reverse=True):
-            f = face - lean + (lean - face) * 0.35 + at[k] * 0.8 + rng.uniform(-0.1, 0.1)
-            tall = 0.52 - abs(at[k]) * 0.24 + rng.uniform(-0.05, 0.05)
-            shard(f, reach * tall, width * rng.uniform(0.7, 0.95), at[k] * span * 1.1)
-    elif habit == "twin":
-        # Two broad shards of nearly one length parting a little from one root, and
-        # a short third low on the far side of the lean.
-        part = rng.uniform(0.2, 0.28)
-        low = 1 if (lean - face) > 0 else -1
-        shard(low * rng.uniform(0.75, 0.95), reach * rng.uniform(0.3, 0.42), width * 0.6)
-        shard(part, reach * rng.uniform(0.8, 0.9), width * 0.85, span * 0.4)
-        shard(-part, reach, width * 0.9, -span * 0.4)
-    else:
-        for f in sorted((rng.uniform(-0.7, 0.7) for _ in range(rng.randint(2, 3))), key=abs, reverse=True):
-            shard(f, reach * rng.uniform(0.45, 0.7), width * rng.uniform(0.55, 0.8))
-        stillglass_shard(img, rx, ry, lean, reach, width, cols)
-    if glow and chip:
-        # Chips of stone burst out of the face where the glass broke through: small
-        # lit-topped blocks just off the face, past either end of the roots.
-        for k in range(rng.randint(3, 5)):
-            u = (1 if k % 2 else -1) * rng.uniform(span * 1.1, span * 1.7)
-            out = rng.randint(1, 3)
-            cw = rng.randint(2, 3)
-            bx, by = int(round(rx + tx * u + nx * out)), int(round(ry + ty * u + ny * out))
-            if nx < 0:
-                bx -= cw - 1  # on a left face, the chip grows out to the left
-            for i in range(cw * D):
-                nick = 1 if i in (0, cw * D - 1) else 0  # its corners are knocked off
-                for j in range(nick, 2 * D - nick):
-                    put(img, bx * D + i, by * D + j, c(chip if j < D else "night-0"))
-    # The crust: a ragged dark knuckle of wine glass on the face, across the roots.
-    deep = [rng.randint(2, 4) for _ in range(int(-span * 2) - 4, int(span * 2) + 5)]
-    n = len(deep) * D
-    for h in range(n):
-        u = (h / D - span * 2 - 4) / 2
-        # Thickest at its middle and gone at its ends, broken a texel or two either way.
-        taper = math.sqrt(max(0.0, 1 - (2 * (h + 0.5) / n - 1) ** 2))
-        out = (deep[h // D] - 1) * D * 0.7 * taper + hash2(h // 3, rx, ry) * 3 - 1
-        for t in range(-D * 2, int(out * 2) + 1):
-            top = t == int(out * 2) and out > 1 and hash2(h // 4, ry, rx) > 0.35
-            put(img, int(round((rx + tx * u) * D + nx * t / 2)), int(round((ry + ty * u) * D + ny * t / 2)),
-                c(cols[2] if top else crust))
-
-
-# The far glass sits as deep as its pillars (design bible 12.115, pass 639). The pass
-# 635 grade still read the hall's shards as floating: the far layer's glass was drawn
-# in nearly the near layer's tones (crystal-5 rim, crystal-3 body) on pillars that
-# stop at stone-1, so it stood a value step in front of everything round it and the
-# eye put it in the air before the pillars. It now takes the ramp two steps down from
-# the mid layer's, and lights its own stone as the mid's does, more faintly.
-FAR_STILLGLASS = ("crystal-4", "crystal-2", "crystal-1")
-MID_STILLGLASS = ("crystal-6", "crystal-4", "crystal-2")
-FAR_STILLGLASS_GLOW = ("night-1", "crystal-1")
-MID_STILLGLASS_GLOW = ("crystal-1", "crystal-2")
-MID_STILLGLASS_VEIN = ("crystal-3", "crystal-1")
+# Vorrhallow's far layer (design bible 12.269, pass 846): the back of the drowned hall, colossal
+# square pillars in one tone standing in still banks of mist. They were seven pillars of loose
+# bricks under round arches, in a sky of single-pixel grain, with stillglass on their faces.
+# Each: its middle, half its width and its capital's row, in world pixels.
+BACK_PILLARS = ((46, 20, 196), (150, 15, 232), (262, 23, 180), (372, 14, 262), (470, 19, 206), (584, 16, 244))
+BACK_TONES = ("sky-2", "night-1", "sky-0")     # lit edge, face, shaded side
 
 
 def vorrhallow_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("night-0"))
-    gradient(img, "night-0", "sky-1")
+    img = still_mist("sky-0", "sky-2", 61)
     rng = random.Random(61)
-    # The drowned capital's great hall: rows of colossal pillars and arches
-    # sunk to their knees in dark water, crystal light glowing between them.
-    water = int(BG_H * 0.72)
-    # The arcade (bible 12.119): the pillars carry capitals at one spring line and
-    # round arches between them, the vault above is lost in the dark, and two of the
-    # pillars are broken off, the arches beside them fallen.
-    spring = int(BG_H * 0.38)
-    broken = set(rng.sample(range(7), 2))
-    pillars, tops = [], []
-    for i in range(7):
-        x0 = int((i + rng.uniform(0.0, 0.4)) * BG_W / 7)
-        w = rng.randrange(24, 40) * D
-        top = spring + rng.randrange(30, 90) * D if i in broken else spring
-        pillars.append((x0, w))
-        tops.append(top)
-        cs = masonry_courses(top, BG_H, 440 + i, 18 * D)
-        for y in range(top, BG_H):
-            for dx in range(w):
-                if i in broken and y < top + int(hash2(dx // (3 * D), 1, 440 + i) * 14 * D):
-                    continue  # the broken top, jagged
-                # The far pillars: weathered courses on a jittered period, each
-                # stone a touch lighter or darker, so the great hall stops reading
-                # as one stamped column (bible 12.14). Muted (stone-1, no stone-2)
-                # to stay behind vorrhallow_mid.
-                col = "stone-1" if dx <= w * 0.3 else masonry_shade(x0 + dx, y, 440 + i, "night-0", "night-1", "stone-1")
-                if y in cs:
-                    col = "night-0"  # a weathered mortar course
-                put(img, x0 + dx, y, c(col))
-        if i not in broken:
-            # The capital: a block stepped out over the shaft, lit on its top.
-            for y in range(spring - 8 * D, spring):
-                for dx in range(-3 * D, w + 3 * D):
-                    col = "stone-1" if y < spring - 6 * D else ("night-0" if y >= spring - D else "night-1")
-                    put(img, x0 + dx, y, c(col))
-    # Round arches from each capital to the next; one beside a broken pillar has
-    # fallen, leaving its springing on the standing side as a stub.
-    for i in range(7):
-        x0, w = pillars[i]
-        x1 = pillars[(i + 1) % 7][0] + (BG_W if i == 6 else 0)
-        a, b = x0 + w + 3 * D, x1 - 3 * D
-        span = b - a
-        if span < 20 * D:
-            continue
-        for dx in range(-3 * D, span + 3 * D):
-            if i in broken and dx < span * 0.6 or (i + 1) % 7 in broken and dx > span * 0.4:
-                continue
-            u = min(1.0, max(-1.0, (dx - span / 2) / (span / 2 + 3 * D)))
-            inner = spring - 8 * D - int(math.sqrt(1 - u * u) * (span / 2) * 0.8)
-            for y in range(inner - 10 * D, inner):
-                joint = int(math.atan2(spring - y, dx - span / 2) / 0.16) != int(math.atan2(spring - y, dx + D - span / 2) / 0.16)
-                col = "night-0" if joint or y == inner - 10 * D else ("night-1" if y >= inner - 2 * D else "stone-1")
-                put(img, a + dx, y, c(col))
-    # Stillglass grown out of the far pillars' faces, glowing magenta: each cluster
-    # is seated on a pillar's face and leans up and away from it (bible 12.51).
-    seats = []
-    habits = stillglass_habits(rng, 9)
-    for k in range(9):
-        x0, w = pillars[(k * 3 + rng.randrange(2)) % len(pillars)]
-        side = rng.choice([-1, 1])
-        rx = (x0 if side < 0 else x0 + w - D) // D
-        ry = rng.randrange(tops[pillars.index((x0, w))] // D + 24, water // D - 30)
-        seats.append((rx, ry, side))
-        stillglass_growth(img, rx, ry, side * math.pi / 2, side * rng.uniform(0.5, 1.0), rng,
-                          rng.randrange(14, 27), rng.randrange(6, 9),
-                          FAR_STILLGLASS, glow=FAR_STILLGLASS_GLOW, habit=habits[k],
-                          stone={c(n)[:3] for n in ("stone-1", "night-1")}, chip=None)
-    STILLGLASS_SEATS["vorrhallow_far"] = {"pillars": [(x // D, w // D) for x, w in pillars], "seats": seats, "habits": habits}
-    # Dark water with glints and the crystals' smeared reflections.
-    for y in range(water, BG_H):
-        for x in range(BG_W):
-            col = "night-0" if (x // (6 * D) + y // D) % 9 else "sky-1"
-            put(img, x, y, c(col))
-    for _ in range(220):
-        x, y = rng.randrange(BG_W), rng.randrange(water, BG_H)
-        put(img, x, y, c(rng.choice(["sky-3", "crystal-3", "sky-2"])))
+    lit, face, shade = (c(n) for n in BACK_TONES)
+    for cx, half, top in BACK_PILLARS:
+        for y in range(top, BG_H // D):
+            cap = y - top < 12 or 40 <= y - top < 44     # the square capital, and the band under it
+            w = half + (5 if y - top < 9 else 3 if y - top < 12 else 1 if cap else 0)
+            for x in range(-w, w):
+                block(img, (cx + x) % (BG_W // D), y, lit if x < 1 - w or y == top else shade if x > w * 0.7 or y - top in (11, 43) else face)
     far_motes(img, rng, ["sky-2", "crystal-2", "sky-3"], glows=5)
     return img
 
 
-def vorrhallow_mid():
-    img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
-    rng = random.Random(62)
-    # A broken colonnade, nearer and darker, with stillglass grown out of it. The
-    # columns are broken off well below the vault (bible 12.120), none within
-    # MID_RUN_MAX of the hall's height, each across a fracture of its own: a slant
-    # one way or the other, chipped, its broken face lit.
-    columns = []
-    for i in range(6):
-        x0 = int((i + rng.uniform(0.1, 0.7)) * BG_W / 6)
-        w = rng.randrange(14, 24) * D
-        top = rng.randrange(int(BG_H * (1 - MID_RUN_MAX)) // D + 46, 310) * D
-        slant = rng.choice([-1, 1]) * rng.uniform(0.4, 1.0)
-        cs = masonry_courses(top, BG_H, 620 + i, 24 * D)
-        for dx in range(w):
-            u = dx / w if slant > 0 else 1 - dx / w
-            brk = top + int(abs(slant) * u * 18 * D + hash2(dx // D, 3, 620 + i) * 6 * D)
-            for y in range(brk, BG_H):
-                col = "stone-1" if dx < w * 0.25 else masonry_shade(x0 + dx, y, 620 + i, "night-0", "night-1", "stone-2")
-                if y in cs:
-                    col = "night-0"  # a weathered mortar course
-                if y < brk + D:
-                    col = "stone-2"  # the broken face, catching the light
-                put(img, x0 + dx, y, c(col))
-        columns.append((x0, w, top))
-    # Stillglass bursting from the columns' faces: a broad-based cluster seated on
-    # the stone, leaning up and out, and on some columns a lesser one lower down on
-    # the other face (bible 12.51). Drawn after every column so none is painted over.
-    seats = []
-    habits = []
-    deal = stillglass_habits(rng, 2 * len(columns))
-    for x0, w, top in columns:
-        side = rng.choice([-1, 1])
-        ry = top // D + rng.randrange(34, 70)
-        for n, s_ in enumerate((side, -side)):
-            if n and rng.random() < 0.45:
-                continue
-            rx = (x0 if s_ < 0 else x0 + w - D) // D
-            seats.append((rx, ry, s_))
-            habits.append(deal[len(habits)])
-            stillglass_growth(img, rx, ry, s_ * math.pi / 2, s_ * rng.uniform(0.5, 0.95), rng,
-                              rng.randrange(12, 18) if n else rng.randrange(22, 33),
-                              rng.randrange(7, 10) if n else rng.randrange(12, 17),
-                              MID_STILLGLASS, glow=MID_STILLGLASS_GLOW, habit=habits[-1], veins=MID_STILLGLASS_VEIN)
-            ry += rng.randrange(40, 80)
-    STILLGLASS_SEATS["vorrhallow_mid"] = {"pillars": [(x // D, w // D) for x, w, _ in columns], "seats": seats, "habits": habits}
-    # Hanging chains from the vault, ending well above the broken columns.
-    for _ in range(8):
-        x = rng.randrange(BG_W)
-        for y in range(0, rng.randrange(40, 130) * D):
-            if (y // (3 * D)) % 2 == 0:
-                put(img, x, y, c("night-1"))
-    return img
+# Vorrhallow's ridge and mid layers (design bible 12.269, pass 846): the hall of the dwarf
+# kings over their drowned city, and two broken pillars near at hand with stillglass through
+# them. They were two rows of round arches and six thin columns. Both are PixelLab pictures,
+# painted over the blockouts in scene_paint.py.
+KINGS = ROOT / "art" / "pixellab" / "scenery" / "dwarf_kings" / "base.png"
+GLASSED = ROOT / "art" / "pixellab" / "scenery" / "glass_pillars" / "base.png"
+KINGS_TOP = 84 * D             # the canvas row the picture starts at
+KINGS_VALUE = np.array((0.42, 0.52, 0.64))   # the pictures' values, a channel each: cold, and under the play plane's
+GLASSED_VALUE = np.array((0.36, 0.42, 0.5))  # the pillars stand a step darker than the kings behind them
+GLASSED_GLASS = 0.8            # and their glass keeps more of its own light
+KINGS_LIGHTEST = 124           # no channel of the ridge reaches this
+GLASSED_LIGHTEST = 215         # nor of the pillars this: the glass is their brightest
+KINGS_NEAR = (290, 34)         # the near plane starts under this picture row, where a patch's value first falls to this
+KINGS_RAMPS = ("sky", "night", "stone")
+# The city's windows with a shard of stillglass grown up in them: boxes in the picture, lit where the paint is under a value.
+KINGS_WINDOWS = ((301, 221, 315, 241), (348, 277, 355, 288), (236, 288, 243, 300))
+KINGS_PANE = 60
+GLASSED_RAMPS = ("sky", "stone", "crystal")
+# Each pillar: its box in the picture, where its top left corner is laid on the canvas, the rows of
+# its shaft that repeat under it to the canvas's foot, and the slant it is broken off on (its row
+# at the left and at the right), or None where its painted top is whole.
+GLASSED_LOST = 168             # what is over this row in the picture is a smear of the key
+GLASSED_TIPS = 126             # and west of this column nothing but the shards' tips reaches it
+GLASSED_AT = (((50, 160, 212, 384), (50, 188), 40, (190, 174)), ((478, 160, 616, 384), (478, 262), 38, None))
 
 
 BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
@@ -3748,18 +3448,23 @@ HALLS_RAMPS = ("slate", "sky")  # no violet: it is the zone's cold water light
 PIERS_RAMPS = ("slate", "sky", "umber", "moss")
 
 
-def _keyed_paint(path, value, names, lightest, haze=None, darkest=0):
+def _keyed_paint(path, value, names, lightest, haze=None, darkest=0, green=False, glass=None):
     """A PixelLab layer on the palette: its two ends joined, its key open. Tones over `haze`'s value
     take its color, so mist between planes is never the lightest thing in a sky. No color it is
-    held to has its strongest channel under `darkest`."""
+    held to has its strongest channel under `darkest`. Its key is magenta, or `green`.
+    Tones of stillglass take the value `glass`, if given."""
     from great_bud import onto, ramps
     art = seam_cut(np.array(Image.open(path).convert("RGBA")), BG_W // D)
     r, g, b = (art[..., i].astype(int) for i in range(3))
-    solid = np.minimum(r, b) - g <= 40
+    solid = (g - np.maximum(r, b) if green else np.minimum(r, b) - g) <= 40
     tones, back = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
     shades = ramps(names)
     tones = tones.astype(float)
-    held = onto(tones * value, shades[(shades.max(1) < lightest) & (shades.max(1) >= darkest)])
+    lit = tones * value
+    if glass:
+        ours = tones[:, 0] - tones[:, 1] > 34
+        lit[ours] = tones[ours] * glass
+    held = onto(lit, shades[(shades.max(1) < lightest) & (shades.max(1) >= darkest)])
     if haze:
         held[tones.mean(-1) > haze[0]] = c(haze[1])[:3]
     out = np.zeros_like(art)
@@ -3819,6 +3524,67 @@ STORM_RAMPS = ("night", "crystal", "stone")
 # The slit windows that still hold the works' charge: boxes in the picture, lit where the paint is under a value.
 STORM_WINDOWS = ((96, 106, 98, 122), (358, 106, 360, 124), (466, 230, 470, 246))
 STORM_PANE = 92
+
+
+def _near_plane(art, solid, near):
+    """Where a painted ridge's near plane stands: under picture row `near[0]`, from the first row of
+    each column at which a 9 px patch's value falls to `near[1]`, down."""
+    value = np.where(solid, art[..., :3].mean(-1), 255.0)
+    patch = sum(np.roll(np.roll(value, dy, 0), dx, 1) for dy in range(-4, 5) for dx in range(-4, 5)) / 81
+    dark = patch < near[1]
+    dark[:near[0]] = False
+    return np.maximum.accumulate(dark, 0) & solid
+
+
+def kings_range():
+    """Vorrhallow's ridge layer: two colossal dwarf kings, one broken, over the drowned city and what fell."""
+    art, out = _keyed_paint(KINGS, KINGS_VALUE, KINGS_RAMPS, KINGS_LIGHTEST)
+    solid = out[..., 3] > 0
+    out[solid, 3] = RIDGE_A
+    out[_near_plane(art, solid, KINGS_NEAR), 3] = 255
+    for x0, y0, x1, y1 in KINGS_WINDOWS:
+        pane = (slice(y0, y1), slice(x0, x1))
+        y, x = np.mgrid[y0:y1, x0:x1]
+        shard = (y - y0) > 1 + 3 * np.abs(x - (x0 + x1) / 2 - 0.5)
+        out[pane][shard & (art[pane][..., :3].mean(-1) < KINGS_PANE), :3] = c(RIDGE_LIGHT["vorrhallow"])[:3]
+    out[366:][solid[366:], 3] = 255
+    px = _on_canvas(out, KINGS_TOP)
+    px[KINGS_TOP + len(out) * D:] = c("night-0")
+    return Image.fromarray(px)
+
+
+def vorrhallow_mid():
+    """Nearer: two great broken pillars, stillglass grown through each."""
+    art = _keyed_paint(GLASSED, GLASSED_VALUE, GLASSED_RAMPS, GLASSED_LIGHTEST, green=True, glass=GLASSED_GLASS)[1]
+    wide, tall = BG_W // D, BG_H // D
+    out = np.zeros((tall, wide, 4), np.uint8)
+    for (x0, y0, x1, y1), (at, top), foot, slant in GLASSED_AT:
+        part = art[y0:y1, x0:x1].copy()
+        if slant:
+            # Its painted top was lost to the key: it is broken off under that, on a chipped slant.
+            stone = part[-1, :, 3] > 0
+            left, right = np.flatnonzero(stone)[[0, -1]]
+            part[:GLASSED_LOST - y0] = 0
+            for k in range(12):
+                # Its shards lean west, and their tips were lost too: each is cut to a point again.
+                row = part[GLASSED_LOST - y0 + k]
+                run = 0
+                for x in range(x1 - x0):
+                    run = run + 1 if row[x, 3] else 0
+                    if run > k // 2 + 1 and x < GLASSED_TIPS - x0:
+                        row[x] = 0
+            for x in range(x1 - x0):
+                u = min(1.0, max(0.0, (x - left) / (right - left)))
+                brk = int(slant[0] + (slant[1] - slant[0]) * u + hash2((x - left) // 13, 3, 846) * 13 + ((x - left) % 13) * 0.3) - y0
+                glass = part[:brk + 1, x, 0].astype(int) - part[:brk + 1, x, 1] > 34
+                part[:brk + 1, x][~glass] = 0
+                if left <= x <= right and not glass[-1]:
+                    part[brk, x] = c("sky-3")      # the broken face, catching the light
+        rows = np.arange(top, tall) - top
+        over = rows >= len(part)
+        rows[over] = len(part) - foot + (rows[over] - len(part)) % foot
+        out[top:, at:at + x1 - x0] = part[rows]
+    return Image.fromarray(out.repeat(D, 0).repeat(D, 1))
 
 
 def storm_range():
@@ -4885,7 +4651,7 @@ RIDGE_KIND = {
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
     "heartwood": "root", "boughs": "crown",
     "haar": "mound", "sunken": "hall",
-    "evercrown": "shard", "vorrhallow": "arcade",
+    "evercrown": "shard", "vorrhallow": "kings",
     "tower": "works", "trials": "crag",
     # The Spires stand before the elves' lightning-works (pass 844, 12.267): with one roofline
     # each, the town's window-dotted skyline repeated in the storm (pass 600 grade).
@@ -5243,122 +5009,6 @@ def town_range(zone):
     return Image.fromarray(px, "RGBA")
 
 
-# Vorrhallow's ridge is painted (design bible 12.252, pass 833): two rows of the drowned
-# city's arcades standing in the flood, where rows of flat spikes stood. The pass 832 grade
-# named "a backdrop of flat cones" behind the Thane. An arch is seen through, so the hall
-# behind it shows, and each row is darker than the one behind.
-ARCADE_FAR = ("stone-2", "stone-1", "sky-1", "night-1", "sky-0")     # lit edge, stone, stone in shade, joint, deep shade
-ARCADE_NEAR = ("sky-1", "night-1", "sky-0", "night-0", "night-0")
-# Each row: its water (canvas y), a bay's width, a pier's, its springing over the water, the
-# wall over the arch, and the share of bays that have fallen. The far row's arches all stand,
-# so the near row's crest is always well under it (12.83).
-ARCADE_ROWS = ((int(BG_H * 0.80), 104 * D, 20 * D, 80 * D, 34 * D, 0.0), (int(BG_H * 0.90), 150 * D, 30 * D, 40 * D, 24 * D, 0.5))
-ARCADE_RING = 5 * D            # the least of a broken wall that is left over an arch
-ARCADE_CLEAR = 14 * D          # how far under the far crest the near one stays, at the least
-
-
-def _arcade_row(px, rng, row, ramp, alpha, seed, under=None):
-    """One row of round arches on broad piers, broken along its top, its feet in the
-    water. No column of it stands over the row `under` gives. Returns the highest row of
-    each column."""
-    water, bay, pier, spring, over, fallen = row
-    cols = [np.array(c(n)[:3], np.uint8) for n in ramp]
-    block, joint = crag.walling(BG_W, BG_H, 7 * D, seed)
-    n = round(BG_W / bay)
-    edges = [round(i * BG_W / n + rng.uniform(-0.1, 0.1) * bay) for i in range(n)]
-    down = [rng.random() < fallen for _ in range(n)]
-    if fallen and not any(down):
-        down[0] = True
-    chip = (crag.noise(BG_W, 1, 30 * D, 8, seed + 3)[0] - 0.5) * 34 * D + (crag.noise(BG_W, 1, 7 * D, 8, seed + 4)[0] - 0.5) * 12 * D
-    # It broke along its joints: whole blocks are gone, so the top steps.
-    step = np.arange(BG_W) // (9 * D) * (9 * D)
-    chip = np.round(chip[step] / (7 * D)) * 7 * D + (crag.noise(BG_W, 1, 3 * D, 8, seed + 5)[0] - 0.5) * 2 * D
-    tops = np.full(BG_W, water)
-    for i in range(n):
-        x0, x1 = edges[i], edges[(i + 1) % n] + (BG_W if i == n - 1 else 0)
-        half = (x1 - x0 - pier) / 2
-        lean = rng.uniform(0.25, 0.75)       # how far along a fallen bay its arch broke off
-        for x in range(x0, x1):
-            at, xx = x - x0, x % BG_W
-            crown = water - spring - half * 0.92 - over + chip[xx]
-            if at < pier:
-                top, soffit = crown, None
-                if down[i] and down[i - 1]:  # a pier alone between two fallen bays
-                    top = water - spring * 0.7 + chip[xx]
-            else:
-                u = (at - pier) / half - 1
-                soffit = water - spring - half * 0.92 * math.sqrt(max(0.0, 1 - u * u))
-                top = crown
-                if down[i]:
-                    f = (at - pier) / (2 * half)
-                    left = f / lean if f < lean else 9
-                    right = (1 - f) / (1 - lean) if f > lean else 9
-                    stub = min(left, right)
-                    if stub > 0.42:          # the broken gap; what fell lies at its foot
-                        heap = (1 - abs(f - 0.5) * 2) * 20 * D + chip[xx] * 0.6
-                        top, soffit = water - max(0.0, heap), None
-                    else:
-                        top = crown + (stub / 0.42) ** 2 * half * 0.9
-            if soffit is not None and not down[i]:
-                top = min(top, soffit - ARCADE_RING)
-            top = int(round(top))
-            if under is not None:
-                top = max(top, int(under[xx]))
-            low = int(soffit) if soffit is not None else BG_H
-            if low - top < 3 * D and soffit is not None:
-                continue
-            tops[xx] = min(tops[xx], top)
-            for y in range(max(top, 0), min(low, BG_H)):
-                tone = 1
-                if y < top + 2:
-                    tone = 0
-                elif soffit is not None and y >= low - 2 * D:
-                    tone = 4                 # the arch's own dark underside
-                elif at < pier and at < 2 * D:
-                    tone = 0 if at < D else 1
-                elif at < pier and at >= pier * 0.62:
-                    tone = 2
-                elif joint[y % BG_H, xx] and block[y % BG_H, xx] < 0.55:
-                    tone = 3
-                elif block[y % BG_H, xx] > 0.86:
-                    tone = 2
-                if at < pier and abs(y - (water - spring)) < 3 * D and tone != 4:
-                    tone = 0 if y < water - spring - D else 3    # the band an arch springs from
-                px[y, xx, :3] = cols[tone]
-                px[y, xx, 3] = alpha
-    return tops
-
-
-def arcade_range(zone):
-    """Vorrhallow's ridge layer: two rows of arcades in still water (see ARCADE_ROWS)."""
-    seed = sum(ord(ch) for ch in zone)
-    rng = random.Random(seed + 1300)
-    px = np.zeros((BG_H, BG_W, 4), np.uint8)
-    tops = None
-    for k, (row, ramp) in enumerate(zip(ARCADE_ROWS, (ARCADE_FAR, ARCADE_NEAR))):
-        tops = _arcade_row(px, rng, row, ramp, RIDGE_A if k == 0 else 255, seed + 50 * k, None if k == 0 else tops + ARCADE_CLEAR)
-        water = row[0]
-        # The flood the row stands in: opaque to the row before it, a broken line of light on
-        # its face, and the piers' own dark lying down in it.
-        body, glint = ("sky-0", "sky-1") if k == 0 else ("night-0", "sky-0")
-        px[water:] = c(body)
-        run = crag.noise(BG_W, BG_H, 26 * D, 2 * D, seed + 70 + k)
-        y = np.arange(BG_H)[:, None]
-        lit = (y >= water) & (run > 0.62 + (y - water) / (70 * D)) & ((y - water) % (3 * D) < D)
-        px[lit] = c(glint)
-        px[water:water + D] = c(glint)
-        light = [x for x in range(20 * D, BG_W, 170 * D)]
-        for x in light if k == 0 else []:
-            # A stillglass splinter in the water, here and there: the row's distant lights.
-            x = (x + rng.randrange(80 * D)) % BG_W
-            tall = rng.randrange(8, 18) * D
-            for h in range(tall):
-                w = max(1, int((1 - h / tall) * 3 * D))
-                for d in range(-w, w):
-                    px[water - h, (x + d + h // 3) % BG_W] = c(RIDGE_LIGHT[zone] if d < 0 else "crystal-1", RIDGE_A)
-    return Image.fromarray(px, "RGBA")
-
-
 def _ridge_folds(img, kind, ground, far_tops, rim, seam, rng):
     """Hills, crystal and crags (12.111): two nearer folds of the same material stand
     lower in the far plane, each darker than the last, with a lit crest line and the
@@ -5625,8 +5275,8 @@ def ridge(zone):
     Heartwood's are painted (12.228, 12.232, 12.233)."""
     if RIDGE_KIND[zone] == "roof":
         return town_range(zone)
-    if RIDGE_KIND[zone] == "arcade":
-        return arcade_range(zone)
+    if RIDGE_KIND[zone] == "kings":
+        return kings_range()
     if RIDGE_KIND[zone] == "root":
         return root_range(zone)
     if RIDGE_KIND[zone] == "crown":
@@ -5788,7 +5438,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall"):
+    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall", "kings"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

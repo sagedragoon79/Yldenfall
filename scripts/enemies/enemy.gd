@@ -82,7 +82,7 @@ static var _chip_colors := {}
 ## The white pop is an impact frame (bible 12.261, pass 838). Half a coat of flat white, held
 ## for the whole arc, left a pale lump beside a pale arc. A foe drawn from a sheet goes to
 ## three hard tones of its own paint instead: ink, its own hue, white (shaders/struck.gdshader).
-## Of its first cell's opaque pixels, `STRUCK_INK` go to ink and those past `STRUCK_HOT` to
+## Of its resting frame's opaque pixels (`struck_frame`), `STRUCK_INK` go to ink and those past `STRUCK_HOT` to
 ## white, whatever the foe's own key, so a dark foe is struck as bright as a pale one.
 const STRUCK_INK := 0.34
 const STRUCK_HOT := 0.64
@@ -1340,20 +1340,44 @@ static func struck_material(sheet: String) -> ShaderMaterial:
 	return _struck_materials[sheet]
 
 
-## The two lumas `sheet` is cut at for the pop: its first cell's opaque pixels, in order of
+## The luma the pop cuts a pixel by: mostly the mean of the paint round it, so the tones fall
+## in broad masses. The rule of shaders/struck.gdshader (MASS, REACH): change both together.
+static func struck_luma(img: Image, x: int, y: int) -> float:
+	var sum := 0.0
+	var held := 0.0
+	for dy: int in [-2, 0, 2]:
+		for dx: int in [-2, 0, 2]:
+			if x + dx < 0 or y + dy < 0 or x + dx >= img.get_width() or y + dy >= img.get_height():
+				continue
+			var c := img.get_pixel(x + dx, y + dy)
+			sum += FoeLight.luma(c) * c.a
+			held += c.a
+	var own := FoeLight.luma(img.get_pixel(x, y))
+	return own if held <= 0.0 else lerpf(own, sum / held, 0.8)
+
+
+## The frame `sheet`'s cuts are read off: the first of the pose it rests in. The sheet's first
+## cell will not do: the Drowned Dwarf's is the splash he rises from (12.269).
+static func struck_frame(sheet: String) -> Rect2i:
+	for anim: String in ["idle", "walk", "fly", "drift", "swim"]:
+		if Sheet.has_anim(sheet, anim):
+			return Rect2i(Sheet.region(sheet, anim, 0))
+	return Rect2i(Vector2i.ZERO, Vector2i(Sheet.get_sheet(sheet).cell as Vector2))
+
+
+## The two lumas `sheet` is cut at for the pop: its resting frame's opaque pixels, in order of
 ## luma, at `STRUCK_INK` and at `STRUCK_HOT` of the way up.
 static func struck_tones(sheet: String) -> Vector2:
 	var s := Sheet.get_sheet(sheet)
-	var cell: Vector2 = s.cell
-	var img := (s.tex as Texture2D).get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(cell)))
+	var img := (s.tex as Texture2D).get_image().get_region(struck_frame(sheet))
 	if img.is_compressed():
 		img.decompress()
 	var lumas: Array[float] = []
-	for y in img.get_height():
-		for x in img.get_width():
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
 			var c := img.get_pixel(x, y)
 			if c.a > 0.5:
-				lumas.append(FoeLight.luma(c))
+				lumas.append(struck_luma(img, x, y))
 	if lumas.is_empty():
 		return Vector2(0.2, 0.4)
 	lumas.sort()

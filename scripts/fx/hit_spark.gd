@@ -44,8 +44,9 @@ const STREAK_TILT := 0.75
 const STREAK_HOLD := 0.5
 ## The spark sits on the foe's near edge; the streak's middle is this far on, over its body.
 const STREAK_AHEAD := 12.0
-const STREAK := Color("ffffff")
-const STREAK_GLOW := Color("ffe9a8")
+## In the cut's own blue since pass 846 (12.269): it was white, which is the struck foe's alone.
+const STREAK := Color("8ebcff")
+const STREAK_GLOW := Color("3f6fd0")
 ## The streak's layer (pass 599): an absolute z under every actor (the hero and the
 ## foes draw at 0, a struck foe at Enemy.STRUCK_Z), with the room's decor, so the
 ## struck body covers the cut where they cross and the streak shows only where it
@@ -60,13 +61,15 @@ const STREAK_Z := -1
 ## are drawn on the streak's layer, under every actor, so they come out from behind the foe
 ## and never cover it. Scaled with the spark (the heavy one is 1.6x).
 const BURST_LIFE := 0.1
-const BURST_RAYS := 7
-const BURST_SPREAD := 1.05
+## Since pass 846 (12.269) it is one large spark and a small one to either side: seven
+## spikes round a small foe's legs and tail were one tangle with them.
+const BURST_RAYS := 3
+const BURST_SPREAD := 0.42
 const BURST_AHEAD := 12.0
 const BURST_INNER := 14.0
-const BURST_REACH := 50.0
-const BURST_SHORT := 0.68
-const BURST_WIDTH := 5.0
+const BURST_REACH := 72.0
+const BURST_SHORT := 0.55
+const BURST_WIDTH := 11.0
 const BURST_CORE := Color("ffb13a")
 const BURST_LINE := Color("120c16")
 ## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
@@ -84,6 +87,10 @@ const HUSH_BANDS := 8
 const HUSH_ALPHA := 0.6
 const HUSH_SWELL := 0.25
 const HUSH := Color("0c0a14")
+
+## The spark's own z: under a foe in its hit flash (Enemy.STRUCK_Z), with the smear, over all
+## else (pass 846, 12.269). At 4 its spray crossed the foe, and the struck body was lost in it.
+const Z := 2
 
 var dir := Vector2.RIGHT
 var size := 1.0
@@ -144,7 +151,7 @@ static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0
 
 
 func _ready() -> void:
-	z_index = 4
+	z_index = Z
 	streak_layer = Node2D.new()
 	streak_layer.z_as_relative = false
 	streak_layer.z_index = STREAK_Z
@@ -239,7 +246,7 @@ func burst_rays() -> Array:
 		var reach := BURST_REACH * fit * (1.0 if i % 2 == 1 else BURST_SHORT)
 		var from := root + v * (BURST_INNER + push) * size
 		var to := root + v * (reach + push) * size
-		out.append([from.round(), to.round(), BURST_WIDTH if i % 2 == 1 else BURST_WIDTH - 2.0])
+		out.append([from.round(), to.round(), BURST_WIDTH if i % 2 == 1 else BURST_WIDTH * 0.45])
 	return out
 
 

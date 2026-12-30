@@ -21,6 +21,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 KEY = (255, 0, 255, 255)
+GREEN = (0, 255, 0, 255)       # the key of a picture whose own paint is magenta
+GREENED = (" Everything outside it is one perfectly flat pure green (#00ff00) background, with no ground, no sky, no shadow and no glow on it.")
 KEYED = (" Everything outside it is one perfectly flat pure magenta (#ff00ff) background, with no ground, no sky, no shadow and no glow on it.")
 STYLE = (" Highly detailed pixel art, crisp one-pixel detail, selective dark outline, muted natural colours, light from the upper left, "
          "dark fantasy side-scroller, seen strictly from the side, flat orthographic view, no perspective. No people, no text.")
@@ -288,6 +290,59 @@ def bearer():
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
+def kings():
+    """Vorrhallow's ridge layer: the hall of the dwarf kings, two colossi before a wall, a stepped city, and what fell. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    wide = 640
+    far, king, middle, near = (112, 130, 150, 255), (134, 152, 170, 255), (66, 82, 104, 255), (30, 38, 56, 255)
+    for off in (-wide, 0, wide):
+        def at(*pts):
+            return [(off + x, y) for x, y in pts]
+        # The far plane: square pillars of unlike height under broken lintels, open between.
+        for x, half, top in ((40, 26, 20), (272, 30, 0), (420, 24, 64), (606, 28, 34)):
+            d.polygon(at((x - half, 384), (x - half + 4, top + 22), (x - half - 8, top + 14), (x - half - 8, top), (x + half + 8, top), (x + half + 8, top + 14), (x + half - 4, top + 22), (x + half, 384)), fill=far)
+        d.polygon(at((0, 26), (180, 14), (206, 34), (170, 48), (0, 58)), fill=far)
+        d.polygon(at((560, 56), (640, 26), (640, 58), (578, 74)), fill=far)
+        # A king whole: crowned, bearded, his two hands on the head of a great hammer.
+        d.polygon(at((92, 384), (84, 190), (74, 150), (96, 122), (126, 112), (130, 80), (126, 58), (138, 68), (146, 50), (156, 66), (166, 50), (174, 68), (186, 58), (182, 80), (186, 112), (216, 122), (238, 150), (228, 190), (220, 384)), fill=king)
+        d.polygon(at((132, 92), (180, 92), (176, 150), (156, 186), (136, 150)), fill=far)
+        d.rectangle((off + 122, 196, off + 190, 226), fill=far)
+        d.rectangle((off + 149, 226, off + 163, 384), fill=far)
+        # A king broken off at the breast, on a slant.
+        d.polygon(at((452, 384), (446, 226), (436, 192), (458, 168), (490, 176), (512, 156), (536, 178), (566, 196), (560, 232), (556, 384)), fill=king)
+        d.rectangle((off + 474, 236, off + 540, 264), fill=far)
+        d.rectangle((off + 500, 264, off + 514, 384), fill=far)
+    for off in (-wide, 0, wide):
+        def at(*pts):
+            return [(off + x, y) for x, y in pts]
+        # The middle plane: the drowned city's stepped roofs, and a long stair up to the broken king.
+        d.polygon(at((0, 300), (44, 300), (44, 276), (96, 276), (96, 318), (214, 318), (214, 290), (250, 290), (250, 246), (330, 246), (330, 268), (366, 268), (366, 300),
+                     (392, 300), (392, 314), (418, 314), (418, 328), (444, 328), (444, 342), (560, 342), (560, 306), (604, 306), (604, 284), (640, 284), (640, 384), (0, 384)), fill=middle)
+        for x, y in ((62, 292), (276, 264), (304, 264), (622, 304)):
+            d.polygon(at((x - 8, y + 26), (x - 5, y), (x + 5, y), (x + 8, y + 26)), fill=near)
+        # The near plane: rubble, and the broken king's crowned head on its side.
+        d.polygon(at((0, 356), (70, 350), (120, 362), (200, 358), (262, 346), (330, 356), (372, 350), (384, 322), (410, 306), (446, 304), (474, 316), (484, 342), (520, 356), (590, 348), (640, 356), (640, 384), (0, 384)), fill=near)
+    return im
+
+
+def pillars():
+    """Vorrhallow's mid layer: two great broken pillars split by stillglass, on a green key, since the glass is magenta. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), GREEN)
+    d = ImageDraw.Draw(im)
+    stone, glass, hot = (50, 58, 82, 255), (132, 52, 128, 255), (196, 96, 190, 255)
+    for off in (-640, 0, 640):
+        x = off + 170
+        d.polygon([(x - 38, 384), (x - 34, 150), (x - 20, 128), (x - 4, 140), (x + 14, 104), (x + 34, 118), (x + 38, 384)], fill=stone)
+        for tip, a, b, col in (((-92, 150), (-30, 236), (-22, 268), glass), ((-70, 108), (-26, 214), (-4, 240), hot), ((-110, 214), (-34, 250), (-30, 278), glass)):
+            d.polygon([(x + tip[0], tip[1]), (x + a[0], a[1]), (x + b[0], b[1])], fill=col)
+        x = off + 520
+        d.polygon([(x - 30, 384), (x - 28, 262), (x - 8, 244), (x + 10, 258), (x + 28, 232), (x + 32, 384)], fill=stone)
+        for tip, a, b, col in (((74, 206), (18, 288), (30, 312), hot), ((92, 262), (26, 304), (30, 328), glass)):
+            d.polygon([(x + tip[0], tip[1]), (x + a[0], a[1]), (x + b[0], b[1])], fill=col)
+    return im
+
+
 def amber():
     """A pool of the Heartwood's sap, set hard: its worn top edge, honey under it and dark at the foot."""
     im = Image.new("RGBA", (512, 128), KEY)
@@ -346,6 +401,28 @@ SPECS = {
         "Dim and low in contrast, softly lit along the upper left edges. Both piers run on down past the bottom edge. "
         "No water, no ground, nothing between the piers: only flat background there." + KEYED + STYLE,
         "blockout at final size on a flat magenta key: keep the exact outline and place of the two piers (slate blue) and the root down each (brown), and paint the finished piers over it"),
+    "dwarf_kings": (kings,
+        "The colossal drowned throne city of the dwarf kings inside a mountain, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale misty blue-grey, the middle is mid slate blue, the nearest is very dark blue. "
+        "In the farthest plane two gigantic ancient statues of dwarf kings stand between massive square pillars. "
+        "The left king is whole: a broad squat dwarf in a tall crown, with a long braided stone beard, heavy square shoulders, and both hands resting on the head of a great upright stone hammer. "
+        "The right king is broken off across the chest, his hands still on his hammer. Both face the viewer and are worn smooth, cracked and stained by old water. "
+        "The pillars are plain and angular, carved with a few broad dwarven knotwork bands, with cracked square capitals and broken lintels. "
+        "The middle plane is the city: heavy square stepped stone houses with flat roofs, small dark tapered doorways, and one long broad stair. "
+        "The nearest plane is a low line of tumbled blocks, and on it the broken king's huge crowned stone head lying on its side. "
+        "No round arches anywhere. Large calm shapes, few small marks, soft pale mist lying between the planes. No water, no plants, no crystals, no lights. "
+        "The planes run on past the left and the right edge and fill everything down to the bottom edge. "
+        "Everything above and between the statues and pillars is one perfectly flat pure magenta (#ff00ff) background." + STYLE,
+        "blockout at final size on a flat magenta key: keep the two statues and the square pillars (palest), the stepped city (middle) and the rubble with the fallen head (darkest) where they are and their three value steps, and paint the finished city over it"),
+    "glass_pillars": (pillars,
+        "Two tall narrow broken square stone pillars of a drowned dwarven city, standing far apart in a wide empty picture, each split open by one cluster of huge magenta crystal, a side-scroller parallax layer, painted exactly over the blockout. "
+        "Each pillar is only a tenth of the picture wide, two blocks across; at least two thirds of the picture is empty background. "
+        "Both pillars are built of large worn blocks of dark slate-blue stone with chipped uneven edges and one broad carved dwarven knotwork band, and are snapped off with jagged tops. "
+        "Out of a deep crack in the side of each pillar grows one cluster of a few long faceted magenta crystals, broad at the root and pointed at the tip, leaning up and away. "
+        "The crystals have dark plum shadowed facets, magenta faces and one thin pale pink lit edge each, and they throw a faint magenta light on the stone right beside them. "
+        "Dim and low in contrast, softly lit along the upper left edges. Both pillars run on down past the bottom edge. "
+        "No water, no plants, no chains, nothing between the pillars: only flat background there." + GREENED + STYLE,
+        "blockout at final size on a flat green key: keep the exact narrow width, height and place of the two pillars (slate blue) and their crystals (magenta), and paint the finished pillars over it"),
     "hard_amber": (amber,
         "A long level slab of tree sap that has hardened into solid translucent amber, seen strictly from the side in cross section, painted exactly over the blockout, filling the whole canvas from edge to edge. "
         "Its top edge is a worn, polished, dimly lit crust. Under it the amber is deep honey brown and grows steadily darker to near-black umber at the bottom. "

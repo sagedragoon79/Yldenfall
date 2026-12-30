@@ -104,8 +104,10 @@ const SHIFT_STEP := 16.0
 const SHIFT_SALT := "#3"
 ## The layers set by hand, where a room's own landmark would stand before a far one:
 ## the Fallen Bridge's islands hang to either side of the Bridge Bearer (12.268). The storm
-## ledge, whose own place that nearly was, takes another (12.101).
-const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0}
+## ledge, whose own place that nearly was, takes another (12.101). In the king's kennels the near
+## pillars stand to either side of the dwarf king (12.269).
+const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0,
+		"vorrhallow/kings_kennels/mid": 96.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
 
