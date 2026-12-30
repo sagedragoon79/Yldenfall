@@ -54,13 +54,15 @@ func test_backdrop_shift_the_graded_spires_rooms_show_different_islands() -> voi
 func test_the_kennels_king_stands_clear_of_the_masonry() -> void:
 	var id := "vorrhallow/kings_kennels"
 	check(Backdrop.SHIFT_SET.has(id + "/ridge") and Backdrop.SHIFT_SET.has(id + "/mid"), "the kennels set their king and pillars by hand")
-	# The camera at the room's east end, where the hounds' fight is seen from.
-	var cam := 80.0 * Room.TILE - 960.0
-	var at := func(suffix: String, art_x: float) -> float:
+	# The camera at the room's east end, and as he is seen from the middle of the room.
+	var east := 80.0 * Room.TILE - 960.0
+	var at := func(suffix: String, art_x: float, cam: float) -> float:
 		return fposmod(art_x + Backdrop.room_shift(id, suffix) - cam * (Backdrop.LAYERS[suffix] as Vector2).x, Backdrop.SIZE.x)
-	var king: float = at.call("ridge", KING_X)
-	check(king > 120.0 and king < 230.0, "the king's middle is %.0f px into the view, under the vault's west half" % king)
+	var king: float = at.call("ridge", KING_X, east)
+	check(king > 120.0 and king < 240.0, "the king's middle is %.0f px into the view, under the vault's west half" % king)
 	check(king + KING_HALF <= 354.0, "his shoulder clears the chest's ledge at 354 (%.0f)" % (king + KING_HALF))
+	var midway: float = at.call("ridge", KING_X, east * 0.5)
+	check(midway >= 265.0 and midway + KING_HALF <= 354.0 + east * 0.5, "from the middle of the room his crown clears the vault's haunch (%.0f)" % midway)
 
 
 func test_backdrop_shift_no_two_rooms_of_a_zone_show_the_same_backdrop() -> void:

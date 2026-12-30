@@ -18,7 +18,7 @@
 - **The spark is torn**, with a hot heart and pieces broken off, and the bite throws a short flare at the foe's edge.
 - **The blow tips the foe over its far foot.**
 - **The chips are strung out along the blow.**
-- **The kennels' king and pillars are slid by hand**, so he stands whole under the great vault from the room's east half.
+- **The kennels' king and pillars are slid by hand**, so he stands whole under the great vault from the middle of the room to its east end.
 
 No damage, reach, timing, knockback or hit-stop changed. PixelLab: nothing spent.
 
@@ -46,7 +46,7 @@ New 12.271; pointers from 12.239 and 12.269.
 | --- | --- | --- | --- |
 | Movement feel | 20 | 99 | Unchanged. |
 | Combat and enemies | 15 | 99 | A hit shows its cut, its force and its recoil in one frame. |
-| World and level design | 15 | 98 | The kennels show their landmark, from the east half only. |
+| World and level design | 15 | 98 | The kennels show their landmark, though not from the west door. |
 | Art cohesion | 15 | 98 | The Threshold's backdrop is still cruder than its bud. |
 | Bosses | 10 | 99 | Unchanged. |
 | Systems | 10 | 99 | Unchanged. |

@@ -5487,7 +5487,7 @@ The pass 847 grade named the sword hit in the King's Kennels the weakest frame: 
 - **The bite flares** (`HitSpark.FLARE`): three short points stand across the blow at the foe's near edge, under the foe and the arc, so only their tips show. A first try stood them at the contact, and it was 12.239's small orange star again.
 - **The blow tips the foe** (`Enemy.RECOIL_TIP`, 0.32 radians) over its far foot, on top of the lean, so its near side leaves the floor. A lean alone hardly showed on a hound or a beetle, which are wider than they are tall. Guardians have no hitstun, so they stand.
 - **The chips are strung out along the blow** in the held frame: they start up to 38 px from the body's middle, from 22.
-- **The kennels' king stands clear** (`Backdrop.SHIFT_SET`): seen from the east half of the room he is whole, from his crown to his hammer, under the great vault, and the broken king is behind the fight. The near pillars are off them both.
+- **The kennels' king stands clear** (`Backdrop.SHIFT_SET`): seen from the middle of the room to its east end he is whole, from his crown to his hammer, under the great vault, and the broken king is behind the fight. The near pillars are off them both.
 
 The rule: a cut is seen round the hero, not between him and the foe, and a struck foe leaves the floor.
 
