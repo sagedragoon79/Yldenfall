@@ -5,76 +5,76 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "sourceSize": {
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "pivot": {
-    "x": 0.13636363636363635,
-    "y": 0.5
+    "x": 0.3870967741935484,
+    "y": 0.647887323943662
    },
    "duration": 33
   },
   {
    "filename": "slash_smear 1.png",
    "frame": {
-    "x": 88,
+    "x": 124,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "sourceSize": {
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "pivot": {
-    "x": 0.13636363636363635,
-    "y": 0.5
+    "x": 0.3870967741935484,
+    "y": 0.647887323943662
    },
    "duration": 33
   },
   {
    "filename": "slash_smear 2.png",
    "frame": {
-    "x": 176,
+    "x": 248,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "sourceSize": {
-    "w": 88,
-    "h": 96
+    "w": 124,
+    "h": 142
    },
    "pivot": {
-    "x": 0.13636363636363635,
-    "y": 0.5
+    "x": 0.3870967741935484,
+    "y": 0.647887323943662
    },
    "duration": 33
   }
@@ -84,8 +84,8 @@
   "image": "slash_smear.png",
   "format": "RGBA8888",
   "size": {
-   "w": 264,
-   "h": 96
+   "w": 372,
+   "h": 142
   },
   "scale": "1"
  }

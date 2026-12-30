@@ -69,7 +69,23 @@ const BURST_AHEAD := 12.0
 const BURST_INNER := 14.0
 const BURST_REACH := 72.0
 const BURST_SHORT := 0.55
-const BURST_WIDTH := 11.0
+const BURST_WIDTH := 15.0
+## Since pass 848 (12.271) a spike is torn, not a ruled wedge, which the grades read as a
+## spear or a beak: barbs down both its edges ([how far along, how wide] of its half width),
+## a hot heart, and pieces broken off past it (SCRAPS: [along, across, length], the last two
+## in its half widths).
+const TORN_UPPER := [[0.0, 0.5], [0.2, 1.0], [0.24, 0.56], [0.46, 0.86], [0.5, 0.4], [0.74, 0.54], [0.77, 0.2]]
+const TORN_LOWER := [[0.0, 0.6], [0.12, 0.84], [0.16, 0.5], [0.34, 1.0], [0.38, 0.46], [0.6, 0.62], [0.64, 0.26]]
+const SCRAPS := [[0.7, -1.2, 1.0], [1.14, 0.2, 1.2]]
+const BURST_HOT := Color("ffe27a")
+const HOT_LONG := 0.62
+const HOT_WIDE := 0.5
+## The flare where the blade bites (pass 848): FLARE spikes stand across the blow at the
+## foe's near edge (FLARE_AHEAD past the contact), [radians off the blow, length], under the foe
+## and the arc, so only their points show round its edge: a star of its own is 12.239's fault.
+const FLARE := [[-1.2, 30.0], [-1.75, 19.0], [1.4, 17.0]]
+const FLARE_AHEAD := 9.0
+const FLARE_WIDTH := 7.0
 const BURST_CORE := Color("ffb13a")
 const BURST_LINE := Color("120c16")
 ## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
@@ -251,7 +267,7 @@ func burst_rays() -> Array:
 
 
 ## The burst: each ray a spike, broad at its root behind the foe and pointed at its tip,
-## in amber inside a near-black line one pixel wide. It thins as it goes and never
+## in amber round a hot heart, inside a near-black line. It thins as it goes and never
 ## turns see-through.
 func _draw_burst() -> void:
 	var k := burst()
@@ -259,10 +275,73 @@ func _draw_burst() -> void:
 	if k <= 0.0:
 		return
 	var rays := burst_rays()
-	for r: Array in rays:
+	var flare := flare_rays()
+	for r: Array in flare:
 		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k + 1.0, 3.0, BURST_LINE)
 	for r: Array in rays:
+		var half := float(r[2]) * 0.5 * k * size
+		_fill(torn(r[0], r[1], half + 1.0, 2.0), BURST_LINE)
+		for s: PackedVector2Array in scraps(r[0], r[1], half, 1.0):
+			_fill(s, BURST_LINE)
+	for r: Array in flare:
 		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k, 0.0, BURST_CORE)
+	for r: Array in rays:
+		var half := float(r[2]) * 0.5 * k * size
+		_fill(torn(r[0], r[1], half, 0.0), BURST_CORE)
+		for s: PackedVector2Array in scraps(r[0], r[1], half, 0.0):
+			_fill(s, BURST_CORE)
+		_fill(torn(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), half * HOT_WIDE, 0.0), BURST_HOT)
+	for r: Array in flare:
+		colored_spike(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), float(r[2]) * 0.25 * k, 0.0, BURST_HOT)
+
+
+## Fills one torn shape, unless the burst has thinned it to a sliver the engine can't fill.
+func _fill(shape: PackedVector2Array, c: Color) -> void:
+	if not Geometry2D.triangulate_polygon(shape).is_empty():
+		streak_layer.draw_colored_polygon(shape, c)
+
+
+## The flare's spikes now, as `burst_rays`: they stand across the blow, from the contact.
+func flare_rays() -> Array:
+	var k := burst()
+	var out := []
+	if k <= 0.0:
+		return out
+	var root := dir * FLARE_AHEAD * fit * size
+	for f: Array in FLARE:
+		var side := -1.0 if dir.x < 0.0 else 1.0
+		var v := dir.rotated(float(f[0]) * side)
+		out.append([root.round(), (root + v * float(f[1]) * fit * size).round(), FLARE_WIDTH * size])
+	return out
+
+
+## A torn spike from `from` to `to`, `half` wide each side at its widest, drawn `over` past
+## both ends: the barbs of TORN_UPPER down one edge and TORN_LOWER up the other.
+static func torn(from: Vector2, to: Vector2, half: float, over: float) -> PackedVector2Array:
+	var v := (to - from).normalized()
+	var a := from - v * over * 0.5
+	var b := to + v * over
+	var n := Vector2(-v.y, v.x) * half
+	var out := PackedVector2Array()
+	for p: Array in TORN_UPPER:
+		out.append(a.lerp(b, float(p[0])) - n * float(p[1]))
+	out.append(b)
+	for i in range(TORN_LOWER.size() - 1, -1, -1):
+		out.append(a.lerp(b, float(TORN_LOWER[i][0])) + n * float(TORN_LOWER[i][1]))
+	return out
+
+
+## The pieces broken off a torn spike: small kites that point its way, `over` larger all round.
+static func scraps(from: Vector2, to: Vector2, half: float, over: float) -> Array[PackedVector2Array]:
+	var v := (to - from).normalized()
+	var n := Vector2(-v.y, v.x)
+	var out: Array[PackedVector2Array] = []
+	for s: Array in SCRAPS:
+		var at := from.lerp(to, float(s[0])) + n * half * float(s[1])
+		var long := v * (half * float(s[2]) + over * 1.5)
+		var wide := n * (half * 0.3 + over)
+		out.append(PackedVector2Array([at + long, at + wide, at - long * 0.6, at - wide]))
+	return out
 
 
 ## A spike from `from` to `to`, `half` wide each side at its root, its tip `over` past `to`.

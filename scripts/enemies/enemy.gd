@@ -38,6 +38,9 @@ const SOFT_TINT := Color(1.0, 0.92, 0.76)
 ## body a few pixels, so a struck foe stood still in the hit frame.
 const RECOIL_LEAN := 0.5
 const RECOIL_SQUASH := 0.1
+## The blow also tips it over its far foot, this many radians (pass 848, bible 12.271): the
+## near side leaves the floor. A lean alone hardly showed on a foe wider than it is tall.
+const RECOIL_TIP := 0.32
 const SHEET_WHITE := 0.5
 ## The white pop holds this long on the game clock (pass 820, bible 12.239), through the
 ## hit-stop and up to the frame the blade's arc opens (`SlashFx.wait_for_strike`, 0.05 s in),
@@ -1278,13 +1281,18 @@ func recoil_lean() -> float:
 	return _blow_side * RECOIL_LEAN * recoil()
 
 
+## The angle a sheet foe is tipped by now, over its far foot (positive is clockwise).
+func recoil_tip() -> float:
+	return _blow_side * RECOIL_TIP * recoil()
+
+
 ## The shear this foe's last sheet frame was drawn with (0 drawn upright).
 func lean_drawn() -> float:
 	return _lean_drawn
 
 
 ## Where a sheet frame is drawn: facing this foe's way, at `offset`, leaning and
-## squashed through a recoil about its feet (the sheet's origin).
+## squashed through a recoil about its feet (the sheet's origin), and tipped over the far one.
 func _sheet_transform(offset: Vector2) -> Transform2D:
 	var k := recoil()
 	_lean_drawn = recoil_lean()
@@ -1293,7 +1301,13 @@ func _sheet_transform(offset: Vector2) -> Transform2D:
 	var sx := float(facing) * (1.0 + RECOIL_SQUASH * k) * (1.0 - REAR_STRETCH * 0.5 * _rear_drawn)
 	var sy := (1.0 - RECOIL_SQUASH * 0.6 * k) * (1.0 + REAR_STRETCH * _rear_drawn)
 	# A point h pixels up (y = -h) moves `lean` * h along x.
-	return Transform2D(Vector2(sx, 0.0), Vector2(-lean * sy, sy), offset)
+	var stood := Transform2D(Vector2(sx, 0.0), Vector2(-lean * sy, sy), Vector2.ZERO)
+	var tip := recoil_tip()
+	if tip != 0.0:
+		var foot := Vector2(_blow_side * body_size.x * 0.5, 0.0)
+		stood = Transform2D(tip, foot - foot.rotated(tip)) * stood
+	stood.origin += offset
+	return stood
 
 
 ## The color of the flat overlay a foe drawn from a sheet wears while `white`:

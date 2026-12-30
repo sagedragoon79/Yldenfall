@@ -36,10 +36,11 @@ const WIDE := 4.0
 const SMALL := 0.6
 const SHRINK := 0.35
 ## Every chip starts `AHEAD_MIN` to `AHEAD_MAX` on from the middle of the body, the
-## way the blow leaves it, and within `SCATTER` above or below.
+## way the blow leaves it, and within `SCATTER` above or below. The furthest start past a small
+## foe, so the held frame of the hit shows them strung out along the blow (pass 848, 12.271).
 const AHEAD_MIN := 10.0
-const AHEAD_MAX := 22.0
-const SCATTER := 10.0
+const AHEAD_MAX := 38.0
+const SCATTER := 14.0
 ## A chip is lit by the blow: its tone is mixed this far toward the flash's warm cream.
 const LIT := 0.2
 const CREAM := Color(1.0, 0.92, 0.76)

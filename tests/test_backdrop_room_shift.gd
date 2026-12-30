@@ -5,6 +5,11 @@ extends TestSuite
 ## layer at the same spot of the one painting its zone has.
 
 
+## Where the first king stands in the ridge picture, world px: his middle and half his width.
+const KING_X := 255.0
+const KING_HALF := 115.0
+
+
 ## The distance between two shifts along the repeating art, world px.
 func _apart(a: float, b: float) -> float:
 	var d := absf(a - b)
@@ -42,6 +47,20 @@ func test_backdrop_shift_the_graded_spires_rooms_show_different_islands() -> voi
 	var a := Backdrop.room_shift("spires/storm_ledge", "mid")
 	var b := Backdrop.room_shift("spires/fallen_bridge", "mid")
 	check(_apart(a, b) >= Backdrop.SIZE.x / 6.0, "the storm ledge and the Fallen Bridge start the islands %.0f px apart" % _apart(a, b))
+
+
+## The kennels' great vault runs from x 23 to 50 tiles. The first king stands whole in its west
+## half, clear of the pier and the chest's ledge east of it, with the near pillar off him (12.271).
+func test_the_kennels_king_stands_clear_of_the_masonry() -> void:
+	var id := "vorrhallow/kings_kennels"
+	check(Backdrop.SHIFT_SET.has(id + "/ridge") and Backdrop.SHIFT_SET.has(id + "/mid"), "the kennels set their king and pillars by hand")
+	# The camera at the room's east end, where the hounds' fight is seen from.
+	var cam := 80.0 * Room.TILE - 960.0
+	var at := func(suffix: String, art_x: float) -> float:
+		return fposmod(art_x + Backdrop.room_shift(id, suffix) - cam * (Backdrop.LAYERS[suffix] as Vector2).x, Backdrop.SIZE.x)
+	var king: float = at.call("ridge", KING_X)
+	check(king > 120.0 and king < 230.0, "the king's middle is %.0f px into the view, under the vault's west half" % king)
+	check(king + KING_HALF <= 354.0, "his shoulder clears the chest's ledge at 354 (%.0f)" % (king + KING_HALF))
 
 
 func test_backdrop_shift_no_two_rooms_of_a_zone_show_the_same_backdrop() -> void:

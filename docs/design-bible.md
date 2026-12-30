@@ -4906,7 +4906,7 @@ The rule: in the wild, no wall's lit border keeps one width for the length of a 
 
 Judged by eye at 1x in sixteen rooms of the eight zones. `tests/test_uneven_rock.gd`.
 
-### 12.239 A blow that lands looks like one (pass 820) (one spark since pass 846, 12.269)
+### 12.239 A blow that lands looks like one (pass 820) (one spark since pass 846, 12.269; a longer arc and a tipped foe since pass 848, 12.271)
 
 Five grades running called hits small, and the same words came back each time: "a small orange star over the contact point", no slash worth the name, no flash. Four things were wrong. The arc was 9 px thick. The foe's white pop was one frame, on the press, and had gone by the time the arc opened 0.05 s later, so no picture ever held both. The star and the burst stood on the contact point in orange, over the foe and the hero. And the foe barely leaned.
 
@@ -5432,7 +5432,7 @@ This changes 12.71 (the far sky's average and its brightest pixel, now that part
 
 Judged by eye at 1x beside the frames from before (`shots/pass-845-fallen-bridge.png`), at rest and in a stroke, and in the Roost, the Sky Steps, the Storm Ledge, the Broken Shrine and Carillon. `test_the_fallen_bridge_has_its_bearer` (`tests/test_rooms.gd`), `test_a_far_bolt_lights_the_storm_and_nothing_nearer` (`tests/test_storm_backdrop.gd`), `test_the_stoops_tell_is_a_folded_wing` (`tests/test_skyrend_art.gd`), and `test_the_spires_stand_against_a_break_in_the_storm` and `test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane` in `tools/art/test_tilegen.py`.
 
-### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846) (the far mist has one light in it since pass 847, 12.270)
+### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846) (the far mist has one light in it since pass 847, 12.270; the spark is torn and the kennels' king moved in pass 848, 12.271)
 
 The pass 845 grade named the sword hit in Vorrhallow the weakest frame: the struck hound "becomes a small, cream-colored scribble", flash, sparks and outline in one noise, in a hall of "dim repeated arches".
 
@@ -5476,6 +5476,24 @@ The rule: water is a floor that shows what stands over it. Where a hall is flood
 - **Not done here.** The vault still climbs in steps under its haunches. The Drowned Nave keeps its thin strip of water. The hit's spark and arc, second in the same grade, are next.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-847-flooded-hall.png`), flooded, drained and in a Crystal Dwarf's tell, and in seven more rooms of the zone. `tests/test_flooded_hall.gd`, and `test_one_light_lies_in_the_still_mist` in `tools/art/test_tilegen.py`.
+
+### 12.271 A landed hit has weight, and the kennels show their king (pass 848)
+
+The pass 847 grade named the sword hit in the King's Kennels the weakest frame: "a monument hidden behind its own masonry", the spark a wedge, the arc thin and hidden between the bodies, no recoil to see. Most grades since pass 830 have named the hit. This is for every foe and zone.
+
+- **A standing cut is about twice as long** (`LONG` in `tools/art/slashgen.py`). Its tail starts behind the hero, thins to a whip as it goes over his head, and comes down to the floor, heaviest in front. It frames his face and never covers it. Its front still ends where the blade does (12.239), so it promises no more reach than the cut has. The crouch's cut is as it was.
+- **The back cut has sheets of its own** (`back_smear`, `back_heavy_smear`), swept from the floor up and over. It was the first cut turned over, which would run the new tail under the floor.
+- **The spark is torn** (`HitSpark.torn`): barbs down both edges, no two alike, a hot yellow heart, and two pieces broken off. It keeps 12.269's one large spark with a small one to either side, and its reach.
+- **The bite flares** (`HitSpark.FLARE`): three short points stand across the blow at the foe's near edge, under the foe and the arc, so only their tips show. A first try stood them at the contact, and it was 12.239's small orange star again.
+- **The blow tips the foe** (`Enemy.RECOIL_TIP`, 0.32 radians) over its far foot, on top of the lean, so its near side leaves the floor. A lean alone hardly showed on a hound or a beetle, which are wider than they are tall. Guardians have no hitstun, so they stand.
+- **The chips are strung out along the blow** in the held frame: they start up to 38 px from the body's middle, from 22.
+- **The kennels' king stands clear** (`Backdrop.SHIFT_SET`): seen from the east half of the room he is whole, from his crown to his hammer, under the great vault, and the broken king is behind the fight. The near pillars are off them both.
+
+The rule: a cut is seen round the hero, not between him and the foe, and a struck foe leaves the floor.
+
+- **Not done here.** From the room's west door the king's head is behind the vault's haunch: the layer slides as you walk, and he comes clear on the way east. The kennels' vaults still climb in steps. No damage, reach, timing, knockback or hit-stop changed. Foes drawn in code still do not lean or tip.
+
+No picture is from PixelLab and nothing was spent. Judged by eye at 1x and 2x in the hit frames of all seven zones that have one (`shots/pass-848-hits.png`, `shots/pass-848-kennels.png`). `tests/test_hit_impact.gd`, `tests/test_combat.gd` and `tests/test_backdrop_room_shift.gd`.
 
 ## 13. Asset Production Plan
 

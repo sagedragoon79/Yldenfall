@@ -125,6 +125,71 @@ func test_a_struck_foe_leans_away_from_the_blow() -> void:
 	check(h.lean_drawn() == 0.0, "a stagger with no blow behind it does not lean")
 
 
+## Pass 848 (bible 12.271): the grades read the spark as "a spear or a beak". It is torn now,
+## with barbs, a hot heart and pieces broken off, and the blade's bite throws a small flare.
+func test_the_spark_is_torn_and_the_bite_flares() -> void:
+	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
+	await frames(1)
+	var ray: Array = s.burst_rays()[1]
+	var half := float(ray[2]) * 0.5
+	var shape := HitSpark.torn(ray[0], ray[1], half, 0.0)
+	check(shape.size() >= 13, "its outline is broken (%d corners), where a wedge has three" % shape.size())
+	check(not Geometry2D.triangulate_polygon(shape).is_empty(), "and it fills")
+	for edge: Array in [HitSpark.TORN_UPPER, HitSpark.TORN_LOWER]:
+		var barbs := 0
+		for i in range(1, edge.size()):
+			check(float(edge[i][0]) > float(edge[i - 1][0]), "an edge never doubles back")
+			if float(edge[i][1]) < float(edge[i - 1][1]) - 0.25:
+				barbs += 1
+		check(barbs >= 3, "%d barbs down an edge" % barbs)
+	# Whole all the way down to a thread, whichever way it is thrown.
+	var broken := 0
+	for turn in 12:
+		var v := Vector2.from_angle(TAU * turn / 12.0)
+		for w: float in [0.6, 1.0, 3.0, 7.5, 12.0]:
+			if Geometry2D.triangulate_polygon(HitSpark.torn(v * 14.0, v * 72.0, w, 0.0)).is_empty():
+				broken += 1
+	check(broken == 0, "it fills at every width and turn (%d did not)" % broken)
+	check(HitSpark.TORN_UPPER != HitSpark.TORN_LOWER, "no two alike across it")
+	var past := false
+	for bit: PackedVector2Array in HitSpark.scraps(ray[0], ray[1], half, 0.0):
+		past = past or bit[2].x > (ray[1] as Vector2).x
+	check(past, "a piece has broken off past its tip")
+	check(HitSpark.BURST_HOT.s > 0.4 and HitSpark.BURST_HOT.r > HitSpark.BURST_HOT.b + 0.3, "its heart is hot yellow, not the foe's white")
+	var flare := s.flare_rays()
+	check(flare.size() == HitSpark.FLARE.size(), "the bite throws %d points" % flare.size())
+	for r: Array in flare:
+		var v := (r[1] as Vector2) - (r[0] as Vector2)
+		check(absf(v.y) > absf(v.x) * 2.0, "they stand across the blow (%s)" % v)
+		check((r[0] as Vector2).x > 0.0 and v.length() < (ray[1] as Vector2).length() * 0.5, "short, and from the foe's edge, not the hero's side")
+	var left := HitSpark.spawn(arena, Vector2(100, 100), Vector2.LEFT)
+	await frames(1)
+	check((left.flare_rays()[0][1] as Vector2).y < 0.0 and (left.flare_rays()[0][0] as Vector2).x < 0.0, "a cut to the left mirrors it: the tall one still stands up")
+	await frames(int(ceil(HitSpark.BURST_LIFE * 60.0)) + 1)
+	check(s.flare_rays().is_empty(), "and it goes with the burst")
+
+
+## Pass 848 (bible 12.271): a lean hardly showed on a foe wider than it is tall. The blow tips
+## it over its far foot, which keeps its place while the near side leaves the floor.
+func test_a_blow_tips_a_foe_over_its_far_foot() -> void:
+	var h := _hornet()
+	await frames(2)
+	var half := h.body_size.x * 0.5
+	check(h.recoil_tip() == 0.0, "at rest it stands level")
+	for side: float in [1.0, -1.0]:
+		h.take_hit(1, Vector2(side, 0))
+		check(signf(h.recoil_tip()) == side and absf(h.recoil_tip()) > 0.25, "struck, it tips the way of the blow (%.2f)" % h.recoil_tip())
+		var t := h._sheet_transform(Vector2.ZERO)
+		# The sheet's own x is mirrored by the facing.
+		var far := t * Vector2(side * half * h.facing, 0.0)
+		var near := t * Vector2(-side * half * h.facing, 0.0)
+		check(absf(far.y) < 1.0 and absf(far.x - side * half) < 2.0, "its far foot keeps its place (%s)" % far)
+		check(near.y < -half * 0.4, "and its near side is off the floor (%s)" % near)
+		check((h._sheet_transform(Vector2(3, 2)).origin - t.origin).is_equal_approx(Vector2(3, 2)), "an offset still slides it whole")
+		await frames(int(ceil(Enemy.HITSTUN * 60.0)) + 2)
+		check(h.recoil_tip() == 0.0, "it is level again when the hitstun is over")
+
+
 ## Pass 657 (bible 12.133): the pass 655 grade found the burst covered a small foe.
 ## A small foe's burst reaches less far, in proportion, and a full-sized one's is the same.
 func test_a_small_foes_burst_leaves_it_in_sight() -> void:
