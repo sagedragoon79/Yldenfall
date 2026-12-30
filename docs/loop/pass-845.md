@@ -36,6 +36,8 @@ Before (above) and after, in a stroke: `shots/pass-845-fallen-bridge.png`.
 - Removed: three checks on the old pink wash, which is gone.
 - Mutation checks: the break shut, a warm break, pale islands, the island in its old place, the flare on the wrong layer, and the old wings each fail. The Bearer with light all over it fails only the freshness check.
 
+- The suite's first run caught one real fault: under the cold light Skyrend's blue was louder than 12.217 allows. Its saturation key went from 0.85 to 0.8.
+
 The result of the local suite is in the pull request.
 
 ## Bible

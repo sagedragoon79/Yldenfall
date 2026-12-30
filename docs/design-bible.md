@@ -5420,7 +5420,7 @@ The pass 844 grade named the Fallen Bridge the weakest frame: "dark spires, isla
 - **A stroke flares the break** (`Backdrop.flash`, the `flash` uniform in `atmosphere.gdshader`). It follows the strokes of 12.107, so the sky and the wet stone are lit in one beat, and the flashes option and the Sky Spring quiet both. Only the far layer takes it, so everything nearer stands dark on a lit sky. This replaces 12.107's even wash over the whole backdrop, and its pink.
 - **The Bridge Bearer** (`BridgeBearer`, room prop `bridge_bearer`) stands on the old footing in the middle of the Fallen Bridge: the colossal elf of stone that held up the span, 288 px tall in its picture, with a broken end of the bridge on each palm. The bridge's own stones hang before it. It stops no one and nothing on it is level. The break's light lies on its upper left edges, and flares with a stroke.
 - **The islands hang to either side of it** (`Backdrop.SHIFT_SET`). A room's shift along the backdrop is still worked out from its name (12.101), except where a landmark needs the sky behind it open.
-- **Skyrend's dive pose is opened** (`KEYS` in `skyrend_parts.py`). Both wings were folded alike and bunched into one lump. The near one is folded back, the far one stands up ahead of it, and sky lies between.
+- **Skyrend's dive pose is opened** (`KEYS` in `skyrend_parts.py`). Both wings were folded alike and bunched into one lump. The near one is folded back, the far one stands up ahead of it, and sky lies between. Its blue is a step quieter (`FoeLight.GUARDIANS`), since cold light takes less of it off than the brown did.
 
 The Bearer is a PixelLab picture painted over a blockout (`scene_paint.py`), kept at the first try, and packed by `tools/art/bridge_bearer.py`.
 
