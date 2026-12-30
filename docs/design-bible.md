@@ -5018,7 +5018,7 @@ The rule: a room named for a thing shows that thing first, larger than anything 
 
 Judged by eye at 1x beside the frame from before (`shots/pass-826-root-shrine.png`). `test_the_root_shrine_stands_in_its_cradle` and `test_the_root_cradle_is_on_the_palette` (`tests/test_rooms.gd`), and `test_the_shipped_root_cradle_is_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.246 The Marsh Road stands round the scribe's punt (pass 827)
+### 12.246 The Marsh Road stands round the scribe's punt (pass 827) (the marsh behind it is painted, and its fog thinner, since pass 849, 12.272)
 
 The grade of pass 826 named the Marsh Road (`haar/marsh_road`) the weakest frame it saw: "a grey box in a black frame, a blank backdrop, no focal point but a red pillar that looks pasted in". It was 40 by 23 tiles in a view of 60 by 34, one flat floor under a ruled ceiling, with the Deluge scroll on a trestle.
 
@@ -5494,6 +5494,25 @@ The rule: a cut is seen round the hero, not between him and the foe, and a struc
 - **Not done here.** From the room's west door the king's head is behind the vault's haunch: the layer slides as you walk, and he comes clear on the way east. The kennels' vaults still climb in steps. No damage, reach, timing, knockback or hit-stop changed. Foes drawn in code still do not lean or tip.
 
 No picture is from PixelLab and nothing was spent. Judged by eye at 1x and 2x in the hit frames of all seven zones that have one (`shots/pass-848-hits.png`, `shots/pass-848-kennels.png`). `tests/test_hit_impact.gd`, `tests/test_combat.gd` and `tests/test_backdrop_room_shift.gd`.
+
+### 12.272 The Marsh Road stands before a drowned wood (pass 849)
+
+The pass 848 grade named the Marsh Road (`haar/marsh_road`) the weakest frame: "grey-brown murk with smeared, featureless walls", and a backdrop that barely registered beside its landmark. All of the Haar shared that backdrop: a sky of pixel grain with bare limbs in it, mounds drawn as contour lines, and limbs and lanterns on cords. And the fog lies over it.
+
+- **The ridge is a drowned wood** (`marsh_range` in `tilegen.py`): dead trees far off, pale; then a sunken chapel and its roof, two great bog oaks hung with moss, a third that fell with its plate of roots on end, and three leaning graves, a step darker; then a bank of reeds, darkest.
+- **The mid layer is two dead trees near at hand** (`haar_mid`), one hollow and broken off, one leaning, over a second, nearer bed of reeds. The lanterns on cords are gone: a lantern in the Haar is a real one, which clears the fog (12.182).
+- **One pale break lies in the fog** (`HAAR_BREAK`). It is 12.268's rule. The far layer keeps its slate (12.203).
+- **All three are painted at the canvas's own grain.** Every other zone's ridge is a picture of half its canvas, laid in 2 px blocks, and grades since pass 846 have named "backdrops in coarser pixels than the sprites". These hold detail one canvas pixel wide.
+- **On the Marsh Road the break is behind the scribe's punt** (`Backdrop.SHIFT_SET`), with only the fallen oak before it. A standing oak frames the punt on its west side.
+- **The road's own fog is 0.55** (header `fog:`), as the towns' is 0.6. At the Haar's 0.88 no backdrop shows. His lamp still clears the largest pocket, and the rest of the Haar's fog is as it was.
+
+The wood is a set of cuts from PixelLab pictures (`tools/art/marsh_wood.py`). One picture is at most 512 px square at this shape, so the 1280 px layer needs several. PixelLab would not carry one picture on from another: shown a finished stretch, it painted the same stretch again, and shown a swatch, it pasted the swatch in. So the chapel's stretch is whole, and past it the ground is drawn and each tree, log and stone is cut out and set on it. The reeds after the chapel's are its own, turned over.
+
+The rule: paint a wide layer as things, not as strips. Ask for a tree, and lay the ground yourself.
+
+- **Not done here.** The other zones' ridges are still laid in 2 px blocks; this is the way to redo them. The fallen oak and the graves came back a little coarser than the rest. The dead mass under the knoll is still near black.
+
+Judged by eye at 1x beside the frame from before (`shots/pass-849-marsh-road.png`), in ten of the zone's rooms, and in the Marsh Hag Matriarch's, the Haar Wyrm's and a hag's tells. `test_the_haar_stands_before_its_drowned_wood`, `test_the_haars_backdrop_is_at_the_canvass_own_grain`, `test_one_pale_break_lies_in_the_haars_fog`, `test_the_haars_near_trees_leave_the_wood_open`, `test_no_scrap_of_the_hut_grows_with_the_reeds` and `test_the_shipped_haar_backdrops_are_fresh` in `tools/art/test_tilegen.py`, and `test_the_marsh_roads_break_lies_behind_the_punt` in `tests/test_backdrop_room_shift.gd`.
 
 ## 13. Asset Production Plan
 

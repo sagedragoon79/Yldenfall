@@ -2759,70 +2759,87 @@ def dead_limb(img, x0, y0, length, w, ang, col, rng, depth=0, bend=0.0, forks=2,
     return path
 
 
-HAAR_SEAM = (0.12, 0.34)  # where the sky turns from its dark step to its pale one, down the layer
+# The Haar's three layers (design bible 12.272, pass 849): one pale break in the fog, a drowned wood
+# in three planes, and two dead bog trees near at hand over a bed of reeds. They were a sky of
+# pixel grain with bare limbs in it, mounds in contour lines, and limbs and lanterns on cords. The
+# wood and the trees are PixelLab pictures, painted over the blockouts in scene_paint.py at this
+# canvas's own grain, where every other zone's lie at half of it.
+HAAR_SKY = ("slate-0", "slate-1", "slate-2", "slate-3", "slate-4", "slate-5", "slate-6")
+HAAR_BREAK = (720, 440, 400, 200)   # the pale heart's column and row on the canvas, and its reach each way
+MARSH_TOP = 240                # the canvas row the wood starts at
+MARSH_VALUE = 0.72             # its values: dark on the break, and under the play plane's
+MARSH_LIGHTEST = 150           # no channel of it reaches this
+NEAR_TREES = tuple(ROOT / "art" / "pixellab" / "scenery" / n / "base.png" for n in ("marsh_hollow", "marsh_leaner"))
+NEAR_TREES_AT = ((40, 300), (960, 340))  # where each one's top left corner is laid on the canvas; the second runs on over its end
+NEAR_TREES_VALUE = 0.42
+NEAR_TREES_RAMPS = ("slate", "moss")
+NEAR_TREES_LIGHTEST = 96
+REEDS_LOWER, REEDS_ALONG = 74, 560   # the mid layer's reed bank is the wood's own, this far down and along
 
 
 def haar_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("night-1"))
-    # The murk is slate (12.203): a dark step above, the next below, and grain only on
-    # the seam. It was a violet night steeped in green by a blend, a colour of its own on
-    # every row.
-    for y in range(BG_H):
-        lit = (y / BG_H - HAAR_SEAM[0]) / (HAAR_SEAM[1] - HAAR_SEAM[0])
-        for x in range(BG_W):
-            put(img, x, y, c("slate-1" if lit > hash2(x // D, y // D, 9) else "slate-0"))
+    """The fog over the Haar: long still banks, and one pale break in them."""
+    cx, cy, rx, ry = HAAR_BREAK
+    x, y = np.arange(BG_W)[None, :], np.arange(BG_H)[:, None]
+    bank = 0.6 * crag.noise(BG_W, BG_H, 190, 18, 849) + 0.28 * crag.noise(BG_W, BG_H, 64, 8, 850) + 0.12 * crag.noise(BG_W, BG_H, 20, 3, 851)
+    off = (x - cx + BG_W / 2) % BG_W - BG_W / 2
+    glow = np.exp(-(off / rx) ** 2 - ((y - cy) / ry) ** 2)
+    level = 0.9 + 1.1 * np.clip(y / (BG_H * 0.55), 0, 1) + 4.2 * glow + (bank - 0.5) * 2.6
+    step = crag.gather(np.clip(np.round(level), 0, len(HAAR_SKY) - 1).astype(int), len(HAAR_SKY), 1, 2)
+    img = Image.fromarray(np.array([c(n) for n in HAAR_SKY], np.uint8)[step], "RGBA")
     rng = random.Random(31)
-    # Far limbs of the Tree, drowned in fog: the lower, the paler.
-    for i in range(9):
-        x0 = rng.randrange(BG_W)
-        # Seated under the layer's foot, so none shows a sawn end (12.214).
-        dead_limb(img, x0, BG_H + 8 * D, rng.randrange(260, 440) * D, rng.randrange(10, 22) * D,
-                  -math.pi / 2 + rng.uniform(-0.6, 0.6), "night-0" if i % 3 else "night-1", rng)
-    for k, y in enumerate(range(60 * D, BG_H, 70 * D)):
-        fog_band(img, y, 50 * D, 130, 40 + k)
-    # Will-o'-lanterns, far off in the murk.
-    for _ in range(26):
-        glow_dot(img, rng.randrange(BG_W), rng.randrange(BG_H // 3, BG_H), "gold-5", "gold-2", rng.choice([0, 0, 1]))
-    far_motes(img, rng, ["leaf-2", "gold-4", "sky-2"], glows=4)
+    # Will-o'-lanterns, far off in the murk, clear of the break.
+    for _ in range(9):
+        glow_dot(img, (cx + rng.randrange(rx, BG_W - rx)) % BG_W, rng.randrange(BG_H // 3, BG_H * 3 // 4), "gold-5", "gold-2", rng.choice([0, 0, 1]))
+    far_motes(img, rng, ["leaf-2", "gold-4", "sky-2"], glows=3)
     return img
 
 
+def _marsh_onto(px, value, names, lightest):
+    """A keyed picture's paint on the palette, at `value` of its own light."""
+    from great_bud import onto, ramps
+    solid = px[..., 3] > 0
+    tones, back = np.unique(px[solid][:, :3], axis=0, return_inverse=True)
+    shades = ramps(names)
+    held = onto(tones.astype(float) * value, shades[shades.max(1) < lightest])
+    out = np.zeros_like(px)
+    out[solid, :3] = held[back.reshape(-1)]
+    out[solid, 3] = 255
+    return out
+
+
+def marsh_range():
+    """The Haar's ridge layer: far dead trees, a sunken chapel, great oaks and graves, then a bank of reeds."""
+    import marsh_wood
+    out = _marsh_onto(marsh_wood.whole(), MARSH_VALUE, ("slate",), MARSH_LIGHTEST)
+    _, mud, _ = marsh_wood.bank()
+    out[out[..., 3] > 0, 3] = RIDGE_A
+    out[mud, 3] = 255
+    img = np.zeros((BG_H, BG_W, 4), np.uint8)
+    img[MARSH_TOP:MARSH_TOP + len(out)] = out
+    img[MARSH_TOP + len(out):] = c("slate-0")
+    return Image.fromarray(img)
+
+
 def haar_mid():
+    """Nearer: two dead bog trees, moss on their limbs, over a bed of reeds."""
+    import marsh_wood
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
-    rng = random.Random(32)
-    # Limbs reaching down out of the murk overhead, hung with moss. Each is seated past
-    # the layer's top, so none shows a sawn end (12.214).
-    for i in range(6):
-        way = 1 if i % 2 == 0 else -1
-        path = dead_limb(img, (i + rng.uniform(0.2, 0.8)) * BG_W / 6, -8 * D, rng.randrange(200, 360) * D,
-                         rng.randrange(8, 14) * D, math.pi / 2 - way * rng.uniform(0.5, 1.0), "night-0", rng,
-                         bend=-way * rng.uniform(0.3, 0.7))
-        # Moss beards dripping off the limb, each from a place on it.
-        for k in range(rng.randrange(6, 12)):
-            hx, hy = path[rng.randrange(len(path) // 5, len(path) * 4 // 5)]
-            length = rng.randrange(14, 50) * D
-            for yy in range(length):
-                sway = int(math.sin(yy * 0.05 + k) * 2 * D)
-                col = "leaf-1" if yy < length * 0.7 else "stone-2"
-                if hash2(k, yy // 3, i) > 0.15:
-                    put(img, hx + sway, hy + yy, c(col))
-                    if yy < length // 2:
-                        put(img, hx + sway + 1, hy + yy, c("night-1"))
-    # Lanterns on cords, each with a soft halo.
-    for i in range(5):
-        x = rng.randrange(BG_W)
-        length = rng.randrange(40, 200) * D
-        for y in range(length):
-            put(img, x, y, c("stone-2" if y % 6 else "stone-3"))
-        for dy in range(14):
-            half = 4 if 2 < dy < 12 else 2
-            for dx in range(-half, half + 1):
-                col = "night-0" if dy in (0, 13) or abs(dx) == half else ("gold-6" if abs(dx) < 2 and 4 < dy < 10 else "gold-4")
-                put(img, x + dx, length + dy, c(col))
-        lamplight(img, x, length + 7, 42)
-    # Wisps of near fog.
-    for k, y in enumerate(range(30 * D, BG_H, 110 * D)):
-        fog_band(img, y + rng.randrange(0, 30) * D, 34 * D, 80, 60 + k)
+    for path, at in zip(NEAR_TREES, NEAR_TREES_AT):
+        px = np.array(Image.open(path).convert("RGBA"))
+        r, g, b = (px[..., i].astype(int) for i in range(3))
+        px[np.minimum(r, b) - g > 40] = 0
+        tree = np.zeros((BG_H, BG_W, 4), np.uint8)
+        tree[at[1]:at[1] + len(px), :px.shape[1]] = _marsh_onto(px, NEAR_TREES_VALUE, NEAR_TREES_RAMPS, NEAR_TREES_LIGHTEST)
+        img.alpha_composite(Image.fromarray(np.roll(tree, at[0], 1)))
+    # The reeds stand in one dark tone, each with a thin lit west edge.
+    _, mud, grown = marsh_wood.bank()
+    bank = np.zeros(grown.shape + (4,), np.uint8)
+    bank[grown] = c("slate-0")
+    bank[grown & ~np.roll(grown, 1, 1) & ~mud] = c("slate-1")
+    top = MARSH_TOP + REEDS_LOWER
+    img.alpha_composite(Image.fromarray(np.roll(bank, REEDS_ALONG, 1)), (0, top))
+    img.paste(c("slate-0"), (0, top + len(bank), BG_W, BG_H))
     return img
 
 
@@ -4671,7 +4688,7 @@ RIDGE_KIND = {
     # The Heartwood stands on great arching roots of its own (pass 642, 12.118): it
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
     "heartwood": "root", "boughs": "crown",
-    "haar": "mound", "sunken": "hall",
+    "haar": "marsh", "sunken": "hall",
     "evercrown": "shard", "vorrhallow": "kings",
     "tower": "works", "trials": "crag",
     # The Spires stand before the elves' lightning-works (pass 844, 12.267): with one roofline
@@ -4843,15 +4860,12 @@ def _ridge_profile(kind, rng, ground=None):
     roll = _ridge_roll(rng)
     if ground is not None:
         ground.extend(roll)
-    if kind not in ("mound", "shard", "crag"):
+    if kind not in ("shard", "crag"):
         raise ValueError(f"no ridge profile of kind {kind}: it is painted by a function of its own")
     teeth = [0.0] * BG_W
     x = rng.randint(0, 20) * D
     while x < BG_W:
-        if kind == "mound":
-            _tri(teeth, x, rng.randint(14, 26) * D, rng.randint(4, 10) * D)
-            x += rng.randint(30, 60) * D
-        elif kind == "shard":
+        if kind == "shard":
             _tri(teeth, x, rng.randint(4, 9) * D, rng.randint(26, 54) * D, lean=rng.randint(-4, 4) * D)
             x += rng.randint(12, 24) * D
         elif kind == "crag":
@@ -4876,7 +4890,7 @@ RIDGE_FACE_A = 96
 # woods, mounds and crags as one-value cutouts: past the thin lit faces each plane was
 # a single colour. Now the upper slopes catch the sky and fade, each east face falls
 # into shadow. (The woods were rows of firs until pass 839, 12.262.)
-RIDGE_FORMED = ("mound", "shard", "crag")
+RIDGE_FORMED = ("shard", "crag")
 RIDGE_SKY = 26 * D             # how far the sky's light reaches below a crest
 RIDGE_SKY_A = (78, 46)         # its alpha at the crest, on the far plane and the near one
 RIDGE_SHADE = 8 * D            # how far an east face's shadow reaches below its crest
@@ -5298,6 +5312,8 @@ def ridge(zone):
         return town_range(zone)
     if RIDGE_KIND[zone] == "kings":
         return kings_range()
+    if RIDGE_KIND[zone] == "marsh":
+        return marsh_range()
     if RIDGE_KIND[zone] == "root":
         return root_range(zone)
     if RIDGE_KIND[zone] == "crown":
@@ -5449,9 +5465,8 @@ def far_layer(zone):
 
 
 def mid_layer(zone):
-    """The mid layer as it ships. The Haar's near fog lies over its limbs: the one mid that blends."""
-    img = BACKGROUNDS[zone][1]()
-    return posterize(img, ("slate",)) if zone == "haar" else img
+    """The mid layer as it ships: every one is painted on the palette."""
+    return BACKGROUNDS[zone][1]()
 
 
 def ridge_layer(zone):
@@ -5459,7 +5474,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall", "kings"):
+    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall", "kings", "marsh"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

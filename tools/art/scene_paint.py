@@ -343,6 +343,146 @@ def pillars():
     return im
 
 
+MARSH_WIDE = 1280              # the drowned wood is painted at the canvas's own grain, in three pictures
+MARSH_AT = (0, 427, 853)       # the column each starts at: each laps 85 columns over the next, and the last over the first
+MARSH_FAR, MARSH_MIDDLE, MARSH_NEAR = (146, 160, 164, 255), (84, 98, 104, 255), (32, 40, 46, 255)
+SCENERY = HERE.parents[1] / "art" / "pixellab" / "scenery"
+
+
+def _tree(d, x, half, top, foot, lean, col, limbs):
+    """A dead tree leaning by `lean` at its top. Each limb: how far down it grows, and where it ends from there."""
+    def at(t):
+        return x + lean * (1 - t) ** 1.4
+    downs = (0, 0.25, 0.5, 0.78, 0.9, 1)
+    left = [(at(t) - half * (0.42 + 0.35 * t + 6 * max(0, t - 0.78)), top + (foot - top) * t) for t in downs]
+    right = [(at(t) + half * (0.3 + 0.4 * t + 6 * max(0, t - 0.78)), top + 8 + (foot - top - 8) * t) for t in downs]
+    d.polygon(left + right[::-1], fill=col)
+    for t, dx, dy in limbs:
+        y = top + (foot - top) * t
+        d.line([(at(t), y), (at(t) + dx * 0.55, y + dy * 0.35), (at(t) + dx, y + dy)], fill=col, width=max(3, int(half * 0.45)), joint="curve")
+
+
+def _marsh(far, middle, reeds, seed):
+    """A 512 px stretch of the drowned wood, with the ground lines every stretch shares."""
+    import random
+    im = Image.new("RGBA", (512, 512), KEY)
+    d = ImageDraw.Draw(im)
+    far(d)
+    d.rectangle((0, 300, 511, 511), fill=MARSH_FAR)
+    d.rectangle((0, 346, 511, 511), fill=MARSH_MIDDLE)
+    middle(d)
+    d.polygon([(0, 511), (0, 440), (120, 452), (300, 428), (420, 438), (511, 440), (511, 511)], fill=MARSH_NEAR)
+    rng = random.Random(seed)
+    for a, b in reeds:
+        for x in range(a, b, 5):
+            tall, lean = rng.randrange(40, 96), rng.randrange(-10, 11)
+            d.line([(x, 446), (x + lean, 446 - tall)], fill=MARSH_NEAR, width=3)
+            if rng.random() < 0.3:
+                d.line([(x + lean, 446 - tall), (x + lean, 462 - tall)], fill=MARSH_NEAR, width=7)
+    return im
+
+
+def _clouds(px):
+    """Where a stretch has a bank of cloud PixelLab was not asked for: paler and bluer than any far tree."""
+    return (px[..., 1] > 184) & (px[..., 2] > 194)
+
+
+def _joined(im, west=False, east=False):
+    """`im` with the chapel's finished ends laid where the two pictures lap, if they are painted."""
+    path = SCENERY / "marsh_chapel" / "base.png"
+    if path.exists():
+        import numpy as np
+        px = np.array(Image.open(path).convert("RGBA"))
+        px[_clouds(px)] = KEY
+        done = Image.fromarray(px)
+        if west:
+            im.paste(done.crop((427, 0, 512, 512)), (0, 0))
+        if east:
+            im.paste(done.crop((0, 0, 85, 512)), (427, 0))
+    return im
+
+
+def marsh_chapel():
+    """The first stretch of the drowned wood: a sunken chapel, a drowned roof and an old bog oak."""
+    def far(d):
+        for x, half, top, lean, limbs in ((42, 9, 84, 10, ((0.3, -30, -30),)), (246, 10, 60, 12, ((0.2, 40, -38), (0.4, -36, -30))), (468, 12, 90, 8, ((0.2, -36, -34),))):
+            _tree(d, x, half, top, 330, lean, MARSH_FAR, limbs)
+
+    def middle(d):
+        d.polygon([(108, 380), (100, 236), (92, 232), (130, 104), (138, 78), (146, 106), (176, 226), (170, 232), (186, 380)], fill=MARSH_MIDDLE)
+        d.polygon([(130, 380), (160, 312), (180, 290), (294, 312), (312, 380)], fill=MARSH_MIDDLE)
+        _tree(d, 420, 24, 66, 390, -44, MARSH_MIDDLE, ((0.1, 84, -10), (0.24, -110, -56), (0.42, 90, -20), (0.55, -80, -26)))
+    return _marsh(far, middle, ((0, 60), (110, 180), (210, 330), (400, 512)), 1)
+
+
+def marsh_fallen():
+    """The second: one giant oak that fell across the mire, its plate of roots stood up on end."""
+    def far(d):
+        for x, half, top, lean, limbs in ((150, 13, 24, -14, ((0.18, -44, -36), (0.32, 50, -36))), (262, 8, 104, 8, ((0.26, 34, -34),)), (372, 14, 44, 16, ((0.2, -52, -34), (0.34, 44, -46)))):
+            _tree(d, x, half, top, 330, lean, MARSH_FAR, limbs)
+
+    def middle(d):
+        d.polygon([(118, 388), (104, 300), (126, 236), (150, 214), (176, 250), (186, 300), (198, 388)], fill=MARSH_MIDDLE)
+        for a, b in (((130, 250), (92, 214)), ((146, 222), (138, 172)), ((166, 240), (196, 196)), ((116, 300), (78, 288))):
+            d.line([a, b], fill=MARSH_MIDDLE, width=9)
+        d.polygon([(176, 280), (300, 312), (418, 340), (418, 362), (300, 372), (180, 372)], fill=MARSH_MIDDLE)
+        for a, b, c in (((290, 312), (316, 262), (300, 214)), ((350, 326), (392, 286), (416, 270))):
+            d.line([a, b, c], fill=MARSH_MIDDLE, width=12, joint="curve")
+    return _joined(_marsh(far, middle, ((86, 130), (210, 290), (360, 420)), 2), west=True)
+
+
+def marsh_graves():
+    """The third: a twisted oak over the chapel's drowned graves."""
+    def far(d):
+        for x, half, top, lean, limbs in ((60, 9, 92, -10, ((0.24, 34, -28),)), (292, 13, 30, 14, ((0.2, 50, -34), (0.34, -46, -40))), (396, 9, 110, -8, ((0.26, -30, -30),))):
+            _tree(d, x, half, top, 330, lean, MARSH_FAR, limbs)
+
+    def middle(d):
+        d.line([(196, 380), (170, 300), (208, 226), (176, 160), (190, 104)], fill=MARSH_MIDDLE, width=40, joint="curve")
+        d.polygon([(120, 392), (168, 336), (222, 336), (270, 392)], fill=MARSH_MIDDLE)
+        for a, b, c in (((186, 170), (120, 150), (92, 104)), ((200, 220), (262, 196), (300, 210)), ((178, 280), (128, 262), (100, 274))):
+            d.line([a, b, c], fill=MARSH_MIDDLE, width=14, joint="curve")
+        for x, w, h, lean in ((298, 34, 112, 8), (340, 26, 78, -9), (372, 36, 126, 12), (412, 14, 60, -4)):
+            d.polygon([(x, 384), (x + lean, 384 - h + 8), (x + lean + w // 2, 384 - h), (x + lean + w, 384 - h + 8), (x + w, 384)], fill=(66, 78, 84, 255))
+    return _joined(_marsh(far, middle, ((40, 110), (240, 300), (400, 426)), 3), east=True)
+
+
+def marsh_trees():
+    """The Haar's mid layer: two drowned bog trees near at hand, one hollow and broken, one leaning."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    bark, moss = (62, 62, 60, 255), (84, 98, 74, 255)
+    d.polygon([(40, 383), (84, 330), (104, 250), (100, 150), (88, 92), (112, 112), (124, 70), (142, 118), (160, 96), (172, 160), (176, 250), (200, 336), (250, 383)], fill=bark)
+    d.line([(168, 190), (214, 150), (262, 146)], fill=bark, width=18, joint="curve")
+    d.line([(108, 210), (70, 176), (30, 176)], fill=bark, width=14, joint="curve")
+    d.ellipse((122, 214, 152, 282), fill=(30, 32, 34, 255))
+    d.polygon([(430, 383), (480, 340), (512, 250), (538, 150), (560, 40), (582, 36), (580, 150), (566, 260), (580, 340), (650, 383)], fill=bark)
+    d.line([(556, 130), (500, 82), (440, 76)], fill=bark, width=16, joint="curve")
+    d.line([(574, 90), (620, 50), (664, 54)], fill=bark, width=12, joint="curve")
+    for x, y, n in ((222, 158, 44), (244, 152, 30), (46, 182, 34), (462, 84, 50), (486, 90, 34), (640, 58, 36)):
+        d.polygon([(x - 7, y), (x + 7, y), (x + 1, y + n)], fill=moss)
+    return im
+
+
+def _near_tree(box, scale):
+    """One of the two near trees, from the small picture of both, on its own 464x576 canvas."""
+    small = Image.open(SCENERY / "marsh_trees" / "base.png").convert("RGBA").crop(box)
+    big = small.resize((round(small.width * scale), round(small.height * scale)), Image.NEAREST)
+    im = Image.new("RGBA", (464, 576), KEY)
+    im.paste(big, ((464 - big.width) // 2, 576 - big.height))
+    return im
+
+
+def marsh_hollow():
+    """The hollow tree of the Haar's mid layer, at the canvas's own grain."""
+    return _near_tree((0, 66, 306, 384), 1.5)
+
+
+def marsh_leaner():
+    """And the leaning one."""
+    return _near_tree((374, 30, 662, 384), 1.6)
+
+
 def amber():
     """A pool of the Heartwood's sap, set hard: its worn top edge, honey under it and dark at the foot."""
     im = Image.new("RGBA", (512, 128), KEY)
@@ -354,7 +494,40 @@ def amber():
     return im
 
 
+MARSH_WORDS = ("One stretch of a drowned wood in a vast marsh, part of a wide side-scroller parallax layer, painted exactly over the blockout. "
+    "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale grey, the middle is mid slate grey, the nearest is very dark slate. "
+    "The farthest plane is tall bare dead trees with a few crooked broken limbs. {middle} "
+    "The nearest plane is a low dark bank of mud with beds of tall reeds and cattails and a few rotten stumps. "
+    "Large calm shapes, few small marks. No clouds, no fog bank, no open water, no lights, no boats. "
+    "The ground runs on past the left and the right edge at the same height and fills everything down to the bottom edge. "
+    "Everything above the ground, between and behind the trees, is one perfectly flat pure magenta (#ff00ff) background, right down to the pale ground line." + STYLE)
+MARSH_USE = ("blockout at final size on a flat magenta key: keep the thin far trees (palest), {what} (middle) and the reed bank (darkest) "
+             "exactly where they are, with their three value steps, and paint the finished marsh over it{join}")
+MARSH_JOIN = ". The strip down its {side} edge is already finished: keep it as it is and carry its ground on from it"
+
+NEAR_TREE = ("One huge ancient dead bog tree, {what}, a side-scroller parallax layer, painted exactly over the blockout. "
+    "Thick twisted grey-brown bark with deep grooves, and wide gnarled roots spread at the foot and run on down past the bottom edge. Long ragged beards of grey-green moss hang from the limbs. "
+    "Dim and low in contrast, softly lit along the upper left edges. No leaves, no lights, no water, no ground." + KEYED + STYLE)
+NEAR_USE = ("the same tree painted too small and enlarged, on a flat magenta key: keep its exact outline, size, place, colours and hanging moss, "
+            "and paint it again with fine one-pixel detail instead of the coarse blocks")
+
 SPECS = {
+    "marsh_chapel": (marsh_chapel, MARSH_WORDS.format(middle="In the middle plane stands a small old stone chapel, sunk to its eaves and leaning, with one tall pointed slate steeple and one narrow open window, beside it "
+        "one long sagging shingle roof half under the mud, and at the right one massive old dead bog oak with a thick twisted trunk, heavy crooked limbs, long beards of hanging moss and wide roots."),
+        MARSH_USE.format(what="the chapel with its steeple, the sunken roof and the oak", join="")),
+    "marsh_fallen": (marsh_fallen, MARSH_WORDS.format(middle="In the middle plane one gigantic old dead oak has fallen and lies on its side across the mire, half sunk: at its left end its great round plate of torn roots and earth "
+        "stands up on end, its thick mossy trunk runs away to the right and sinks into the mud, and two broken limbs stick up out of it with beards of hanging moss. No other oak and no building."),
+        MARSH_USE.format(what="the fallen oak with its upright plate of roots", join=MARSH_JOIN.format(side="left"))),
+    "marsh_graves": (marsh_graves, MARSH_WORDS.format(middle="In the middle plane at the left stands one massive dead bog oak whose trunk is twisted like a rope into an S, with crooked limbs, long beards of hanging moss and wide roots, "
+        "and to the right of it four old plain weathered gravestones lean at different angles, half sunk in the mud. No building."),
+        MARSH_USE.format(what="the twisted oak and the four leaning gravestones", join=MARSH_JOIN.format(side="right"))),
+    "marsh_trees": (marsh_trees,
+        "Two huge ancient dead bog trees, standing far apart, a side-scroller parallax layer, painted exactly over the blockout. "
+        "The left tree is broken off with a jagged splintered top and has one deep dark hollow in its trunk. The right tree is tall and leans to the right, bare, with two crooked limbs. "
+        "Both have thick twisted grey-brown bark with deep grooves, and wide roots spread at the foot. Long ragged beards of grey-green moss hang from the limbs. "
+        "Dim and low in contrast, softly lit along the upper left edges. The roots run on down past the bottom edge. "
+        "No leaves, no lights, no water, no ground, nothing between the trees: only flat background there." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline and place of the two trees (dark), the hollow (darkest) and the hanging moss (green), and paint the finished trees over it"),
     "bridge_bearer": (bearer,
         "One colossal ancient weathered stone statue, a robed elven bearer standing upright and facing the viewer, painted exactly over the blockout. "
         "Its two arms are raised high, one on each side, with bent elbows and open palms turned up. "
@@ -423,6 +596,8 @@ SPECS = {
         "Dim and low in contrast, softly lit along the upper left edges. Both pillars run on down past the bottom edge. "
         "No water, no plants, no chains, nothing between the pillars: only flat background there." + GREENED + STYLE,
         "blockout at final size on a flat green key: keep the exact narrow width, height and place of the two pillars (slate blue) and their crystals (magenta), and paint the finished pillars over it"),
+    "marsh_hollow": (marsh_hollow, NEAR_TREE.format(what="broken off with a jagged splintered top, with one deep dark hollow in its trunk and two short limbs"), NEAR_USE),
+    "marsh_leaner": (marsh_leaner, NEAR_TREE.format(what="tall and bare, leaning to the right, its trunk twisted, with two crooked limbs near its top"), NEAR_USE),
     "hard_amber": (amber,
         "A long level slab of tree sap that has hardened into solid translucent amber, seen strictly from the side in cross section, painted exactly over the blockout, filling the whole canvas from edge to edge. "
         "Its top edge is a worn, polished, dimly lit crust. Under it the amber is deep honey brown and grows steadily darker to near-black umber at the bottom. "
@@ -481,6 +656,12 @@ SPECS = {
 }
 
 
+# Pictures that must sit beside a finished one. What they are shown of it is a swatch of its bark,
+# moss and reeds: shown the whole picture, PixelLab painted its layout over again.
+SWATCH = {"marsh_fallen": "marsh_swatch", "marsh_graves": "marsh_swatch"}
+MATCH = "a swatch of materials, not a layout: match its fine one-pixel grain, its thin dark outlines, its bark, hanging moss and reeds, and its grey tones"
+
+
 def request(name):
     make, words, usage = SPECS[name]
     picture = make()
@@ -488,7 +669,14 @@ def request(name):
     picture.save(png, "PNG")
     dims = {"width": picture.width, "height": picture.height}
     ref = {"image": {"type": "base64", "base64": base64.b64encode(png.getvalue()).decode(), "format": "png"}, "size": dims, "usage_description": usage}
-    return {"description": words, "image_size": dims, "no_background": False, "reference_images": [ref]}
+    refs = [ref]
+    if name in SWATCH:
+        done = Image.open(SCENERY / SWATCH[name] / "base.png").convert("RGBA")
+        png = io.BytesIO()
+        done.save(png, "PNG")
+        refs.append({"image": {"type": "base64", "base64": base64.b64encode(png.getvalue()).decode(), "format": "png"},
+                     "size": {"width": done.width, "height": done.height}, "usage_description": MATCH})
+    return {"description": words, "image_size": dims, "no_background": False, "reference_images": refs}
 
 
 def main():
