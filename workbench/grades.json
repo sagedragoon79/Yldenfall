@@ -1807,5 +1807,31 @@
    "UI and menus": 7.5,
    "Atmosphere and lighting": 7.9
   }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 845)",
+  "overall": 6.8,
+  "note": "After pass 845 (the storm breaks behind the Fallen Bridge, and the Bridge Bearer stands in it). Strongest frame: the Smelter; the Warden's wave tell next, \"the best attack tell in the set\". Weakest: the Vorrhallow hit, whose foe \"becomes a small, cream-colored scribble\" before dim repeated arches. The Fallen Bridge, the weakest at pass 844, is named only for its stepped ceiling, small foes and cable-like bolts. Its defects in order: hits destroy the foe's drawing; stair-stepped ceilings; Skyrend's anatomy in the dive; the dive's weak warning; small foes; the murky marsh; large empty areas; detail that doesn't match; bolts like cables; a generic minimap and shop. A different grader from pass 844's 7.4: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 6.8,
+   "Environments": 7.4,
+   "Characters and foes": 6.3,
+   "Combat readability": 6.2,
+   "UI and menus": 6.7,
+   "Atmosphere and lighting": 7.3
+  }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 846)",
+  "overall": 7.1,
+  "note": "After pass 846 (Vorrhallow's dwarf kings, and one spark to a hit). Strongest frame: the Smelter, its light \"a real focal point\". Weakest: Vorrhallow's Flooded Hall, in the zone just repainted: \"everything sits in one narrow blue-violet band\", the water a thin strip, the statues cropped or headless, nothing to lead the eye. The Vorrhallow hit is no longer the weakest frame, but hits are still its second defect: the struck foe reads as broken up, the new spark as \"a spear or beak\", the slash small. Its defects in order: small foes sink into the scene; hits lack impact; ambiguous guardian tells; large empty terrain; stair-stepped outlines; mixed density; murky values; pasted-on props and platforms; one spike comb in every zone; uneven UI. A different grader from pass 845's 6.8: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.2,
+   "Environments": 7.8,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.4,
+   "UI and menus": 7.3,
+   "Atmosphere and lighting": 7.6
+  }
  }
 ]
