@@ -3742,9 +3742,10 @@ HALLS_RAMPS = ("slate", "sky")  # no violet: it is the zone's cold water light
 PIERS_RAMPS = ("slate", "sky", "umber", "moss")
 
 
-def _keyed_paint(path, value, names, lightest, haze=None):
-    """A PixelLab layer on the palette: its two ends joined, its key open. Tones over `haze`'s first
-    value fall back to its second, so mist between planes is never the lightest thing in a sky."""
+def _keyed_paint(path, value, names, lightest, haze=None, darkest=0):
+    """A PixelLab layer on the palette: its two ends joined, its key open. Tones over `haze`'s value
+    take its color, so mist between planes is never the lightest thing in a sky. No color it is
+    held to has its strongest channel under `darkest`."""
     from great_bud import onto, ramps
     art = seam_cut(np.array(Image.open(path).convert("RGBA")), BG_W // D)
     r, g, b = (art[..., i].astype(int) for i in range(3))
@@ -3752,10 +3753,9 @@ def _keyed_paint(path, value, names, lightest, haze=None):
     tones, back = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
     shades = ramps(names)
     tones = tones.astype(float)
+    held = onto(tones * value, shades[(shades.max(1) < lightest) & (shades.max(1) >= darkest)])
     if haze:
-        pale = tones.mean(-1) > haze[0]
-        tones[pale] *= haze[1] / tones[pale].mean(-1, keepdims=True)
-    held = onto(tones * value, shades[shades.max(1) < lightest])
+        held[tones.mean(-1) > haze[0]] = c(haze[1])[:3]
     out = np.zeros_like(art)
     out[solid, :3] = held[back.reshape(-1)]
     out[solid, 3] = 255
@@ -3804,8 +3804,10 @@ STORM_TOP = 104 * D            # the canvas row each picture starts at
 ISLES_AT = (((24, 26, 292, 352), (150, 250)), ((334, 32, 492, 184), (600, 130)), ((424, 130, 648, 384), (930, 300)))
 STORM_VALUE = 0.5              # the pictures' values: both stay under the play plane's
 ISLES_VALUE = 0.66
-STORM_LIGHTEST = 130           # no channel of either reaches this
-STORM_HAZE = (170, 158)        # a tone over the first is the haze between the planes, which falls back to the second
+STORM_LIGHTEST = 130           # no channel of the ridge reaches this
+ISLES_LIGHTEST = 70            # nor of the islands this: they sit under the play keels' lit face (12.170)
+ISLES_DARKEST = 28             # and none is outlined in the play layer's near-black
+STORM_HAZE = (170, "night-2")  # a tone over this is the haze between the planes, a violet the rock never is
 STORM_NEAR = (290, 52)         # the near plane starts under this picture row, where a patch's value first falls to this
 STORM_RAMPS = ("night", "crystal", "stone")
 # The slit windows that still hold the works' charge: boxes in the picture, lit where the paint is under a value.
@@ -3835,7 +3837,7 @@ def storm_range():
 
 def spires_mid():
     """Nearer: three torn sky islands, a ruin on two of them."""
-    art = _keyed_paint(ISLES, ISLES_VALUE, STORM_RAMPS, STORM_LIGHTEST)[1]
+    art = _keyed_paint(ISLES, ISLES_VALUE, STORM_RAMPS, ISLES_LIGHTEST, darkest=ISLES_DARKEST)[1]
     img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
     for box, at in ISLES_AT:
         img.alpha_composite(Image.fromarray(art).crop(box), at)

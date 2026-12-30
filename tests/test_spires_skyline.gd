@@ -4,13 +4,13 @@ extends TestSuite
 ## flat one-value silhouette: every spire was one pole in one tone, standing through
 ## a hill of one tone (one colour held 73 percent of the far plane), and in the room
 ## the row read as fence posts. A spire now has a form and a wall tone of its own,
-## and bridges join some spires. Since pass 806 (12.228) the hill is painted rock.
+## and bridges join some spires. Since pass 844 (12.267) it is one painted picture.
 
 const RIDGE := "res://assets/bg/spires_ridge.png"
 ## The horizon the ridge rests on (tilegen's RIDGE_BASE), and how far above it a
-## crest counts as a spire's and not the hill's.
+## crest counts as a spire's and not the haze's.
 const HORIZON := 0.56
-const TALL := 56
+const TALL := 130
 
 
 func _image() -> Image:
@@ -56,8 +56,7 @@ func test_the_spires_are_not_one_pole() -> void:
 	var w := img.get_width()
 	var crest := _crest(img)
 	var line := int(img.get_height() * HORIZON) - TALL
-	# Each run of columns that stands well above the horizon is a spire, or two that
-	# a bridge joins.
+	# Each run of columns that stands well above the haze is a spire, or a cluster of them.
 	var widths: Array[int] = []
 	var run := 0
 	for x in w + 1:
@@ -69,14 +68,13 @@ func test_the_spires_are_not_one_pole() -> void:
 	var narrow := 0
 	var broad := 0
 	for width in widths:
-		if width >= 5 and width <= 14:
+		if width >= 5 and width <= 45:
 			narrow += 1
-		elif width >= 25:
+		elif width >= 70:
 			broad += 1
-	# The poles were 17 to 25 px wide, every one (a point's tip apart, under 5 px). The broad
-	# mark was 26 until pass 806: three towers met it by a crack that strayed into the sky.
-	check(narrow >= 4, "needles and broken tips stand in the row (%d runs of 5 to 14 px)" % narrow)
-	check(broad >= 3, "and keeps and bridged pairs (%d runs of 25 px or over)" % broad)
+	# The poles were 17 to 25 px wide, every one: spires stand alone and in clusters now.
+	check(narrow >= 4, "needles and broken tips stand alone (%d runs of 5 to 45 px)" % narrow)
+	check(broad >= 2, "and great roofs and clusters (%d runs of 70 px or over)" % broad)
 	# A tower sheared off at a slant leaves ragged steps in its crest: the poles'
 	# crests stepped by 4 px or under (a point, a crown) or by a whole wall.
 	var ragged := 0

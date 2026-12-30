@@ -69,7 +69,7 @@ def feather(c, root, deg, length, width, ramp, base, rise=0.18, curl=0.0, tip=0.
     tone += tip * np.clip((k - 0.74) / 0.1, 0, 1)
     if under:
         tone -= 0.24 * np.clip(1 - (k - under) / 0.16, 0, 1)
-    c.ramp(m, ramp, np.clip(tone, 0.02 if under else 0.17, 0.97))
+    c.ramp(m, ramp, np.clip(tone, 0.17, 0.97))
 
 
 def billow(c, lumps, shade=0.0):

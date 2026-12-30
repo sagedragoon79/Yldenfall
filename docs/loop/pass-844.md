@@ -32,6 +32,8 @@ Before (above) and after: `shots/pass-844-skyrend.png`.
 - New in `tests/test_skyrend_art.gd`: the dive's tell is a folded wing, and a wing keeps its three values with no pale bar across its blades.
 - New in `tools/art/test_tilegen.py`: the lightning-works stand in three steps of value with the sky open between them, and the islands have no level top, no green line and no key on them.
 - Changed: the shapes test expects the new pose, and the freshness test covers the islands too.
+- Restated for the painted picture: the skyline's test that its spires are not all one pole.
+- The suite's first run caught two real faults, both fixed: the darkest feather shadow was the ink's own color (12.217), and the islands wore the play layer's near-black outline (12.170). It also found the haze and the rock sharing one tone; the haze is violet now.
 - Removed: the tests of the painters that are gone (the spire forms, the island builds and their light).
 - Mutation checks: one value for every plane, the fill run down from the eaves, the old ridge and a level island top each fail. The first draft of the wing test passed on the old wings, so it now measures the pale bar: 4 to 17% of the old blades past the wrist, under 2% of the new.
 
