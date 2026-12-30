@@ -668,6 +668,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(HungShard.new(), pos)
 		"great_mill":
 			_spawn(GreatMill.new(), pos)
+		"bridge_bearer":
+			_spawn(BridgeBearer.new(), pos)
 		"great_belfry":
 			_spawn(GreatBelfry.new(), pos)
 		"broken_tower_west", "broken_tower_east":

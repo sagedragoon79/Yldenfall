@@ -146,8 +146,6 @@ func test_rain_landing_lightning_is_two_beats_seconds_apart() -> void:
 		if RainLanding.flash(i / 60.0) > 0.0:
 			lit += 1
 	check(lit > 100 and lit < 600, "the sky is lit under a tenth of the time (%d of 6000 frames)" % lit)
-	check(RainLanding.SKY_ALPHA <= 0.2, "the stroke lifts the sky by no more than a fifth (%.2f): weather, not a white-out" % RainLanding.SKY_ALPHA)
-	check(RainLanding.RIM_ALPHA > RainLanding.SKY_ALPHA * 2.0, "the stone takes more of the light than the sky (%.2f over %.2f)" % [RainLanding.RIM_ALPHA, RainLanding.SKY_ALPHA])
 	check(RainLanding.RIM_ALPHA <= 0.6, "and stays under a tell (%.2f)" % RainLanding.RIM_ALPHA)
 
 
@@ -158,7 +156,6 @@ func test_rain_landing_lightning_obeys_the_flashes_option_and_the_spring() -> vo
 	if not check(rain != null, "a Spires room carries a RainLanding"):
 		return
 	check(rain.tops().size() == 8, "its whole floor is wet (%d of 8)" % rain.tops().size())
-	check(rain.get_node("StormSky").z_index < 0, "the sky's lift is drawn behind the ground")
 	rain._t = RainLanding.stroke_start(2) + 0.03
 	check_near(rain.light(), 1.0, 0.001, "a stroke at full flashes")
 	Feel.flash_scale = 0.35

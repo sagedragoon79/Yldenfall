@@ -114,7 +114,9 @@ KEYS = {
     'wide': dict(arm=(244, 38), fore=(286, 52), prim=(284, 104, 204, 94), sec=(200, 90, 178, 74)),
     'ahead': dict(arm=(290, 36), fore=(312, 54), prim=(318, 102, 236, 88), sec=(228, 84, 206, 66)),
     'swept': dict(arm=(262, 30), fore=(226, 44), prim=(236, 124, 212, 98), sec=(208, 86, 200, 66)),
-    'poised': dict(arm=(236, 44), fore=(322, 50), prim=(196, 138, 170, 104), sec=(164, 82, 150, 62)),
+    'poised': dict(arm=(222, 42), fore=(306, 48), prim=(196, 138, 168, 104), sec=(162, 82, 148, 62)),
+    # The far wing stands up and ahead of the near one, so open sky lies between the two.
+    'poised_far': dict(arm=(290, 38), fore=(330, 54), prim=(262, 112, 234, 92), sec=(226, 80, 208, 60)),
     'fallen': dict(arm=(200, 34), fore=(158, 46), prim=(166, 112, 184, 88), sec=(178, 74, 170, 60)),
 }
 
@@ -134,8 +136,8 @@ def wing_pose(i, far):
                 p[n] = (lead, a, lead + math.copysign(18, inner - lead), b)
         return p
     if i >= BEATS + 3:
-        # Cocked for the stoop: the wrists thrown up and forward, the blades folded back over it.
-        p, by = KEYS['poised'], (i - BEATS - 3) * 4 - (6 if far else 0)
+        # Cocked for the stoop: the wrists thrown up, the near blades folded back over it, the far ones up behind its head.
+        p, by = KEYS['poised_far' if far else 'poised'], (i - BEATS - 3) * 4
         return {n: tuple(v + (by if j % 2 == 0 else 0) for j, v in enumerate(q)) for n, q in p.items()}
     return KEYS[('ahead' if far else 'wide', 'swept', 'fallen')[i - BEATS]]
 

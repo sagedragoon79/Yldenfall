@@ -7,9 +7,11 @@ extends TestSuite
 
 const FAR := "res://assets/bg/spires_far.png"
 ## The brightest a pixel of the far layer may be (the bolts were 0.94), and the
-## most the whole layer may average (it was 0.215).
-const BRIGHTEST := 0.6
-const MEAN := 0.15
+## most the whole layer may average (it was 0.215). The average was held under 0.15 until the
+## storm broke along the horizon (12.268, pass 845); over the break it is held under that still.
+const BRIGHTEST := 0.75
+const MEAN := 0.25
+const STORM_MEAN := 0.15
 
 
 func test_the_rain_is_thin_enough_to_see_the_fight_through() -> void:
@@ -60,6 +62,46 @@ func test_the_rain_comes_in_gusts_and_sheets() -> void:
 	rain.set_active(false)
 
 
+func _row_mean(img: Image, from: int, to: int) -> float:
+	var sum := 0.0
+	for y in range(from, to):
+		for x in img.get_width():
+			sum += img.get_pixel(x, y).get_luminance()
+	return sum / float(img.get_width() * (to - from))
+
+
+## Pass 845 (12.268): a stroke flares the break behind the spires, in the same beat as it rims the
+## wet stone. Only the far sky takes it, and the flashes option and the Sky Spring quiet it.
+func test_a_far_bolt_lights_the_storm_and_nothing_nearer() -> void:
+	var rain := RainLanding.new()
+	arena.add_child(rain)
+	var b := Backdrop.new()
+	arena.add_child(b)
+	b.set_zone("spires")
+	rain._t = RainLanding.stroke_start(2) + 0.03
+	b._flare()
+	check(b.flash > 0.9 and is_equal_approx(b.flash, rain.light()), "the sky flares in the stroke's own beat (%.2f)" % b.flash)
+	var shader := func(layer: String) -> ShaderMaterial:
+		return ((b._layers[layer] as Parallax2D).get_child(0) as Sprite2D).material as ShaderMaterial
+	check(is_equal_approx(float(shader.call("far").get_shader_parameter("flash")), b.flash), "the far layer is given it")
+	for nearer: String in ["ridge", "mid"]:
+		check(shader.call(nearer).get_shader_parameter("flash") == null, "%s stands dark before it" % nearer)
+	var bearer := BridgeBearer.new()
+	arena.add_child(bearer)
+	check(bearer.light() > BridgeBearer.REST + 0.5, "the Bearer's edges take it too (%.2f)" % bearer.light())
+	Feel.flash_scale = 0.0
+	b._flare()
+	check(b.flash == 0.0, "with flashes off, none")
+	check(is_equal_approx(bearer.light(), BridgeBearer.REST), "and the Bearer has the break's light alone")
+	Feel.flash_scale = 1.0
+	rain._t = RainLanding.stroke_start(2) + 1.0
+	b._flare()
+	check(b.flash == 0.0 and float(shader.call("far").get_shader_parameter("flash")) == 0.0, "the stroke goes out")
+	for n: Node in [bearer, b, rain]:
+		n.queue_free()
+	await frames(1)
+
+
 func test_the_far_sky_holds_no_bright_bolt() -> void:
 	var img := (load(FAR) as Texture2D).get_image()
 	var top := 0.0
@@ -70,9 +112,13 @@ func test_the_far_sky_holds_no_bright_bolt() -> void:
 			var l := img.get_pixel(x, y).get_luminance()
 			top = maxf(top, l)
 			sum += l
-			if l > 0.5:
+			if l > 0.72:
 				bright += 1
 	var mean := sum / float(img.get_width() * img.get_height())
 	check(top < BRIGHTEST, "the brightest pixel of the far sky is %.2f, under %.2f" % [top, BRIGHTEST])
 	check(mean < MEAN, "the far sky averages %.3f, under %.2f" % [mean, MEAN])
-	check(bright < 400, "%d pixels of the far sky are brighter than 0.5 (a few motes; a bolt is thousands)" % bright)
+	var over := _row_mean(img, 0, 240)
+	var at := _row_mean(img, 420, 490)
+	check(over < STORM_MEAN, "the storm over the break averages %.3f, under %.2f" % [over, STORM_MEAN])
+	check(at > over * 2.5, "and the break stands open under it (%.3f)" % at)
+	check(bright < 400, "%d pixels of the far sky outshine the break (a few motes; a bolt is thousands)" % bright)

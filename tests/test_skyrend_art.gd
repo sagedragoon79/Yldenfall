@@ -75,15 +75,30 @@ func test_skyrends_moves_each_have_a_shape() -> void:
 
 ## The dive's tell is told by its outline (pass 844: "her wing arms are bead-like lobes", and her
 ## wings held high were only another beat): the wing folds back over it, so it stands under three
-## quarters as tall as a wing held high, and a quarter wider at least.
+## quarters as tall as a wing held high, and a quarter wider at least. The far wing stands up ahead
+## of it, with open sky between the two (pass 845: folded alike, the two bunched into one lump).
 func test_the_stoops_tell_is_a_folded_wing() -> void:
 	var size := Vector2i(Skyrend.WING_CELL)
-	for far in 2:
-		var row := far * Skyrend.WING_POSES
-		var high := _cell(Skyrend.WINGS, size, row).get_used_rect().size
-		for k in 2:
-			var fold := _cell(Skyrend.WINGS, size, row + Skyrend.WING_POISED + k).get_used_rect().size
-			check(fold.y * 4 < high.y * 3 and fold.x * 4 > high.x * 5, "wing %d folds (%s beside %s)" % [far, fold, high])
+	var high := _cell(Skyrend.WINGS, size, 0).get_used_rect().size
+	for k in 2:
+		var near := _cell(Skyrend.WINGS, size, Skyrend.WING_POISED + k)
+		var fold := near.get_used_rect().size
+		check(fold.y * 4 < high.y * 3 and fold.x * 4 > high.x * 5, "the near wing folds (%s beside %s)" % [fold, high])
+		var far := _cell(Skyrend.WINGS, size, Skyrend.WING_POSES + Skyrend.WING_POISED + k)
+		var ahead := far.get_used_rect().get_center().x - near.get_used_rect().get_center().x
+		check(ahead > 60, "the far one stands ahead of it (%d px)" % ahead)
+		# Over the back, a row crosses the near wing, then sky, then the far one.
+		var open := 0
+		for y in range(size.y):
+			var last := -1
+			var first := size.x
+			for x in size.x:
+				if near.get_pixel(x, y).a > 0.0:
+					last = x
+				if far.get_pixel(x, y).a > 0.0:
+					first = mini(first, x)
+			open += int(last >= 0 and first < size.x and first - last > 12)
+		check(open >= 30, "with sky between them (%d rows)" % open)
 
 ## A wing is one mass in three values: a pale arm, blue coverts and dark blades. Past the wrist
 ## (120 art pixels from the shoulder) nothing is pale. (A pale bar crossed every feather, 4 to 17%

@@ -14,9 +14,9 @@ extends Node2D
 ## - **Splashes.** Drops strike the wet tops: a streak, a crown, four
 ##   droplets flying apart, in a fifth of a second. They thin with the rain
 ##   (`SheetRain.density`).
-## - **Lightning's light.** Every few seconds a far stroke: the sky behind the
-##   ground lifts for two beats and every wet top takes a pale rim, so the mass
-##   of the room stands dark against a lit sky. It is weather (12.71): fainter
+## - **Lightning's light.** Every few seconds a far stroke: the break in the storm
+##   flares for two beats (`Backdrop.flash`, 12.268) and every wet top takes a pale
+##   rim, so the mass of the room stands dark against a lit sky. It is weather (12.71): fainter
 ##   than a tell, scaled by the player's flashes option, and it stops with the
 ##   storm once the Sky Spring is restored.
 ##
@@ -31,8 +31,10 @@ const SHELTER := 4
 
 ## The palette's pale sky tone (sky-6): the rain's own white, a shade cool.
 const PALE := Color("b5e3e1")
-## The storm's light: the far bolts' own hue (crystal, 12.71) at its palest step.
-const STORM := Color("e3b5d4")
+## The storm's light: the far bolts' own hue (night, 12.268) at a paler step.
+const STORM := Color("d2bddb")
+## The group the backdrop finds the room's strokes in.
+const GROUP := "storm_light"
 
 ## Sheen: how strong a dash is at rest, and how far its shimmer moves it.
 const SHEEN_ALPHA := 0.6
@@ -61,8 +63,7 @@ const SPREAD := 4.0
 ## A stroke's light: [seconds from its start, strength]; straight lines between.
 ## Two beats and a fade, under half a second.
 const STROKE := [[0.0, 1.0], [0.06, 1.0], [0.07, 0.25], [0.14, 0.25], [0.15, 0.8], [0.2, 0.8], [0.5, 0.0]]
-## The most the stroke lifts the sky and rims a top (12.71: weather stays under a tell).
-const SKY_ALPHA := 0.16
+## The most the stroke rims a top (12.71: weather stays under a tell).
 const RIM_ALPHA := 0.5
 
 ## Where the storm's clock starts (--storm-at=T, so a capture can catch a stroke).
@@ -72,20 +73,14 @@ var _tops: Array[Vector2i] = []
 ## Column -> the rows of its wet tops, for culling to the view.
 var _columns := {}
 var _t := 0.0
-var _sky: Node2D
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_t = clock_from
+	add_to_group(GROUP)
 	# Over the moss and the room's grass: a splash stands on the top, not behind it.
 	z_index = 1
-	# The sky's lift is drawn behind the tiles and over the backdrop (-50).
-	_sky = Node2D.new()
-	_sky.name = "StormSky"
-	_sky.z_index = -40
-	_sky.draw.connect(_draw_sky)
-	add_child(_sky)
 
 
 static func falls_in(zone: String) -> bool:
@@ -209,20 +204,12 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	queue_redraw()
-	_sky.queue_redraw()
 
 
 func _view() -> Rect2:
 	var t := get_viewport().get_canvas_transform()
 	var seen := get_viewport().get_visible_rect().size / t.get_scale()
 	return Rect2(-t.origin / t.get_scale(), seen)
-
-
-func _draw_sky() -> void:
-	var lit := light()
-	if lit <= 0.0:
-		return
-	_sky.draw_rect(_view().grow(8.0), Color(STORM, SKY_ALPHA * lit))
 
 
 func _draw() -> void:

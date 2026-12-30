@@ -31,7 +31,7 @@ const HAZE := Color8(44, 37, 65)
 ## parallax layers recede into, so a zone reads with its own atmosphere instead
 ## of one shared night. Each is a low shade of the zone's dominant master-palette
 ## hue blended halfway toward night-1 (HAZE) — tinted for identity, anchored to
-## the shared night for cohesion. Warm hearths (hearthroot, spires), green woods
+## the shared night for cohesion. A warm hearth (hearthroot), a cold storm (spires, 12.268), green woods
 ## (heartwood, boughs), cold spring-blue (haar, sunken) and bare grey stone
 ## (tower, trials). Computed from the palette in tools/art/palette.py; mirror any
 ## change there.
@@ -58,7 +58,7 @@ const ZONE_HAZE := {
 	"evercrown": Color8(44, 20, 46),
 	"sunken": Color8(56, 62, 80),
 	"trials": Color8(46, 40, 62),
-	"spires": Color8(64, 37, 42),
+	"spires": Color8(42, 55, 56),
 }
 ## Day air (design bible 12.112, pass 636): a sunlit zone's nearer layers, the
 ## ridge and the mid, recede into the pale air of its sky instead of its dark
@@ -102,6 +102,10 @@ const SHIFT_STEP := 16.0
 ## Stirred into room_shift. Chosen so the two Spires rooms the grade compared
 ## (the storm ledge and the Fallen Bridge) start their islands far apart.
 const SHIFT_SALT := "#3"
+## The layers set by hand, where a room's own landmark would stand before a far one:
+## the Fallen Bridge's islands hang to either side of the Bridge Bearer (12.268). The storm
+## ledge, whose own place that nearly was, takes another (12.101).
+const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
 
@@ -173,6 +177,11 @@ const MAX_HOLES := 16
 ## origin is its feet): about a person's width and height.
 const PERSON_BOX := Rect2(-12, -46, 24, 46)
 
+## The group the backdrop is found in, by a landmark that takes its storm's light.
+const GROUP := "backdrop"
+
+## How bright a far stroke of lightning is now, 0 to 1 (`RainLanding.light`).
+var flash := 0.0
 var zone := ""
 ## The town whose own far, ridge and mid layers stand in for the zone's, or ""
 ## (a room's `backdrop:`; tools/art/town_backdrop.py, design bible 12.255).
@@ -190,6 +199,7 @@ var _hang: Parallax2D
 
 func _ready() -> void:
 	z_index = -50
+	add_to_group(GROUP)
 
 
 func set_zone(next: String, next_town := "") -> void:
@@ -197,6 +207,7 @@ func set_zone(next: String, next_town := "") -> void:
 		return
 	zone = next
 	town = next_town
+	flash = 0.0
 	_layers.clear()
 	for c in get_children():
 		c.queue_free()
@@ -259,6 +270,8 @@ func _slide_near() -> void:
 static func room_shift(a_room: String, suffix: String) -> float:
 	if a_room == "":
 		return 0.0
+	if SHIFT_SET.has(a_room + "/" + suffix):
+		return SHIFT_SET[a_room + "/" + suffix]
 	var steps := int(SIZE.x / SHIFT_STEP)
 	# An MD5 of the two names, so a layer's shift says nothing about the next layer's.
 	var digest := (a_room + "/" + suffix + SHIFT_SALT).md5_buffer()
@@ -485,10 +498,26 @@ static func haze_color(src: Color, desat: float, fade: float, haze: Color) -> Co
 	)
 
 
+## The storm behind the zone flares with the room's own strokes (12.107), so the sky and the
+## wet stone are lit in one beat. Only the far layer takes the light: what is nearer stands
+## dark on it (design bible 12.268).
+func _flare() -> void:
+	if not _layers.has("far"):
+		return
+	var rain := get_tree().get_first_node_in_group(RainLanding.GROUP) as RainLanding
+	var now := rain.light() if rain != null else 0.0
+	if now == flash:
+		return
+	flash = now
+	var sky := (_layers["far"] as Parallax2D).get_child(0) as Sprite2D
+	(sky.material as ShaderMaterial).set_shader_parameter("flash", flash)
+
+
 ## Parallax2D reads the camera scroll in render pixels, which is GameCamera.DETAIL
 ## times too far once the camera zooms, so the layers get it in world pixels.
 ## The foreground is then seated on the bottom edge of whatever the view shows.
 func _process(_delta: float) -> void:
+	_flare()
 	var vp := get_viewport()
 	var t := vp.get_canvas_transform()
 	var offset := -t.origin / t.get_scale()

@@ -1045,6 +1045,42 @@ def test_the_spires_stand_before_the_elves_dead_lightning_works():
     assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
 
 
+def test_the_spires_stand_against_a_break_in_the_storm():
+    # Bible 12.268 (pass 845). The pass 844 grade: "dark spires, islands, arches, and rain merge into
+    # one brown-violet mass". The sky was one wine from top to foot. (That sky, or the break shut, fails this.)
+    weigh = np.array([0.299, 0.587, 0.114])
+    sky = np.array(tg.spires_far()).astype(int)[..., :3]
+    luma = sky @ weigh
+    row, reach = tg.SPIRES_BREAK
+    storm, lit = luma[:row - 2 * reach].mean(), luma[row - 40:row + 40]
+    assert lit.mean() > 2.5 * storm, f"the break is {lit.mean():.0f} over a storm of {storm:.0f}"
+    assert np.percentile(lit.mean(0), 5) > 1.5 * storm, "it shuts somewhere along the horizon"
+    red = sky[row - 40:row + 40].reshape(-1, 3).mean(0)
+    assert red[2] > red[0], f"its light is cold ({red.round()})"
+    # What stands before it is darker, and the nearer the darker.
+    ridge, isles = np.array(tg.ridge("spires")).astype(int), np.array(tg.spires_mid()).astype(int)
+    spire = np.median((ridge[..., :3] @ weigh)[300:500][ridge[300:500, :, 3] > 0])
+    isle = np.median((isles[..., :3] @ weigh)[isles[..., 3] > 0])
+    assert lit.mean() > 1.25 * spire > 1.25 * 1.2 * isle, f"break {lit.mean():.0f}, spires {spire:.0f}, islands {isle:.0f}"
+    seam = np.abs(luma[:, 0] - luma[:, -1]).mean()
+    assert seam < 12, f"the sky's two ends differ by {seam:.0f}"
+
+
+def test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane():
+    """The Fallen Bridge's landmark (bible 12.268) is what its script makes, with no key left on it, dark
+    enough that a ledge is the lighter thing; its light lies on its edges alone."""
+    from PIL import Image
+    import bridge_bearer as bb
+    shipped = np.array(Image.open(bb.OUT).convert("RGBA"))
+    assert shipped.tobytes() == bb.sheet().tobytes(), "bridge_bearer.png is stale: run bridge_bearer.py"
+    r, g, b, a = (shipped[..., i].astype(int) for i in range(4))
+    assert not ((a > 0) & (np.minimum(r, b) - g > 40)).any(), "its key is on it"
+    dark, light = np.split(shipped, 2, axis=1)
+    assert dark[dark[..., 3] > 0][:, :3].max() < bb.LIGHTEST
+    share = (light[..., 3] > 0).sum() / (dark[..., 3] > 0).sum()
+    assert 0.02 < share < 0.25, f"the light covers {share:.2f} of it"
+
+
 def test_the_spires_islands_are_torn_rock_far_off():
     # Bible 12.209 and 12.267: no island in the backdrop has a level top to land on, a green
     # line, or the play plane's grain; and most of the spires are seen between the three of them.
@@ -1597,13 +1633,14 @@ def test_carillons_far_lightning_is_dim():
         r, g, b, _ = tg.c(name)
         return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
 
-    assert lum(tg.FAR_BOLT) < 0.5, f"the far bolt's core is too bright ({lum(tg.FAR_BOLT):.2f})"
+    # It was held under 0.5 while the sky was all dark; since the storm broke (12.268) it is held under the break.
+    assert lum(tg.FAR_BOLT) < lum(tg.SPIRES_SKY[-1]), f"the far bolt's core is too bright ({lum(tg.FAR_BOLT):.2f})"
     assert lum(tg.FAR_BOLT_GLOW) < lum(tg.FAR_BOLT), "the halo is darker than the core"
     assert tg.FAR_BOLT_GLOW_ALPHA <= 100
-    assert lum(tg.SPIRES_SKY[1]) < lum("crystal-2"), "the storm sky is a step darker than it was"
+    assert lum(tg.SPIRES_SKY[2]) < 0.3, "the storm over the break stays dark"
     img = tg.spires_far().convert("RGB")
     top = max(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in img.get_flattened_data()) / 255
-    assert top < 0.6, f"the far sky's brightest pixel is {top:.2f}"
+    assert top < 0.75, f"the far sky's brightest pixel is {top:.2f}"
 
 
 def _shrine_tile(seed):

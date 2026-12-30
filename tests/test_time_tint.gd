@@ -59,8 +59,9 @@ func test_zones_differ_by_family() -> void:
 func test_a_family_shares_one_grade() -> void:
 	# Two zones of a family share a cast, as they share a fog colour, so the world
 	# coheres (design bible 12.9).
-	check(TimeTint.grade_for("hearthroot").is_equal_approx(TimeTint.grade_for("spires")),
-		"the two warm hearths share one grade")
+	# The Spires were a warm hearth until pass 845 (12.268), and the storm read as brown.
+	check(TimeTint.grade_for("tower").is_equal_approx(TimeTint.grade_for("spires")),
+		"the storm has the bare stone's cold light")
 	check(TimeTint.grade_for("haar").is_equal_approx(TimeTint.grade_for("sunken")),
 		"the two cold springs share one grade")
 

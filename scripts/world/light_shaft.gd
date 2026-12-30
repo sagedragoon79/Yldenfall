@@ -54,7 +54,7 @@ const TAIL := 0.28
 ## (the gym, any new zone) gets no shafts.
 const SHAFTS := {
 	"hearthroot": {"color": Color("f0dca0"), "slope": 0.22},
-	"spires": {"color": Color("f0dca0"), "slope": -0.26},
+	"spires": {"color": Color("c8d0ce"), "slope": -0.26},
 	"heartwood": {"color": Color("d6e89a"), "slope": 0.26},
 	"boughs": {"color": Color("f2e6a4"), "slope": -0.30, "peak": 0.2, "half": 44.0},
 	"haar": {"color": Color("c2e2ea"), "slope": 0.20},
