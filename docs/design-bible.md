@@ -1197,7 +1197,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
   - Feather volley: it hangs still and throws its wings wide for 0.6 s (screech), then flings a fan of five storm feathers (8 each). A parried feather flies home and hits it for 12. It alternates the volley and the dive wherever you stand (pass 731: the rule that a player perched high always got the volley never ran, since it swapped only a dive that alternation had already passed over; every perch is reached by the dive, which now ends on the island's top).
   - Dive bomb: from further than 140 px to one side it comes over you first (340 px/s, no tell yet). Then it rises, screaming, and fixes on you for 0.65 s, keeping over you at 200 px/s (more than a run, less than a stride), and stoops at where you stood as the tell ended for 22, unparryable: it slants down to 64 px over that spot and drops straight onto it, landing on the ground you stood on (`DIVE_KNEE`, pass 731). From the tell's first frame where it will land is marked on that ground (below). The stoop takes 0.5 s and is always steep, so a step off the mark either way begun before it starts is out from under it, and so is a stride; a jump under it is struck. It climbs back into the sky after, and costs nothing to touch as it climbs.
   - Grounding: wake all three conduits with Tempest Lance (the bolt leaps to a dead conduit within 72 px, so cast from the island's top, anywhere on it; a cast from the floor or a landing below passes too far under) and lightning arcs from each to the bird. It falls to the floor and lies stunned for 4.5 s, taking blows in full. Then it shakes the charge off, the conduits go dead and it climbs again, so every grounding means waking all three again. The roost's conduits leave no world flags.
-  - Painted in parts (12.216, pass 794), far larger than its body box: a storm-blue roc with a cream breast, a black mask under a hard brow, a gold hooked beak and talons, a pale crest, a banded tail, and wings of violet flight feathers under storm-blue coverts, with rain cloud banked along the arm and rain falling out of it. Its own theme, `skyrend` (E minor at 150). Reward: the Sky Key and a skill point.
+  - Painted in parts (12.216, pass 794), far larger than its body box: a storm-blue roc with a cream breast, a black mask under a hard brow, a gold hooked beak and talons, a pale crest, a violet tail, and wings of violet flight feathers under storm-blue coverts on an arm of pale storm-grey plumes, with rain falling out of them. For the dive's tell it bends to its mark, its wings folded back over it and its talons down (12.267). Its own theme, `skyrend` (E minor at 150). Reward: the Sky Key and a skill point.
   - Phase 2 (pass 61, below half): the storm breaks. Every 3.2 s a bolt marks the tallest point for 0.6 s (a thread of light from the sky and a glow where it lands), then strikes that column for 18, unparryable. The tallest point is you, if you stand three tiles or more above the floor; otherwise it is one of the dead conduits, and the bolt wakes it. So the storm will wake conduits for a player who stays low, and punishes one who climbs. In return, a woken conduit now drains after 6 s unless all three are awake together, so the storm alone is too slow: you still Tempest Lance at least one yourself, in time. The volley throws seven feathers.
   - Phase 3 (pass 89, below a quarter): the duel. Every other move is the gale. It flies to whichever of the two open lanes between the islands is nearer you, beating its wings for 0.8 s while dust stirs on the floor where the wind will rise. Then it hovers there for 3.5 s over an updraft, a column of rising wind from the floor to a little above its head. The wind carries you up at 240 px/s and gives back your air moves. Hold Down to drop out of it onto the bird's head. While it holds the gale, blows from above (the pogo) land in full and it doesn't touch you, and the storm waits. Side blows are still turned by its cloud. Grounding it with the conduits still works.
   - On the new movement (pass 713, 6.16): a scripted hero with the kit the critical path gives played the fight with the real controller. The islands and the gale held: one turn of the islands (the left island, a jump and the Boots' second jump to the middle, the same again to the right) wakes all three conduits 4 s after the first, inside the 6 s drain, and one gale is good for five pogos. Three things did not hold. The roc's figure of eight was set over the old 40 px hero: its body swept through the 54 px hero standing by the middle conduit, the only place that conduit is woken from, for 14 a pass and no tell. It now circles with its middle 6 px under the arena's top and bobs 14 px, swooping 60 px lower once it is out past the middle island (`SKY_DROP`, `SKY_BOB`, `SKY_SAG`; 52 and 22 at one height before): 8 px or more clear of his head anywhere on the middle island, and low enough over the lanes and the side islands that a Rune Dagger thrown up from the floor still reaches it. A grounded roc cut until it rose charged its touch on the frame it left the floor, and a roc strided through charged it again as it climbed: neither costs anything now (`Skyrend.harmless_to_touch`). And the dive stooped from wherever the circle had it: from 300 px to one side its line lay so flat that a step away was always caught and a step in under it only if begun in the tell's first quarter second. Now it comes over first (`DIVE_REACH`, `dive_seek`).
@@ -3142,7 +3142,7 @@ The pass 615 grade: "the water is a slab of banded dither with a hard top line, 
 
 Play is unchanged: the cells, the swim, the splash, the caustics and the bubbles are as before. Judged by eye at 1x and 3x in `sunken/drowned_aqueduct` and `vorrhallow/flooded_hall` beside the pictures from before, and in `sunken/wellspring` and `sunken/source_hall`. `tests/test_water_edge.gd` holds it: the swell's heights and smoothness, the glints' share, the sheen's steps, the eight tones, the shade under a slab, the four banks of a pool with a pier (and none at a slope), the foam's climb and reach, the sunk bands' cells, count and order, and the Flooded Hall's banks. Mutation-checked (see `docs/loop/pass-620.md`).
 
-### 12.98 The Spires' skyline is a ruined city on a hill (pass 622)
+### 12.98 The Spires' skyline is a ruined city on a hill (pass 622) (one painted picture since pass 844, 12.267)
 
 The pass 615 grade: "the far skylines are flat one-value silhouettes (plaza, storm ledge)". The plaza's half was 12.94. In the Spires' ridge (12.84) every spire was one pole 6 to 12 px wide under a point or a notched crown, in the ridge's one body tone, and its lit west wall ran on down through the hill it stood behind. One color held 73 percent of the far plane, and behind the storm ledge the row read as fence posts.
 
@@ -3180,7 +3180,7 @@ The pass 620 grade: "copied props (one crystal cluster at several angles in the 
 
 Only `assets/decor/hearthroot.png` and `.json`, and `assets/bg/vorrhallow_far.png` and `_mid.png`, change. Judged by eye at 1x in the plaza and the flooded hall, and at 2x on a sheet of the eight nearest growths. `tests/test_decor_copies.gd` holds the decor: no piece in six rooms repeats a neighbor of its kind, a piece takes the next picture its neighbors lack, the three banners differ over more than three tenths of their outline and in the color of their cloth, and no atlas row holds one picture twice. `tools/art/test_tilegen.py` (by hand) holds the glass: the four habits differ in reach and mass, both backdrops grow all four with no two in a row alike, and the shipped backdrops are fresh.
 
-### 12.101 A zone's rooms do not share one scaffold, one island or one view (pass 625)
+### 12.101 A zone's rooms do not share one scaffold, one island or one view (pass 625) (the Spires' far islands are three painted ones since pass 844, 12.267)
 
 The rest of the pass 620 grade's copied props: "the same scaffold and floating island across zones" (storm ledge, Spires hit, canopy bridge, root shrine). Three causes, three fixes:
 
@@ -3993,7 +3993,7 @@ The grade of pass 690 named "the flooded hall's armored foe and spikes merging w
 
 Judged by eye at 1x and 5x in `vorrhallow-tell`. `test_a_reached_spike_tip_is_solid_and_hot` (`tests/test_tell_glint.gd`) holds it.
 
-### 12.170 The Spires' far islands sit back in the storm (pass 693)
+### 12.170 The Spires' far islands sit back in the storm (pass 693) (painted anew in pass 844, 12.267)
 
 The grade of pass 690 named "sky-steps floating platforms in three materials (stone slab, crystal rock, grass)". The sky steps have one kind of play deck: a grey slab with a gold edge on a keel of the islands' rock (12.82, 12.165). The grassy rock islands beside them were the Spires' mid parallax layer (`spires_mid`, 12.33, 12.101), painted in the keels' own ramp (`StoneKeel.ROCK`, crystal-3 down to night-1), closed by the play layer's near-black keyline (night-0) and capped with the meadows' bright grass (leaf-1 to leaf-3). At the mid layer's light atmosphere (12.5) they stood as crisp and as bright as the decks, a stride away, and read as platforms of a third material that the hero could not stand on.
 
@@ -4460,7 +4460,7 @@ The pass 785 grade said the falls "look like debug overlays": Amber Falls' honey
 
 What the Stillstone does to a fall is unchanged; held water turns paler. Each sheet is baked once a width and repeats, so a fall is a few draws. The Drowned Aqueduct's spill keeps its own drawing (12.55, 12.116). `tests/test_falls.gd` holds the edges, tones, brightness, speeds and landings.
 
-### 12.209 Scenery stands on something, and is no deck (pass 787) (the Sunken Spring's nearer layers are painted halls since pass 843, 12.266)
+### 12.209 Scenery stands on something, and is no deck (pass 787) (the Sunken Spring's nearer layers are painted halls since pass 843, 12.266; the Spires' islands are painted since pass 844, 12.267)
 
 The pass 785 grade closed with three finish errors. Each was a shape that belonged to nothing:
 
@@ -4565,7 +4565,7 @@ The pass 792 grade: "the boughs' green foes hide in the green", and the hero's a
 
 Judged by eye at 1x and 2x in `boughs/sunlit_bough`, `boughs/thicket_road` and `boughs/canopy_bridge`, before and after. `test_the_boughs_foes_are_not_the_green_of_its_leaves` and `test_the_mantis_keeps_its_thin_legs` (`tests/test_foe_light.gd`) and `test_a_dashs_ghost_is_the_heros_own_drawing` (`tests/test_abilities.gd`) hold it.
 
-### 12.216 Skyrend is painted in parts (pass 794)
+### 12.216 Skyrend is painted in parts (pass 794) (its wings and the dive's pose are new since pass 844, 12.267)
 
 The pass 793 grade put Skyrend first among its defects: "smooth circles and sticks, like placeholder vector art" beside a detailed hero. Its body was three discs, its wings a chain of balls that swung as one piece, and it wound up for the volley and the dive in nearly the same shape.
 
@@ -4751,7 +4751,7 @@ The rule: in a zone of laid stone, no joint of the wall's field may fall on a be
 
 Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
 
-### 12.228 The Spires' backdrop is painted (pass 806)
+### 12.228 The Spires' backdrop is painted (pass 806) (its ridge and islands are pictures since pass 844, 12.267; the sky stands)
 
 The first defect of the pass 805 grade: "backdrops are a different art style, flat hard-edged shapes behind textured foregrounds", with the Spires' striped hills named first. Their ridge was a smooth hill with contour lines ruled along it, towers shaded in a checker, and one flat black row of teeth in front.
 
@@ -5392,6 +5392,24 @@ The rule: a mist is large shapes too. Grain between two steps reads as dirt once
 - **Not done here.** No timing, reach or damage changed. The two islands are as they were, and he still wades behind them. The other zones' far skies keep their grain.
 
 Judged by eye at 1x and 3x beside the frames from before (`shots/pass-843-drowned-halls.png`), in all four rooms and at the height of his wave's tell. `test_the_sunken_spring_stands_before_its_drowned_halls`, `test_the_sunken_springs_painted_layers_are_fresh` and `test_still_mist_has_no_grain` in `tools/art/test_tilegen.py`, and `test_the_spring_gathers_round_the_wardens_tells` in `tests/test_warden_arena.gd`.
+
+### 12.267 Skyrend's wings are one mass, and the storm has a city in it (pass 844)
+
+The pass 843 grade named Skyrend's dive the weakest frame. Its wings were "stacks of rounded lobes" with flat, evenly striped fans and no shoulder. Behind it stood small brick posts and a slab of plain brick.
+
+- **A wing is one mass in three values** (`wing` in `tools/art/skyrend_parts.py`): a pale arm, blue coverts in three lapped rows, and dark blades. The arm runs unbroken from a heavy shoulder, in the back's own blue, to the hand. It was a chain of cloud lumps, each ringed in ink. The hand's seven blades stand apart like fingers, and the pale bar across every feather is gone, from the tail too.
+- **The dive's tell is a folded wing.** The roc bends to its mark with its wrists thrown up, its blades folded back over it and its talons reaching down (`aim`, `WING_POISED`). Its wings used to be held high, which was one more beat of the circle it flies.
+- **The ridge is the elves' dead lightning-works** (`storm_range` in `tilegen.py`): whole spires and a long bridge, pale; broken towers and a great arch with its middle down, a step darker; and bare crags, darkest. The haze between them is a violet the rock never is, so a spire stands off it by hue as well as value. Three slit windows still hold a charge.
+- **Three torn islands** drift nearer (`spires_mid`), a ruin on two of them. They lie at the layer's own grain, half the size they were painted at, so the spires are seen between them, and keep to 12.170: no near-black outline, and nothing lighter than a play keel's lit face.
+- **The Roost's roof is broken into three bays**, with the storm in them. The rows over the fight were solid.
+
+Both pictures are from PixelLab, painted over blockouts (`tools/art/scene_paint.py`) and kept at the first try. This replaces the towers, terraces and crags of 12.98 and 12.228 and the island builds of 12.101 and 12.209. The rule of 12.209 holds: no far island has a level top or a green line.
+
+The rule: a limb is painted as one shape first, and its feathers or plates are laid on that. A limb built up from round parts reads as beads.
+
+- **Not done here.** No timing, reach or damage changed. The roc's design is the one it had. The clouds are still laid in two-pixel blocks, and the brick round the Spires' rooms still climbs in steps.
+
+Judged by eye at 1x and 3x beside the frames from before (`shots/pass-844-skyrend.png`), in the dive's tell, the stoop, the volley's tell and four of the zone's rooms. `test_the_stoops_tell_is_a_folded_wing` and `test_a_wing_is_one_mass` in `tests/test_skyrend_art.gd`, and `test_the_spires_stand_before_the_elves_dead_lightning_works`, `test_the_spires_islands_are_torn_rock_far_off` and `test_the_shipped_spires_backdrop_is_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

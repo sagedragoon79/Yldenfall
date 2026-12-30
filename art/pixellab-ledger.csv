@@ -2128,3 +2128,7 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-30,generate-image-v2,scenery/drowned_piers/paint,?,queued de7967e8-07ea-4d6b-b476-a0eb5b26cffa,"drowned_piers, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/drowned_halls/paint,25.0 generations,"done 0854059e-38f2-4264-86ce-9523c60e5c92, 1 image(s)","drowned_halls, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/drowned_piers/paint,25.0 generations,"done de7967e8-07ea-4d6b-b476-a0eb5b26cffa, 1 image(s)","drowned_piers, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/storm_spires/paint,?,queued 511f10ab-f99c-4069-bb6a-11fc6ad2b77d,"storm_spires, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/storm_isles/paint,?,queued 752041e5-e7e4-4587-b1dc-5c4efda5e942,"storm_isles, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/storm_spires/paint,25.0 generations,"done 511f10ab-f99c-4069-bb6a-11fc6ad2b77d, 1 image(s)","storm_spires, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/storm_isles/paint,25.0 generations,"done 752041e5-e7e4-4587-b1dc-5c4efda5e942, 1 image(s)","storm_isles, over a blockout on a magenta key. Subscription generations"

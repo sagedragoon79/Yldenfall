@@ -213,6 +213,58 @@ def piers():
     return im
 
 
+def storm_spires():
+    """The Storm Spires' ridge layer: the elves' dead lightning-works on their crags, three planes. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    far, middle, near = (128, 104, 132, 255), (82, 66, 92, 255), (40, 32, 48, 255)
+
+    def spire(x, half, top, foot, col, whole):
+        d.polygon([(x - half, foot), (x - half * 0.7, top + half * 3), (x + half * 0.7, top + half * 3), (x + half, foot)], fill=col)
+        if whole:
+            d.polygon([(x - half * 1.2, top + half * 3), (x, top - half * 2), (x + half * 1.2, top + half * 3)], fill=col)
+        else:
+            d.polygon([(x - half * 0.7, top + half * 3), (x - half * 0.7, top), (x - half * 0.1, top + half * 1.6), (x + half * 0.7, top + half * 2.4), (x + half * 0.7, top + half * 3)], fill=col)
+
+    def crag(off, pts, col):
+        d.polygon([(off + x, y) for x, y in pts] + [(off + 640, 384), (off, 384)], fill=col)
+
+    for off in (-640, 0, 640):
+        for x, half, top, whole in ((60, 9, 96, 1), (96, 13, 40, 1), (128, 8, 120, 0), (330, 10, 84, 1), (362, 15, 24, 1), (396, 9, 104, 1), (548, 11, 74, 0), (580, 8, 116, 1)):
+            spire(off + x, half, top, 250, far, whole)
+        d.rectangle((off + 96, 168, off + 330, 175), fill=far)          # the long bridge between the far crowns
+        for x in (150, 196, 242, 288):
+            d.pieslice((off + x - 21, 175, off + x + 21, 217), 180, 360, fill=KEY)
+        crag(off, ((0, 236), (50, 214), (110, 200), (170, 232), (250, 246), (320, 212), (380, 198), (440, 238), (520, 224), (580, 206), (640, 236)), far)
+    for off in (-640, 0, 640):
+        for x, half, top, whole in ((206, 21, 128, 0), (252, 12, 178, 1), (470, 24, 92, 0), (520, 13, 164, 1)):
+            spire(off + x, half, top, 330, middle, whole)
+        d.arc((off + 252, 196, off + 470, 414), 200, 262, fill=middle, width=17)   # a great arch, sprung and broken
+        d.arc((off + 252, 196, off + 470, 414), 294, 340, fill=middle, width=17)
+        crag(off, ((0, 312), (70, 300), (140, 276), (206, 262), (270, 284), (340, 316), (420, 280), (480, 266), (540, 290), (590, 306), (640, 312)), middle)
+    for off in (-640, 0, 640):
+        crag(off, ((0, 350), (40, 330), (84, 318), (120, 344), (200, 358), (280, 346), (330, 322), (372, 334), (410, 356), (520, 360), (590, 344), (640, 350)), near)
+    return im
+
+
+def storm_isles():
+    """The Storm Spires' mid layer: three torn sky islands, no two alike, a ruin on two of them. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    rock, ruin = (74, 60, 88, 255), (104, 90, 112, 255)
+    for off in (-640, 0, 640):
+        x = off + 130
+        d.polygon([(x - 34, 118), (x - 34, 50), (x - 22, 34), (x - 12, 56), (x + 10, 62), (x + 12, 118)], fill=ruin)
+        d.polygon([(x + 30, 118), (x + 32, 84), (x + 48, 78), (x + 50, 118)], fill=ruin)
+        d.polygon([(x - 92, 126), (x - 60, 106), (x - 10, 112), (x + 40, 104), (x + 84, 122), (x + 60, 150), (x + 30, 168), (x + 14, 214), (x - 4, 250), (x - 20, 196), (x - 44, 176), (x - 62, 188), (x - 74, 150)], fill=rock)
+        x = off + 400
+        d.polygon([(x - 46, 60), (x - 18, 36), (x + 8, 48), (x + 40, 40), (x + 50, 62), (x + 24, 84), (x + 10, 122), (x - 6, 92), (x - 28, 88)], fill=rock)
+        x = off + 520
+        d.polygon([(x - 10, 214), (x - 8, 152), (x + 4, 136), (x + 12, 160), (x + 24, 214)], fill=ruin)
+        d.polygon([(x - 70, 222), (x - 36, 204), (x + 20, 208), (x + 62, 200), (x + 78, 220), (x + 50, 244), (x + 34, 292), (x + 20, 262), (x - 8, 256), (x - 24, 304), (x - 42, 250)], fill=rock)
+    return im
+
+
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
@@ -228,6 +280,24 @@ def amber():
 
 
 SPECS = {
+    "storm_spires": (storm_spires,
+        "The ruined lightning temple-city of ancient elves on storm-torn mountain crags, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale dusty mauve, the middle is mid violet-plum, the nearest is very dark plum. "
+        "The farthest plane is clusters of tall slender elven spires with leaf-shaped pointed roofs and tall thin windows, joined by one long high bridge on round arches, standing on steep crags. "
+        "The middle plane is nearer broken towers with shattered crowns, tall pointed window openings and thin buttresses, and one enormous carved stone arch whose middle has fallen away. "
+        "The nearest plane is a low line of jagged bare rock crags. "
+        "Graceful, ancient, wind-worn stone. Large calm shapes, few small marks, soft pale storm haze lying between the planes. No lightning, no rain, no lit windows. "
+        "The planes run on past the left and the right edge and fill everything down to the bottom edge. "
+        "Everything above the spires is one perfectly flat pure magenta (#ff00ff) background, with no sky and no clouds on it." + STYLE,
+        "blockout at final size on a flat magenta key: keep the far spires and their bridge (palest), the broken towers and the great broken arch (middle) and the crags (darkest) where they are and their three value steps, and paint the finished ruins over it"),
+    "storm_isles": (storm_isles,
+        "Three separate torn islands of rock floating in the air, a side-scroller parallax layer, painted exactly over the blockout. "
+        "Each is a rugged broken mass of dark violet-grey rock with a jagged uneven crest and long ragged hanging points of rock underneath, a few thin dead roots trailing from it, cut in large flat facets. "
+        "On the crest of the left island stands a ruined elven tower with one tall pointed window opening and a shattered top, and a stump of wall beside it. "
+        "On the crest of the lower right island stands one leaning broken stone needle. The small upper island is bare rock. "
+        "No grass, no level ground, no flat ledges. Dim and low in contrast, softly lit along the upper left edges, their undersides sinking into shadow. "
+        "Nothing between the islands: only flat background there." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline and place of the three islands (dark violet) and the ruins on two of them (paler), and paint the finished islands over it"),
     "drowned_halls": (halls,
         "The vast drowned halls of an ancient dwarven spring temple inside a cavern, a wide side-scroller parallax layer, painted exactly over the blockout. "
         "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale misty blue-grey, the middle is mid slate blue, the nearest is very dark blue. "
