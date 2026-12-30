@@ -1846,5 +1846,18 @@
    "UI and menus": 7.3,
    "Atmosphere and lighting": 7.6
   }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 848)",
+  "overall": 7.0,
+  "note": "After pass 848 (a longer arc, a torn spark, a struck foe that tips, and the kennels' king in the clear). Strongest frame: the Smelter, \"a clear focal point\". Weakest: the Marsh Road, \"grey-brown murk with smeared, featureless walls\". The hit in the kennels is no longer the weakest frame, but hits lead the defects: the struck foe's tones read as \"speckled white and brown noise\", and every arc is the same clean blue crescent. Combat readability is 6.2, from 6.6. Its defects in order: struck foes dissolve; small foes weak in value; mixed pixel density; Skyrend's anatomy; stair-stepped room edges; dead masses; attacks without variety; the Warden poorly grounded; repeated foreground; a generic HUD beside the shop. Another grader than pass 847's 7.1: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.0,
+   "Environments": 7.6,
+   "Characters and foes": 6.4,
+   "Combat readability": 6.2,
+   "UI and menus": 6.9,
+   "Atmosphere and lighting": 7.5
+  }
  }
 ]
