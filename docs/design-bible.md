@@ -5334,7 +5334,7 @@ The pass 839 grade named Hearthroot's plaza the weakest frame. Since every town 
 
 The rule: when a room's surroundings are painted, its landmark is painted next, at the same grain. A picture in coarser marks than its neighbors is a clash of styles too.
 
-- **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open. (Both done in pass 850, 12.273.)
+- **Not done here.** The square's stone door frames are still drawn in code, and the sky over the roofs is still open. (Both done in pass 850, 12.275.)
 
 Judged by eye at 1x beside the frame from before, dry and with all three springs (`shots/pass-840-three-mouths.png`). `tests/test_spring_wall.gd`, and `test_the_shipped_three_mouths_are_fresh_and_keyed` in `tools/art/test_tilegen.py`.
 
@@ -5514,7 +5514,7 @@ The rule: paint a wide layer as things, not as strips. Ask for a tree, and lay t
 
 Judged by eye at 1x beside the frame from before (`shots/pass-849-marsh-road.png`), in ten of the zone's rooms, and in the Marsh Hag Matriarch's, the Haar Wyrm's and a hag's tells. `test_the_haar_stands_before_its_drowned_wood`, `test_the_haars_backdrop_is_at_the_canvass_own_grain`, `test_one_pale_break_lies_in_the_haars_fog`, `test_the_haars_near_trees_leave_the_wood_open`, `test_no_scrap_of_the_hut_grows_with_the_reeds` and `test_the_shipped_haar_backdrops_are_fresh` in `tools/art/test_tilegen.py`, and `test_the_marsh_roads_break_lies_behind_the_punt` in `tests/test_backdrop_room_shift.gd`.
 
-### 12.273 Hearthroot lies under the Ylden's roots (pass 850)
+### 12.275 Hearthroot lies under the Ylden's roots (pass 850)
 
 The pass 849 grade named the Fountain Plaza (`hearthroot/plaza`) the weakest frame: "flat brown sky under a stone ceiling", light shafts that "fall out of solid masonry", tiny banners along the vault, doors that were "flat dark slabs", and houses in one brown range. The town has been "a stone town carved into the roots" since section 3, and no root of any size was in sight. The West Gate, Market Row and the East Gate share the backdrop, so they change with it.
 

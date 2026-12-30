@@ -71,7 +71,7 @@ const ZONE_HAZE := {
 const ZONE_AIR := {
 	"boughs": Color8(116, 141, 130),
 }
-## A town whose windows are its light (design bible 12.273): the layers' lit panes, painted in
+## A town whose windows are its light (design bible 12.275): the layers' lit panes, painted in
 ## exactly PANE (tools/art/town_backdrop.py), keep PANE_SHARE of it through the haze, and
 ## its dusk is fainter in the haze than a zone's far layer, so there is light behind the roofs.
 const PANE := Color8(237, 206, 110)

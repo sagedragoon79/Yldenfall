@@ -15,7 +15,7 @@ uniform float mist = -1.0;
 // A far bolt behind the layer (design bible 12.268): its light lies on what is already
 // pale, so the break in the storm flares and the cloud over it stays dark.
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
-// A town's lit windows (design bible 12.273): the share of its own light a pane keeps
+// A town's lit windows (design bible 12.275): the share of its own light a pane keeps
 // through the haze. A pane is painted in exactly PANE (Backdrop.PANE).
 uniform float pane : hint_range(0.0, 1.0) = 0.0;
 const vec3 PANE = vec3(237.0, 206.0, 110.0) / 255.0;

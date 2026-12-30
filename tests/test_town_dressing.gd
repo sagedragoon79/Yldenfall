@@ -109,7 +109,7 @@ func test_scatter_stands_in_the_gaps() -> void:
 const STREETS := ["hearthroot/west_gate", "hearthroot/plaza", "hearthroot/market", "hearthroot/east_gate"]
 
 
-## Pass 850 (12.273): Hearthroot's streets lie under a whole vault, so no shaft of light falls
+## Pass 850 (12.275): Hearthroot's streets lie under a whole vault, so no shaft of light falls
 ## from it and nothing small hangs from its crown, 25 tiles over the street.
 func test_hearthroots_vault_lets_no_light_through() -> void:
 	for id: String in STREETS:

@@ -42,7 +42,7 @@ The result of the local suite is in the pull request.
 
 ## Bible
 
-New 12.273; a pointer from 12.263.
+New 12.275; a pointer from 12.263.
 
 ## Rubric
 

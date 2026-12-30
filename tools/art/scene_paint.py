@@ -495,7 +495,7 @@ ROOT, ROOT_LIT = (98, 74, 60, 255), (124, 96, 74, 255)
 
 
 def root_arch():
-    """Hearthroot's far side: one root of the Ylden arches over the roofs, with a street on its back (12.273)."""
+    """Hearthroot's far side: one root of the Ylden arches over the roofs, with a street on its back (12.275)."""
     im = Image.new("RGBA", (512, 512), KEY)
     d = ImageDraw.Draw(im)
     d.polygon([(0, 0), (128, 0), (150, 76), (206, 126), (290, 150), (372, 176), (430, 236), (462, 330), (488, 430), (511, 511),

@@ -243,7 +243,7 @@ def lowered(im, rows):
 
 
 def roots(spec):
-    """The Ylden's own roots over the far roofs, with the quarter that is built on them (12.273). The arch
+    """The Ylden's own roots over the far roofs, with the quarter that is built on them (12.275). The arch
     springs from behind the tower, so they are one tree; past them the sky is open."""
     out = Image.new("RGBA", (W, H))
     for name, x, y in spec["roots"]:

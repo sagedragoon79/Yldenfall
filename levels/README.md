@@ -31,7 +31,7 @@ ambience: heights  (optional: an ambience bed other than the zone's; plays asset
 fog: 0.5           (optional: The Haar's fog density over this room, 0 for none; the zone's otherwise)
 surface: stone     (optional: the ground's footstep sound if not the zone's: stone, moss, mud, plank, iron, sap)
 bare: 22, 19, 37, 22   (optional: tiles 22,19 to 37,22 get no scattered decor: the Haar Spring's cistern, which is dressed stone and fills with water)
-shafts: none       (optional: no shafts of light fall in this room; for one under a whole vault, like the streets of Hearthroot, 12.273)
+shafts: none       (optional: no shafts of light fall in this room; for one under a whole vault, like the streets of Hearthroot, 12.275)
 grate: 23, 20, 36, 20  (optional: tiles 23,20 to 36,20 are a one-way floor that some set piece draws itself, so no plank is drawn: the iron grate over the Haar Spring's cistern, which `HydraCistern` draws. Jump up through it, Down + Jump to drop; it rings as iron. Those tiles stay open in the grid, and the reachability checker reads them as open)
 deck: 30, 15, 39, 15   (optional: the `-` cells from tile 30,15 to 39,15 are drawn by a set piece, so no plank, rope or leg is: the punt in the Marsh Road's oak. They play, sound and are checked as any `-`)
 retro: true        (optional: the world is drawn through the NES filter, RetroFilter: chunky pixels in a 4:3 frame, NES palette only. Old Hearthroot)

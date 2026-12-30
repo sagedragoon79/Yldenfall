@@ -275,7 +275,7 @@ func build(text: String) -> void:
 
 	# Volumetric light shafts raking down the open air (design bible 12.17), drawn
 	# behind the tiles so solid geometry occludes them and in front of the backdrop.
-	# None fall under a whole vault (header `shafts: none`, 12.273): no gap lets them in.
+	# None fall under a whole vault (header `shafts: none`, 12.275): no gap lets them in.
 	if String(header.get("shafts", "")) != "none":
 		var shaft := LightShaft.new()
 		shaft.name = "LightShaft"

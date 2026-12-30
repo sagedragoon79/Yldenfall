@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the two great doors on the Fountain Plaza (design bible 12.273), the Reeve's Hall's and the temple's.
+"""Packs the two great doors on the Fountain Plaza (design bible 12.275), the Reeve's Hall's and the temple's.
 
 One PixelLab picture (art/pixellab/scenery/hearth_doors/base.png), at the hero's 2x density, painted on a flat
 magenta key over the blockout in scene_paint.py. `DoorMarker` stands each on its sill, by the room it leads to.

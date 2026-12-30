@@ -3340,14 +3340,14 @@ def _roottown():
 
 
 def test_the_shipped_hearthroot_streets_backdrop_is_fresh():
-    """What stands behind Hearthroot's streets (bible 12.273) is what its script makes."""
+    """What stands behind Hearthroot's streets (bible 12.275) is what its script makes."""
     town, shipped = _roottown()
     for name, im in town.street("hearthroot").items():
         assert shipped[name].tobytes() == im.convert("RGBA").tobytes(), f"roottown_{name}.png is stale: run town_backdrop.py"
 
 
 def test_the_yldens_roots_stand_over_hearthroots_roofs():
-    """The upper half of the view, flat dusk until pass 850, holds the roots, and one wide gap of open sky (bible 12.273)."""
+    """The upper half of the view, flat dusk until pass 850, holds the roots, and one wide gap of open sky (bible 12.275)."""
     town, shipped = _roottown()
     ridge = shipped["ridge"][..., 3] > 0
     air = ridge[164:480]       # from under the vault's crown to the roofs, in canvas rows
@@ -3363,7 +3363,7 @@ def test_the_yldens_roots_stand_over_hearthroots_roofs():
 
 
 def test_hearthroots_windows_are_its_light():
-    """Its lit panes are the one color the haze leaves alone, and no sunlit roof tile is painted in it (bible 12.273)."""
+    """Its lit panes are the one color the haze leaves alone, and no sunlit roof tile is painted in it (bible 12.275)."""
     town, shipped = _roottown()
     pane = {k: (shipped[k][..., :3] == town.PANE).all(-1) & (shipped[k][..., 3] > 0) for k in ("ridge", "mid")}
     assert pane["ridge"].sum() > 1500 and pane["mid"].sum() > 200, "windows are lit in both rows"
@@ -3373,7 +3373,7 @@ def test_hearthroots_windows_are_its_light():
 
 
 def test_the_shipped_hearth_doors_are_fresh_and_keyed():
-    """The Reeve's Hall's and the temple's doors (bible 12.273) are what their script makes, on their sills, with no key left."""
+    """The Reeve's Hall's and the temple's doors (bible 12.275) are what their script makes, on their sills, with no key left."""
     from PIL import Image
     import hearth_doors
     shipped = np.array(Image.open(hearth_doors.OUT).convert("RGBA"))

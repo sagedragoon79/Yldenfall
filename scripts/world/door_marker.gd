@@ -17,7 +17,7 @@ const BLOCK := 12
 ## top courses (the rest of the wall is whole). A broken edge, not a straight cut.
 const TOP_STEPS := [[0, 30], [10, 48]]
 
-## The great doors of the Fountain Plaza are painted (design bible 12.273, tools/art/hearth_doors.py): the
+## The great doors of the Fountain Plaza are painted (design bible 12.275, tools/art/hearth_doors.py): the
 ## room a door leads to -> its picture's place on the sheet, `CELL` art px each, two to a world pixel.
 const ART := preload("res://assets/scenery/hearth_doors.png")
 const PAINTED := {"hearthroot/king_hall": 0, "hearthroot/ringreader_temple": 1}
