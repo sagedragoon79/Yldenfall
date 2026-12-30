@@ -2024,7 +2024,7 @@ func test_what_the_feet_kick_up_takes_the_ground_s_look() -> void:
 ## reaches full speed, a jump rises its full height, and the spike pit under
 ## the surface still bites, all without a stroke of swimming.
 func test_wading_neither_slows_nor_floats_nor_hides_the_spikes() -> void:
-	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(10, 19))
+	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(4, 27))
 	for c in w.room.get_children():
 		if c is Enemy:
 			c.queue_free()
@@ -2037,7 +2037,7 @@ func test_wading_neither_slows_nor_floats_nor_hides_the_spikes() -> void:
 		return
 	await _settle(p)
 	check(w.room.surface_at(p.global_position + Vector2(0, 2)) == "wade", "the hero stands in it (%s)" % w.room.surface_at(p.global_position + Vector2(0, 2)))
-	# Run east through the water, short of the pit (tiles 26-29).
+	# Run east through the water, short of the broken pillar (tile 13).
 	var swam := false
 	var top := 0.0
 	p.input.move_x = 1
@@ -2061,7 +2061,7 @@ func test_wading_neither_slows_nor_floats_nor_hides_the_spikes() -> void:
 	check_near(start_y - min_y, t.full_jump_height, 3.0, "a jump out of the water rises its full height (px)")
 	check(not swam, "and never takes a stroke")
 	# The pit under the surface: water to the spikes, and the spikes still bite.
-	var pit := Vector2i(27, 20)
+	var pit := Vector2i(23, 28)
 	check(tide.has_point(Vector2(pit) * Room.TILE + Vector2(8, 8)), "the spike pit is full of water")
 	p.max_hp = 999
 	p.hp = 999

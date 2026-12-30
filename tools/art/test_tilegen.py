@@ -2632,6 +2632,25 @@ def test_vorrhallow_stands_before_the_dwarf_kings():
     assert stone < king * 0.75, f"the near stone ({stone:.0f}) stands a step under the kings ({king:.0f})"
 
 
+def test_one_light_lies_in_the_still_mist():
+    # Bible 12.270 (pass 847): the far layer was one blue from side to side. The mist has one lit place now, and
+    # the kings and the pillars before it are darker. (The light out, warm, or as dim as the kings fails this.)
+    weigh = np.array([0.299, 0.587, 0.114])
+    sky = np.array(tg.vorrhallow_far()).astype(int)[..., :3]
+    luma = sky @ weigh
+    cx, cy, rx, ry = (v * tg.D for v in tg.STILL_LIGHT)
+    heart = luma[cy - ry // 3:cy + ry // 3, cx - rx // 4:cx + rx // 4]
+    away = luma[cy - ry // 3:cy + ry // 3, :rx // 3]
+    assert np.median(heart) > 2.5 * np.median(away), f"the light is {np.median(heart):.0f} in a mist of {np.median(away):.0f}"
+    assert (luma > 130).mean() < 0.2, "it is one place, not the whole sky"
+    red = sky[cy - ry // 3:cy + ry // 3, cx - rx // 4:cx + rx // 4].reshape(-1, 3).mean(0)
+    assert red[2] > red[0], f"its light is cold ({red.round()})"
+    ridge = np.array(tg.ridge("vorrhallow")).astype(int)
+    assert np.median(heart) > 1.5 * np.percentile((ridge[..., :3] @ weigh)[ridge[..., 3] > 0], 90), "the kings stand dark on it"
+    seam = np.abs(luma[:, 0] - luma[:, -1]).mean()
+    assert seam < 12, f"the sky's two ends differ by {seam:.0f}"
+
+
 def test_vorrhallows_glass_comes_to_a_point():
     # Bible 12.269: the picture's key had eaten the tips of the west pillar's shards, which left them cut flat.
     a = np.array(tg.vorrhallow_mid())[:: tg.D, :: tg.D, 3] > 0

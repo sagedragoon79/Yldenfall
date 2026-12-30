@@ -3175,8 +3175,29 @@ BACK_PILLARS = ((46, 20, 196), (150, 15, 232), (262, 23, 180), (372, 14, 262), (
 BACK_TONES = ("sky-2", "night-1", "sky-0")     # lit edge, face, shaded side
 
 
+# The one lit place in the drowned hall's mist (design bible 12.270, pass 847), after 12.268: its
+# middle and its reach, in world pixels, and its tones from the mist's own up to its heart.
+STILL_LIGHT = (318, 186, 170, 128)
+STILL_LIGHT_TONES = ("sky-3", "sky-4", "sky-5", "sky-6")
+
+
+def still_light(img):
+    """Lays the light into a still sky, in whole steps with the mist's own slow edges."""
+    wide, tall = BG_W // D, BG_H // D
+    cx, cy, rx, ry = STILL_LIGHT
+    y, x = np.mgrid[0:tall, 0:wide]
+    bank = 0.7 * crag.noise(wide, tall, 90, 9, 847) + 0.3 * crag.noise(wide, tall, 26, 4, 848)
+    glow = np.exp(-((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2) + (bank - 0.5) * 0.42
+    step = np.floor(np.clip(glow, 0, 0.999) * (len(STILL_LIGHT_TONES) + 1)).astype(int)
+    a = np.array(img)
+    small = a[::D, ::D].copy()
+    for i, name in enumerate(STILL_LIGHT_TONES):
+        small[step == i + 1] = c(name)
+    return Image.fromarray(small.repeat(D, 0).repeat(D, 1), "RGBA")
+
+
 def vorrhallow_far():
-    img = still_mist("sky-0", "sky-2", 61)
+    img = still_light(still_mist("sky-0", "sky-2", 61))
     rng = random.Random(61)
     lit, face, shade = (c(n) for n in BACK_TONES)
     for cx, half, top in BACK_PILLARS:

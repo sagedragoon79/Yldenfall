@@ -662,6 +662,10 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(GreatScale.new(), pos)
 		"still_flood":
 			_spawn(StillFlood.new(), pos)
+		"still_mere":
+			var mere := StillMere.new()
+			mere.wide = size_tiles.x * TILE
+			_spawn(mere, pos)
 		"kings_throne":
 			_spawn(KingsThrone.new(), pos)
 		"hung_shard":

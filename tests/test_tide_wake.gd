@@ -4,7 +4,7 @@ extends TestSuite
 ## while it moves), and the water darkens toward the floor in dithered steps.
 
 
-func _hall(at := Vector2i(10, 19)) -> World:
+func _hall(at := Vector2i(15, 27)) -> World:
 	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(at.x, at.y))
 	for c in w.room.get_children():
 		if c is Enemy:
@@ -94,7 +94,7 @@ func test_nothing_out_of_the_water_makes_a_wake() -> void:
 
 
 func test_a_foe_wading_breaks_the_surface_too() -> void:
-	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(4, 15))
+	var w := make_world({}, "vorrhallow/flooded_hall", cell_feet(13, 25))
 	await frames(10)
 	var tide: Tide = w.room.tide
 	var foe: Enemy = null
@@ -138,7 +138,7 @@ func test_spikes_under_the_water_keep_their_rim() -> void:
 	# A cluster out of the water is the spikes' own business.
 	var dry := Spikes.new()
 	w.room.add_child(dry)
-	dry.global_position = Vector2(cell_feet(10, 10))
+	dry.global_position = Vector2(cell_feet(15, 18))
 	await frames(2)
 	check(tide.sunk_spikes().size() == in_pit, "a cluster above the water is not the water's to draw")
 	# One set down in the water later (a pit that opens) is found.

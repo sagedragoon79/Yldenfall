@@ -1,12 +1,15 @@
 extends TestSuite
-## The Flooded Hall (pass 587, bible 12.74): the grade after pass 585 named it
-## among the rooms that read as rectangular boxes, "flat ceilings, straight
-## walls and one thick tile border", with the chest on a thin table as in
-## nearly every room. The hall's two bays are vaulted, the east one has fallen
-## in, and the fallen vault lies in a heap under the hole with the chest on it.
+## The Flooded Hall, the dwarves' Hall of Audience (pass 847, bible 12.270; vaulted since pass
+## 587, 12.74). The pass 846 grade called it the weakest frame: "one narrow blue-violet band",
+## the water a thin strip, both kings cropped by the vault, nothing to lead the eye. It fills
+## the view under one great vault now, the first king stands whole before the light in the
+## mist, and the flood reaches back to his feet.
 
+const ID := "vorrhallow/flooded_hall"
 const HALL := "res://levels/vorrhallow/flooded_hall.room"
-const BAYS := [Vector2i(10, 28), Vector2i(31, 49)]
+## The whole king in assets/bg/vorrhallow_ridge.png, in the layer's world px: his crown's
+## top, his feet and his sides.
+const KING := Rect2(140, 190, 230, 322)
 
 
 func _grid() -> Array[String]:
@@ -20,83 +23,131 @@ func _grid() -> Array[String]:
 ## The first open row under the ceiling in column x.
 func _underside(grid: Array[String], x: int) -> int:
 	var y := 0
-	while y < grid.size() and grid[y][x] == "#":
+	while y < grid.size() and grid[y][x] in "#`'":
 		y += 1
 	return y
 
 
-func test_the_hall_is_vaulted_and_the_east_vault_has_fallen() -> void:
+func test_one_great_vault_stands_over_the_hall_and_its_east_side_has_fallen() -> void:
 	var grid := _grid()
-	var heights := {}
-	for x in range(BAYS[0].x, BAYS[1].y + 1):
-		heights[_underside(grid, x)] = true
-	check(heights.size() >= 6, "the ceiling's underside steps at six heights or more (%s)" % [heights.keys()])
-	var bay: Vector2i = BAYS[0]
-	var mid := (bay.x + bay.y) / 2
-	check(_underside(grid, mid) <= _underside(grid, bay.x) - 3 and _underside(grid, mid) <= _underside(grid, bay.y) - 3,
-		"the west bay rises to its crown (%d at the middle, %d and %d at its feet)" % [_underside(grid, mid), _underside(grid, bay.x), _underside(grid, bay.y)])
-	check(_underside(grid, BAYS[1].x) >= 5 and _underside(grid, BAYS[1].y) >= 5, "the east bay springs low from its pillars too")
-	# The hole: open to the top row of rock over five columns or more.
+	check(grid.size() == 34 and grid[0].length() == 60, "the hall fills the view (%d by %d)" % [grid[0].length(), grid.size()])
+	check(_underside(grid, 3) >= 20 and _underside(grid, 56) >= 20, "you come in by a low way at either side")
+	var high := 0
+	for x in 60:
+		if _underside(grid, x) <= 6:
+			high += 1
+	check(high >= 24, "and the vault opens over you, 24 columns or more of it up to row 6 (%d)" % high)
 	var hole: Array[int] = []
-	for x in range(BAYS[1].x, BAYS[1].y + 1):
-		if _underside(grid, x) <= 2:
+	for x in range(1, 59):
+		if grid[1][x] == ".":
 			hole.append(x)
-	check(hole.size() >= 5, "the east vault has fallen in (open to row 2 over %s)" % [hole])
-	var holed_through := 0
-	for x: int in hole:
-		check(grid[0][x] == "#", "the room's top row still stands over the hole (%d)" % x)
-		if _underside(grid, x) == 1:
-			holed_through += 1
-	check(holed_through >= 3, "and up to the room's top row in places (%d)" % holed_through)
-	var jagged := {}
-	for x: int in hole:
-		jagged[_underside(grid, x)] = true
-	check(jagged.size() >= 2, "its edge is broken, not ruled (%s)" % [jagged.keys()])
-	var hanging := false
-	for x in range(hole.max() + 1, BAYS[1].y):
-		if _underside(grid, x) >= _underside(grid, x - 1) + 3 and _underside(grid, x) >= _underside(grid, x + 1) + 2:
-			hanging = true
-	check(hanging, "a broken voussoir hangs at the hole's east edge")
-	# Each pillar has a capital and a broken foot.
-	for p: Vector2i in [Vector2i(8, 9), Vector2i(50, 51)]:
-		check(grid[4][p.x - 1] == "#" and grid[4][p.y + 1] == "#", "the pillar at %d has a capital" % p.x)
-		var foot_a := p.x
-		var foot_b := p.y
-		var ya := 4
-		while grid[ya][foot_a] == "#":
-			ya += 1
-		var yb := 4
-		while grid[yb][foot_b] == "#":
-			yb += 1
-		check(ya != yb, "and its foot is broken off unevenly (%d, %d)" % [ya, yb])
+	check(hole.size() >= 4 and hole.min() > 30, "its east side has fallen in, up to the top row of rock (%s)" % [hole])
+	# The broken side is lower and rougher than the whole one: it does not mirror it.
+	var same := 0
+	for k in 20:
+		if _underside(grid, 10 + k) == _underside(grid, 49 - k):
+			same += 1
+	check(same <= 6, "the two sides are not one shape (%d of 20 alike)" % same)
+
+
+func test_the_first_king_stands_whole_under_the_vault() -> void:
+	var grid := _grid()
+	var at := KING.position + Vector2(Backdrop.room_shift(ID, "ridge"), Backdrop.OFFSET.y)
+	var hidden := 0
+	for x in range(floori(at.x / Room.TILE), ceili((at.x + KING.size.x) / Room.TILE)):
+		for y in range(floori(at.y / Room.TILE), 23):
+			if grid[y][x] in "#`'":
+				hidden += 1
+	check(hidden == 0, "no stone stands over him, crown to hammer (%d cells)" % hidden)
+	check(absf(at.x + KING.size.x * 0.5 - 480.0) < 48.0, "he is the middle of the room (x %.0f)" % (at.x + KING.size.x * 0.5))
+	# The near pillars stand to either side of him: nothing of theirs is before him.
+	var mid := (load("res://assets/bg/vorrhallow_mid.png") as Texture2D).get_image()
+	var per := mid.get_width() / Backdrop.SIZE.x
+	var before := 0
+	for x in range(int(at.x) + 24, int(at.x + KING.size.x) - 24, 2):
+		var lx := fposmod(x - Backdrop.room_shift(ID, "mid"), Backdrop.SIZE.x)
+		for y in range(int(KING.position.y), int(KING.end.y), 4):
+			if mid.get_pixel(int(lx * per), int(y * per)).a > 0.5:
+				before += 1
+	check(before == 0, "no pillar stands before him (%d samples)" % before)
+	# The light in the mist is behind his head: paler there than at the hall's west wall.
+	var far := (load("res://assets/bg/vorrhallow_far.png") as Texture2D).get_image()
+	var lit := 0.0
+	var dim := 0.0
+	for k in 40:
+		var y := int((KING.position.y + k) * per)
+		lit += far.get_pixel(int(fposmod(at.x + 10.0 - Backdrop.room_shift(ID, "far"), Backdrop.SIZE.x) * per), y).get_luminance()
+		dim += far.get_pixel(int(fposmod(930.0 - Backdrop.room_shift(ID, "far"), Backdrop.SIZE.x) * per), y).get_luminance()
+	check(lit > dim * 2.0, "the mist's one light is behind him (%.2f, and %.2f at the wall)" % [lit / 40, dim / 40])
+
+
+func test_the_flood_reaches_back_to_his_feet() -> void:
+	var w := make_world({}, ID)
+	await frames(3)
+	var mere: StillMere = null
+	for c in w.room.get_children():
+		if c is StillMere:
+			mere = c
+	if not check(mere != null, "the hall has its mere"):
+		return
+	var b := mere.box()
+	check(is_equal_approx(b.size.x, w.room.size_tiles.x * Room.TILE), "it runs from wall to wall (%.0f)" % b.size.x)
+	check(b.size.y >= 4 * Room.TILE, "and is deeper than the walk's water by far (%.0f px)" % b.size.y)
+	check(is_equal_approx(mere.position.y, (w.room.tide.row + 1) * Room.TILE), "it rises from the floor you wade on")
+	check(mere.z_index < 0 and mere.z_index > -50, "behind everyone, before the backdrop")
+	# Its value: paler than what hangs behind it, palest far off, in flat steps.
+	var steps := {}
+	var falling := true
+	for i in int(StillMere.RISE / StillMere.STRIP):
+		steps[StillMere.tone(i)] = true
+		falling = falling and (i == 0 or StillMere.tone(i).get_luminance() <= StillMere.tone(i - 1).get_luminance())
+	check(falling and steps.size() == StillMere.TONES, "from the far shore it darkens toward you in %d steps (%d)" % [StillMere.TONES, steps.size()])
+	check(StillMere.NEAR.get_luminance() > Backdrop.haze_for("vorrhallow").get_luminance() * 2.0, "and is well over the hall's dark")
+	# Still at the far shore, swaying at the near one, in whole pixels, never the same all through.
+	var moved := false
+	var whole := true
+	check(StillMere.sway(0, 1.3) == 0.0 and StillMere.sway(0, 4.1) == 0.0, "the far shore is still")
+	for k in 50:
+		moved = moved or StillMere.sway(18, k * 0.2) != StillMere.sway(18, 0.0)
+		whole = whole and is_equal_approx(fmod(StillMere.sway(18, k * 0.2), 1.0), 0.0)
+	check(moved and whole, "the near mirror sways by whole pixels")
+	for d in StillMere.dashes(3.0):
+		if not (d.position.y >= -StillMere.RISE and d.end.y <= 0.0):
+			check(false, "a dash of light lies off the water (%s)" % d)
+	# The Stillstone holds it, and it goes with the tide.
+	TimeStop.start(1.0)
+	var held := mere._t
+	await frames(5)
+	check(is_equal_approx(mere._t, held), "the Stillstone holds its sway")
+	TimeStop.reset()
+	await frames(3)
+	check(mere._t > held, "and lets it go")
+	GameState.set_flag(Tide.DRAIN_FLAG)
+	await frames(2)
+	check(not mere.visible, "once Thane Vorrund is at rest it is gone")
+	GameState.data.flags.erase(Tide.DRAIN_FLAG)
 
 
 func test_the_fallen_vault_lies_under_the_hole_with_the_chest_on_it() -> void:
 	var grid := _grid()
-	var hole: Array[int] = []
-	for x in range(BAYS[1].x, BAYS[1].y + 1):
-		if _underside(grid, x) <= 2:
-			hole.append(x)
 	var heap: Array[int] = []
-	for x in range(1, grid[0].length() - 1):
-		if x > 20 and grid[18][x] in "#/\\":
+	for x in range(30, 58):
+		if grid[26][x] in "#/\\":
 			heap.append(x)
-	check(heap.size() >= 5, "a heap stands in the water (%s)" % [heap])
-	if heap.is_empty() or hole.is_empty():
-		return
-	check(heap.min() >= hole.min() - 2 and heap.max() <= hole.max() + 1, "right under the hole (%s under %s)" % [heap, hole])
+	check(heap.size() >= 5 and heap.min() >= 38 and heap.max() <= 50, "a heap stands in the water, under the fallen side (%s)" % [heap])
 	var chest := Vector2i(-1, -1)
 	for y in grid.size():
 		var x := grid[y].find("$")
 		if x >= 0:
 			chest = Vector2i(x, y)
-	check(chest == Vector2i(40, 15), "the chest has not moved (%s), so it is not new to collect again" % chest)
-	check(grid[chest.y + 1][chest.x] == "#", "it stands on the heap's stone")
+	check(chest == Vector2i(45, 23), "the chest is on its top (%s)" % chest)
+	check(grid[chest.y + 1][chest.x] == "#", "on the heap's stone")
+	check(GameState.MOVED_PICKUPS.get("vorrhallow/flooded_hall:40,15") == "vorrhallow/flooded_hall:%d,%d" % [chest.x, chest.y],
+		"and a save that opened it at its old place does not find it again")
 	var planks := 0
 	for row: String in grid:
 		planks += row.count("-")
 	check(planks == 0, "the hall has no thin table (%d plank cells)" % planks)
-	check(grid[19].count("#") <= 9, "and the heap leaves the water most of the floor (%d cells of rock in it)" % grid[19].count("#"))
 	# Walked for real: out of the water and up the heap to the chest, no jump.
 	var w := make_world({}, "vorrhallow/flooded_hall")
 	await frames(3)
@@ -104,18 +155,18 @@ func test_the_fallen_vault_lies_under_the_hole_with_the_chest_on_it() -> void:
 		e.queue_free()
 	await frames(2)
 	var p := w.player
-	p.global_position = cell_feet(31, 19)
+	p.global_position = cell_feet(39, 27)
 	p.velocity = Vector2.ZERO
 	await frames(10)
 	var from_y := p.global_position.y
 	p.input.move_x = 1
 	var steps := 0
-	while p.global_position.x < 40 * Room.TILE + 4 and steps < 400:
+	while p.global_position.x < 45 * Room.TILE + 4 and steps < 400:
 		await frames(1)
 		steps += 1
 	p.input.move_x = 0
 	await frames(10)
-	check(p.global_position.x >= 40 * Room.TILE, "a walk east out of the water reaches the chest (x %.0f after %d frames)" % [p.global_position.x, steps])
+	check(p.global_position.x >= 45 * Room.TILE, "a walk east out of the water reaches the chest (x %.0f after %d frames)" % [p.global_position.x, steps])
 	check_near(from_y - p.global_position.y, 4.0 * Room.TILE, 2.0, "four tiles up, by the heap's slope alone")
 	check(p.is_on_floor(), "standing on it")
 	w.queue_free()
