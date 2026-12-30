@@ -12,6 +12,10 @@ uniform vec3 haze : source_color = vec3(0.0);
 // the layer, between MIST_FROM and MIST_TO of its height. Equal to `fade` (the
 // default, any negative value) leaves the layer one fade top to bottom.
 uniform float mist = -1.0;
+// A far bolt behind the layer (design bible 12.268): its light lies on what is already
+// pale, so the break in the storm flares and the cloud over it stays dark.
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+const vec3 BOLT = vec3(0.44, 0.5, 0.58);
 const float MIST_FROM = 0.3;
 const float MIST_TO = 0.8;
 // The mist's band is quantised to this many steps and dithered between them
@@ -48,5 +52,6 @@ void fragment() {
 		f = mix(fade, mist, t);
 	}
 	rgb = mix(rgb, haze, f);
+	rgb += BOLT * lum * flash;
 	COLOR = vec4(rgb, col.a);
 }

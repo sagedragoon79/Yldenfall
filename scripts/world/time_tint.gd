@@ -19,7 +19,7 @@ const NEUTRAL := Color.WHITE
 ## contrast ratios untouched, so foes, hazards and telegraphs keep their pop.
 const GRADE := {
 	"hearthroot": Color(1.0, 0.955, 0.86),
-	"spires": Color(1.0, 0.955, 0.86),
+	"spires": Color(0.95, 0.96, 0.99),
 	"heartwood": Color(0.93, 1.0, 0.92),
 	"boughs": Color(0.93, 1.0, 0.92),
 	"haar": Color(0.90, 0.955, 1.0),

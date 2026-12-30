@@ -265,6 +265,26 @@ def storm_isles():
     return im
 
 
+def bearer():
+    """The Bridge Bearer of the Fallen Bridge (bridge_bearer.gd): the statue that held up the span, and what is left of it in its hands."""
+    im = Image.new("RGBA", (464, 576), KEY)
+    d = ImageDraw.Draw(im)
+    stone, dark, span = (120, 116, 140, 255), (84, 80, 104, 255), (146, 140, 158, 255)
+    d.polygon([(118, 575), (128, 520), (160, 500), (304, 500), (336, 520), (346, 575)], fill=dark)     # the plinth
+    d.polygon([(186, 214), (278, 214), (270, 320), (300, 506), (164, 506), (194, 320)], fill=stone)     # the robe
+    for side in (-1, 1):
+        def at(x, y):
+            return (232 + side * x, y)
+        d.line([at(38, 224), at(92, 178), at(108, 88)], fill=stone, width=34, joint="curve")             # an arm
+        d.polygon([at(30, 214), at(84, 190), at(104, 226), at(66, 300), at(40, 280)], fill=dark)         # its hanging sleeve
+        d.polygon([at(86, 92), at(134, 92), at(142, 76), at(82, 76)], fill=stone)                         # its open hand
+    d.polygon([(60, 78), (182, 78), (170, 58), (178, 40), (150, 34), (140, 12), (112, 22), (84, 6), (66, 34), (38, 44)], fill=span)
+    d.polygon([(286, 78), (396, 78), (424, 52), (400, 40), (388, 18), (356, 28), (330, 14), (312, 44), (296, 50)], fill=span)
+    d.ellipse((206, 140, 258, 212), fill=stone)                                                           # the bowed head
+    d.polygon([(204, 172), (210, 128), (232, 96), (254, 128), (260, 172)], fill=dark)                     # its tall leaf hood
+    return im
+
+
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
@@ -280,6 +300,16 @@ def amber():
 
 
 SPECS = {
+    "bridge_bearer": (bearer,
+        "One colossal ancient weathered stone statue, a robed elven bearer standing upright and facing the viewer, painted exactly over the blockout. "
+        "Its two arms are raised high, one on each side, with bent elbows and open palms turned up. "
+        "On each palm rests one broken lump of a fallen stone bridge: a jagged stub of a carved arch with cracked blocks and a torn, uneven top. Between the two lumps there is a wide empty gap of background. "
+        "The statue's head is bowed under a tall pointed leaf-shaped stone hood, and its calm face is worn smooth. "
+        "Long heavy sleeves hang from its forearms, and its robe falls in a few deep straight folds to a cracked stepped plinth. "
+        "Long cracks run down the robe, one shoulder is chipped away, and a few thin dead roots and dark moss cling to the plinth. "
+        "Everything is one cold blue-grey stone. Large calm shapes, clear light on the upper left planes and deep shade on the right. "
+        "Nothing glows. Nothing floats in the air beside it." + KEYED + STYLE.replace("No people, no text.", "No living people, no text."),
+        "blockout at final size on a flat magenta key: keep the exact outline and size of the statue, its two raised arms, the two broken lumps of bridge on its palms (palest), the hood and sleeves and plinth (darkest), and paint the finished statue over it"),
     "storm_spires": (storm_spires,
         "The ruined lightning temple-city of ancient elves on storm-torn mountain crags, a wide side-scroller parallax layer, painted exactly over the blockout. "
         "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale dusty mauve, the middle is mid violet-plum, the nearest is very dark plum. "

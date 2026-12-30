@@ -2132,3 +2132,5 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-30,generate-image-v2,scenery/storm_isles/paint,?,queued 752041e5-e7e4-4587-b1dc-5c4efda5e942,"storm_isles, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/storm_spires/paint,25.0 generations,"done 511f10ab-f99c-4069-bb6a-11fc6ad2b77d, 1 image(s)","storm_spires, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/storm_isles/paint,25.0 generations,"done 752041e5-e7e4-4587-b1dc-5c4efda5e942, 1 image(s)","storm_isles, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/bridge_bearer/paint,?,queued 455845b2-51d8-4fd0-828d-7c0a796b680c,"bridge_bearer, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/bridge_bearer/paint,25.0 generations,"done 455845b2-51d8-4fd0-828d-7c0a796b680c, 1 image(s)","bridge_bearer, over a blockout on a magenta key. Subscription generations"

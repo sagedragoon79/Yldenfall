@@ -3040,8 +3040,8 @@ def boughs_mid():
 # were the brightest marks in the room: the grade (pass 580) read the fight frame as
 # noisy, three white ropes hanging behind the foes. A far bolt is now a dim violet
 # thread, darker than anything a foe or a tell is drawn with.
-FAR_BOLT = "crystal-4"
-FAR_BOLT_GLOW = "crystal-3"
+FAR_BOLT = "night-5"
+FAR_BOLT_GLOW = "night-4"
 FAR_BOLT_GLOW_ALPHA = 90
 
 
@@ -3093,37 +3093,43 @@ def deal_habits(rng, n, habits):
     return out[:n]
 
 
-SPIRES_SKY = ("night-0", "crystal-1")
-SPIRES_CLOUD = ("crystal-2", "crystal-1", "night-1")
+# The storm sky (design bible 12.268, pass 845): dark cloud over one long pale, cold break along
+# the horizon, so the spires, the islands and the bolts stand against light. It was one wine-brown
+# from top to foot, the value of everything in front of it.
+SPIRES_SKY = ("night-0", "night-1", "stone-2", "slate-2", "slate-4", "slate-5")
+SPIRES_CLOUD = ("stone-2", "night-1", "night-0")
+SPIRES_BREAK = (452, 118)      # the canvas row the break lies on, and how far it reaches from there
+SPIRES_BRIGHT = (0.21, 0.71)   # where along the layer it is widest open
+
+
+def storm_break():
+    """How open the storm is over the canvas: 0 shut, 1 the pale heart of the break."""
+    x = np.arange(BG_W)[None, :] / BG_W
+    y = np.arange(BG_H)[:, None]
+    row, reach = SPIRES_BREAK
+    line = row + 26 * np.sin(math.tau * (x + 0.1)) + 14 * np.sin(math.tau * (3 * x + 0.35))
+    bright = sum(np.exp(-((np.abs(x - at + 0.5) % 1.0 - 0.5) / 0.13) ** 2) for at in SPIRES_BRIGHT)
+    off = (y - line) / (reach * (0.72 + 0.5 * bright))
+    return (0.62 + 0.38 * np.clip(bright, 0, 1)) * np.exp(-off ** 2)
 
 
 def spires_far():
-    img = Image.new("RGBA", (BG_W, BG_H), c("crystal-1"))
-    # A step darker than it was (night-1 to crystal-2, pass 584): the storm sky is the
-    # ground the fight is read against, so it stays below the play field's values.
+    n = len(SPIRES_SKY)
     # In torn bands, not a grain of single pixels (12.228).
-    ramp = gradient_ramp(*SPIRES_SKY)
-    n = len(ramp)
     drift = sum(weight * crag.noise(BG_W, BG_H, wide * D, tall * D, 510 + k)
-                for k, (weight, wide, tall) in enumerate(((0.52, 110, 20), (0.28, 34, 7), (0.2, 9, 3))))
-    level = np.arange(BG_H)[:, None] / (BG_H - 1) * n - 0.5 + (drift - 0.5) * 2.2
+                for k, (weight, wide, tall) in enumerate(((0.5, 120, 16), (0.3, 40, 6), (0.2, 11, 3))))
+    level = 0.35 + storm_break() * (n - 1) + (drift - 0.5) * 3.0
     sky = crag.gather(np.clip(np.round(level), 0, n - 1).astype(int), n, 1, 2)
-    img = Image.fromarray(np.array([c(name) for name in ramp], np.uint8)[sky], "RGBA")
+    img = Image.fromarray(np.array([c(name) for name in SPIRES_SKY], np.uint8)[sky], "RGBA")
     rng = random.Random(51)
-    # Storm banks rolling across a violet sky, a step darker with it.
-    for _ in range(12):
-        cloud(img, rng.randrange(BG_W), rng.randrange(80, 460) * D, rng.randrange(60, 130) * D, rng.randrange(26, 54) * D, rng,
+    # Storm banks hang over the break, never in it.
+    for _ in range(11):
+        cloud(img, rng.randrange(BG_W), rng.randrange(60, 156) * D, rng.randrange(60, 130) * D, rng.randrange(24, 46) * D, rng,
               top=SPIRES_CLOUD[0], body=SPIRES_CLOUD[1], shade=SPIRES_CLOUD[2])
-    for _ in range(3):
-        x = rng.randrange(BG_W)
-        lightning(img, x, rng.randrange(60, 160) * D, rng.randrange(260, 400) * D, rng)
-    # The far spires of the Tree's crown, faint against the storm.
-    # Few and stout, with one fork each time: finer twigs crossed into a web of hairlines.
-    for k in range(4):
-        x0 = int((k + rng.uniform(0.2, 0.8)) * BG_W / 4)
-        dead_limb(img, x0, BG_H, rng.randrange(260, 420) * D, rng.randrange(12, 20) * D,
-                  -math.pi / 2 + rng.uniform(-0.3, 0.3), "night-1", rng, forks=1)
-    far_motes(img, rng, ["crystal-2", "sky-2", "gold-3"], glows=5)
+    # A bolt falls into each of the break's open places, out of the bank over it.
+    for at in SPIRES_BRIGHT:
+        lightning(img, int(at * BG_W) + rng.randrange(-20, 20) * D, rng.randrange(90, 110) * D, rng.randrange(230, 250) * D, rng)
+    far_motes(img, rng, ["stone-3", "slate-3", "gold-3"], glows=3)
     return img
 
 
@@ -3807,7 +3813,7 @@ ISLES_VALUE = 0.66
 STORM_LIGHTEST = 130           # no channel of the ridge reaches this
 ISLES_LIGHTEST = 70            # nor of the islands this: they sit under the play keels' lit face (12.170)
 ISLES_DARKEST = 28             # and none is outlined in the play layer's near-black
-STORM_HAZE = (170, "night-2")  # a tone over this is the haze between the planes, a violet the rock never is
+STORM_HAZE = (170, "slate-3")  # a tone over this is the mist between the planes: pale and cold, so a spire stands dark on it (12.268)
 STORM_NEAR = (290, 52)         # the near plane starts under this picture row, where a patch's value first falls to this
 STORM_RAMPS = ("night", "crystal", "stone")
 # The slit windows that still hold the works' charge: boxes in the picture, lit where the paint is under a value.

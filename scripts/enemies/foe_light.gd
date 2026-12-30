@@ -113,7 +113,7 @@ const KEYS := {
 ## is multiplied this far toward the light's own hue. A fourth number is the share of the sink
 ## it takes (`sink_share`), where the haze is the one color it must not turn.
 const GUARDIANS := {
-	"skyrend": [1.35, 0.85, 0.5],
+	"skyrend": [1.35, 0.8, 0.5],  # 0.85 while the storm was brown and its light took off some of the blue (12.268)
 	"snapcrown": [1.25, 0.9, 0.35],
 	"drowned_warden": [1.35, 1.45, 0.4],  # on a sheet, not in parts (12.219): the fill took his verdigris to mint
 	"gloamweaver": [1.45, 1.7, 0.5],  # on a sheet (12.220): the fill took her dark body back to the fog's grey

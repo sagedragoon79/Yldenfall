@@ -2031,13 +2031,13 @@ included, as the player sees them.
   always telegraph (section 7).
 - The scarf and hair are secondary motion driven by code (verlet chain), not hand-animated, so they react to real movement.
 
-### 12.5 Parallax
+### 12.5 Parallax (the Spires' haze is cold since pass 845, 12.268)
 
 4 to 6 layers per zone: sky or deep background, far silhouette, mid background, gameplay tiles, foreground decor, foreground silhouettes. Plus particle layers (spores, mist, rain, leaves): most are the code `Motes` field, but Carillon's rain is a tiled PixelLab sheet in two parallax layers (`SheetRain`, 12.5-adjacent note under Carillon in 4.x; pass 498).
 
 **Atmospheric perspective (pass 501):** the two painted parallax layers (`<zone>_far.png`, `<zone>_mid.png`) are pushed back by a canvas shader (`shaders/atmosphere.gdshader`, applied in `Backdrop`), not by repainting the art. Each layer's colour is pulled toward grey (`desat`) and then toward the dark zone haze (`fade`, toward `night-1`), lowering its saturation and contrast so the lit gameplay tiles — bright, and rim-shaded by `EdgeShade` — stand clear of the busy backdrop instead of sharing its value and saturation. The further-back layer recedes harder: `far` (desat 0.55, fade 0.5) sits deeper than `mid` (desat 0.3, fade 0.24). The effect is GPU-only with no per-frame CPU cost; the maths live in `Backdrop.haze_color()`, which mirrors the shader and the tests drive. This fixes the "depth collapse / tile repetition" grade defect (trunks, mid platforms and the play layer reading at one depth).
 
-**Per-zone fog colour (pass 505):** the haze each zone fades into is its own, not one shared night (`Backdrop.ZONE_HAZE`, keyed by zone, with `HAZE` = `night-1` as the fallback for the gym and any new zone). Each colour is a low shade of the zone's dominant master-palette hue blended halfway toward `night-1`: tinted so the zone reads with its own atmosphere, anchored to the shared night so the zones still cohere. The families are warm hearths (Hearthroot, the Spires), green woods (Heartwood, the High Boughs), cold spring-blue (the Haar, the Sunken Spring), crystal violet (the Evercrown, Vorrhallow) and bare grey stone (the Tower, the Trials). `Backdrop.haze_for(zone)` resolves it and `atmos_material` carries it into the shader; the colours are computed from `tools/art/palette.py`, so a palette change there must be mirrored in `ZONE_HAZE`. This is the "distance fog that fades parallax toward each zone's fog colour" half of Sean's 2026-11-07 lighting/depth request and lifts zone-to-zone identity; the per-zone whole-scene colour grade followed in pass 507 (12.9), room light sources in pass 509 (12.10), foreground silhouette layers in pass 510 (12.11), a distant ridge layer — the "more parallax layers" piece — in pass 511 (12.12) and volumetric light shafts — the "windows / light sources" piece — in pass 518 (12.17); rim light on figures from that request remains for a later pass (parked for a watched session, 12.12).
+**Per-zone fog colour (pass 505):** the haze each zone fades into is its own, not one shared night (`Backdrop.ZONE_HAZE`, keyed by zone, with `HAZE` = `night-1` as the fallback for the gym and any new zone). Each colour is a low shade of the zone's dominant master-palette hue blended halfway toward `night-1`: tinted so the zone reads with its own atmosphere, anchored to the shared night so the zones still cohere. The families are warm hearths (Hearthroot; the Spires too until pass 845), green woods (Heartwood, the High Boughs), cold spring-blue (the Haar, the Sunken Spring), crystal violet (the Evercrown, Vorrhallow) and bare grey stone (the Tower, the Trials). `Backdrop.haze_for(zone)` resolves it and `atmos_material` carries it into the shader; the colours are computed from `tools/art/palette.py`, so a palette change there must be mirrored in `ZONE_HAZE`. This is the "distance fog that fades parallax toward each zone's fog colour" half of Sean's 2026-11-07 lighting/depth request and lifts zone-to-zone identity; the per-zone whole-scene colour grade followed in pass 507 (12.9), room light sources in pass 509 (12.10), foreground silhouette layers in pass 510 (12.11), a distant ridge layer — the "more parallax layers" piece — in pass 511 (12.12) and volumetric light shafts — the "windows / light sources" piece — in pass 518 (12.17); rim light on figures from that request remains for a later pass (parked for a watched session, 12.12).
 
 **Easing the murkiest zones (pass 513):** the two murkiest zones — the Haar and the Sunken Spring — were read by the independent grade as a low-contrast grey-green / grey-teal where the play field and backdrop merged (a consequence of their dark fog, the darkest of the ten). Their `ZONE_HAZE` entries are desaturated toward neutral (the Haar from a saturated dark blue to a paler slate, the Sunken likewise), so the backdrop recedes as a paler mist and separates from the dark play field. Luminance rises while the HSV value stays under the `.v < 0.4` dark-tone cap and the colour keeps its cool-blue lean, so the night mood holds. Only the backdrop layers carry the haze; the tiles, hazards and foes are drawn in front of it and keep their contrast, so combat readability is untouched by construction. This is the ZONE_HAZE (backdrop) half of the queued "tile-vs-backdrop value collapse in the murkiest zones" concern; the play-field half — warming those two zones' tiles from cool stone to warm umber — followed in pass 524 (12.22).
 
@@ -2064,11 +2064,11 @@ A zone's atlas (`tools/art/tilegen.py`) holds one tile per blob autotile mask, e
 
 Code-first and deterministic: rows 0–6 of every atlas are unchanged (only the new row 7 is added), no art is repainted, and the selection is a pure hash of the cell. `tools/art/test_tilegen.py` guards the variant row and that the variants differ and darken correctly; `tests/test_tileset_factory.gd` guards the scatter, the depth tiers and that every variant coord is a real tile in the built atlas.
 
-### 12.9 Per-zone colour grade (pass 507)
+### 12.9 Per-zone colour grade (pass 507) (the Spires' grade is cold since pass 845, 12.268)
 
 The whole scene carries its zone's own cinematic colour grade — a gentle tint multiplied over the backdrop, tiles and actors alike, so a warm hearth, a cold spring and a crystal hall each read as their own light rather than one neutral world. This is the "per-zone colour grade / tint" half of Sean's 2026-11-07 lighting/depth request, the companion to the per-zone fog colour of pass 505 (12.5): where the fog recedes each zone's *distance* into its own atmosphere, the grade casts its *light* over the whole frame.
 
-`TimeTint` (the single scene `CanvasModulate`, already the Stillstone's time-stop tint) carries it. `TimeTint.GRADE` keys a grade colour by zone, in the same families as `Backdrop.ZONE_HAZE` — warm hearths (Hearthroot, the Spires), green woods (Heartwood, the High Boughs), cold spring-blue (the Haar, the Sunken Spring), crystal violet (the Evercrown, Vorrhallow) and bare grey stone (the Tower, the Trials) — with `NEUTRAL` (white, an identity multiply) for the gym and any new zone. `World` sets the tint's zone on each room change (`TimeTint.set_zone`), and it lerps toward `TimeTint.target_for(zone, stopped)`.
+`TimeTint` (the single scene `CanvasModulate`, already the Stillstone's time-stop tint) carries it. `TimeTint.GRADE` keys a grade colour by zone, in the same families as `Backdrop.ZONE_HAZE` — warm hearths (Hearthroot; the Spires took the Tower's cold stone in pass 845), green woods (Heartwood, the High Boughs), cold spring-blue (the Haar, the Sunken Spring), crystal violet (the Evercrown, Vorrhallow) and bare grey stone (the Tower, the Trials) — with `NEUTRAL` (white, an identity multiply) for the gym and any new zone. `World` sets the tint's zone on each room change (`TimeTint.set_zone`), and it lerps toward `TimeTint.target_for(zone, stopped)`.
 
 Two rules keep combat readable (Sean's standing concern):
 
@@ -2822,7 +2822,7 @@ The pass 580 grade: "tile repetition that shows the grid (the aqueduct's sandsto
 
 Only `assets/tiles/tower.png` and `assets/tiles/spires.png` are regenerated; the factory is unchanged. `tests/test_tower_plates.gd` (`test_sheets_run_longer_than_a_tile`) and `tests/test_shrine_ashlar.gd` hold it, with `tools/art/test_tilegen.py` for the joints. Not done here: the aqueduct's sandstone, whose blocks already run through the seams (12.39); what repeats there is the moss mark down a pier's face, which has one variant.
 
-### 12.71 Carillon's storm stands behind the fight (pass 584; the rain lands and the far strokes light the stone since pass 631, 12.107)
+### 12.71 Carillon's storm stands behind the fight (pass 584; the rain lands and the far strokes light the stone since pass 631, 12.107) (the storm breaks along the horizon since pass 845, 12.268)
 
 The pass 580 grade: "the Spires fight frame is noisy (thin the rain, keep lightning in the far layer, darken the sky a step)". Three things were louder than the figures.
 
@@ -3180,7 +3180,7 @@ The pass 620 grade: "copied props (one crystal cluster at several angles in the 
 
 Only `assets/decor/hearthroot.png` and `.json`, and `assets/bg/vorrhallow_far.png` and `_mid.png`, change. Judged by eye at 1x in the plaza and the flooded hall, and at 2x on a sheet of the eight nearest growths. `tests/test_decor_copies.gd` holds the decor: no piece in six rooms repeats a neighbor of its kind, a piece takes the next picture its neighbors lack, the three banners differ over more than three tenths of their outline and in the color of their cloth, and no atlas row holds one picture twice. `tools/art/test_tilegen.py` (by hand) holds the glass: the four habits differ in reach and mass, both backdrops grow all four with no two in a row alike, and the shipped backdrops are fresh.
 
-### 12.101 A zone's rooms do not share one scaffold, one island or one view (pass 625) (the Spires' far islands are three painted ones since pass 844, 12.267)
+### 12.101 A zone's rooms do not share one scaffold, one island or one view (pass 625) (the Spires' far islands are three painted ones since pass 844, 12.267) (two rooms' islands are set by hand since pass 845, 12.268)
 
 The rest of the pass 620 grade's copied props: "the same scaffold and floating island across zones" (storm ledge, Spires hit, canopy bridge, root shrine). Three causes, three fixes:
 
@@ -3261,7 +3261,7 @@ A closed chest carries all three. An opened chest carries none, so what is left 
 
 Judged by eye at 1x and 2x in `sunken/drowned_aqueduct` (the strongbox and the runestone on the east ledge, the grade's frame), `vorrhallow/flooded_hall` (the chest on the mound), `boughs/leaf_landing` (the hamper and two steles against leaves) and `heartwood/root_shrine`. `tests/test_standout.gd` checks the halo's steps, that every zone's chest is rimmed along its whole top in a tone that reads apart from its body, that an opened chest goes dull, that one glint is open at a time and visits every spot, that the spots sit on the rim, and that every stele shape is rimmed on its outline in an inlay that reads apart from its stone.
 
-### 12.107 Rain lands, and lightning lights the stone (pass 631)
+### 12.107 Rain lands, and lightning lights the stone (pass 631) (a stroke flares the break, not the whole sky, since pass 845, 12.268)
 
 The pass 625 grade: "the rain is one even overlay with no splash or wet stone, and the lightning lights nothing" (the storm ledge, the Spires hit). Carillon's rain (`SheetRain`, 12.71) is a sheet in front of the play field, so it fell past every floor without touching one, and the far layer's bolts are baked in and lit nothing. `RainLanding` (`scripts/world/rain_landing.gd`) is built by every room of a zone it rains in (`RainLanding.ZONES`: the Spires) and draws three things on the ground the rain can reach:
 
@@ -4290,7 +4290,7 @@ The ninth room rebuilt as 12.187 asks, and the first a save can rest in. The Hal
 
 Looked at 1x beside the frame from before: the skyline runs wall to wall and shows through the three rings, the Ringreader stands lit under the middle one with a banner hanging over him, and no fill is in the picture. Seen and left: the rings' upper corners are stepped (the haunch tile's drawing) where their lower corners are smooth slopes; the floor is flat and bare from the door to the dais and from the dais to the tablet; the walls under the vault are bare; the chamber's block is a plain step in the east wall. Old Hearthroot behind it stays one old screen on purpose: it is drawn through the NES filter at the old frame (12.1). Still windows in the trunk: the 51 single screens and the other rooms 23 tiles tall. `test_the_hall_of_rings_fills_the_view_and_keeps_its_map_cell` (`tests/test_rooms.gd`).
 
-### 12.197 The Fallen Bridge fills the view (pass 772)
+### 12.197 The Fallen Bridge fills the view (pass 772) (the Bridge Bearer stands in it since pass 845, 12.268)
 
 The tenth room rebuilt as 12.187 asks, and the first that was built sixty tiles wide. The Fallen Bridge (`spires/fallen_bridge`) is the great elf bridge between the Broken Shrine and Carillon, broken into floating spans a stride apart (3.3, pass 57). It was 60x23: as wide as the view and a third shorter, so a slab of brick lay over it and another under it, and the storm its sign speaks of was a strip sixteen rows deep between them.
 
@@ -4751,7 +4751,7 @@ The rule: in a zone of laid stone, no joint of the wall's field may fall on a be
 
 Judged by eye at 1x and 2x, before and after, in eleven rooms. `tests/test_stone_wall.gd`.
 
-### 12.228 The Spires' backdrop is painted (pass 806) (its ridge and islands are pictures since pass 844, 12.267; the sky stands)
+### 12.228 The Spires' backdrop is painted (pass 806) (its ridge and islands are pictures since pass 844, 12.267, and its sky is new since pass 845, 12.268)
 
 The first defect of the pass 805 grade: "backdrops are a different art style, flat hard-edged shapes behind textured foregrounds", with the Spires' striped hills named first. Their ridge was a smooth hill with contour lines ruled along it, towers shaded in a checker, and one flat black row of teeth in front.
 
@@ -5393,7 +5393,7 @@ The rule: a mist is large shapes too. Grain between two steps reads as dirt once
 
 Judged by eye at 1x and 3x beside the frames from before (`shots/pass-843-drowned-halls.png`), in all four rooms and at the height of his wave's tell. `test_the_sunken_spring_stands_before_its_drowned_halls`, `test_the_sunken_springs_painted_layers_are_fresh` and `test_still_mist_has_no_grain` in `tools/art/test_tilegen.py`, and `test_the_spring_gathers_round_the_wardens_tells` in `tests/test_warden_arena.gd`.
 
-### 12.267 Skyrend's wings are one mass, and the storm has a city in it (pass 844)
+### 12.267 Skyrend's wings are one mass, and the storm has a city in it (pass 844) (the mist and the dive's far wing changed in pass 845, 12.268)
 
 The pass 843 grade named Skyrend's dive the weakest frame. Its wings were "stacks of rounded lobes" with flat, evenly striped fans and no shoulder. Behind it stood small brick posts and a slab of plain brick.
 
@@ -5410,6 +5410,27 @@ The rule: a limb is painted as one shape first, and its feathers or plates are l
 - **Not done here.** No timing, reach or damage changed. The roc's design is the one it had. The clouds are still laid in two-pixel blocks, and the brick round the Spires' rooms still climbs in steps.
 
 Judged by eye at 1x and 3x beside the frames from before (`shots/pass-844-skyrend.png`), in the dive's tell, the stoop, the volley's tell and four of the zone's rooms. `test_the_stoops_tell_is_a_folded_wing` and `test_a_wing_is_one_mass` in `tests/test_skyrend_art.gd`, and `test_the_spires_stand_before_the_elves_dead_lightning_works`, `test_the_spires_islands_are_torn_rock_far_off` and `test_the_shipped_spires_backdrop_is_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.268 The storm breaks behind the Spires, and the Bearer stands before it (pass 845)
+
+The pass 844 grade named the Fallen Bridge the weakest frame: "dark spires, islands, arches, and rain merge into one brown-violet mass", the lightning lit nothing, and no landmark stood in the play space. The sky, the haze and the whole scene's grade were all warm, at the value of what stood in front of them.
+
+- **One long pale, cold break lies along the horizon** (`storm_break`, `SPIRES_SKY` in `tilegen.py`), widest open in two places, under dark cloud. A bolt falls into each of the two. The spires stand dark on the break, the islands darker, and the play plane is the lightest stone. The mist between the ridge's planes is pale slate (`STORM_HAZE`), where it was violet.
+- **The Spires are cold.** Their haze is a slate (`Backdrop.ZONE_HAZE`), their grade is the bare stone's (`TimeTint.GRADE`), and their shafts are storm light (`LightShaft.SHAFTS`). They shared Hearthroot's warm three. Warm light is the lamps' alone now, and Carillon's windows.
+- **A stroke flares the break** (`Backdrop.flash`, the `flash` uniform in `atmosphere.gdshader`). It follows the strokes of 12.107, so the sky and the wet stone are lit in one beat, and the flashes option and the Sky Spring quiet both. Only the far layer takes it, so everything nearer stands dark on a lit sky. This replaces 12.107's even wash over the whole backdrop, and its pink.
+- **The Bridge Bearer** (`BridgeBearer`, room prop `bridge_bearer`) stands on the old footing in the middle of the Fallen Bridge: the colossal elf of stone that held up the span, 288 px tall in its picture, with a broken end of the bridge on each palm. The bridge's own stones hang before it. It stops no one and nothing on it is level. The break's light lies on its upper left edges, and flares with a stroke.
+- **The islands hang to either side of it** (`Backdrop.SHIFT_SET`). A room's shift along the backdrop is still worked out from its name (12.101), except where a landmark needs the sky behind it open.
+- **Skyrend's dive pose is opened** (`KEYS` in `skyrend_parts.py`). Both wings were folded alike and bunched into one lump. The near one is folded back, the far one stands up ahead of it, and sky lies between. Its blue is a step quieter (`FoeLight.GUARDIANS`), since cold light takes less of it off than the brown did.
+
+The Bearer is a PixelLab picture painted over a blockout (`scene_paint.py`), kept at the first try, and packed by `tools/art/bridge_bearer.py`.
+
+The rule: a dark scene still needs one pale thing behind it. Give a zone's sky one lit place, and let each plane in front of it be a step darker, down to the play plane, which is lit.
+
+This changes 12.71 (the far sky's average and its brightest pixel, now that part of it is lit; the storm over the break is held where it was), 12.5 and 12.9 (the Spires leave the warm hearths).
+
+- **Not done here.** The painted clouds over the break are still laid in two-pixel blocks. No timing, reach or damage changed. The brick round the Spires' rooms still climbs in steps.
+
+Judged by eye at 1x beside the frames from before (`shots/pass-845-fallen-bridge.png`), at rest and in a stroke, and in the Roost, the Sky Steps, the Storm Ledge, the Broken Shrine and Carillon. `test_the_fallen_bridge_has_its_bearer` (`tests/test_rooms.gd`), `test_a_far_bolt_lights_the_storm_and_nothing_nearer` (`tests/test_storm_backdrop.gd`), `test_the_stoops_tell_is_a_folded_wing` (`tests/test_skyrend_art.gd`), and `test_the_spires_stand_against_a_break_in_the_storm` and `test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

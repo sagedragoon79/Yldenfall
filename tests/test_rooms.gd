@@ -465,6 +465,38 @@ func test_the_windward_climb_stands_round_the_great_mill() -> void:
 	await frames(1)
 
 
+## Pass 845: the Fallen Bridge has its bearer. It stands on level ground, in the open between the
+## far islands, darker than the play plane, and it stops no one.
+func test_the_fallen_bridge_has_its_bearer() -> void:
+	var id := "spires/fallen_bridge"
+	var w := make_world({}, id)
+	await frames(2)
+	var found := w.room.get_children().filter(func(c: Node) -> bool: return c is BridgeBearer)
+	check(found.size() == 1, "one Bridge Bearer (%d)" % found.size())
+	if found.size() == 1:
+		var bearer: BridgeBearer = found[0]
+		var stands := Rect2(bearer.position + BridgeBearer.place().position, BridgeBearer.place().size)
+		check(stands.size.y >= 250.0, "it is four heroes tall (%.0f px)" % stands.size.y)
+		var row := floori(bearer.position.y / Room.TILE)
+		var footed := true
+		for x in range(floori(stands.position.x / Room.TILE) + 2, floori(stands.end.x / Room.TILE) - 1):
+			footed = footed and w.room.looks_solid(Vector2i(x, row)) and not w.room.looks_solid(Vector2i(x, row - 1))
+		check(footed, "its plinth is on level ground")
+		check(bearer.find_children("*", "CollisionObject2D", true, false).is_empty(), "it stops no one")
+		# Behind it the mid layer is open: no island crosses the statue.
+		var mid := (load(Backdrop.DIR + "spires_mid.png") as Texture2D).get_image()
+		var per := mid.get_width() / Backdrop.SIZE.x
+		var hidden := 0
+		for y in range(int(stands.position.y), int(stands.end.y), 4):
+			for x in range(int(stands.position.x), int(stands.end.x), 4):
+				var u := posmod(int((x - Backdrop.room_shift(id, "mid")) * per), mid.get_width())
+				var v := int((y - Backdrop.OFFSET.y) * per)
+				hidden += int(v < mid.get_height() and mid.get_pixel(u, v).a > 0.5)
+		check(hidden < 20, "no far island crosses it (%d samples)" % hidden)
+	w.queue_free()
+	await frames(1)
+
+
 ## Pass 832: the belfry's fire is a picture of its own, on the master palette, and it
 ## flickers, but never out; the Stillstone holds it. The towers stand darker than play.
 func test_the_great_belfrys_fire_burns_and_can_be_held() -> void:
