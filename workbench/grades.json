@@ -1755,5 +1755,18 @@
    "UI and menus": 6.4,
    "Atmosphere and lighting": 7.0
   }
+ },
+ {
+  "t": "Dec 29, 2026 (pass 841)",
+  "overall": 7.1,
+  "note": "After pass 841 (the Smelter lit by its fires). Strongest frame: the hit in the Smelter, \"its warm light falls on the furnace and haze against cool violet stone\". Weakest: the shop panel, legible but generic, with a flat yellow slab at lower right. Its defects in order: foes too small; brick fill with stair-stepped edges; weak backdrops behind the action (the Warden's hall, the Boughs' hit, the plaza's sky); hits lack force; the Warden's moment understaged; mixed rendering styles; the hero takes little of the room's light; spikes and barriers read poorly; plain menus and HUD; crude black foreground lumps. A different grader from pass 840's 6.6: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.0,
+   "Environments": 7.6,
+   "Characters and foes": 6.5,
+   "Combat readability": 6.6,
+   "UI and menus": 6.6,
+   "Atmosphere and lighting": 7.6
+  }
  }
 ]
