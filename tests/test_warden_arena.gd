@@ -879,3 +879,28 @@ func test_the_wardens_face_is_clear_as_he_raises_the_wave() -> void:
 		var hand: Array = Sheet.info(DrownedWarden.SHEET, "wave_tell", f).hand
 		check(float(hand[1]) < fist, "frame %d: the trident is higher than before (%s)" % [f, hand[1]])
 		fist = float(hand[1])
+
+
+# --- Pass 843 (bible 12.266): the spring answers him -------------------------------------------
+
+## A tell lights the air behind his trident (or his lamp), and the water he draws on heaves.
+## The light grows with the tell and is out before and after it.
+func test_the_spring_gathers_round_the_wardens_tells() -> void:
+	var s := await _world()
+	var p: Player = s[0].player
+	var b: DrownedWarden = s[1]
+	check(b.shine() == 0.0 and b.churn() == 0.0, "wading, the air is dark and the pool lies flat")
+	for tell: String in ["thrust_tell", "wave_tell", "slam_tell", "undertow_tell"]:
+		_still(p)
+		b.phase = 1
+		b.set_state(tell)
+		await frames(1)
+		var first := b.shine()
+		await _until(func() -> bool: return b.state != tell or b.state_time >= DrownedWarden.CHURN_TIME, 60)
+		check(b.state == tell, "%s: it is whole before the blow comes" % tell)
+		check(first < 0.3 and b.shine() >= DrownedWarden.SHINE_LOW, "%s: the light grows to the full (%.2f, %.2f)" % [tell, first, b.shine()])
+		check(b.shine_at().distance_to(b.glint_at()) < 20.0, "%s: round what the tell gathers on (%s, %s)" % [tell, b.shine_at(), b.glint_at()])
+		check(b.churn() == (0.0 if tell == "thrust_tell" else 1.0), "%s: the water heaves only for a blow out of the water (%.2f)" % [tell, b.churn()])
+	b.set_state("wade")
+	check(b.shine() == 0.0 and b.churn() == 0.0, "and it is over with the tell")
+	check(DrownedWarden.LAP_HALF + DrownedWarden.CHURN_WIDE < 60.0 and DrownedWarden.CHURN_HIGH < 8.0, "the heave stays under a hero's knee, so it is never taken for the wave")

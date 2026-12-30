@@ -169,6 +169,50 @@ def furnace():
     return im
 
 
+def halls():
+    """The Sunken Spring's ridge layer: the drowned halls of the first dwarves, three planes of arches. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    wide = 640
+    # The far plane: one tall wall of the hall, pierced by great windows, its top broken.
+    far, middle, near = (120, 140, 156, 255), (70, 88, 108, 255), (34, 44, 62, 255)
+    for off in (-wide, 0, wide):
+        d.polygon([(off, 384), (off, 60), (off + 90, 36), (off + 210, 30), (off + 250, 70), (off + 330, 84), (off + 400, 48), (off + 520, 22), (off + 640, 60), (off + 640, 384)], fill=far)
+    for off in (-wide, 0, wide):
+        for cx in (70, 180, 440, 550):
+            x = cx + off
+            d.pieslice((x - 34, 96, x + 34, 164), 180, 360, fill=KEY)
+            d.rectangle((x - 34, 130, x + 34, 300), fill=KEY)
+    # The middle plane: a great aqueduct on four piers, one of its arches fallen.
+    for off in (-wide, 0, wide):
+        for a, b in ((20, 180), (180, 340), (500, 660)):
+            d.rectangle((off + a, 168, off + b, 384), fill=middle)
+            mid = off + (a + b) // 2
+            d.pieslice((mid - 56, 200, mid + 56, 312), 180, 360, fill=far)
+            d.rectangle((mid - 56, 256, mid + 56, 384), fill=far)
+        d.polygon([(off + 340, 168), (off + 384, 172), (off + 366, 206), (off + 352, 240), (off + 350, 384), (off + 340, 384)], fill=middle)
+        d.polygon([(off + 500, 168), (off + 470, 176), (off + 484, 214), (off + 490, 384), (off + 500, 384)], fill=middle)
+    # The near plane: drowned walls, a fallen drum and the Ylden's roots over them.
+    for off in (-wide, 0, wide):
+        d.polygon([(off + x, y) for x, y in ((0, 330), (70, 322), (110, 290), (150, 296), (190, 334), (300, 342), (380, 318), (430, 312), (470, 336), (560, 344), (640, 330), (640, 384), (0, 384))], fill=near)
+    return im
+
+
+def piers():
+    """The Sunken Spring's mid layer: two great broken piers near at hand, with the Ylden's roots down them. Its two ends match."""
+    im = Image.new("RGBA", (688, 384), KEY)
+    d = ImageDraw.Draw(im)
+    stone, root = (52, 62, 82, 255), (74, 62, 60, 255)
+    for off in (-640, 0, 640):
+        x = off + 150
+        d.polygon([(x - 40, 384), (x - 34, 60), (x - 58, 40), (x - 52, 14), (x + 62, 20), (x + 120, 40), (x + 96, 56), (x + 40, 74), (x + 34, 384)], fill=stone)
+        x = off + 486
+        d.polygon([(x - 34, 384), (x - 30, 190), (x - 14, 168), (x + 6, 182), (x + 26, 154), (x + 32, 384)], fill=stone)
+        d.line([(off + 176, 24), (off + 164, 110), (off + 188, 200), (off + 170, 290), (off + 196, 384)], fill=root, width=11)
+        d.line([(off + 466, 384), (off + 474, 300), (off + 500, 236), (off + 494, 176)], fill=root, width=9)
+    return im
+
+
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
@@ -184,6 +228,24 @@ def amber():
 
 
 SPECS = {
+    "drowned_halls": (halls,
+        "The vast drowned halls of an ancient dwarven spring temple inside a cavern, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale misty blue-grey, the middle is mid slate blue, the nearest is very dark blue. "
+        "The farthest plane is one colossal ruined temple wall with a broken top and tall round-topped window openings. "
+        "The middle plane is a monumental stone aqueduct of great round arches on thick square piers of large worn blocks, carved with a few plain dwarven bands; one arch has fallen and leaves two broken stubs and a wide gap. "
+        "The nearest plane is a low line of tumbled walls, a fallen column drum and thick old tree roots creeping over them. "
+        "Thin moss hangs from the ledges. Large calm shapes, few small marks, soft pale mist lying between the planes. No water anywhere. "
+        "The planes run on past the left and the right edge and fill everything down to the bottom edge. "
+        "Everything above the broken wall, and the inside of its tall windows, is one perfectly flat pure magenta (#ff00ff) background." + STYLE,
+        "blockout at final size on a flat magenta key: keep the broken wall with its tall windows (palest), the aqueduct with its fallen arch (middle) and the tumbled walls (darkest) where they are and their three value steps, and paint the finished ruins over it"),
+    "drowned_piers": (piers,
+        "Two colossal broken stone piers of an ancient drowned dwarven temple, a side-scroller parallax layer, painted exactly over the blockout. "
+        "The left pier is tall, with a wide carved capital and the broken stub of an arch jutting out to the right from its top. The right pier is snapped off at half its height with a jagged top. "
+        "Both are built of very large worn blocks of dark slate-blue stone with chipped uneven edges, one plain carved dwarven band, and dark green moss hanging from the ledges. "
+        "One thick gnarled umber tree root winds down the front of each pier, gripping the stone. "
+        "Dim and low in contrast, softly lit along the upper left edges. Both piers run on down past the bottom edge. "
+        "No water, no ground, nothing between the piers: only flat background there." + KEYED + STYLE,
+        "blockout at final size on a flat magenta key: keep the exact outline and place of the two piers (slate blue) and the root down each (brown), and paint the finished piers over it"),
     "hard_amber": (amber,
         "A long level slab of tree sap that has hardened into solid translucent amber, seen strictly from the side in cross section, painted exactly over the blockout, filling the whole canvas from edge to edge. "
         "Its top edge is a worn, polished, dimly lit crust. Under it the amber is deep honey brown and grows steadily darker to near-black umber at the bottom. "

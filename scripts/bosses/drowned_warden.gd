@@ -112,6 +112,21 @@ const LOST_BY := 22.0
 ## drawn on, over the islands' faces and the pool's crest.
 const LAP_HALF := 29.0
 const LAP_LAYER := 2
+## As he gathers a blow out of the water it heaves round him (design bible 12.266): the tells
+## that draw on it, how long it takes to rise, and how much wider and higher it stands then.
+const CHURNS: Array[String] = ["wave_tell", "slam_tell", "undertow_tell"]
+const CHURN_TIME := 0.35
+const CHURN_WIDE := 20.0
+const CHURN_HIGH := 5.0
+## The spring's light in the air round his trident's points (or his lamp) while a tell gathers.
+## It hangs behind him, so his paint is never tinted. Its half size, its alpha, and what it
+## falls to between the tell's pulses; then the glitter it lays on the water: rows, and how
+## far either side of the light they reach.
+const SHINE := 120.0
+const SHINE_ALPHA := 0.6
+const SHINE_LOW := 0.75
+const GLITTER_ROWS := 7
+const GLITTER_HALF := 34.0
 const SPEEDS := [1.0, 0.88, 0.75]
 ## Where the thrust is measured from, his fist at shoulder height, before facing.
 const HAND := Vector2(27.5, -77.5)
@@ -740,6 +755,42 @@ static func seen_under(under: float) -> float:
 	return k * k
 
 
+## How far the water has risen round him, 0 to 1 (CHURNS).
+func churn() -> float:
+	return clampf(state_time / CHURN_TIME, 0.0, 1.0) if state in CHURNS else 0.0
+
+
+## How bright the spring's light stands round what his tell gathers on, 0 to 1.
+func shine() -> float:
+	if not glints_in(SHEET, state):
+		return 0.0
+	return clampf(state_time / CHURN_TIME, 0.0, 1.0) * (1.0 if telegraph_pulse() else SHINE_LOW)
+
+
+## Where that light stands, relative to his feet and as he faces.
+func shine_at() -> Vector2:
+	if state == "undertow_tell":
+		return Vector2(LAMP_AT.x * facing, LAMP_AT.y)
+	return tines()
+
+
+## The light's glitter on the water under it: broken dashes, narrower as they go down.
+func _draw_glitter(room: Room, top: float, t: float) -> void:
+	var lit := shine()
+	if lit <= 0.0:
+		return
+	var at := shine_at().x
+	for row in GLITTER_ROWS:
+		var off := float(row) / GLITTER_ROWS
+		var half := GLITTER_HALF * (1.0 - 0.6 * off)
+		for i in 3:
+			var x := snappedf(at + half * sin(row * 2.4 + i * 2.1 + t * 2.0), 2.0)
+			var wide := 4.0 + 2.0 * ((row + i) % 4)
+			if room.is_solid_at(Vector2(global_position.x + x, surface_y + 4.0)) or room.is_solid_at(Vector2(global_position.x + x + wide, surface_y + 4.0)):
+				continue
+			_lap.draw_rect(Rect2(x, top + 4.0 + row * 4.0, wide, 1.0), Color(LAMP_CORE, 0.6 * lit * (1.0 - off)))
+
+
 ## The water breaks round him: short runs of foam along the surface either side of his legs,
 ## and rings going out from them. Only on open water, never across an island's top.
 func _draw_lap() -> void:
@@ -749,12 +800,18 @@ func _draw_lap() -> void:
 		return
 	var t := state_time if state == "dying" else Time.get_ticks_msec() * 0.001
 	var top := surface_y - global_position.y
-	var x := -LAP_HALF
-	while x < LAP_HALF:
+	var risen := churn()
+	var half := LAP_HALF + snappedf(CHURN_WIDE * risen, 2.0)
+	_draw_glitter(room, top, t)
+	var x := -half
+	while x < half:
 		var at := global_position.x + x
-		var off := absf(x) / LAP_HALF
+		var off := absf(x) / half
 		if not room.is_solid_at(Vector2(at, surface_y + 4.0)):
-			var lift := roundf(1.5 * sin(x * 0.35 + t * 3.0) + 1.5 * (1.0 - off))
+			var lift := roundf(1.5 * sin(x * 0.35 + t * 3.0) + (1.5 + CHURN_HIGH * risen * (0.7 + 0.3 * sin(x * 0.6 - t * 9.0))) * (1.0 - off))
+			if lift > 2.0:
+				# The heaped water's own body, down to the pool.
+				_lap.draw_rect(Rect2(x, top + 1.0 - lift, 2.0, lift), Color(LAMP, 0.3))
 			if sin(x * 0.9 - t * 2.2) > off * 1.4 - 0.9:
 				_lap.draw_rect(Rect2(x, top - 1.0 - lift, 2.0, 2.0), Color(LAMP_CORE, 0.85 - 0.45 * off))
 			_lap.draw_rect(Rect2(x, top + 1.0 - lift, 2.0, 2.0), Color(LAMP, 0.4 * (1.0 - off)))
@@ -780,6 +837,9 @@ func _draw() -> void:
 		_draw_lurking(t)
 		return
 	var white := flashing() or (state.ends_with("_tell") and telegraph_pulse())
+	var lit := shine()
+	if lit > 0.0:
+		draw_texture_rect(GreatBud.air(), Rect2(shine_at() - Vector2.ONE * SHINE, Vector2.ONE * SHINE * 2.0), false, Color(LAMP, SHINE_ALPHA * lit))
 	var tri := trident()
 	if not tri.is_empty():
 		_draw_trident(tri, white)

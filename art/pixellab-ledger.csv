@@ -2124,3 +2124,7 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-29,generate-image-v2,shop/frame/paint,25.0 generations,"done b27a2b4b-0699-40c7-bc4d-76fc4479cef1, 1 image(s)","frame, over a blockout. Subscription generations"
 2026-12-29,create-image-pro-flash,shop/wares/elven_plate,?,queued a8305982-ad0b-44a6-afe5-eac0c79de495,elven_plate: a ware for the shop's counter. Subscription generations
 2026-12-29,create-image-pro-flash,shop/wares/elven_plate,5.0 generations,"done a8305982-ad0b-44a6-afe5-eac0c79de495, 2 image(s)",elven_plate: a ware for the shop's counter. Subscription generations
+2026-12-30,generate-image-v2,scenery/drowned_halls/paint,?,queued 0854059e-38f2-4264-86ce-9523c60e5c92,"drowned_halls, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/drowned_piers/paint,?,queued de7967e8-07ea-4d6b-b476-a0eb5b26cffa,"drowned_piers, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/drowned_halls/paint,25.0 generations,"done 0854059e-38f2-4264-86ce-9523c60e5c92, 1 image(s)","drowned_halls, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,scenery/drowned_piers/paint,25.0 generations,"done de7967e8-07ea-4d6b-b476-a0eb5b26cffa, 1 image(s)","drowned_piers, over a blockout on a magenta key. Subscription generations"
