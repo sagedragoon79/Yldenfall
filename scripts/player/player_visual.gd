@@ -46,6 +46,13 @@ const STEEL_DARK := Color("867ba2")
 const HILT := Color("cb8d16")
 const SHIELD := Color("aa6336")
 const SHIELD_BOSS := Color("cec5d3")
+## The 128 px hero's shields (tools/art/shield_paint.py, design bible 12.273): each drawn at his
+## own detail, turned the way he faces, with its rim over the shield fist.
+const HERO_SHIELDS := {"small_shield": preload("res://assets/sprites/shields/small_shield.png"),
+	"large_shield": preload("res://assets/sprites/shields/large_shield.png"),
+	"magic_shield": preload("res://assets/sprites/shields/magic_shield.png")}
+## Where the fist holds them: this far in from the rim, in world pixels, and this share of the way down.
+const SHIELD_GRIP := Vector2(1.0, 0.45)
 const POTION := Color("c02a20")
 const GLASS := Color("e68c75")
 const OINTMENT := Color("f0c02e")
@@ -70,14 +77,16 @@ const FINISH := ["slash1", "slash2", "slash3", "slash_up", "strike_down", "cast"
 ## its own blur of the blade there); the frames before it are the windup, with
 ## the sword still raised or drawn back. The smear waits for it (pass 537).
 const STRIKE_FRAME := {"slash1": 1, "slash2": 1, "slash3": 2, "slash_up": 1}
-## Poses an unfinished swing may play over.
+## The frame of each swing clip where the cut is spent and he is only gathering himself:
+## from here on a run, a walk or a jump takes over, so a cut flows into the stride (12.274).
+const RECOVER_FRAME := {"slash1": 4, "slash2": 5, "slash3": 8, "slash_up": 5}
 ## The speed share (MovementTuning.speed_fraction) at or under which moving is a walk.
 const WALK_POSE := 0.7
-## The feel lab's linking moves (Player.link) show over these poses only, as held
-## frames of clips the hero has, until each has a clip of its own: a turn leans
-## back on his heels, a stop braces behind the shield, a landing bends the knees.
+## The linking moves (Player.link) show over these poses only (12.274). A stop and a
+## landing play a clip of their own over the link's time. A turn brakes on the stop's
+## heels while he still faces the way he ran, then pushes off low from the landing's.
 const LINKABLE := ["idle", "walk", "run"]
-const LINK_FRAMES := {"turn": ["hurt", 2], "skid": ["block", 1], "land": ["crouch", 0]}
+const TURN_FRAMES := [["skid", 1], ["land", 2]]
 ## The poses that have the sword out, beside every attack (MovementTuning.sheathe_time).
 const ARMED := ["block", "parry", "riposte"]
 ## The sword on his back (the feel lab): its grip from the frame's back point, the
@@ -86,6 +95,7 @@ const ARMED := ["block", "parry", "riposte"]
 const SHEATH_GRIP := Vector2(4.0, -6.0)
 const SHEATH_ANGLE := 118.0
 const SHEATH_LIFT := 6.0
+## Poses an unfinished swing may play over.
 const OVERRIDABLE := ["idle", "walk", "run", "rise", "apex", "fall", "crouch"]
 ## The crouch's own clips (bible 6.15): the held pose and its low cut. Until a
 ## set has them, the crouch plays its idle (and the low cut its first slash)
@@ -257,7 +267,7 @@ func _physics_process(delta: float) -> void:
 		if pose in OVERRIDABLE and Sheet.has_anim(sheet_for("wall_jump"), "wall_jump"):
 			next = "wall_jump"
 			restart = true
-	if anim in FINISH and not finished() and pose in OVERRIDABLE and not restart:
+	if anim in FINISH and not finished() and pose in OVERRIDABLE and not restart and not flows_on(anim, frame, pose):
 		next = anim
 	if next != anim or restart:
 		anim = next
@@ -300,6 +310,8 @@ func _physics_process(delta: float) -> void:
 		anim = parts[0]
 		sheet = sheet_for(anim)
 		frame = int(parts[1]) if parts.size() > 1 else 0
+		if parts.size() > 2 and parts[2] == "armed":
+			sheath = 0.0
 	queue_redraw()
 
 
@@ -329,8 +341,8 @@ static func current_pose(p: Player) -> String:
 	if p.crouching:
 		return "crouch"
 	if p.is_gliding:
-		# Feather Fall: the cloak-spread hang of the apex, held.
-		return "apex"
+		# Feather Fall: the fall's own flutter, arms out and the cloak full of air.
+		return "fall"
 	if not p.is_on_floor():
 		if absf(p.velocity.y) < 60.0:
 			return "apex"
@@ -495,10 +507,23 @@ static func _has_link(linked: Array) -> bool:
 static func link_frame(p: Player, body_pose: String) -> Array:
 	if p.link == "" or not body_pose in LINKABLE:
 		return []
-	var f: Array = LINK_FRAMES[p.link].duplicate()
-	if p.link == "land":
-		f[1] = p.link_tier
-	return f
+	if p.link == "turn":
+		return TURN_FRAMES[0 if p.link_timer > p.tuning.turn_time - p.tuning.turn_flip else 1]
+	if p.link == "land" and body_pose != "idle" and p.link_tier < 2:
+		# He lands an ordinary jump running: straight into the stride.
+		return []
+	var clip: Dictionary = Sheet.get_sheet(sheet_for(p.link)).animations.get(p.link, {})
+	if clip.is_empty():
+		return []
+	var count: int = clip.frames.size()
+	var whole: float = p.tuning.skid_time if p.link == "skid" else p.tuning.land_time * 3.0
+	# A light landing starts further up the bend; both end on their last frame.
+	return [p.link, clampi(count - ceili(p.link_timer / whole * count), 0, count - 1)]
+
+
+## Whether a swing already past its cut (RECOVER_FRAME) gives way to the legs.
+static func flows_on(clip: String, at: int, body_pose: String) -> bool:
+	return body_pose in ["run", "walk", "rise"] and at >= int(RECOVER_FRAME.get(clip, 1000))
 
 
 ## The climb's frame for the height left to climb: it follows the rungs, not the clock, so
@@ -725,10 +750,24 @@ func shield_drawn() -> bool:
 	return SHIELD_SHEETS.any(func(h: String) -> bool: return sheet.ends_with("_" + h))
 
 
+## The shield art the 128 px hero holds, or null with none drawn for what he wears.
+static func hero_shield() -> Texture2D:
+	return HERO_SHIELDS.get(String(GameState.data.equipment.get("shield", "")))
+
+
+## Where `art` sits with the shield fist at `at`: its rim over the fist, on whole texels.
+static func shield_rect(art: Texture2D, at: Vector2) -> Rect2:
+	var size := art.get_size() / 2.0
+	return Rect2(((at - Vector2(SHIELD_GRIP.x, size.y * SHIELD_GRIP.y)) * 2.0).round() / 2.0, size)
+
+
 func _draw_shield(at: Vector2, tint: Color) -> void:
-	# The 128 px hero's is larger, to match its body.
-	var big := sheet == HERO_SHEET
-	var r := Rect2(at + Vector2(-3, -10), Vector2(8, 20)) if big else Rect2(at + Vector2(-2, -7), Vector2(6, 14))
+	if sheet == HERO_SHEET:
+		var art := hero_shield()
+		if art:
+			draw_texture_rect(art, shield_rect(art, at), false, tint)
+		return
+	var r := Rect2(at + Vector2(-2, -7), Vector2(6, 14))
 	draw_rect(r.grow(1.0), OUTLINE)
 	draw_rect(r, SHIELD * tint)
 	draw_rect(Rect2(r.position + Vector2(1, 0), Vector2(1, r.size.y)), Color(SHIELD.lightened(0.25), 1.0) * tint)

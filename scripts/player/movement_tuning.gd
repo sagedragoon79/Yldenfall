@@ -148,10 +148,10 @@ extends Resource
 @export var turn_time := 0.14
 @export var turn_flip := 0.07
 ## Above 0, letting go at a run plays a braced stop for this long, or until you move.
-@export var skid_time := 0.16
+@export var skid_time := 0.24
 ## Above 0, a landing plays a bend for this long at its lightest, three times it at
 ## its heaviest.
-@export var land_time := 0.07
+@export var land_time := 0.09
 ## Above 0, the sword is put away this long after the last swing, block, parry or
 ## riposte, and the hero runs, jumps and stands with empty hands (Sean, 2026-12-01).
 @export var sheathe_time := 2.0

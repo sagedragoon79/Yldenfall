@@ -184,7 +184,7 @@ PAINT = {"drowned_warden": warden_steps.stepped}
 # lowered hood painted in. The steel is a flat ash grey the slab cleaner would eat.
 HERO128 = ("idle", "walk", "run", "jump", "slash1", "slash2", "slash3", "slash_up", "pogo", "crouch",
            "crouch_slash", "dash", "throw", "throw_up", "cast", "drink", "hurt", "death", "block", "parry",
-           "bash", "riposte", "wall_slide", "wall_cling", "wall_jump", "climb", "climb_top")
+           "bash", "riposte", "wall_slide", "wall_cling", "wall_jump", "climb", "climb_top", "land", "skid")
 SHEETS["hero128"] = {f"{clip}.png": f"hero/neutral128/{clip}" for clip in HERO128}
 NO_SLAB_CLEANING |= {"hero128"}
 
