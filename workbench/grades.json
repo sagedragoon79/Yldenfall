@@ -1781,5 +1781,18 @@
    "UI and menus": 7.4,
    "Atmosphere and lighting": 7.6
   }
+ },
+ {
+  "t": "Dec 30, 2026 (pass 843)",
+  "overall": 7.2,
+  "note": "After pass 843 (the Drowned Warden's hall is painted). Strongest frame: the Smelter; the Warden's wave tell, the weakest at pass 842, is now \"a close second for its scale, clean silhouette, and painted hall\". Weakest: Skyrend's dive tell, whose wings are stacks of rounded lobes under a slab of plain brick. Its defects in order: Skyrend looks assembled, not drawn; foes too small and weak against their rooms; hits lose the struck foe; terrain as loud as the action; stair-stepped, repetitive masonry; the plaza's empty upper half; platforms and spikes that look stamped on; a murky marsh; the Warden's tell modest for his size; shop and HUD finish. A different grader from pass 842's 7.2: read the list, not the number.",
+  "areas": {
+   "Art and cohesion": 7.1,
+   "Environments": 7.6,
+   "Characters and foes": 6.7,
+   "Combat readability": 6.8,
+   "UI and menus": 7.4,
+   "Atmosphere and lighting": 7.6
+  }
  }
 ]
