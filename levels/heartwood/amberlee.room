@@ -26,7 +26,7 @@ prop: 31, 19, scatter_amberlee_mushrooms
 prop: 43, 19, scatter_amberlee_grindstone
 prop: 46, 19, scatter_amberlee_firewood
 prop: 57, 19, scatter_amberlee_trunks
-prop: 59, 19, scatter_amberlee_sap_jar
+prop: 58, 19, scatter_amberlee_sap_jar
 ---
 ################################################################################
 ################################################################################

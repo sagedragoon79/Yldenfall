@@ -17,7 +17,20 @@ const BLOCK := 12
 ## top courses (the rest of the wall is whole). A broken edge, not a straight cut.
 const TOP_STEPS := [[0, 30], [10, 48]]
 
+## The great doors of the Fountain Plaza are painted (design bible 12.273, tools/art/hearth_doors.py): the
+## room a door leads to -> its picture's place on the sheet, `CELL` art px each, two to a world pixel.
+const ART := preload("res://assets/scenery/hearth_doors.png")
+const PAINTED := {"hearthroot/king_hall": 0, "hearthroot/ringreader_temple": 1}
+const CELL := Vector2(144, 176)
+const DENSITY := 2.0
+## Their two lanterns, from the middle of the sill, and how far each lights the stone.
+const LAMPS: Array[Vector2] = [Vector2(-26.5, -41), Vector2(26.5, -41)]
+const LAMP_GLOW := Color("f0c02e")
+const LAMP_REACH := 70.0
+
 var door := 0
+## The room behind it, set by Room before it enters the tree.
+var leads_to := ""
 ## The zone, for the wall's stone (the lore tablets' tones for that zone).
 var zone := ""
 
@@ -26,7 +39,14 @@ func _ready() -> void:
 	super()
 	prompt_height = 48.0
 	z_index = -2
-	add_child(ContactShadow.make(WALL_HALF + 2))
+	add_child(ContactShadow.make(int(CELL.x / DENSITY / 2.0) if painted() else WALL_HALF + 2))
+	if painted():
+		for lamp in LAMPS:
+			add_child(FallLight.new(lamp, LAMP_GLOW, LAMP_REACH, 0.6))
+
+
+func painted() -> bool:
+	return PAINTED.has(leads_to)
 
 
 func interact(_p: Player) -> void:
@@ -37,6 +57,11 @@ func interact(_p: Player) -> void:
 
 
 func _draw() -> void:
+	if painted():
+		var size := CELL / DENSITY
+		draw_texture_rect_region(ART, Rect2(Vector2(-size.x / 2.0, -size.y), size), Rect2(Vector2(CELL.x * PAINTED[leads_to], 0), CELL))
+		draw_prompt()
+		return
 	draw_wall()
 	draw_rect(Rect2(-14, -42, 28, 42), FRAME_DARK)
 	draw_rect(Rect2(-12, -40, 24, 40), FRAME)

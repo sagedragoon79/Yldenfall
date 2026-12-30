@@ -11,14 +11,19 @@ Usage: python3 tools/art/town_backdrop.py
 import numpy as np
 from PIL import Image
 
+from broken_towers import specks
 from great_bud import onto, ramps
+from great_mill import keyed
 from pixellab_objects import ROOT
 
 SRC = ROOT / "art" / "pixellab" / "towns"
+SCENERY = ROOT / "art" / "pixellab" / "scenery"
 BG = ROOT / "assets" / "bg"
 W, H = 1280, 960
 # Where the near row's and the far row's ground stands in its layer, in canvas px.
 MID_FOOT, RIDGE_FOOT, SKY_TOP = 566, 560, 215
+SIDE_ROOT = np.s_[:126, 389:]     # the tower's side root would end in the air before the arch
+PANE = (237, 206, 110)           # a lit window; Backdrop.PANE keeps it lit through the haze
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
 
@@ -37,12 +42,16 @@ def on_palette(im, names):
     return Image.fromarray(a)
 
 
-def toned(im, gain, toward=(0, 0, 0), share=0.0):
-    """`im` darkened by `gain`, then drawn toward a color; its lit windows keep their light."""
+def toned(im, gain, toward=(0, 0, 0), share=0.0, pane=None):
+    """`im` darkened by `gain`, then drawn toward a color; its lit windows keep their light.
+    With `pane`, only what is redder than that is a window (a sunlit tile is not), and it burns in PANE."""
     a = np.array(im).astype(float)
     r, b = a[..., 0], a[..., 2]
     lit = (r - b > 60) & (r > 150)
     rgb = a[..., :3] * gain * (1 - share) + np.array(toward) * share
+    if pane is not None:
+        a[lit & (r > pane), :3] = PANE
+        lit = lit & (r > pane)
     a[..., :3] = np.where(lit[..., None], a[..., :3], rgb)
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
@@ -165,6 +174,14 @@ def felled(im, dark=210):
     return tidy(Image.fromarray(a), 400)
 
 
+def unghosted(im):
+    """Hearthroot's far roofs without the pale trunk painted behind them: the real roots stand there now."""
+    bare, out = np.array(felled(im, 290)), np.array(im)
+    for y0, y1, x0, x1 in ((0, 100, 262, 484), (100, 150, 285, 327), (100, 150, 377, 484), (150, 200, 434, 484)):
+        out[y0:y1, x0:x1] = bare[y0:y1, x0:x1]
+    return tidy(Image.fromarray(out), 400)
+
+
 def hazed(im, color):
     """`im` with the flat pale roofs behind its houses in the haze's own color."""
     a = np.array(im)
@@ -174,18 +191,19 @@ def hazed(im, color):
 
 # A town's back street: its two painted rows, each (picture, left, right, the row its street is at),
 # laid side by side from the left. `walk` is a strip of paving to lay where neither reaches.
-# `ridge` is one picture there and back, (left, right, foot), and the sky is too.
+# `ridge` is one picture there and back, (left, right, foot), and the sky is too. A ridge 640 wide meets
+# itself at both ends; a longer one is cut short where the layer repeats, so it needs open ground there.
 SPECS = {
     "sylvarre": {
-        "near": [("near_a", 84, 688, 314), ("near_b", 12, 688, 323)], "tones": [(1, 0), (0.92, 0.3)],
+        "near": [("near_a", 70, 684, 314), ("near_b", 12, 676, 323)], "tones": [(1, 0), (0.92, 0.3)],
         "ramps": ("leaf", "moss", "ash", "slate", "umber", "gold"), "air": (108, 136, 120), "mist": (92, 122, 104),
-        "ridge": (24, 754, 312), "far": ("sky", "moss"), "ridge_ramps": ("moss", "ash", "slate", "leaf", "gold"),
+        "ridge": (41, 681, 312), "far": ("sky", "moss"), "ridge_ramps": ("moss", "ash", "slate", "leaf", "gold"),
         "ridge_tone": (0.92, 0.35), "ridge_mist": (122, 150, 134),
     },
     "polesend": {
         "near": [("near_a", 36, 672, 312), ("near_b", 21, 665, 312)], "tones": [(1.1, 0.05), (1.1, 0.05)],
         "ramps": ("night", "slate", "stone", "umber", "gold"), "air": (70, 86, 98), "mist": (36, 45, 56),
-        "ridge": (30, 752, 290), "ridge_ramps": ("slate", "stone", "gold"), "ridge_tone": (0.62, 0.3), "ridge_mist": (70, 86, 98),
+        "ridge": (30, 670, 290), "ridge_ramps": ("slate", "stone", "gold"), "ridge_tone": (0.62, 0.3), "ridge_mist": (70, 86, 98),
     },
     "amberlee": {
         "near": [("near_a", 9, 626, 313), ("near_b", 12, 675, 316)], "tones": [(1, 0), (1, 0)], "fade": 60, "sky_top": 90, "sky_tone": (0.7, 0.35),
@@ -196,20 +214,21 @@ SPECS = {
     "carillon": {
         "near": [("near_a", 40, 645, 328), ("near_b", 8, 683, 316)], "tones": [(0.72, 0.18), (0.72, 0.18)], "roofs": (88, 72, 100), "sky_tone": (0.8, 0.3),
         "ramps": ("night", "stone", "crystal", "slate", "umber", "gold"), "air": (74, 58, 84), "mist": (44, 32, 52),
-        "ridge": (48, 736, 300), "far": ("night", "crystal", "stone", "ember"),
+        "ridge": (76, 716, 300), "far": ("night", "crystal", "stone", "ember"),
         "ridge_ramps": ("stone", "crystal", "night", "slate", "gold"), "ridge_tone": (0.62, 0.35), "ridge_mist": (74, 52, 80),
     },
     "kettleforge": {
         "near": [("near_a", 2, 688, 314), ("near_b", 104, 584, 279)], "tones": [(0.9, 0.05), (1, 0.05)], "walk": ("near_a", 236, 280),
         "ramps": ("night", "stone", "slate", "umber", "leaf", "gold"), "air": (58, 52, 78), "mist": (30, 27, 42),
-        "ridge": (8, 784, 280), "far": ("night", "stone"),
+        "ridge": (135, 775, 280), "far": ("night", "stone"),
         "ridge_ramps": ("night", "stone", "slate", "umber", "gold"), "ridge_tone": (0.72, 0.4), "ridge_mist": (58, 52, 78),
     },
     "hearthroot": {
-        "near": [("near_a", 48, 688, 312), ("near_b", 24, 664, 312)], "tones": [(0.72, 0.12), (0.8, 0.12)], "felled": True, "ridge_fade": 120, "drop": 180, "sky_top": 330,
+        "near": [("near_a", 48, 688, 312), ("near_b", 24, 664, 312)], "tones": [(0.72, 0.12), (0.8, 0.12)], "felled": True, "ridge_fade": 120, "drop": 180, "sky_top": 210,
         "ramps": ("night", "umber", "bark", "ember", "ash", "moss", "gold"), "air": (84, 54, 56), "mist": (44, 27, 34),
         "ridge": (30, 716, 273), "far": ("night", "ember", "bark", "umber", "gold"),
         "ridge_ramps": ("night", "umber", "bark", "ash", "ember", "gold"), "ridge_tone": (0.72, 0.4), "ridge_mist": (84, 50, 54),
+        "roots": [("root_arch", 330, 150), ("root_tower", 0, 100)], "roots_tone": (0.86, 0.22), "pane": 200,
     },
 }
 # The files of Hearthroot's town are named apart from its zone's own layers.
@@ -221,6 +240,23 @@ def lowered(im, rows):
     out = Image.new("RGBA", im.size)
     out.paste(im, (0, rows))
     return out
+
+
+def roots(spec):
+    """The Ylden's own roots over the far roofs, with the quarter that is built on them (12.273). The arch
+    springs from behind the tower, so they are one tree; past them the sky is open."""
+    out = Image.new("RGBA", (W, H))
+    for name, x, y in spec["roots"]:
+        px = np.array(Image.open(SCENERY / name / "base.png").convert("RGBA"))
+        px[keyed(px)] = 0
+        px[specks(px[..., 3] > 0)] = 0
+        if name == "root_tower":
+            px[SIDE_ROOT] = 0
+        else:
+            # Its root goes on up behind the vault.
+            px, y = np.concatenate([px[y - 100:0:-1], px]), 101
+        out.alpha_composite(toned(Image.fromarray(px), spec["roots_tone"][0], spec["ridge_mist"], spec["roots_tone"][1], spec["pane"]), (x, y))
+    return on_palette(out, spec["ridge_ramps"] + ("moss",))
 
 
 def street(town):
@@ -242,31 +278,37 @@ def street(town):
             im = fading(im, spec["fade"])
         if "roofs" in spec:
             im = hazed(im, spec["roofs"])
-        im = toned(im, gain, spec["air"], share)
+        im = toned(im, gain, spec["air"], share, spec.get("pane"))
         y = MID_FOOT - foot
         im = im.crop((0, max(0, -y), im.width, im.height))
         mid.alpha_composite(im, (x + room // 2, max(0, y)))
         x += im.width + room
     # Its rooms are taller than the other towns', so its street lies lower in the picture.
     drop = spec.get("drop", 0)
-    mid = mist(lights(on_palette(mid, spec["ramps"])), MID_FOOT - 40, MID_FOOT + 60, spec["mist"])
+    lamps = (lambda im: im) if "pane" in spec else lights
+    mid = mist(lamps(on_palette(mid, spec["ramps"])), MID_FOOT - 40, MID_FOOT + 60, spec["mist"])
 
     left, right, foot = spec["ridge"]
     top = spec.get("ridge_top", 0)
-    im = tidy(load(town, "ridge")).crop((left, top, right, 324))
+    im = tidy(load(town, "ridge"))
+    if "roots" in spec:
+        im = unghosted(im)
+    im = im.crop((left, top, right, 324))
     if "ridge_fade" in spec:
         im = fading(im, spec["ridge_fade"])
-    im = toned(im, spec["ridge_tone"][0], spec["ridge_mist"], spec["ridge_tone"][1])
+    im = toned(im, spec["ridge_tone"][0], spec["ridge_mist"], spec["ridge_tone"][1], spec.get("pane"))
     back = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT).crop((0, 0, W - im.width, im.height))
     ridge = Image.new("RGBA", (W, H))
     y = RIDGE_FOOT - foot + top
     for part, at in ((im, 0), (back, im.width)):
         part = part.crop((0, max(0, -y), part.width, part.height))
         ridge.alpha_composite(part, (at, max(0, y)))
-    ridge = mist(lights(on_palette(ridge, spec["ridge_ramps"])), RIDGE_FOOT - 70, RIDGE_FOOT + 10, spec["ridge_mist"])
+    ridge = mist(lamps(on_palette(ridge, spec["ridge_ramps"])), RIDGE_FOOT - 70, RIDGE_FOOT + 10, spec["ridge_mist"])
 
     if drop:
         mid, ridge = lowered(mid, drop), lowered(ridge, drop)
+    if "roots" in spec:
+        ridge = Image.alpha_composite(roots(spec), ridge)
 
     if town == "polesend":
         # The two marsh towns are under one sky.

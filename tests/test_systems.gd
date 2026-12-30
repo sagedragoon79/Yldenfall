@@ -4254,3 +4254,15 @@ func test_each_spell_is_told_in_the_words_of_its_name() -> void:
 		check(not (n.contains("Deluge") or n.contains("Witherbloom") or n.contains("Tempest Lance") or n.contains("Emberfall")), "no skill wears a whole spell's name (%s)" % n)
 	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
 	check(bible.contains("test_each_spell_is_told_in_the_words_of_its_name"), "the bible names this test")
+
+
+## A suite left out of the runner's list never runs, and nobody sees it: test_town_dressing.gd
+## sat unlisted from the day it was written until pass 850, over seven seams and three props.
+func test_every_suite_is_in_the_runners_list() -> void:
+	var runner := FileAccess.get_file_as_string("res://tests/test_runner.gd")
+	var suites := 0
+	for file in DirAccess.get_files_at("res://tests"):
+		if file.begins_with("test_") and file.ends_with(".gd") and not file in ["test_runner.gd", "test_suite.gd"]:
+			suites += 1
+			check(runner.contains("preload(\"res://tests/%s\")" % file), "%s is in the runner's list" % file)
+	check(suites > 100, "the suites are found (%d)" % suites)
