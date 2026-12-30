@@ -206,6 +206,19 @@ static func keeper(shop_id: String) -> String:
 	return ""
 
 
+## A shop's trade, which chooses the wall behind its counter (ListMenu.COUNTERS):
+## paper if it sells charts or scrolls, arms if it sells or mends gear, else goods.
+static func trade(shop_id: String) -> String:
+	var out := "goods"
+	for entry: Dictionary in GameData.shop(shop_id).get("stock", []):
+		match String(GameData.item(entry.item).kind):
+			"chart", "spell":
+				return "charts"
+			"blade", "armor", "shield", "temper":
+				out = "arms"
+	return out
+
+
 static func open_shop(tree: SceneTree, shop_id: String, p: Player) -> bool:
 	var menu := _menu(tree)
 	if menu == null:
@@ -227,6 +240,7 @@ static func open_shop(tree: SceneTree, shop_id: String, p: Player) -> bool:
 	menu.confirm_verb = "Buy"
 	menu.back_verb = "Leave"
 	menu.portrait = keeper(shop_id)
+	menu.trade = trade(shop_id)
 	return true
 
 

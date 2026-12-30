@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "bc30477c-4365-4da1-9d09-57a088d9fcd8",
+ "status": "completed",
+ "created_at": "2026-12-30T04:18:18.634393+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one slender elven circlet of dark gold with jagged violet storm glass at the brow, faint sparks inside the glass. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "29c6b4e1-e107-5487-b189-0bf737547ac0",
+  "image_id": "29c6b4e1-e107-5487-b189-0bf737547ac0",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/29c6b4e1-e107-5487-b189-0bf737547ac0/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041830Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fe5840df2b420c2725d5b9f879af036506c145f9a5f869ffb58d13932d3721ad",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "cd5ffad1-7954-4177-9b11-3dde252e8cfa",
+  "billing_charged": true,
+  "source_image_id": "29c6b4e1-e107-5487-b189-0bf737547ac0",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:18:18.680536+00:00"
+ }
+}

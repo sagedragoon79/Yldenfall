@@ -87,6 +87,8 @@ var _seals := {}
 var _ladders := {}
 var _sap_cells := {}
 var _sap_node: SapPool
+## Where the sap has set hard: tile -> true.
+var _amber_cells := {}
 ## Cells drawn as ground (real walls and fake ones), for picking autotiles.
 var _solid_look := {}
 ## Counts up whenever holds_murk's answer changes, so the fog reads it again.
@@ -542,6 +544,10 @@ func build(text: String) -> void:
 				_spawn(tablets[cell], Vector2(cell.x * TILE + TILE * 0.5, (cell.y + 1) * TILE))
 			(tablets[cell] as LoreTablet).add_variant(parts[2])
 
+	if not _amber_cells.is_empty():
+		var hard := HardAmber.new()
+		hard.cells = _amber_cells
+		add_child(hard)
 	if not _sap_cells.is_empty():
 		_sap_pool()
 		_sap_node.stone = func(c: Vector2i) -> bool: return _solid_look.has(c)
@@ -1238,6 +1244,7 @@ func _place(ch: String, cell: Vector2i, grid: Array[String]) -> void:
 			if _amber_on():
 				# The restored spring hardens the Heartwood's sap into walkable amber.
 				tiles.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.AMBER)
+				_amber_cells[cell] = true
 			else:
 				_sap_cells[cell] = true
 		"^":

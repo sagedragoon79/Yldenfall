@@ -1,0 +1,28 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 15.0
+ },
+ "id": "b329d0ef-087b-45e1-8c6b-5c65ac571328",
+ "status": "completed",
+ "created_at": "2026-12-30T04:12:28.916873+00:00",
+ "last_response": {
+  "seed": 514108321,
+  "type": "done",
+  "action": "Touching up pixels",
+  "images": [
+   "00.png"
+  ],
+  "progress": 0.96,
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 15
+  },
+  "generation_id": "a34e715d-fead-40ec-8b60-03298a04a5f7",
+  "billing_charged": true,
+  "generation_started_at": "2026-12-30T04:12:35.350394+00:00",
+  "original_image_n_colors": 222,
+  "quantized_image_n_colors": 29
+ }
+}

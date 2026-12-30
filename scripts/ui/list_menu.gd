@@ -33,23 +33,44 @@ const ROW_H := 16.0
 const INPUT_GRACE := 0.12
 ## How far a label moves right in a list whose rows carry icons.
 const ICON_INSET := 18.0
-## The frame around a portrait, and its gap from the panel's corner.
-const PORTRAIT_PAD := 2.0
+## The frame around a portrait, its gap from the panel's side, and how far it
+## stands up over the panel's top edge (bible 12.265).
+const PORTRAIT_PAD := 1.0
 const PORTRAIT_MARGIN := 10.0
+const PORTRAIT_RISE := 14.0
+const PORTRAIT_EDGE := Color("8a6a34")
 const PORTRAIT_BACK := Color("2a2440")
-## The frame (pass 605): the pass 600 grade saw the shop as "a plain dark box, two
-## thirds empty, with a thin flat border". Every menu now wears a double frame, a
-## dark line either side of the light one, with gold corner brackets (`BRACKET` px,
-## as the HUD's plate and the minimap wear them) and a rule under its heading.
+## The frame (bible 12.265): carved root wood with gilded leaves in its corners,
+## packed by tools/art/shop_pictures.py as four corners in a square and a strip of
+## each side. In UI pixels: a corner's side, the band's width, how far it stands
+## outside the panel, and a strip's length along the top and down the side.
+const FRAME := preload("res://assets/ui/menu_frame.png")
+const FRAME_CORNER := 32.0
+const FRAME_BAND := 12.0
+const FRAME_OUT := 8.0
+const FRAME_STRIP := Vector2(88, 48)
 const FRAME_DARK := Color("1d1a2b")
-const BRACKET := 8.0
 const BRACKET_COLOR := Color("d8b060")
 ## The counter (pass 605): in a list of items with room to spare below its rows,
-## the chosen item stands on a lit shelf at COUNTER_SCALE times its icon's size, so
-## a shop of three wares no longer leaves its middle empty. It needs COUNTER_MIN
-## px of room.
+## the chosen item stands on the shop's own counter, painted large (bible 12.265;
+## an item with no painting stands there as its icon, COUNTER_SCALE times its size).
+## It needs COUNTER_MIN px of room.
 const COUNTER_SCALE := 3.0
-const COUNTER_MIN := 56.0
+const COUNTER_MIN := 52.0
+## The painted walls behind the counter, by the shop's trade (Menus.trade). A ware
+## stands COUNTER_TOP px down the picture. The picture's foot goes with a low room.
+const COUNTERS := {
+	"arms": preload("res://assets/ui/counter_arms.png"),
+	"goods": preload("res://assets/ui/counter_goods.png"),
+	"charts": preload("res://assets/ui/counter_charts.png"),
+}
+const COUNTER_TOP := 87.0
+## A ware you can't buy stands in shade; it is still all there.
+const WARE_DIM := Color(0.45, 0.43, 0.52)
+const COUNTER_FOOT := 14.0
+const COUNTER_TALL := 101.0
+## The shade laid over the shelves so the comparison reads, clear to solid.
+const COUNTER_SHADE := Color(0.05, 0.04, 0.08, 0.62)
 ## The comparison (pass 616, bible 12.93): when the chosen row carries a `compare`,
 ## its item stands COMPARE_ICON_AT of the way along the counter and a table of
 ## what you have against what it gives fills the counter from COMPARE_FROM on.
@@ -64,8 +85,6 @@ const WORSE := Color("e0605a")
 ## The lamplight pooled on the counter: a smooth radial glow, never hard rings.
 const COUNTER_LIGHT := Color(1.0, 0.82, 0.45, 0.22)
 static var _glow: GradientTexture2D
-const SHELF := Color("5a4a3c")
-const SHELF_LIT := Color("8a7458")
 ## The portrait's backing, lit warm from above like a shop's lamp (pass 605).
 const PORTRAIT_LAMP := Color("4a3a4e")
 ## The key caps in the panel's corner.
@@ -94,6 +113,8 @@ var panel := PANEL
 ## The person whose menu this is (an id in data/npcs.json): their portrait sits
 ## in the panel's top right corner. Cleared on each open(); set it after.
 var portrait := ""
+## Whose wall stands behind the counter (a key of COUNTERS). Reset on each open().
+var trade := "goods"
 ## What confirming a row does here ("Buy", "Learn"); "" for a page you only read.
 ## Reset on each open().
 var confirm_verb := CONFIRM_VERB
@@ -134,6 +155,7 @@ func open(menu_title: String, menu_subtitle: String, provider: Callable, on_sele
 	on_back = Callable()
 	capture = Callable()
 	portrait = ""
+	trade = "goods"
 	confirm_verb = CONFIRM_VERB
 	back_verb = ""
 	cursor = 0
@@ -252,10 +274,10 @@ func shows_portrait() -> bool:
 	return portrait != "" and UiArt.has_portrait(portrait)
 
 
-## The portrait's frame, in the panel's top right corner.
+## The portrait's frame, at the panel's top right, its head over the panel's edge.
 func portrait_frame() -> Rect2:
 	var side := UiArt.PORTRAIT_SIZE + PORTRAIT_PAD * 2.0
-	return Rect2(panel.end.x - PORTRAIT_MARGIN - side, panel.position.y + PORTRAIT_MARGIN, side, side)
+	return Rect2(panel.end.x - PORTRAIT_MARGIN - side, panel.position.y - PORTRAIT_RISE, side, side)
 
 
 ## How wide the subtitle may run: up to the portrait when there is one.
@@ -293,10 +315,11 @@ func counter_rect(top: float = -1.0) -> Rect2:
 	var fit := maxi(1, int((panel.end.y - 66 - start) / ROW_H))
 	var shown := mini(rows.size() - _scroll, fit)
 	var below := start + shown * ROW_H + 2.0
-	var room := detail_box().position.y - 2.0 - below
+	var room := detail_box().position.y - 4.0 - below
 	if room < COUNTER_MIN:
 		return Rect2()
-	return Rect2(panel.position.x + 8, below, panel.size.x - 16, room)
+	var tall := minf(room, COUNTER_TALL)
+	return Rect2(panel.position.x + 12, detail_box().position.y - 4.0 - tall, panel.size.x - 24, tall)
 
 
 ## The item on the counter (pass 605), or "" when there is no counter.
@@ -313,13 +336,16 @@ func compare_shown() -> Dictionary:
 	return against if not Array(against.get("rows", [])).is_empty() else {}
 
 
-## Where the chosen item stands on the counter `r`: its middle, or COMPARE_ICON_AT
-## of the way along when a comparison takes the rest (pass 616).
+## Where the chosen item stands on the counter `r`: under its lamp,
+## COMPARE_ICON_AT of the way along, with its foot on the counter's top.
 func counter_center(r: Rect2) -> Vector2:
-	var c := r.get_center()
-	if not compare_shown().is_empty():
-		c.x = roundf(r.position.x + r.size.x * COMPARE_ICON_AT)
-	return c
+	return Vector2(roundf(r.position.x + r.size.x * COMPARE_ICON_AT), counter_top(r) - UiArt.WARE_SIZE * 0.5)
+
+
+## The counter's top in `r`, where a ware's foot stands: a low room keeps less of
+## the counter's front, never less of the ware.
+func counter_top(r: Rect2) -> float:
+	return r.end.y - clampf(roundf(r.size.y - UiArt.WARE_SIZE - 4.0), 4.0, COUNTER_FOOT)
 
 
 ## The comparison's table on the counter `r`: the part right of the item.
@@ -380,24 +406,34 @@ func _draw_compare(t: Rect2) -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(mx - 3.0, y - 6.0), Vector2(mx, y - 1.0), Vector2(mx + 3.0, y - 6.0)]), WORSE)
 
 
-## Draws the chosen item on its shelf in `r`, in a pool of lamplight.
+## The part of the counter's picture (texels) that fills `r`, its top on counter_top.
+func counter_window(r: Rect2) -> Rect2:
+	var wall: Texture2D = COUNTERS[trade]
+	var foot := (COUNTER_TOP + r.end.y - counter_top(r)) * 2.0
+	return Rect2((wall.get_width() - r.size.x * 2.0) * 0.5, foot - r.size.y * 2.0, r.size.x * 2.0, r.size.y * 2.0)
+
+
+## Draws the shop's counter in `r`, and the chosen item on it in a pool of lamplight.
 func _draw_counter(r: Rect2) -> void:
-	var side := UiArt.ICON_SIZE * COUNTER_SCALE
+	draw_rect(r.grow(1), FRAME_DARK)
+	draw_texture_rect_region(COUNTERS[trade], r, counter_window(r))
 	var c := counter_center(r)
+	var foot := counter_top(r)
+	var side := UiArt.WARE_SIZE
 	if not compare_shown().is_empty():
-		_draw_compare(compare_rect(r))
-	# The icon's art stops a few texels short of its cell's foot, so the shelf
-	# rises into the cell and the item stands on it.
-	var shelf_y := roundf(c.y + side * 0.5 - 3.0)
-	var glow := ListMenu.counter_glow()
-	draw_texture_rect(glow, Rect2(c.x - side, shelf_y - side * 1.45, side * 2.0, side * 2.0), false)
-	draw_rect(Rect2(c.x - side * 0.7, shelf_y + 3.0, side * 1.4, 1.0), Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(c.x - side * 0.65, shelf_y, side * 1.3, 3.0), SHELF)
-	draw_rect(Rect2(c.x - side * 0.65, shelf_y, side * 1.3, 1.0), SHELF_LIT)
-	var at := Vector2(roundf(c.x - side * 0.5), shelf_y - side + 3.0)
+		var t := compare_rect(r)
+		var from := t.position.x - 14.0
+		for i in 14:
+			draw_rect(Rect2(from + i, r.position.y, 1, r.size.y), Color(COUNTER_SHADE, COUNTER_SHADE.a * i / 14.0))
+		draw_rect(Rect2(t.position.x, r.position.y, r.end.x - t.position.x, r.size.y), COUNTER_SHADE)
+		_draw_compare(t)
+	draw_texture_rect(ListMenu.counter_glow(), Rect2(c.x - side, maxf(foot - side * 1.5, r.position.y), side * 2.0, minf(side * 2.0, r.size.y)), false)
+	draw_rect(Rect2(c.x - side * 0.25, foot - 1.0, side * 0.5, 2.0), Color(0, 0, 0, 0.4))
 	var id := String(rows[cursor].icon)
-	var enabled: bool = rows[cursor].get("enabled", true)
-	draw_texture_rect_region(UiArt.icon_texture(), Rect2(at, Vector2.ONE * side), UiArt.icon_region(id), Color.WHITE if enabled else UiArt.DIM)
+	var tone := Color.WHITE if rows[cursor].get("enabled", true) else WARE_DIM
+	if not UiArt.draw_ware(self, id, Vector2(c.x - side * 0.5, foot - side), tone):
+		side = UiArt.ICON_SIZE * COUNTER_SCALE
+		draw_texture_rect_region(UiArt.icon_texture(), Rect2(Vector2(roundf(c.x - side * 0.5), foot - side + 3.0), Vector2.ONE * side), UiArt.icon_region(id), tone)
 
 
 ## The counter's pool of lamplight: a radial gradient from COUNTER_LIGHT at the
@@ -417,9 +453,29 @@ static func counter_glow() -> GradientTexture2D:
 	return _glow
 
 
-## The gold corner brackets of the frame, as rects (pass 605).
-func frame_brackets() -> Array[Rect2]:
-	return Minimap.bracket_rects(panel.grow(3), BRACKET)
+## The frame's pieces round `panel`: {at (UI px), from (texels)} each. The strips run
+## from one corner to the next, the last one cut short; the corners lie over them.
+func frame_pieces() -> Array[Dictionary]:
+	var r := panel.grow(FRAME_OUT)
+	var out: Array[Dictionary] = []
+	var c := FRAME_CORNER
+	for far in 2:
+		var x := 0.0
+		while x < r.size.x - c * 2.0:
+			var n := minf(FRAME_STRIP.x, r.size.x - c * 2.0 - x)
+			out.append({"at": Rect2(r.position + Vector2(c + x, far * (r.size.y - FRAME_BAND)), Vector2(n, FRAME_BAND)),
+				"from": Rect2(0, (c * 2.0 + far * FRAME_BAND) * 2.0, n * 2.0, FRAME_BAND * 2.0)})
+			x += n
+		var y := 0.0
+		while y < r.size.y - c * 2.0:
+			var n := minf(FRAME_STRIP.y, r.size.y - c * 2.0 - y)
+			out.append({"at": Rect2(r.position + Vector2(far * (r.size.x - FRAME_BAND), c + y), Vector2(FRAME_BAND, n)),
+				"from": Rect2((c * 2.0 + far * FRAME_BAND) * 2.0, 0, FRAME_BAND * 2.0, n * 2.0)})
+			y += n
+	for i in 4:
+		var k := Vector2(i % 2, i / 2)
+		out.append({"at": Rect2(r.position + k * (r.size - Vector2.ONE * c), Vector2.ONE * c), "from": Rect2(k * c * 2.0, Vector2.ONE * c * 2.0)})
+	return out
 
 
 ## Whether any row carries an icon, so every label is set in.
@@ -438,12 +494,9 @@ func icon_pos(index: int, y: float) -> Vector2:
 func _draw() -> void:
 	if not is_open:
 		return
-	draw_rect(panel.grow(3), FRAME_DARK)
-	draw_rect(panel.grow(2), BORDER)
-	draw_rect(panel.grow(1), FRAME_DARK)
 	draw_rect(panel, BG)
-	for b: Rect2 in frame_brackets():
-		draw_rect(b, BRACKET_COLOR)
+	for piece: Dictionary in frame_pieces():
+		draw_texture_rect_region(FRAME, piece.at, piece.from)
 	var x := panel.position.x + 14
 	var y := panel.position.y + 22
 	_text(Vector2(x, y), title, 14, ACCENT)
@@ -455,14 +508,14 @@ func _draw() -> void:
 	if shows_portrait():
 		var frame := portrait_frame()
 		draw_rect(frame.grow(2), FRAME_DARK)
-		draw_rect(frame.grow(1), BORDER)
+		draw_rect(frame.grow(1), PORTRAIT_EDGE)
 		draw_rect(frame, PORTRAIT_BACK)
 		# Lamplight from above: four bands from the lamp's warmth down to the dark.
 		for k in 4:
 			var band := Rect2(frame.position.x, frame.position.y + frame.size.y * k / 8.0, frame.size.x, frame.size.y / 8.0)
 			draw_rect(band, PORTRAIT_LAMP.lerp(PORTRAIT_BACK, k / 4.0))
 		UiArt.draw_portrait(self, portrait, frame.position + Vector2.ONE * PORTRAIT_PAD)
-		for b: Rect2 in Minimap.bracket_rects(frame.grow(2), 4.0):
+		for b: Rect2 in Minimap.bracket_rects(frame.grow(2), 6.0):
 			draw_rect(b, BRACKET_COLOR)
 		# The rows start under the portrait, so no price runs behind it.
 		y = maxf(y, frame.end.y + 6.0)

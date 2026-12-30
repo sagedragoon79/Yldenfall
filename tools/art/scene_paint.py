@@ -172,7 +172,24 @@ def furnace():
 MOUTHS = (100, 224, 348)     # the middle of each niche
 
 
+def amber():
+    """A pool of the Heartwood's sap, set hard: its worn top edge, honey under it and dark at the foot."""
+    im = Image.new("RGBA", (512, 128), KEY)
+    d = ImageDraw.Draw(im)
+    for y, c in ((0, (222, 164, 66)), (10, (186, 116, 34)), (40, (142, 78, 24)), (80, (92, 46, 20))):
+        d.rectangle((0, y, 511, 127), fill=c + (255,))
+    for x, y in ((60, 60), (190, 34), (330, 70), (450, 44)):
+        d.ellipse((x, y, x + 30, y + 14), fill=(70, 40, 20, 255))
+    return im
+
+
 SPECS = {
+    "hard_amber": (amber,
+        "A long level slab of tree sap that has hardened into solid translucent amber, seen strictly from the side in cross section, painted exactly over the blockout, filling the whole canvas from edge to edge. "
+        "Its top edge is a worn, polished, dimly lit crust. Under it the amber is deep honey brown and grows steadily darker to near-black umber at the bottom. "
+        "Dim, muted, old: never bright yellow. Frozen inside it, far apart, lie a few old brown leaves, one beetle, slow curling flow lines and small strings of bubbles; a few long pale fracture planes slant down through it. "
+        "Large calm areas between them. The slab runs on past the left and the right edge." + STYLE,
+        "blockout at final size: keep the level top edge, the four steps from honey down to dark, and the dark leaves where they are, and paint the finished amber over it"),
     "great_mill": (mill,
         "An enormous ancient elven windmill grown from a living tree, painted exactly over the blockout, filling the canvas. "
         "Its tower is the hollow trunk of a great dead tree with deep ridged umber bark, wide roots flaring at the level base and green moss on them. "

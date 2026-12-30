@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "45a7beba-48e1-433c-a4e3-7b32b48b6dbb",
+ "status": "completed",
+ "created_at": "2026-12-30T04:17:40.727057+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one huge broad dwarven greatsword of dark blue-grey iron with angular knotwork along the blade, a square red-lacquered crossguard and a long two-handed grip, the blade pointing up to the right. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "3a34c0d7-abc3-5977-9a98-b8d5f6a6475e",
+  "image_id": "3a34c0d7-abc3-5977-9a98-b8d5f6a6475e",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/3a34c0d7-abc3-5977-9a98-b8d5f6a6475e/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041755Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=4ca7e327d30c8f34afef8c974812609646fdd5c878d3e15b69f30c9a78e2e7fb",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "c7200129-a3d5-4018-a8d7-dbea440a0793",
+  "billing_charged": true,
+  "source_image_id": "3a34c0d7-abc3-5977-9a98-b8d5f6a6475e",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:17:40.760924+00:00"
+ }
+}

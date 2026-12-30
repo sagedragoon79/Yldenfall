@@ -75,7 +75,9 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
   A guardian painted in parts ends its painter with `relined` and gets a row in `FoeLight.GUARDIANS` (bible 12.217).
 - UI pixel font (every glyph is drawn in the script; `PixelFont` loads it): `python3 tools/art/fontgen.py`.
   Draw UI text with `PixelFont.draw`, never `draw_string` with another font.
-- Item icons and people's portraits (`UiArt` loads them; rerun after adding an item or a person): `python3 tools/art/icongen.py`
+- The shop's painted keepers, wares and counters, and the carved frame every menu wears (bible 12.265): `python3 tools/art/shop_pictures.py` (`--sheet OUT.png`), from what
+  `shop_paint.py` asks PixelLab for. The Heartwood's hardened sap: `python3 tools/art/ambergen.py`. A new shopkeeper needs a bust, and a new ware a painting, from `shop_paint.py`.
+- Item icons (`UiArt` loads them; rerun after adding an item, or repainting a ware): `python3 tools/art/icongen.py`
   (`--sheet OUT.png` writes a 4x contact sheet to look at).
 
 ## Conventions

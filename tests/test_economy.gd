@@ -67,8 +67,7 @@ func test_a_shop_answers_the_real_controller() -> void:
 
 
 ## Pass 605 (bible 12.44): the pass 600 grade saw the shop as "a plain dark box, two
-## thirds empty, with a thin flat border". Every menu wears a framed panel with gold
-## corner brackets, and a shop of few wares shows the chosen one on a lit counter in
+## thirds empty, with a thin flat border". A shop of few wares shows the chosen one on a lit counter in
 ## the room its rows leave; a long list has no room and shows none.
 func test_a_shop_shows_the_chosen_ware_on_its_counter() -> void:
 	var w := make_world(_town({}, ["npc: 8, 19, arms_dealer"]), "test/town", cell_feet(8, 19))
@@ -90,9 +89,6 @@ func test_a_shop_shows_the_chosen_ware_on_its_counter() -> void:
 	menu.move(1)
 	check(menu.counter_item() != first and menu.counter_item() == String(stock[shelf[menu.cursor]].item), "the next ware takes its place (%s)" % menu.counter_item())
 	check(ListMenu.counter_glow().fill == GradientTexture2D.FILL_RADIAL, "in a smooth pool of lamplight, never hard rings")
-	var bars := menu.frame_brackets()
-	check(bars.size() == 8 and menu.panel.grow(3).encloses(bars[0]) and bars.all(func(b: Rect2) -> bool: return not menu.panel.grow(-1).encloses(b)),
-		"the panel wears gold corner brackets on its frame")
 	menu.close()
 	await frames(2)
 	check(Menus.open_shop(arena.get_tree(), "amberlee_items", p) and menu.rows.size() >= 6, "a shop of many wares (%d)" % menu.rows.size())

@@ -3653,5 +3653,33 @@ def test_few_pores_open_along_the_evercrowns_edges():
     assert dots / a_pore < len(seeds) * 1.0, f"{dots} pore pixels in {len(seeds)} edge tiles"
 
 
+def test_the_shops_pictures_are_fresh():
+    """The keepers, the wares, the counters, the menus' frame and the hard amber (bible 12.265) are what their
+    scripts make, with no key left on them, and each icon that is a painting made small is that painting's."""
+    import json
+    from PIL import Image
+    import ambergen
+    import icongen
+    import shop_pictures as shop
+    def shipped(path):
+        return Image.open(path).convert("RGBA")
+    people, wares = shop.ids("keepers"), shop.ids("wares")
+    made = {"portraits": shop.pack([shop.bust(p) for p in people], shop.FACE), "wares": shop.pack([shop.ware(w) for w in wares], shop.WARE),
+            "menu_frame": shop.frame(), **{f"counter_{k}": shop.counter(k) for k in shop.SCENES}}
+    for name, im in made.items():
+        art = np.array(shipped(shop.UI / f"{name}.png"))
+        assert art.tobytes() == np.array(im).tobytes(), f"{name}.png is stale: run shop_pictures.py"
+    frame = np.array(made["menu_frame"]).astype(int)
+    assert not ((frame[..., 3] > 0) & (np.minimum(frame[..., 0], frame[..., 2]) - frame[..., 1] > 40)).any(), "the frame's key is on it"
+    assert json.loads((shop.UI / "portraits.json").read_text())["people"] == {p: i for i, p in enumerate(people)}
+    assert np.array(shipped(ambergen.OUT)).tobytes() == np.array(ambergen.paint().convert("RGBA")).tobytes(), "hard_amber.png is stale: run ambergen.py"
+    index = json.loads((shop.UI / "item_icons.json").read_text())
+    icons = shipped(shop.UI / "item_icons.png")
+    for item in icongen.SHRUNK:
+        n, cell = index["items"][item], index["cell"]
+        x, y = n % index["columns"] * cell, n // index["columns"] * cell
+        assert icons.crop((x, y, x + cell, y + cell)).tobytes() == icongen.shrunk(item).tobytes(), f"{item}'s icon is stale: run icongen.py"
+
+
 if __name__ == "__main__":
     main()

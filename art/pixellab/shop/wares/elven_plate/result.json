@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "a8305982-ad0b-44a6-afe5-eac0c79de495",
+ "status": "completed",
+ "created_at": "2026-12-30T04:22:45.191388+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one slender elven breastplate of pale blue enamelled steel with gold leaf-shaped edges, layered pauldrons and a pointed waist, empty, as if worn by an invisible man. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "395775c4-f59c-5e38-a961-1f87176f66ba",
+  "image_id": "395775c4-f59c-5e38-a961-1f87176f66ba",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/395775c4-f59c-5e38-a961-1f87176f66ba/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T042306Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=9e143f98c53531dee4531209e77da6af9126035999327b081e8ccd503838413c",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "6b952b6c-de0c-4211-85f1-e200b64d0a84",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "395775c4-f59c-5e38-a961-1f87176f66ba",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:22:45.221094+00:00"
+ }
+}

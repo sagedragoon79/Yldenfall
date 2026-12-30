@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "30f5126b-7f0f-4e84-b970-44aee2be5de5",
+ "status": "completed",
+ "created_at": "2026-12-30T04:18:05.339548+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one tall kite shield, red-painted wood with an iron rim, iron bands and a pale painted tree on it, seen from the front. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "7bef51a6-c9e2-5876-91ae-295d6647201e",
+  "image_id": "7bef51a6-c9e2-5876-91ae-295d6647201e",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/7bef51a6-c9e2-5876-91ae-295d6647201e/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041827Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=c49dc5bc3bf346366a68b1a33ebf0aaf2d689aada25d38f772c6b15d5bafdacf",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "6909dc48-3756-49b1-bd37-258f8930542e",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "7bef51a6-c9e2-5876-91ae-295d6647201e",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:18:05.39929+00:00"
+ }
+}

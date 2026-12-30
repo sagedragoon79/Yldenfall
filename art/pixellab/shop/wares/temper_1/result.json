@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "be1caeb3-a1b2-4ad0-8d36-627627ba5700",
+ "status": "completed",
+ "created_at": "2026-12-30T04:18:12.008706+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one dark iron anvil with a glowing orange sword blade lying across it and a hammer leaning on its foot. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "05758faf-afe3-5de8-942d-69659a5b7202",
+  "image_id": "05758faf-afe3-5de8-942d-69659a5b7202",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/05758faf-afe3-5de8-942d-69659a5b7202/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041823Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=4cdea47ee339806ad7bc03160d3c93f2576ce862e67d5c4db3222410ba59c2d8",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "770b76bf-1948-4574-ab9b-f2d2bf610e7b",
+  "billing_charged": true,
+  "source_image_id": "05758faf-afe3-5de8-942d-69659a5b7202",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:18:12.03995+00:00"
+ }
+}

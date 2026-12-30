@@ -1,0 +1,37 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "15b7b8cf-c3bc-44ed-a3a3-ec7b83f0bb24",
+ "status": "completed",
+ "created_at": "2026-12-30T04:17:46.440485+00:00",
+ "last_response": {
+  "seed": 0,
+  "type": "message_done",
+  "model": "pro_flash",
+  "width": 96,
+  "action": "Removing background",
+  "height": 96,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "A picture of one large ornate old gold key, warm yellow metal, a crown-shaped bow and three teeth. Exactly one object, large, filling the canvas, upright, its foot at the bottom edge. Highly detailed pixel art of a fantasy shop's ware, crisp one-pixel detail, dark outline, rich but natural colours, warm lamplight from the upper left, seen straight from the front. Nothing else: no table, no shadow, no hands, no text.",
+  "status": "completed",
+  "asset_id": "3308f4b2-c5e8-5f04-b16d-23cdb74845f3",
+  "image_id": "3308f4b2-c5e8-5f04-b16d-23cdb74845f3",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/3308f4b2-c5e8-5f04-b16d-23cdb74845f3/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T041800Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=da227477b24523833519e9a592ef72123d90e2f90952bd4298bc5f2673b4f16f",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "3ced13d7-9c9b-4ca4-90d7-88cd3a4a4691",
+  "billing_charged": true,
+  "source_image_id": "3308f4b2-c5e8-5f04-b16d-23cdb74845f3",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T04:17:46.485702+00:00"
+ }
+}
