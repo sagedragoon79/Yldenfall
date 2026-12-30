@@ -65,7 +65,7 @@ func test_a_spark_throws_a_fan_the_way_of_the_blow() -> void:
 	await frames(1)
 	var rays := s.burst_rays()
 	check(s.burst() == 1.0 and s.burst_drawn == 1.0, "the burst is drawn at full the moment the blade bites")
-	check(rays.size() == HitSpark.BURST_RAYS and rays.size() >= 5, "it throws %d spikes" % rays.size())
+	check(rays.size() == HitSpark.BURST_RAYS and rays.size() <= 3, "it throws %d spikes, not a crown of them (12.269)" % rays.size())
 	var reach := 0.0
 	var inner := INF
 	var angles: Array[float] = []
@@ -82,7 +82,9 @@ func test_a_spark_throws_a_fan_the_way_of_the_blow() -> void:
 	await frames(1)
 	check(left.burst_rays().all(func(r: Array) -> bool: return (r[1] as Vector2).x < (r[0] as Vector2).x), "a cut to the left throws it left")
 	var lengths := rays.map(func(r: Array) -> float: return ((r[1] as Vector2) - (r[0] as Vector2)).length())
-	check(lengths.max() > lengths.min() * 1.4, "long and short spikes alternate")
+	check(lengths.max() > lengths.min() * 1.8, "one is the large spark, the others small beside it")
+	check(lengths[1] == lengths.max() and absf((rays[1][1] as Vector2).angle()) < 0.05, "and the large one goes straight along the blow")
+	check(reach >= 80.0, "far enough past a foe's body to be seen whole (%.0f px)" % reach)
 	var heavy := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT, 1.6)
 	await frames(1)
 	var hr: Array = heavy.burst_rays()
@@ -192,7 +194,10 @@ func test_the_cut_runs_behind_the_struck_foe() -> void:
 	await frames(1)
 	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "the streak draws on its own layer, under the actors (z %d)" % s.streak_layer.z_index)
 	check(s.streak_drawn == 1.0, "and is drawn there at full")
-	check(s.z_index > Enemy.STRUCK_Z, "the spark itself stays on top of a struck foe")
+	check(s.z_index < Enemy.STRUCK_Z and s.z_index >= SlashFx.Z, "the spark's spray too: nothing crosses a struck foe (z %d, 12.269)" % s.z_index)
+	check(HitChips.Z < Enemy.STRUCK_Z, "nor do the chips off it")
+	for c: Color in [HitSpark.STREAK, HitSpark.STREAK_GLOW]:
+		check(c.b > c.r + 0.3 and c.s > 0.4, "the cut is blue: white is the struck foe's alone (%s)" % c)
 	var tip := s.streak_center() + s.streak_axis() * HitSpark.STREAK_LEN * 0.5
 	check(tip.x >= 30.0 and tip.y <= -18.0, "its far tip comes out past a foe's body, up and on (%s)" % tip)
 	check(SlashFx.Z < Enemy.STRUCK_Z, "the swing's smear draws under a struck foe")

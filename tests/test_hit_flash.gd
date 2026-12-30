@@ -150,18 +150,42 @@ func test_every_sheet_foe_is_cut_into_ink_hue_and_white() -> void:
 			"silt_adder", "spire_sentinel", "storm_harpy", "thunder_beetle"]:
 		var cut: Vector2 = Enemy.struck_material(id).get_shader_parameter("steps")
 		var s := Sheet.get_sheet(id)
-		var img := (s.tex as Texture2D).get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(s.cell as Vector2)))
+		var img := (s.tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
 		var held := [0, 0, 0]
 		for y in img.get_height():
 			for x in img.get_width():
 				var c := img.get_pixel(x, y)
-				if c.a > 0.5:
-					var g := FoeLight.luma(c)
+				if c.a > 0.5 and x % 3 == 0 and y % 3 == 0:
+					var g := Enemy.struck_luma(img, x, y)
 					held[0 if g < cut.x else (1 if g < cut.y else 2)] += 1
 		var all := float(held[0] + held[1] + held[2])
 		check(all > 0.0 and held[0] / all >= 0.15, "%s keeps its dark lines (%.2f)" % [id, held[0] / all])
 		check(held[1] / all >= 0.08, "%s keeps some of its hue (%.2f)" % [id, held[1] / all])
 		check(held[2] / all >= 0.2 and held[2] / all <= 0.5, "%s is lit white, and not all over (%.2f)" % [id, held[2] / all])
+
+
+## Pass 846 (bible 12.269): cut pixel by pixel, a small foe's pop was "a cream scribble". The
+## tones fall in broad masses: far fewer changes from one pixel to the next than its own paint has.
+func test_a_pops_tones_fall_in_broad_masses() -> void:
+	for id: String in ["clockwork_hound", "bark_knight", "thunder_beetle"]:
+		var cut: Vector2 = Enemy.struck_material(id).get_shader_parameter("steps")
+		var s := Sheet.get_sheet(id)
+		var img := (s.tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
+		var raw := [0, 0]
+		for y in range(0, img.get_height(), 2):
+			var last := [-1, -1]
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a <= 0.5:
+					last = [-1, -1]
+					continue
+				for k in 2:
+					var g := FoeLight.luma(c) if k == 0 else Enemy.struck_luma(img, x, y)
+					var tone := 0 if g < cut.x else (1 if g < cut.y else 2)
+					if last[k] >= 0 and last[k] != tone:
+						raw[k] += 1
+					last[k] = tone
+		check(raw[1] < raw[0] * 0.9, "%s changes tone %d times, not %d" % [id, raw[1], raw[0]])
 
 
 ## White belongs to the struck foe: no tone of the arc is near it.

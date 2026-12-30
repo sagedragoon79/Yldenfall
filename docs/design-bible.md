@@ -2560,7 +2560,7 @@ Left over from 12.48 and 12.49: the Evercrown's tiles were violet on a wine back
 
 After: the mean hue of the atlas's opaque pixels goes from 261 to 246, 49 degrees off the haze; the floor of `evercrown/threshold` measures hue 237 where it measured 251, at the same luminance. Judged by eye at 1x and 3x in `threshold`, `veins`, `heart` and `proving_scar`, before and after: the rock reads as an indigo mass with a cool glint on each cell, and the wine tendrils and ridge fall behind it. `assets/tiles/evercrown.png` is regenerated. `test_the_evercrowns_tiles_stand_off_its_wine_haze` holds the atlas to the haze; `test_the_evercrown_cells_are_lit_by_their_pores` in `tools/art/test_tilegen.py` holds the painter.
 
-### 12.51 Vorrhallow's stillglass grows out of the stone (pass 563)
+### 12.51 Vorrhallow's stillglass grows out of the stone (pass 563) (the glass behind the halls is painted since pass 846, 12.269)
 
 The independent grade taken after pass 560: "magenta stillglass shards scattered at random angles like floating spears, attached to no rock." They were in the backdrops. `vorrhallow_far` put nine clusters at random points, the open air between pillars included, and `vorrhallow_mid` ran one needle 30 to 70 px long and 7 px wide from the middle of each column.
 
@@ -3175,7 +3175,7 @@ The pass 620 grade: "copied props (one crystal cluster at several angles in the 
 
 - **Three banners** (`decorgen.hearthroot_banner`, `BANNERS`). Hearthroot had one banner, so every banner in the town was the same red swallowtail with the same tree. There are three, and they differ in outline before they differ in color: the guild's red swallowtail on a bar, the watch's long blue pennon hung by cords from a ring and tapering to a weighted point, and an old market cloth, short and wide on a sagging rope, moss green, torn along its foot. Hearthroot's ceiling row holds eight pieces (ivy, chain, the three banners): three banners in eight, where there was one in three.
 - **No piece repeats a neighbor** (`Decor.NO_REPEAT`, `Decor._unlike_neighbours`). A decor piece that would be the same picture as a piece of its kind (floor, ceiling, wall) within five cells across and one up or down takes the next variant none of those neighbors has. The scatter is still seeded by the room, so a room always looks the same. A kind with too few pictures to tell every neighbor apart keeps the nearest thing it can; a kind with one picture repeats it.
-- **Stillglass grows in four habits** (`tilegen.stillglass_growth`, `STILLGLASS_HABITS`, `stillglass_habits`). Every growth in Vorrhallow's two backdrops (12.51, 12.82) was a leader with two or three lesser shards fanned beside it: the same outline, turned. A growth now has a habit: the **spray** (the old growth), the **blade** (one long shard and a short spur at its root), the **druse** (a low, wide mound of four to six stubby points grown into each other, none a leader) and the **twin** (two broad shards of nearly one length parting from one root, a short third beside them). A painter deals the habits out so that every habit turns up before any comes again and no two growths in a row share one. Seats, crusts, cracks, chips and the light on the stone are as before.
+- **Stillglass grows in four habits** (gone since pass 846, 12.269; `tilegen.stillglass_growth`, `STILLGLASS_HABITS`, `stillglass_habits`). Every growth in Vorrhallow's two backdrops (12.51, 12.82) was a leader with two or three lesser shards fanned beside it: the same outline, turned. A growth now has a habit: the **spray** (the old growth), the **blade** (one long shard and a short spur at its root), the **druse** (a low, wide mound of four to six stubby points grown into each other, none a leader) and the **twin** (two broad shards of nearly one length parting from one root, a short third beside them). A painter deals the habits out so that every habit turns up before any comes again and no two growths in a row share one. Seats, crusts, cracks, chips and the light on the stone are as before.
 - **Not done here.** The scaffold and the floating island that repeat across zones (the trestle frames of 12.81 and the keels of 12.82) are left: they are next. The stillglass in the room's own decor row (`vorrhallow_shards`, `vorrhallow_wall_crystal`) is one picture each. `decorgen.py` still seeds a zone by its name, so only Hearthroot's atlas is regenerated here (12.48's note stands): its weeds, stones, ivy and chain are new draws of the same painters.
 
 Only `assets/decor/hearthroot.png` and `.json`, and `assets/bg/vorrhallow_far.png` and `_mid.png`, change. Judged by eye at 1x in the plaza and the flooded hall, and at 2x on a sheet of the eight nearest growths. `tests/test_decor_copies.gd` holds the decor: no piece in six rooms repeats a neighbor of its kind, a piece takes the next picture its neighbors lack, the three banners differ over more than three tenths of their outline and in the color of their cloth, and no atlas row holds one picture twice. `tools/art/test_tilegen.py` (by hand) holds the glass: the four habits differ in reach and mass, both backdrops grow all four with no two in a row alike, and the shipped backdrops are fresh.
@@ -3376,7 +3376,7 @@ Judged by eye at 1x and 4x in the plaza (lantern, strongbox, coins, keg on the t
 
 - **Not done here.** A lantern by a strongbox throws no light on its floor (12.43's room light is for the room's own lamps).
 
-### 12.115 The still water mirrors the hall, and its glass grows through the stone (pass 639)
+### 12.115 The still water mirrors the hall, and its glass grows through the stone (pass 639) (the glass is painted since pass 846, 12.269)
 
 The pass 635 grade: "the flooded hall's purple shards float with no anchoring and its water has no reflection". Vorrhallow's tide (4.4) was a dithered teal band with a breathing surface line (broken glints since pass 697, 12.174), and nothing above it showed in it. The hall's stillglass had been seated on its pillars (12.51), lit its own stone (12.82) and grown in four habits (12.100), but each near growth still met its column at one dark crust, and the far glass was drawn nearly as bright as the near.
 
@@ -3437,7 +3437,7 @@ Judged by eye at 1x and 2x in the Heartwood's rooms, over the far layer and thro
 
 - **Not done here.** The grade's "trunk columns" (done in pass 643, 12.119): the full-height columns in the far layers of the Heartwood (its fibres), Vorrhallow (its pillars) and the Tower (its shafts) still read as one band of vertical bars; and no foreground layer frames the rooms.
 
-### 12.119 The far columns break (pass 643)
+### 12.119 The far columns break (pass 643) (Vorrhallow's are painted since pass 846, 12.269)
 
 The rest of the pass 640 grade's first item: the far layers of the Heartwood, Vorrhallow and the Tower were each a row of columns running the full height of the layer (the Heartwood's fibres, Vorrhallow's pillars, the Tower's shafts), so three zones read as one band of vertical bars.
 
@@ -3451,7 +3451,7 @@ Judged by eye at 1x and 2x in `heartwood/entrance`, `tower/foot` and `vorrhallow
 
 - **Not done here.** The mid layers' columns (the Tower's girders, Vorrhallow's colonnade; done in pass 644, 12.120) still run the height of the room, and no foreground layer frames the rooms.
 
-### 12.120 The mid columns break (pass 644)
+### 12.120 The mid columns break (pass 644) (Vorrhallow's are painted since pass 846, 12.269)
 
 After 12.119, the mid layers still had columns running the room's height: the Tower's five girders from roof to floor, and Vorrhallow's colonnade from high in the hall down to the water.
 
@@ -4906,7 +4906,7 @@ The rule: in the wild, no wall's lit border keeps one width for the length of a 
 
 Judged by eye at 1x in sixteen rooms of the eight zones. `tests/test_uneven_rock.gd`.
 
-### 12.239 A blow that lands looks like one (pass 820)
+### 12.239 A blow that lands looks like one (pass 820) (one spark since pass 846, 12.269)
 
 Five grades running called hits small, and the same words came back each time: "a small orange star over the contact point", no slash worth the name, no flash. Four things were wrong. The arc was 9 px thick. The foe's white pop was one frame, on the press, and had gone by the time the arc opened 0.05 s later, so no picture ever held both. The star and the burst stood on the contact point in orange, over the foe and the hero. And the foe barely leaned.
 
@@ -5140,7 +5140,7 @@ The rule: a ledge in the air belongs to something. Before you add a platform, sa
 
 Judged by eye at 1x and 3x beside the frame from before (`shots/pass-832-sky-steps.png`), and at 1x in the Fallen Bridge, Carillon and the Broken Shrine. `test_the_sky_steps_hang_round_one_great_ruin` and `test_the_great_belfrys_fire_burns_and_can_be_held` (`tests/test_rooms.gd`), `test_thorn_a_cliffs_bramble_is_uneven` and `test_thorn_a_pod_is_baked` (`tests/test_thorn_bulb.gd`), and `test_the_shipped_belfry_and_towers_are_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.252 The Hall of Still Water stands round the flood it stopped (pass 833)
+### 12.252 The Hall of Still Water stands round the flood it stopped (pass 833) (the arcades are gone since pass 846, 12.269)
 
 The pass 832 grade named Thane Vorrund's leap tell the weakest frame, for his hall more than the tell: an empty navy field, "a backdrop of flat cones", a slab of ceiling over a fifth of the picture, and no light on him. The hall was 60x23 in a view of 60x34, and the Throne Hall had no throne.
 
@@ -5285,7 +5285,7 @@ Built as three meshes when the ground changes, in 3 to 5 ms; no cost per frame. 
 
 Judged by eye at 1x in fifteen rooms of all eight zones (`shots/pass-837-broken-faces.png`). `tests/test_broken_face.gd`.
 
-### 12.261 White is the struck foe's alone (pass 838)
+### 12.261 White is the struck foe's alone (pass 838) (the foe's tones fall in broad masses since pass 846, 12.269)
 
 The pass 837 grade scored combat lowest (6.2): "the struck foe is a pale blob that merges with the white slash". At the moment of a hit, four things were near white: the arc's edge, the foe under half a coat of white, the spikes behind it, and the warm disc behind those (12.172). Pass 820 (12.239) had made the foe the brightest thing in the frame, but nothing else gave way to it, and the coat took the foe's own lines.
 
@@ -5431,6 +5431,32 @@ This changes 12.71 (the far sky's average and its brightest pixel, now that part
 - **Not done here.** The painted clouds over the break are still laid in two-pixel blocks. No timing, reach or damage changed. The brick round the Spires' rooms still climbs in steps.
 
 Judged by eye at 1x beside the frames from before (`shots/pass-845-fallen-bridge.png`), at rest and in a stroke, and in the Roost, the Sky Steps, the Storm Ledge, the Broken Shrine and Carillon. `test_the_fallen_bridge_has_its_bearer` (`tests/test_rooms.gd`), `test_a_far_bolt_lights_the_storm_and_nothing_nearer` (`tests/test_storm_backdrop.gd`), `test_the_stoops_tell_is_a_folded_wing` (`tests/test_skyrend_art.gd`), and `test_the_spires_stand_against_a_break_in_the_storm` and `test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane` in `tools/art/test_tilegen.py`.
+
+### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846)
+
+The pass 845 grade named the sword hit in Vorrhallow the weakest frame: the struck hound "becomes a small, cream-colored scribble", flash, sparks and outline in one noise, in a hall of "dim repeated arches".
+
+**The hall.** Its three far layers were all one thing at one value: seven pillars under round arches, two rows of arches, and six thin columns.
+
+- **The ridge is the hall of the dwarf kings** (`kings_range` in `tilegen.py`): two colossi between square pillars, pale. One is whole, crowned, his hands on his hammer. One is broken off at the breast. The drowned city climbs to their feet, a step darker, with a stair up the middle and stillglass standing in three of its windows. Under it lie rubble and the broken king's head, darkest. There is no round arch in it: dwarves build square.
+- **The mid layer is two broken pillars** near at hand (`vorrhallow_mid`), each split by one growth of stillglass, where six columns held nine. Their stone is a step under the kings'.
+- **The far layer is a few square pillars in one tone**, in still banks of mist (`still_mist`, 12.266), all blue. The grain is gone.
+- **In the King's Kennels the pillars stand to either side of the king** (`Backdrop.SHIFT_SET`), as the islands do round the Bridge Bearer (12.268).
+
+Both pictures are from PixelLab, painted over blockouts (`tools/art/scene_paint.py`). The kings were kept at the first try, the pillars at the second. The glass is magenta, so the pillars are painted on a green key; it smeared over the tops of the west pillar and its shards, and `tilegen.py` breaks the one off lower and cuts the others to a point. This replaces the pillars and columns of 12.119 and 12.120, the drawn glass of 12.51, 12.100 and 12.115 and the arcades of 12.252.
+
+**The hit.** This is for every foe and zone.
+
+- **Nothing crosses the struck foe.** The spark's spray and the chips off its body were drawn over it (z 4 and 3). They are under it now, with the arc (`HitSpark.Z`, `HitChips.Z`).
+- **One large spark goes the way of the blow**, with a small one to either side (`BURST_*`). It reaches 84 px from the contact, so it stands clear past the body. Seven spikes in a wide fan stood among a small foe's legs and tail.
+- **The cut behind the foe is blue**, like the arc. It was white, against 12.261.
+- **The pop is cut from broad masses.** Each pixel's tone is read mostly from the paint round it (`shaders/struck.gdshader`, `Enemy.struck_luma`), so a small foe is a few large shapes of ink, hue and white. The cuts are read off the pose a foe rests in: they were read off its sheet's first cell, which for the Drowned Dwarf is the splash he rises from.
+
+The rule: at the moment of a hit the foe is one whole shape, and everything else lies behind it and points away.
+
+- **Not done here.** No damage, reach or timing changed, and foes are the size they were. The brick round the halls still climbs in steps.
+
+Judged by eye at 1x beside the frames from before (`shots/pass-846-dwarf-kings.png`, `shots/pass-846-hits.png`), in six of the zone's rooms and in the hit frames of all seven zones that have one. `test_vorrhallow_stands_before_the_dwarf_kings` and `test_vorrhallows_glass_comes_to_a_point` in `tools/art/test_tilegen.py`, `test_a_pops_tones_fall_in_broad_masses` in `tests/test_hit_flash.gd`, and `tests/test_hit_impact.gd`.
 
 ## 13. Asset Production Plan
 

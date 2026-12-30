@@ -788,9 +788,9 @@ def test_ridge_is_horizon_weighted_and_clear_above():
     # The ridgeline sits at the horizon (RIDGE_BASE), its crest rising above and a
     # solid distant ground filled below; the sky above the crest stays clear so
     # the far layer grades through. (Filling from the top instead fails this.)
-    # A hall stands under a roof, so it fills the view up to it (bible 12.266): it has a test of its own.
+    # A hall stands under a roof, so it fills the view up to it (bible 12.266, 12.269): each has a test of its own.
     for z in tg.RIDGE_KIND:
-        if tg.RIDGE_KIND[z] == "hall":
+        if tg.RIDGE_KIND[z] in ("hall", "kings"):
             continue
         m = _ridge(z)
         top_frac = m["top"] / (m["w"] * m["q"])
@@ -1257,16 +1257,15 @@ def test_no_far_column_runs_the_height_of_its_layer():
     # fibres of the Heartwood, the far pillars of Vorrhallow and the far shafts of the
     # Tower each ran the full height of the layer. Now none does (bible 12.119, pass
     # 643): the fibres hang or rise, lean and end; the shafts stand in storeys set
-    # between each other; the pillars stop at capitals under arches, over the dark.
+    # between each other; the pillars stop at capitals (held by
+    # test_vorrhallow_stands_before_the_dwarf_kings since pass 846).
     # (Running any of them the full height again fails here.)
-    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0"),
-                                 (tg.vorrhallow_far, "night-0", "sky-1")):
+    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0")):
         run = _far_column_run(painter(), top, bottom)
         assert run <= tg.FAR_RUN_MAX, f"{painter.__name__}: a column runs {run:.2f} of the layer's height"
     # And the far layers still have their columns: something stands in most of the
     # width of each, so the fix is not an empty sky.
-    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0"),
-                                 (tg.vorrhallow_far, "night-0", "sky-1")):
+    for painter, top, bottom in ((_hollow_roots, None, None), (tg.tower_far, "night-0", "ember-0")):
         sky = _far_sky(top, bottom)
         a, b = painter().load(), sky.load()
         y = int(tg.BG_H * 0.55)
@@ -1529,12 +1528,11 @@ def test_flagged_backdrop_fields_use_weathered_courses():
     # partly worn) instead of a fixed `y % spacing` period. Reverting any one of
     # these painters to the old on-the-dot course (dropping its masonry_courses
     # call) fails this. Swept over passes 514 (tower/vorrhallow_mid/hearthroot_far)
-    # and 515 (vorrhallow_far; sunken_mid is painted since pass 843).
+    # and 515 (sunken_mid is painted since pass 843, Vorrhallow's layers since pass 846).
     import inspect
 
     for name in (
-        "tower_far", "tower_mid", "vorrhallow_mid",
-        "vorrhallow_far",
+        "tower_far", "tower_mid",
     ):
         src = inspect.getsource(getattr(tg, name))
         assert "masonry_courses(" in src, f"{name} no longer uses weathered courses"
@@ -2281,85 +2279,6 @@ def test_the_core_glow_is_a_fine_dither_not_blocks():
     assert longest <= 2 * tg.D, f"the foot row has a lit run {longest} px long"
 
 
-def _seated(painter, key, lit, reach):
-    """Paints a Vorrhallow layer and returns its pixels, pillars and seats, after
-    checking that every pixel of the shards' lit rim lies within `reach` world
-    pixels of a seat: no stillglass hangs in the open."""
-    img = painter()
-    px = img.load()
-    rec = tg.STILLGLASS_SEATS[key]
-    seats, D, W = rec["seats"], tg.D, tg.BG_W // tg.D
-    assert len(seats) >= 6, f"{key} has only {len(seats)} growths"
-    rim = tg.c(lit)
-    n = 0
-    for y in range(0, tg.BG_H, D):
-        for x in range(0, tg.BG_W, D):
-            if px[x, y] != rim:
-                continue
-            n += 1
-            wx, wy = x // D, y // D
-            near = min(max(min(abs(wx - rx), W - abs(wx - rx)), abs(wy - ry)) for rx, ry, _ in seats)
-            assert near <= reach, f"{key}: stillglass at {wx},{wy} is {near} px from any seat"
-    assert n > 40 * len(seats) // 4, f"{key}: the shards have no lit rim ({n} px)"
-    return px, rec
-
-
-def test_vorrhallows_stillglass_is_seated_on_the_stone():
-    # Design bible 12.51: the independent grade (pass 560) saw "floating spears,
-    # attached to no rock". Every growth in both backdrops has a seat on a pillar's
-    # face, leans away from that pillar, and no shard lies far from a seat.
-    D, W = tg.D, tg.BG_W // tg.D
-    for painter, key, lit, reach in ((tg.vorrhallow_far, "vorrhallow_far", tg.FAR_STILLGLASS[0], 34),
-                                     (tg.vorrhallow_mid, "vorrhallow_mid", "crystal-6", 40)):
-        px, rec = _seated(painter, key, lit, reach)
-        glass = {tg.c(n) for n in (lit, "crystal-3", "crystal-4", "crystal-2", "crystal-1")}
-        for rx, ry, side in rec["seats"]:
-            edges = {(x0 % W) if side < 0 else ((x0 + w - 1) % W) for x0, w in rec["pillars"]}
-            assert rx % W in edges, f"{key}: the seat at {rx},{ry} is on no pillar's face"
-            # Broad at the root: glass runs along the face, just outside it, for
-            # 8 world pixels or more (the old needle crossed it in 3 or 4).
-            run = sum(1 for dy in range(-16, 17)
-                      if 0 <= ry + dy < tg.BG_H // D and px[((rx + side) % W) * D, (ry + dy) * D] in glass)
-            assert run >= 8, f"{key}: the growth at {rx},{ry} is {run} px across at its root"
-            # It leans away from its pillar: glass stands 4 px out from the face.
-            out = sum(1 for dy in range(-30, 6)
-                      if 0 <= ry + dy < tg.BG_H // D and px[((rx + side * 4) % W) * D, (ry + dy) * D] in glass)
-            assert out >= 3, f"{key}: the growth at {rx},{ry} does not leave its pillar"
-
-
-def test_vorrhallows_stillglass_lights_its_own_stone():
-    # Design bible 12.82 (pass 597): the pass 595 grade still read the hall's crystals
-    # as unanchored, the pillar behind each one dark right up to the glass. The glass
-    # now lights the stone round its root, and chips of stone burst off the face.
-    D, W = tg.D, tg.BG_W // tg.D
-    img = tg.vorrhallow_mid()
-    px = img.load()
-    rec = tg.STILLGLASS_SEATS["vorrhallow_mid"]
-    lit = {tg.c("crystal-1"), tg.c("crystal-2")}
-    chip = tg.c("stone-2")
-    total = 0
-    for rx, ry, side in rec["seats"]:
-        # Inside the pillar, 3 to 10 world px back from the face, round the root.
-        pool = sum(1 for dy in range(-10, 11) for back in range(3, 11)
-                   if 0 <= ry + dy < tg.BG_H // D and px[((rx - side * back) % W) * D, (ry + dy) * D] in lit)
-        assert pool >= 30, f"the growth at {rx},{ry} lights only {pool} px of its stone"
-        total += pool
-    # The crust and the shards' roots alone come to about 10 px a growth.
-    assert total >= 50 * len(rec["seats"]), f"the growths light {total} px of stone in all"
-        # Far from any seat the stone keeps its own dark: the light is a pool, not a wash.
-    far = [(x0 + w // 2, y) for x0, w in rec["pillars"] for y in range(60, tg.BG_H // D - 10, 7)
-           if all(abs(y - ry) > 40 or abs((x0 + w // 2) - rx) > 40 for rx, ry, _ in rec["seats"])]
-    share = sum(1 for x, y in far if px[(x % W) * D, y * D] in lit) / max(1, len(far))
-    assert far and share < 0.05, f"stone far from the glass is lit too ({share:.2f})"
-    # Chips: grey stone just off the face beside at least most growths.
-    chipped = 0
-    for rx, ry, side in rec["seats"]:
-        if any(px[((rx + side * out) % W) * D, (ry + dy) * D] == chip
-               for out in range(1, 6) for dy in range(-30, 31) if 0 <= ry + dy < tg.BG_H // D):
-            chipped += 1
-    assert chipped >= len(rec["seats"]) * 2 // 3, f"only {chipped} of {len(rec['seats'])} growths break their stone"
-
-
 def test_a_stillglass_shard_has_two_facets_and_a_lit_rim():
     # 12.51: a shard is a prism, not a flat spear: a lit facet with a bright rim
     # toward the top-left light, and a facet in shade.
@@ -2680,64 +2599,53 @@ def test_the_shipped_atlases_carry_their_blends():
         assert shipped.crop(box).tobytes() == fresh.crop(box).tobytes(), f"assets/tiles/{zone}.png is stale"
 
 
-def _growth_box(habit, seed):
-    """One growth of `habit` on a bare right-hand face: (how far it stands out of
-    the face, how far it runs along it, how much glass it is, how far its furthest
-    point lies from its root), in world pixels."""
-    import math
-    import random
-    from PIL import Image
-    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
-    tg.stillglass_growth(img, 100, 200, math.pi / 2, 0.75, random.Random(seed), 30, 14,
-                         ("crystal-6", "crystal-4", "crystal-2"), habit=habit)
-    glass = {tg.c(n) for n in ("crystal-6", "crystal-4", "crystal-2")}
-    pts = [(x // tg.D, y // tg.D) for y in range(0, tg.BG_H, tg.D) for x in range(0, tg.BG_W, tg.D)
-           if img.getpixel((x, y)) in glass]
-    assert pts, f"a {habit} growth draws no glass"
-    out = max(x for x, _ in pts) - 100
-    along = max(y for _, y in pts) - min(y for _, y in pts) + 1
-    far = max(math.hypot(x - 100, y - 200) for x, y in pts)
-    return out, along, len(pts), far
+def test_vorrhallow_stands_before_the_dwarf_kings():
+    # Bible 12.269 (pass 846). The ridge was two rows of round arches, the mid six thin columns and
+    # the far seven more, all at one value. It is two colossal kings, the city at their feet and what
+    # fell, each a step darker, behind two pillars darker than the kings. (The arcade fails the first
+    # check; the pillars at the kings' own value fail the last.)
+    assert tg.RIDGE_KIND["vorrhallow"] == "kings", "the hall has its kings"
+    a = np.array(tg.ridge("vorrhallow")).astype(int)
+    weigh = np.array([0.299, 0.587, 0.114])
+    luma = a[..., :3] @ weigh
+
+    def plane(r0, r1, c0=0, c1=640):
+        at = (slice(tg.KINGS_TOP + r0 * tg.D, tg.KINGS_TOP + r1 * tg.D), slice(c0 * tg.D, c1 * tg.D))
+        return np.median(luma[at][a[at][..., 3] > 0])
+
+    king, city, fallen = plane(110, 200, 110, 230), plane(270, 300, 260, 380), plane(368, 384)
+    assert king > city * 1.25 and city > fallen * 1.5, f"the planes stand at {king:.0f}, {city:.0f} and {fallen:.0f}"
+    assert (a[..., 2] >= a[..., 0])[a[..., 3] > 0].mean() > 0.99, "the hall is cold: no warm stone in it"
+    open_ = a[tg.KINGS_TOP:tg.KINGS_TOP + 220 * tg.D, :, 3] == 0
+    assert 0.3 < open_.mean() < 0.7, f"{open_.mean():.2f} of the hall is open between them"
+    steps = np.abs(np.diff(luma[:, :: tg.D], axis=1, append=luma[:, :1])).mean(0)
+    assert steps[-1] <= np.percentile(steps[:-1], 99), f"the seam shows: {steps[-1]:.1f}"
+    # The back pillars stop at their capitals, well under the layer's top.
+    assert all(1 - top * tg.D / tg.BG_H <= tg.FAR_RUN_MAX for _, _, top in tg.BACK_PILLARS)
+    mid = np.array(tg.vorrhallow_mid()).astype(int)
+    ink = mid[..., 3] > 0
+    glass = ink & (mid[..., 0] - mid[..., 1] > 34)
+    assert 0.08 < ink.mean() < 0.3, f"the pillars cover {ink.mean():.2f} of the view"
+    assert 0.05 < glass.sum() / ink.sum() < 0.35, "each is split by stillglass, and is stone first"
+    assert not (ink & (mid[..., 1] - np.maximum(mid[..., 0], mid[..., 2]) > 20)).any(), "the green key is on it"
+    stone = np.median((mid[..., :3] @ weigh)[ink & ~glass])
+    assert stone < king * 0.75, f"the near stone ({stone:.0f}) stands a step under the kings ({king:.0f})"
 
 
-def test_stillglass_grows_in_four_habits():
-    # Design bible 12.100 (pass 624): the pass 620 grade read the hall's stillglass as
-    # "one crystal cluster at several angles". A growth has one of four habits, and
-    # they differ in outline, not in the turn of one outline.
-    assert len(set(tg.STILLGLASS_HABITS)) == 4
-    for seed in range(6):
-        box = {h: _growth_box(h, seed) for h in tg.STILLGLASS_HABITS}
-        # The blade stands furthest out of the face, and is less glass than the twin.
-        assert box["blade"][0] > box["spray"][0] and box["blade"][0] > box["twin"][0], f"seed {seed}: the blade is not the longest {box}"
-        # The twin is the fullest: two broad shards, where the blade is one.
-        assert box["twin"][2] > box["spray"][2] and box["twin"][2] > box["blade"][2] * 1.3, f"seed {seed}: the twin is one shard {box}"
-        # The druse is a low mound: no point of it lies further from the root than
-        # three quarters of any other habit's, and it is wider along the face than
-        # it stands out of it.
-        for other in ("spray", "blade", "twin"):
-            assert box["druse"][3] < box[other][3] * 0.75, f"seed {seed}: the druse is not low {box}"
-        assert box["druse"][1] > box["druse"][0], f"seed {seed}: the druse is not a mound {box}"
-
-
-def test_no_two_growths_in_a_row_share_a_habit():
-    # 12.100: both of the hall's backdrops deal the habits out, every habit before
-    # any comes again, and no two growths in a row alike.
-    import random
-    for seed in range(20):
-        deal = tg.stillglass_habits(random.Random(seed), 13)
-        assert len(deal) == 13 and set(deal[:4]) == set(tg.STILLGLASS_HABITS), deal
-        assert all(a != b for a, b in zip(deal, deal[1:])), f"seed {seed}: {deal}"
-    for painter, key in ((tg.vorrhallow_far, "vorrhallow_far"), (tg.vorrhallow_mid, "vorrhallow_mid")):
-        painter()
-        rec = tg.STILLGLASS_SEATS[key]
-        assert len(rec["habits"]) == len(rec["seats"])
-        assert set(rec["habits"]) == set(tg.STILLGLASS_HABITS), f"{key} grows only {set(rec['habits'])}"
-        assert all(a != b for a, b in zip(rec["habits"], rec["habits"][1:])), f"{key}: {rec['habits']}"
+def test_vorrhallows_glass_comes_to_a_point():
+    # Bible 12.269: the picture's key had eaten the tips of the west pillar's shards, which left them cut flat.
+    a = np.array(tg.vorrhallow_mid())[:: tg.D, :: tg.D, 3] > 0
+    box, at, _, _ = tg.GLASSED_AT[0]
+    west = a[:, at[0]:at[0] + tg.GLASSED_TIPS - box[0] - 14]
+    first = int(west.any(1).argmax())
+    row = np.flatnonzero(west[first])
+    longest = max(len(r) for r in np.split(row, np.flatnonzero(np.diff(row) > 1) + 1))
+    assert longest <= 2, f"a shard ends {longest} px wide"
 
 
 def test_the_shipped_vorrhallow_backdrops_are_fresh():
     from PIL import Image
-    for painter, name in ((tg.far_layer, "vorrhallow_far"), (tg.mid_layer, "vorrhallow_mid")):
+    for painter, name in ((tg.far_layer, "vorrhallow_far"), (tg.ridge_layer, "vorrhallow_ridge"), (tg.mid_layer, "vorrhallow_mid")):
         shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
         assert shipped.tobytes() == painter("vorrhallow").convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
 
@@ -2765,84 +2673,6 @@ def test_the_heartwoods_plank_is_old_grey_timber():
     assert mean_sat("heartwood") < 0.32 < mean_sat("gym"), (mean_sat("heartwood"), mean_sat("gym"))
 
 
-def test_vorrhallows_far_glass_sits_as_deep_as_its_pillars():
-    # Design bible 12.115 (pass 639): the pass 635 grade still read the hall's shards
-    # as floating. The far glass was drawn a step brighter than anything round it, so
-    # it stood in front of its own pillars. Every tone of the far ramp is now darker
-    # than the near ramp's tone in the same place, and the far glass lights its own
-    # stone but never the sky between the pillars.
-    for far, mid in zip(tg.FAR_STILLGLASS, tg.MID_STILLGLASS):
-        assert _lum(tg.c(far)) + 15 < _lum(tg.c(mid)), f"far {far} is as bright as near {mid}"
-    # The far rim is no brighter than the near glass's body.
-    assert _lum(tg.c(tg.FAR_STILLGLASS[0])) <= _lum(tg.c(tg.MID_STILLGLASS[1]))
-    # Painted with and without its glow (the glow draws nothing on the rng, so the
-    # two layers differ only where the glow fell).
-    img = tg.vorrhallow_far()
-    rec = tg.STILLGLASS_SEATS["vorrhallow_far"]
-    keep = tg.FAR_STILLGLASS_GLOW
-    try:
-        tg.FAR_STILLGLASS_GLOW = None
-        bare = tg.vorrhallow_far()
-    finally:
-        tg.FAR_STILLGLASS_GLOW = keep
-    px, bx = img.load(), bare.load()
-    D, W = tg.D, tg.BG_W // tg.D
-    stone = {tg.c("stone-1"), tg.c("night-1")}  # the far pillars' and arches' lit tones
-    sky_cols = {tg.c(n) for n in ("sky-1",)}
-    lit, stray = 0, 0
-    for y in range(0, tg.BG_H // D):
-        for x in range(W):
-            was = bx[x * D, y * D]
-            if px[x * D, y * D] != was:
-                if was in stone:
-                    lit += 1
-                elif was not in {tg.c(n) for n in tg.FAR_STILLGLASS + ("crystal-1", "night-0")}:
-                    stray += 1
-    assert lit >= 15 * len(rec["seats"]), f"the far glass lights only {lit} px of its stone"
-    # The open air between the pillars keeps its own gradient: the glow falls only on
-    # stone (the glass and its crust cover their own pixels either way).
-    assert stray == 0, f"the far glow falls on {stray} px of open air"
-
-
-def test_vorrhallows_near_glass_grows_through_its_stone():
-    # Design bible 12.115 (pass 639): each near growth met its column at one dark
-    # crust and the stone a hand's width off was untouched. Lit seams of glass now
-    # run from every root back into the column, up and down it, past the crust.
-    import math
-    img = tg.Image.new("RGBA", (400 * tg.D, 400 * tg.D), (0, 0, 0, 0))
-    for face, nx in ((math.pi / 2, 1), (-math.pi / 2, -1)):
-        lit = tg.stillglass_veins(img, 200, 200, face, tg.MID_STILLGLASS_VEIN)
-        assert len(lit) >= tg.VEIN_COUNT * 8, f"the seams are only {len(lit)} px of glass"
-        # Every lit pixel lies in the stone: behind the face, never out in the air.
-        assert all((200 - x) * nx >= 1 for x, _ in lit), "a seam runs out of the face"
-        # Their lit bodies run along the column both up and down from the root, and
-        # with their dark ends they reach past where the crust ends (about 14 px).
-        assert min(y for _, y in lit) <= 200 - 6 and max(y for _, y in lit) >= 200 + 6, "the seams stay at the root"
-        edge = tg.c(tg.MID_STILLGLASS_VEIN[1])
-        ys = [y for y in range(150, 251) for x in range(190, 211) if img.getpixel((x * tg.D, y * tg.D)) == edge]
-        assert ys and min(ys) <= 200 - 14 and max(ys) >= 200 + 14, "the seams end inside the crust"
-        img = tg.Image.new("RGBA", (400 * tg.D, 400 * tg.D), (0, 0, 0, 0))
-    # Seeded by the seat, so they never shift a layer's other draws.
-    a = tg.Image.new("RGBA", (400 * tg.D, 400 * tg.D), (0, 0, 0, 0))
-    b = tg.Image.new("RGBA", (400 * tg.D, 400 * tg.D), (0, 0, 0, 0))
-    tg.stillglass_veins(a, 120, 90, math.pi / 2, tg.MID_STILLGLASS_VEIN)
-    tg.stillglass_veins(b, 120, 90, math.pi / 2, tg.MID_STILLGLASS_VEIN)
-    assert a.tobytes() == b.tobytes()
-    # In the hall's near layer every growth shows its seams: their lit tone (no other
-    # glass in the layer takes it) in the column, deeper than the crust lies (it is
-    # laid at most 3 px into the face).
-    mid = tg.vorrhallow_mid()
-    px = mid.load()
-    D, W = tg.D, tg.BG_W // tg.D
-    vein = tg.c(tg.MID_STILLGLASS_VEIN[0])
-    assert vein not in {tg.c(n) for n in tg.MID_STILLGLASS + tg.MID_STILLGLASS_GLOW}
-    rec = tg.STILLGLASS_SEATS["vorrhallow_mid"]
-    for rx, ry, side in rec["seats"]:
-        far_seam = sum(1 for back in range(4, 12) for dy in range(-40, 41)
-                       if 0 <= ry + dy < tg.BG_H // D and px[((rx - side * back) % W) * D, (ry + dy) * D] == vein)
-        assert far_seam >= 3, f"the growth at {rx},{ry} has no seam past its crust ({far_seam} px)"
-
-
 def _near_band(zone):
     """The crystal hall's near plane below its crest: the ridge, the near crest's tops
     and the band's rows (from the lowest crest top's clearance to the layer's foot)."""
@@ -2862,7 +2692,7 @@ def test_the_crystal_halls_near_plane_holds_crystal_masses():
     # masses grow up through it (bible 12.124, pass 648), each lit on its west facet and
     # dark on its east. (No masses fails the first check; masses with no facets the
     # third; the near plane lit in its own fill, the last.)
-    # Vorrhallow's ridge is arcades since pass 833 (12.252), so this is the Evercrown's alone.
+    # Vorrhallow's ridge is painted since pass 846 (12.269), so this is the Evercrown's alone.
     for zone in ("evercrown",):
         img, tops, rows = _near_band(zone)
         px = img.load()
@@ -2950,7 +2780,7 @@ def test_the_glass_is_cut_at_the_heros_grain():
     # 12.229: the hall's crystals were laid in whole world pixels, chunkier than Vorrund.
     from PIL import Image
     img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.CLEAR)
-    tg.stillglass_growth(img, 100, 200, math.pi / 2, 0.75, _r.Random(3), 30, 14, tg.MID_STILLGLASS)
+    tg.stillglass_shard(img, 100, 200, 0.7, 30, 12, ("crystal-6", "crystal-4", "crystal-2"))
     assert _split_blocks(img) > 0.2, f"the glass is laid in coarse blocks ({_split_blocks(img):.2f})"
 
 
@@ -3422,22 +3252,6 @@ def test_the_shipped_platform_supports_are_fresh():
             art = np.array(shipped.crop((x, y, x + w, y + h))).astype(float)
             top, body = (art[a:z][art[a:z][..., 3] > 250][:, :3].mean() for a, z in ((0, 8), (40, 100)))
             assert top < body * 0.75, f"{zone} {name}: no shade of the deck on its top ({top:.0f}, {body:.0f})"
-
-
-def test_vorrhallows_ridge_is_arcades_and_not_spikes():
-    """The far city stands in arches seen through (bible 12.252), where rows of flat spikes stood."""
-    import numpy as np
-    from PIL import Image
-    import tilegen
-    a = np.array(Image.open(tilegen.BG / "vorrhallow_ridge.png").convert("RGBA"))[..., 3] > 0
-    crest = np.where(a.any(0), a.argmax(0), len(a))
-    water = tilegen.ARCADE_ROWS[0][0]
-    # Under its crest an arch is open: the share of columns with air between the crest and the water.
-    through = np.mean([not a[crest[x]:water, x].all() for x in range(a.shape[1])])
-    assert through > 0.3, f"{through:.2f} of the ridge is seen through"
-    # A broken wall is level for a block at a time; a spike never is.
-    level = np.mean(np.abs(np.diff(crest)) <= 1)
-    assert level > 0.85, f"the crest is level along {level:.2f} of its length"
 
 
 def test_the_shipped_ladders_are_fresh_and_evenly_runged():

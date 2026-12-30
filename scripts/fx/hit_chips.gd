@@ -46,8 +46,8 @@ const CREAM := Color(1.0, 0.92, 0.76)
 const UNDER := Color("120c16")
 ## What a foe with no sheet to sample is chipped in: pale bone and its shade.
 const BONE: Array[Color] = [Color("d9cdb4"), Color("8f8472")]
-## Drawn over a struck foe (`Enemy.STRUCK_Z` 3) and under the spark (4).
-const Z := 3
+## Drawn with the spark (`HitSpark.Z`), under a struck foe (`Enemy.STRUCK_Z`): nothing crosses it (12.269).
+const Z := 2
 
 ## The chips' own dice: a blow must not move the game's (a seeded drop, a foe's next
 ## choice), so nothing here draws on the global generator.

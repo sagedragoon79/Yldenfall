@@ -38,7 +38,7 @@ func test_a_blow_knocks_chips_off_the_foe() -> void:
 	check(c != null and c.get_parent() == h.get_parent(), "a blow that wounds breaks chips off it, into the room")
 	check(c.flying() == HitChips.COUNT, "%d of them (%d)" % [HitChips.COUNT, c.flying()])
 	check(c.global_position.distance_to(h.center()) < 1.0, "from the middle of its body")
-	check(c.z_index >= Enemy.STRUCK_Z and c.z_index < 4, "drawn over the struck foe and under the spark (z %d)" % c.z_index)
+	check(c.z_index < Enemy.STRUCK_Z and c.z_index > 0, "drawn over the foes at rest and behind the struck one (z %d, 12.269)" % c.z_index)
 	var on := true
 	var ahead := true
 	for chip: Array in c.chips:
