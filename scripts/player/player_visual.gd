@@ -46,6 +46,13 @@ const STEEL_DARK := Color("867ba2")
 const HILT := Color("cb8d16")
 const SHIELD := Color("aa6336")
 const SHIELD_BOSS := Color("cec5d3")
+## The 128 px hero's shields (tools/art/shield_paint.py, design bible 12.273): each drawn at his
+## own detail, turned the way he faces, with its rim over the shield fist.
+const HERO_SHIELDS := {"small_shield": preload("res://assets/sprites/shields/small_shield.png"),
+	"large_shield": preload("res://assets/sprites/shields/large_shield.png"),
+	"magic_shield": preload("res://assets/sprites/shields/magic_shield.png")}
+## Where the fist holds them: this far in from the rim, in world pixels, and this share of the way down.
+const SHIELD_GRIP := Vector2(1.0, 0.45)
 const POTION := Color("c02a20")
 const GLASS := Color("e68c75")
 const OINTMENT := Color("f0c02e")
@@ -725,10 +732,24 @@ func shield_drawn() -> bool:
 	return SHIELD_SHEETS.any(func(h: String) -> bool: return sheet.ends_with("_" + h))
 
 
+## The shield art the 128 px hero holds, or null with none drawn for what he wears.
+static func hero_shield() -> Texture2D:
+	return HERO_SHIELDS.get(String(GameState.data.equipment.get("shield", "")))
+
+
+## Where `art` sits with the shield fist at `at`: its rim over the fist, on whole texels.
+static func shield_rect(art: Texture2D, at: Vector2) -> Rect2:
+	var size := art.get_size() / 2.0
+	return Rect2(((at - Vector2(SHIELD_GRIP.x, size.y * SHIELD_GRIP.y)) * 2.0).round() / 2.0, size)
+
+
 func _draw_shield(at: Vector2, tint: Color) -> void:
-	# The 128 px hero's is larger, to match its body.
-	var big := sheet == HERO_SHEET
-	var r := Rect2(at + Vector2(-3, -10), Vector2(8, 20)) if big else Rect2(at + Vector2(-2, -7), Vector2(6, 14))
+	if sheet == HERO_SHEET:
+		var art := hero_shield()
+		if art:
+			draw_texture_rect(art, shield_rect(art, at), false, tint)
+		return
+	var r := Rect2(at + Vector2(-2, -7), Vector2(6, 14))
 	draw_rect(r.grow(1.0), OUTLINE)
 	draw_rect(r, SHIELD * tint)
 	draw_rect(Rect2(r.position + Vector2(1, 0), Vector2(1, r.size.y)), Color(SHIELD.lightened(0.25), 1.0) * tint)

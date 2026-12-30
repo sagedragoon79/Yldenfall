@@ -654,7 +654,7 @@ Signature items (the Climbing Glove, the Featherstep Boots, the Elven Stride, th
 |-------|---------|
 | The four blades | Stay as weapons, drawn as a layer |
 | Leather, Riveted Coat, Knight's Plate, Elven Plate | The four tiers of the Armor gem. A save that owns one gets the matching gem |
-| Buckler, Kite Shield, Warding Shield | Stay, drawn as a layer; warding becomes resistance by kind |
+| Buckler, Kite Shield, Warding Shield | Stay, drawn as a layer (built, 12.273); warding becomes resistance by kind |
 | Elven Helm | A Head item, not drawn |
 | Temper Blade I and II | Stay |
 | The 14 dyes | Stay; they colour the cloak |
@@ -5513,6 +5513,17 @@ The rule: paint a wide layer as things, not as strips. Ask for a tree, and lay t
 - **Not done here.** The other zones' ridges are still laid in 2 px blocks; this is the way to redo them. The fallen oak and the graves came back a little coarser than the rest. The dead mass under the knoll is still near black.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-849-marsh-road.png`), in ten of the zone's rooms, and in the Marsh Hag Matriarch's, the Haar Wyrm's and a hag's tells. `test_the_haar_stands_before_its_drowned_wood`, `test_the_haars_backdrop_is_at_the_canvass_own_grain`, `test_one_pale_break_lies_in_the_haars_fog`, `test_the_haars_near_trees_leave_the_wood_open`, `test_no_scrap_of_the_hut_grows_with_the_reeds` and `test_the_shipped_haar_backdrops_are_fresh` in `tools/art/test_tilegen.py`, and `test_the_marsh_roads_break_lies_behind_the_punt` in `tests/test_backdrop_room_shift.gd`.
+
+### 12.273 The hero holds the shield he bought (2026-12-30)
+
+The 128 px hero's guard held a plain brown box, the same one for all three shields, because the shields were only ever painted into the older sets' block clips. Now each is painted for him, and drawn as a layer at his shield fist as the sword is at the other (5.6).
+
+- **They are the shop's own shields** (12.265): the ware's picture, squeezed to a shield turned the way he faces, painted over in PixelLab (`tools/art/shield_paint.py`). The Buckler is 36 texels tall, the Warding Shield 54 and the Kite Shield 60, against his 120, so the dearer guard covers more of him.
+- **They are turned, not flat.** He is seen in strict profile, so the shield is too: the thick rim is on his side and the painted face bulges the way he looks. The rim lies over the fist (`PlayerVisual.SHIELD_GRIP`).
+- **No dye reaches them.** The sprite's shader recolors any violet as his hair and any strong green as his cloak, and the Warding Shield's enamel is violet. The painter draws those texels in under the shader's threshold.
+- **The fist is marked where it is.** Three frames of the guard and the catch had their fist point up to 5 px off, which a box hid and a shield would not.
+
+`test_the_hero_holds_the_shield_he_wears`.
 
 ## 13. Asset Production Plan
 

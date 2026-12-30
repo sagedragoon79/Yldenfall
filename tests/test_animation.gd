@@ -305,6 +305,38 @@ func test_a_worn_shield_is_drawn_into_the_block() -> void:
 	PlayerVisual.one_body = true
 
 
+## Design bible 12.273: the 128 px hero holds the shield he wears, painted, over his shield fist
+## in every frame of the guard and the catch, and no dye reaches it.
+func test_the_hero_holds_the_shield_he_wears() -> void:
+	var tall := {}
+	for shield: String in PlayerVisual.SHIELD_SHEETS:
+		GameState.data.equipment["shield"] = shield
+		var art := PlayerVisual.hero_shield()
+		check(art != null, "%s is painted for the hero" % shield)
+		if art == null:
+			continue
+		tall[shield] = art.get_height()
+		var img := art.get_image()
+		var keyed := 0
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0 and c.s > 0.5 and ((c.h >= 0.25 and c.h <= 0.42) or (c.h >= 0.72 and c.h <= 0.9 and c.v > 0.35)):
+					keyed += 1
+		check(keyed == 0, "no texel of %s takes a dye (%d)" % [shield, keyed])
+		for anim: String in ["block", "parry"]:
+			for f: Dictionary in Sheet.get_sheet(PlayerVisual.HERO_SHEET).animations[anim].frames:
+				check(f.has("off"), "%s marks the shield fist on every frame" % anim)
+				var fist := Vector2(f.off[0], f.off[1])
+				check(PlayerVisual.shield_rect(art, fist).has_point(fist), "%s covers the fist in %s" % [shield, anim])
+	check(tall["large_shield"] > tall["magic_shield"] and tall["magic_shield"] > tall["small_shield"], "the kite is the tallest and the buckler the smallest (%s)" % tall)
+	# The fist holds still once the guard is up: no jump between its last frames.
+	var last: Array = Sheet.get_sheet(PlayerVisual.HERO_SHEET).animations["block"].frames
+	check(absf(last[-1].off[0] - last[-2].off[0]) <= 2.0, "the raised shield doesn't jump (%s to %s)" % [last[-2].off, last[-1].off])
+	GameState.data.equipment["shield"] = ""
+	check(PlayerVisual.hero_shield() == null, "with none worn there is none to draw")
+
+
 func test_a_rune_dagger_throw_plays_its_flick() -> void:
 	# The Rune Dagger's throw (design bible 13.5): each set flicks it forward, or
 	# up when thrown up, over the legs' poses; the old hero has no flick.

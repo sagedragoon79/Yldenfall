@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 5.0
+ },
+ "id": "a318ee17-d3c1-4bb3-9a58-048bfeb3414b",
+ "status": "completed",
+ "created_at": "2026-12-30T19:40:01.846965+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 64,
+  "action": "Removing background",
+  "height": 64,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Redraw this as a tall kite shield of red-painted wood with an iron rim, iron bands and a pale painted tree, held up on a fighter's arm and seen from the side in a side-scrolling game. The shield is turned to face right: its painted front is seen at a steep angle, so it is narrow, and its curved front bulges toward the right. Its thick rim edge shows down the left side. Keep exactly the same size, place, height and narrow width. Upright, straight. Crisp clean pixel art, dark one-pixel outline, light from the upper left. Only the shield: no arm, no hand, no person, no shadow.",
+  "status": "completed",
+  "asset_id": "d341bf0a-e979-5ba0-a45a-7aae28b76c81",
+  "image_id": "d341bf0a-e979-5ba0-a45a-7aae28b76c81",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/d341bf0a-e979-5ba0-a45a-7aae28b76c81/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20261230%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T194013Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=1d9119a0fb70e3b94b17dbe91482d25c15a683947199675de15f4e83980b41a1",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 5
+  },
+  "generation_id": "ebd26a37-cbeb-4ecb-9715-b64e244d082a",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "d341bf0a-e979-5ba0-a45a-7aae28b76c81",
+  "creator_image_saved": true,
+  "generation_started_at": "2026-12-30T19:40:01.882233+00:00"
+ }
+}
