@@ -59,13 +59,16 @@ const THRUST_REACH := 150.0
 const THRUST_DEPTH := TidalWave.DEPTH
 const THRUST_DAMAGE := 18
 const WAVE_TELL := 0.7
+## How long after the first wave the third phase's second one comes, from the far side of the pool. Its
+## mark is up all that while (pass 861, design bible 12.286).
+const SECOND_WAVE := 0.6
 ## The wave's mark (tools/art/wavegen.py): a strip along the ground, its surface MARK_FOOT world
 ## px down a row, and one up a step's face, each in MARK_GROWS steps of growth; how fast the foam
 ## streams (px/s), and its tint between the tell's pulses.
 const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
 const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
-## The curtain of spray behind the mark (pass 860, design bible 12.285): what the wave will fill, a row
-## for each step it has filled by, its foot on the ground and its crest at TidalWave.HEIGHT.
+## The crest behind the mark (pass 860, design bible 12.285): the room the wave will fill, a row for each
+## step its spray has risen by, its foot on the ground and its crest at TidalWave.HEIGHT.
 const VEIL: Texture2D = preload("res://assets/vfx/wave_veil.png")
 const VEIL_COLUMN := 2.0
 ## How fast the veil's breakers run out from him: the wave's own speed.
@@ -288,7 +291,11 @@ func set_state(new_state: String) -> void:
 	super.set_state(new_state)
 	contact_damage = 0 if harmless_to_touch() else TOUCH
 	if new_state == "wave_tell":
-		_measure_wave()
+		var dx := _player_dx()
+		_measure_wave(signf(dx) if dx != 0.0 else float(facing), global_position.x)
+	elif new_state == "wave" and phase == 3:
+		_measure_second_wave()
+	_redraw_marks()
 
 
 ## The thrust's aim has set: the trident no longer follows you, and its line shows.
@@ -352,18 +359,34 @@ func wave_reaches() -> bool:
 	return feet.end.y >= top - TidalWave.HEIGHT
 
 
-## The run the wave will take while the tell is up: [from_x, dir, break_x]. Empty at any
+## The run the wave will take while it is told: [from_x, dir, break_x]. Empty at any
 ## other time, and once the wave is raised the wave itself carries it.
 func wave_run() -> Array:
-	return [] if state != "wave_tell" else [_wave_from, _wave_dir, _wave_to]
+	return [_wave_from, _wave_dir, _wave_to] if state == "wave_tell" or second_told() else []
 
 
-## Sets that run, at the tell's first frame: the way the hero lies, from its own feet out
+## Whether the third phase's second wave is on its way and not yet raised.
+func second_told() -> bool:
+	return state == "wave" and phase == 3 and _waves == 1
+
+
+## How much of the wave's warning has gone by, 0 to 1: its own tell, or the wait for the second wave.
+func wave_told() -> float:
+	return clampf(state_time / (SECOND_WAVE if second_told() else maxf(0.01, tell(WAVE_TELL))), 0.0, 1.0)
+
+
+## Sets the second wave's run as the first is raised: from the side of the pool the hero is not on.
+func _measure_second_wave() -> void:
+	var p := player()
+	var from := lane.y if p != null and p.global_position.x < (lane.x + lane.y) * 0.5 else lane.x
+	_measure_wave(-1.0 if from == lane.y else 1.0, from)
+
+
+## Sets a run at its warning's first frame: toward `dir`, from the water raised at `from_x` out
 ## to the stone the wave breaks on, so the line is drawn before the water moves.
-func _measure_wave() -> void:
-	var dx := _player_dx()
-	_wave_dir = signf(dx) if dx != 0.0 else float(facing)
-	_wave_from = global_position.x + _wave_dir * 30.0
+func _measure_wave(dir: float, from_x: float) -> void:
+	_wave_dir = dir
+	_wave_from = from_x + _wave_dir * 30.0
 	var x := _wave_from
 	# It runs to the stone it cannot climb, or to the room's own wall (the entry ledge
 	# climbs all the way to the west doorway, which the wave washes out through).
@@ -459,15 +482,15 @@ func _think(delta: float) -> void:
 				_raise_wave(_wave_dir, global_position.x)
 				_waves = 1
 				set_state("wave")
-				_redraw_marks()
 		"wave":
 			# In the third phase a second wave comes from the far side of the pool.
-			if phase == 3 and _waves == 1 and state_time >= 0.6:
-				var p := player()
-				var from := lane.y if p != null and p.global_position.x < (lane.x + lane.y) * 0.5 else lane.x
-				_raise_wave(-1.0 if from == lane.y else 1.0, from)
-				_waves = 2
-			if state_time >= RECOVER + (0.6 if phase == 3 else 0.0):
+			if second_told():
+				_redraw_marks()
+				if state_time >= SECOND_WAVE:
+					# It comes the way its mark has shown since the first was raised.
+					_raise_wave(_wave_dir, _wave_from - _wave_dir * 30.0)
+					_waves = 2
+			if state_time >= RECOVER + (SECOND_WAVE if phase == 3 else 0.0):
 				set_state("wade")
 		"dive":
 			global_position.y = lerpf(wade_y, surface_y + LURK_DEPTH, minf(1.0, state_time / DIVE_TIME))
@@ -962,6 +985,8 @@ func _draw_lurking(t: float) -> void:
 
 
 func _redraw_marks() -> void:
+	if _marks == null:
+		return
 	_marks.queue_redraw()
 	_veil.queue_redraw()
 
@@ -974,7 +999,7 @@ func _redraw_marks() -> void:
 func _draw_marks() -> void:
 	if wave_run().is_empty() or _wave_runs.is_empty():
 		return
-	var k := clampf(state_time / maxf(0.01, tell(WAVE_TELL)), 0.0, 1.0)
+	var k := wave_told()
 	var row := mini(int(k * MARK_GROWS), MARK_GROWS - 1)
 	var lit := Color.WHITE if telegraph_pulse() else MARK_DIM
 	var flow := snappedf(state_time * MARK_FLOW, TellStuff.ART)
@@ -985,6 +1010,9 @@ func _draw_marks() -> void:
 		if i > 0:
 			_mark_climb(at, r.x, _wave_runs[i - 1].z, r.z, row, flow, lit)
 	_draw_deep_line(at, row)
+	if second_told():
+		# Nobody stands where the second one rises, so the water heaves up there.
+		TellStuff.end(_marks, TellStuff.WATER, at.x + _wave_from, at.y + _wave_runs[0].z, TidalWave.HEIGHT, _wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
 	# The water thrown up on the stone it breaks on.
 	var last := _wave_runs[-1]
 	TellStuff.end(_marks, TellStuff.WATER, at.x + last.y, at.y + last.z, TidalWave.HEIGHT, -_wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
@@ -1003,14 +1031,15 @@ func veil_foot(s: float) -> float:
 	return foot
 
 
-## The room the wave will take (pass 860, design bible 12.285): a curtain of spray along the whole
-## run, its torn crest exactly as high as the wave from the tell's first frame. It fills from the
-## water up, its breakers run out from the Warden, and under open water a line lies at the depth
-## a dive must pass. It stands behind the hero.
+## The room the wave will take (pass 860, design bible 12.285): a torn crest along the whole run,
+## exactly as high as the wave from the tell's first frame, with open air under it so it is never
+## taken for the wave (pass 861, 12.286). Flecks of spray rise to it as the time goes, its breakers
+## run the way the wave will, and under open water a line lies at the depth a dive must pass. It
+## stands behind the hero.
 func _draw_veil() -> void:
 	if wave_run().is_empty() or _wave_runs.is_empty():
 		return
-	var k := clampf(state_time / maxf(0.01, tell(WAVE_TELL)), 0.0, 1.0)
+	var k := wave_told()
 	var row := mini(int(k * MARK_GROWS), MARK_GROWS - 1)
 	var size := Vector2(VEIL.get_width(), VEIL.get_height() / float(MARK_GROWS)) * TellStuff.ART
 	var flow := snappedf(state_time * VEIL_FLOW, TellStuff.ART)

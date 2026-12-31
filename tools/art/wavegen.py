@@ -265,8 +265,12 @@ VEIL_LONG, VEIL_TALL, CREST = 512, 88, 40
 LIPS = [(58, 58), (104, 46), (196, 92), (246, 50), (330, 84), (372, 42), (452, 80), (512, 60)]
 
 
+# How many flecks of spray fly under its crest, along the whole length, once they have risen to it.
+FLECKS = 150
+
+
 def veil(g):
-    """The spray the wave will fill, grown to step `g`. Its crest is whole and bright at every step."""
+    """The room the wave will fill, grown to step `g`. Its crest is whole and bright at every step."""
     k = g / (GROWS - 1)
     ys, xs = np.mgrid[0:VEIL_TALL, 0:VEIL_LONG]
     Y = (VEIL_TALL - ys - 0.5) / D
@@ -281,30 +285,28 @@ def veil(g):
                 top[x] = CREST - 4.6 * (back / long) ** 0.5
     top = top[None, :] - 1.1 * n(xs, 60, flat + 1.5, 51)
     depth = top - Y
-    # The body is spray, not a pane: it thins as it rises, in broken steps, and fine drops are thrown
-    # through it the way the wave goes. It is dense only below the line it has filled to.
-    arc = xs - 9 * np.sqrt(np.clip(Y, 0, None)) * 1.4
-    fine = n(arc, 170, Y / 7.0 + 3, 52) * 0.6 + n(arc, 256, Y / 2.5 + 9, 53) * 0.4
-    cloud = n(arc, 30, Y / 8.0 + 5, 56)
-    level = k * CREST + (n(arc, 40, flat + 2.5, 54) - 0.5) * 12
-    full = Y < level
+    # Under the crest there is air: what stands behind it shows through whole, so the warning is never
+    # taken for water (12.286). Only flecks of spray fly there, each a short streak thrown the way the
+    # wave goes, bright at its head. They rise with the time gone: thick along the line they have come
+    # up to, few under it, none over it.
+    level = 3 + k * (CREST - 10)
     body = depth > 0
-    # A checker where one step of the spray gives way to the next.
-    grain = ((xs + ys) % 2) * 0.12
-    mass = cloud + 0.55 - Y / CREST * 0.75 + grain
     rgb = np.zeros(xs.shape + (3,))
-    rgb[:] = MID
-    alpha = np.where(body, 26, 0)
-    for over, a, tone in ((0.30, 52, MID), (0.55, 78, WATER), (0.88, 104, WATER)):
-        step = body & full & (mass > over)
-        rgb[step] = tone
-        alpha = np.where(step, a, alpha)
-    thick = body & (fine > np.where(full, 0.64, 0.74))
-    rgb[thick] = LIGHT
-    alpha = np.where(thick, np.where(full, 140, 60), alpha)
-    drop = body & full & (n(arc, 256, Y / 1.2 + 20, 57) > 0.9)
-    rgb[drop] = FOAM
-    alpha = np.where(drop, 200, alpha)
+    alpha = np.zeros(xs.shape, int)
+    rng = np.random.default_rng(52)
+    for i in range(FLECKS):
+        x, high, long = int(rng.random() * VEIL_LONG), rng.random(), int(rng.integers(5, 15))
+        front = i % 3 == 0
+        y = level - 3.5 * high if front else high * CREST
+        row = int(VEIL_TALL - y * D)
+        if y > level or not 0 <= row < VEIL_TALL:
+            continue
+        for back in range(long):
+            at = (x - back) % VEIL_LONG
+            if body[row, at]:
+                gone = back / long
+                rgb[row, at] = FOAM if gone < 0.3 else LIGHT
+                alpha[row, at] = int((230 if front else 150) * (1 - gone) ** 0.8)
     # The crest: a closed rim of foam, thickest at each lip, whose point hangs forward.
     near_lip = np.zeros(VEIL_LONG)
     for x in range(VEIL_LONG):
