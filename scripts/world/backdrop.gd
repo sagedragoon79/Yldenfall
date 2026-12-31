@@ -113,12 +113,18 @@ const SHIFT_SALT := "#3"
 ## pillars stand to either side of the dwarf king (12.269). In the Flooded Hall the first king
 ## stands whole in the middle, before the light in the mist, and the pillars to either side (12.270). On the Marsh Road the
 ## pale break lies behind the scribe's punt, with nothing before it but the fallen oak (12.272).
+## In the Veins the seed head stands behind the east wall, so nothing far off is lit like a vein (12.276).
 const SHIFT_SET := {"spires/fallen_bridge/mid": 944.0, "spires/storm_ledge/mid": 544.0,
 		"vorrhallow/kings_kennels/mid": 304.0, "vorrhallow/kings_kennels/ridge": 64.0,
 		"vorrhallow/flooded_hall/far": 16.0, "vorrhallow/flooded_hall/ridge": 240.0, "vorrhallow/flooded_hall/mid": 0.0,
-		"haar/marsh_road/far": 16.0, "haar/marsh_road/ridge": 0.0, "haar/marsh_road/mid": 864.0}
+		"haar/marsh_road/far": 16.0, "haar/marsh_road/ridge": 0.0, "haar/marsh_road/mid": 864.0,
+		"evercrown/veins/ridge": 80.0}
 ## Starts the layers a little above the room's top so vertical scrolling never shows a gap.
 const OFFSET := Vector2(0, -90)
+
+## How far a layer's foot stays under the view's at the bottom of the tallest room, world px
+## (a shake or a kick of the camera never shows it).
+const FOOT_SPARE := 10.0
 
 ## The foreground silhouette layer (design bible 12.11): the zone's dark near-black
 ## material (ferns, reeds, crystals, rubble, posts; tools/art/tilegen.py paints
@@ -261,11 +267,25 @@ func set_zone(next: String, next_town := "") -> void:
 ## 655 grade saw the foot's masses "stamped in the same spots" in every frame,
 ## because a room opens with its camera near its west wall and the foreground
 ## was never slid, so the same two masses stood at the same two places.
-func set_room(next: String) -> void:
+func set_room(next: String, height := 0.0) -> void:
 	room_id = next
 	for suffix: String in _layers:
-		(_layers[suffix] as Parallax2D).scroll_offset = Vector2(Backdrop.room_shift(room_id, suffix), 0.0)
+		var layer := _layers[suffix] as Parallax2D
+		layer.scroll_offset = Vector2(Backdrop.room_shift(room_id, suffix), 0.0)
+		layer.scroll_scale = Backdrop.layer_scroll(suffix, height)
 	_slide_near()
+
+
+## How fast a layer scrolls in a room `height` px tall. A layer is 90 px taller than the view
+## under its foot (SIZE, OFFSET), so in a shaft its own pace carried its foot up into the view:
+## the Veins' tendrils ended in a level cut over the floor (design bible 12.276). There it
+## climbs only as fast as keeps its foot under the view's.
+static func layer_scroll(suffix: String, height: float) -> Vector2:
+	var pace: Vector2 = LAYERS[suffix]
+	var climb := height - GameCamera.VIEW.y
+	if climb > 0.0:
+		pace.y = minf(pace.y, (OFFSET.y + SIZE.y - GameCamera.VIEW.y - FOOT_SPARE) / climb)
+	return pace
 
 
 ## The picture a layer of the current zone shows, or null (StillMere mirrors them).

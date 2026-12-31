@@ -20,160 +20,119 @@ func _stalk(room: Node) -> BloomStalk:
 	return null
 
 
-func _image() -> Image:
-	BloomStalk.bake()
-	return BloomStalk._baked
+## The picture's two halves, in canvas pixels: the stalk with no light in it, and its light alone.
+func _halves() -> Array[Image]:
+	var img := BloomStalk.ART.get_image()
+	var size := Vector2i(img.get_width() / 2, img.get_height())
+	var out: Array[Image] = [img.get_region(Rect2i(Vector2i.ZERO, size)), img.get_region(Rect2i(Vector2i(size.x, 0), size))]
+	return out
 
 
 ## The opaque span of image row `row`: [first x, last x], or an empty array.
 func _span(img: Image, row: int) -> Array:
-	var first := -1
-	var last := -1
-	for x in img.get_width():
-		if img.get_pixel(x, row).a > 0.0:
-			if first < 0:
-				first = x
-			last = x
-	return [] if first < 0 else [first, last]
+	var used := img.get_region(Rect2i(0, row, img.get_width(), 1)).get_used_rect()
+	return [used.position.x, used.end.x - 1] if used.has_area() else []
 
 
-## Every tone is a master palette value, and the baked image holds nothing else.
+func _count(img: Image) -> int:
+	var n := 0
+	var data := img.get_data()
+	for i in range(3, data.size(), 4):
+		n += 1 if data[i] > 0 else 0
+	return n
+
+
+## Painted since pass 851 (12.276), on the master palette, under the veins' brightness, with no red.
 func test_bloom_stalk_is_pixel_art_on_the_master_palette() -> void:
 	var palette := _palette()
-	var tones := {}
-	for tone: Color in BloomStalk.TONES:
-		check(palette.has(tone.to_html(false)), "#%s is a master palette tone" % tone.to_html(false))
-		tones[tone.to_html(false)] = true
-	for tone: Color in [BloomStalk.LINE, BloomStalk.BEAD, BloomStalk.HEAD]:
-		check(palette.has(tone.to_html(false)), "#%s (drawn live) is a master palette tone" % tone.to_html(false))
-	var img := _image()
-	var stray := 0
-	var opaque := 0
-	var used := {}
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.a == 0.0:
-				continue
-			opaque += 1
-			used[c.to_html(false)] = true
-			if c.a < 1.0 or not tones.has(c.to_html(false)):
-				stray += 1
-	check(stray == 0, "the baked stalk holds only its tones, each whole (%d stray)" % stray)
-	check(opaque > 40000, "and it is a trunk, not a thread (%d pixels)" % opaque)
-	check(used.size() == BloomStalk.TONES.size(), "it uses its flesh, its creases, its grooves and its outline (%d tones)" % used.size())
-	# Nothing on it is as bright as a vein's crystal, or red like a thing that hurts.
-	var brightest := 0.0
-	for tone: Color in BloomStalk.TONES + [BloomStalk.LINE, BloomStalk.BEAD, BloomStalk.HEAD]:
-		brightest = maxf(brightest, tone.v)
-		check(not (tone.r > tone.b * 1.5 and tone.r > 0.4), "#%s is not a hazard's red" % tone.to_html(false))
-	check(brightest < LightVein.SKY[5].v, "the veins stay the brightest things in the shaft (%.2f under %.2f)" % [brightest, LightVein.SKY[5].v])
+	var halves := _halves()
+	check(halves[0].get_size() == Vector2i(Vector2(BloomStalk.IMG.size) * BloomStalk.DENSITY), "the picture fills its place, two canvas pixels to a world pixel (%s)" % halves[0].get_size())
+	var top: Array[float] = [0.0, 0.0]
+	for k in 2:
+		var stray := 0
+		var used := {}
+		for y in range(0, halves[k].get_height(), 3):
+			for x in halves[k].get_width():
+				var tone := halves[k].get_pixel(x, y)
+				if tone.a > 0.0:
+					used[tone] = true
+		for tone: Color in used:
+			stray += 1 if tone.a < 1.0 or not palette.has(tone.to_html(false)) else 0
+			check(not (tone.r > tone.b * 1.5 and tone.r > 0.4), "#%s is not a hazard's red" % tone.to_html(false))
+			top[k] = maxf(top[k], tone.v)
+		check(stray == 0, "half %d is whole master palette tones (%d stray)" % [k, stray])
+		check(used.size() >= 3, "and is painted, not filled (%d tones)" % used.size())
+	check(top[1] < LightVein.SKY[5].v, "the veins stay the brightest things in the shaft (%.2f under %.2f)" % [top[1], LightVein.SKY[5].v])
+	check(top[0] < top[1] - 0.2, "and the flesh stands dark round its light (%.2f under %.2f)" % top)
 
 
-## Three strands, braided, from roots that spread on the floor to a crown that
-## spreads in the vault.
-func test_bloom_stalk_is_a_braid_from_the_floor_to_the_vault() -> void:
-	var img := _image()
-	check(img.get_height() == BloomStalk.HEIGHT and BloomStalk.STRANDS == 3, "three strands, as tall as the shaft")
-	# Every strand passes in front of the others and behind them, over and over.
-	for k in BloomStalk.STRANDS:
-		var turns := 0
-		var was := BloomStalk.strand_depth(k, 0.0) > 0.0
-		for h in range(1, BloomStalk.HEIGHT):
-			var front := BloomStalk.strand_depth(k, float(h)) > 0.0
-			if front != was:
-				turns += 1
-				was = front
-		check(turns >= 6, "strand %d crosses in front and behind (%d times)" % [k, turns])
-	# No row is empty, and the trunk is one mass: thick in the middle, wide at both ends.
+## One trunk from roots that spread on the floor to two limbs that part round the core.
+func test_bloom_stalk_stands_from_the_floor_to_the_vault() -> void:
+	var stalk := _halves()[0]
 	var gaps := 0
 	var mid := 0.0
-	var mid_rows := 0
-	for row in img.get_height():
-		var s := _span(img, row)
+	var rows := 0
+	for row in stalk.get_height():
+		var s := _span(stalk, row)
 		if s.is_empty():
 			gaps += 1
-		elif row > 200 and row < BloomStalk.HEIGHT - 200:
+		elif row > 760 and row < 1240:
 			mid += s[1] - s[0] + 1
-			mid_rows += 1
-	check(gaps == 0, "it is unbroken from the floor to the vault (%d empty rows)" % gaps)
-	mid /= maxf(1.0, mid_rows)
-	check(mid >= 36.0 and mid <= 64.0, "its trunk is about as thick as the hero is tall (%.0f px)" % mid)
-	var foot := _span(img, BloomStalk.HEIGHT - 2)
-	var head := _span(img, 1)
-	check(foot[1] - foot[0] > mid * 2.5, "its roots spread on the floor (%d px)" % (foot[1] - foot[0]))
-	check(head[1] - head[0] > mid * 2.5, "and its crown spreads in the vault (%d px)" % (head[1] - head[0]))
-	check(BloomStalk.root_flare(0.0) == 1.0 and BloomStalk.root_flare(BloomStalk.ROOT + 1.0) == 0.0, "the roots flare only at the foot")
-	check(BloomStalk.crown_flare(float(BloomStalk.HEIGHT)) == 1.0 and BloomStalk.crown_flare(BloomStalk.HEIGHT - BloomStalk.CROWN - 1.0) == 0.0, "and the crown only at the head")
-	# An outline wherever the flesh meets the air.
-	var bare := 0
-	for row in range(0, img.get_height(), 3):
-		var s := _span(img, row)
-		if img.get_pixel(s[0], row) != BloomStalk.OUTLINE or img.get_pixel(s[1], row) != BloomStalk.OUTLINE:
-			bare += 1
-	check(bare == 0, "its edge is outlined (%d rows bare)" % bare)
+			rows += 1
+	check(gaps <= 8, "it is unbroken from the floor to the vault (%d empty rows)" % gaps)
+	mid /= rows * BloomStalk.DENSITY
+	check(mid >= 80.0 and mid <= 110.0, "its trunk is thick enough to be the room's landmark (%.0f px)" % mid)
+	var foot := _span(stalk, stalk.get_height() - 30)
+	check((foot[1] - foot[0]) / BloomStalk.DENSITY > mid * 1.6, "its roots spread on the floor (%d canvas px)" % (foot[1] - foot[0]))
+	var axis := stalk.get_width() / 2
+	for row in range(60, 180, 10):
+		var s := _span(stalk, row)
+		check(stalk.get_pixel(axis, row).a == 0.0 and s[0] < axis - 60 and s[1] > axis + 60, "the core hangs in open air between two limbs (row %d)" % row)
+	for x: int in [0, stalk.get_width() - 1]:
+		var run := 0
+		for row in 330:
+			run += 1 if stalk.get_pixel(x, row).a > 0.0 else 0
+		check(run < 20, "no limb is cut by the picture's side (%d rows at column %d)" % [run, x])
 
 
-## Lit from the upper left: each strand's left side is lit and its right in
-## shadow, and a strand throws its shadow on the one behind it.
-func test_bloom_stalk_is_lit_from_the_upper_left() -> void:
-	var img := _image()
-	var lit_left := 0
-	var dark_right := 0
-	var rows := 0
-	for row in range(200, BloomStalk.HEIGHT - 200):
-		var s := _span(img, row)
-		rows += 1
-		var a := img.get_pixel(s[0] + 2, row)
-		var b := img.get_pixel(s[1] - 2, row)
-		if a == BloomStalk.FLESH[2] or a == BloomStalk.FLESH[3]:
-			lit_left += 1
-		if b == BloomStalk.FLESH[0]:
-			dark_right += 1
-	check(lit_left > rows * 0.8, "the trunk's left edge is lit (%d of %d rows)" % [lit_left, rows])
-	check(dark_right > rows * 0.8, "and its right edge is in shadow (%d of %d rows)" % [dark_right, rows])
-	check(BloomStalk.flesh_level(0, -0.7, 0, 1) >= 2 and BloomStalk.flesh_level(0, 0.0, 0, 1) == 1 and BloomStalk.flesh_level(0, 0.7, 0, 1) == 0, "across a strand: lit, body, shadow")
-	var creases := 0
-	var glints := 0
-	for y in range(300, 500):
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			creases += 1 if c == BloomStalk.CREASE else 0
-			glints += 1 if c == BloomStalk.FLESH[3] else 0
-	check(creases > 150, "creases ring the strands (%d pixels in 200 rows)" % creases)
-	check(glints > 40 and glints < creases * 3, "and a broken glint runs up the lit side (%d pixels)" % glints)
+## What shelves are told of the trunk's reach is what the picture has.
+func test_bloom_stalk_tells_shelves_its_own_reach() -> void:
+	var stalk := _halves()[0]
+	var axis := stalk.get_width() / 2
+	var wrapped := 0
+	for i in BloomStalk.REACH.size():
+		var h := (i + 0.5) * BloomStalk.REACH_STEP
+		var s := _span(stalk, stalk.get_height() - 1 - int(h * BloomStalk.DENSITY))
+		var painted := maxf(axis - s[0], s[1] + 1 - axis) / BloomStalk.DENSITY
+		var told := BloomStalk.reach(h)
+		wrapped += 1 if painted > told + 6.0 else 0
+		check(painted > told - 14.0, "%.0f px up the trunk is there to hold on to (%.0f told, %.0f painted)" % [h, told, painted])
+	check(wrapped <= 6, "only the roots round its joins reach further (%d heights)" % wrapped)
+	check(BloomStalk.reach(-1.0) == -1.0 and BloomStalk.reach(BloomStalk.HEIGHT + 1.0) == -1.0, "and there is none past its ends")
 
 
-## Six channels run the whole height, and beads of light climb them.
-func test_bloom_stalk_has_a_channel_for_each_vein() -> void:
-	var img := _image()
-	check(BloomStalk.CHANNELS == BloomStalk.STRANDS * BloomStalk.CHANNEL_U.size(), "two channels a strand")
+## Six wounds, one to a part, and bands of light that climb them.
+func test_bloom_stalk_has_a_wound_for_each_vein() -> void:
+	var light := _halves()[1]
+	check(BloomStalk.PARTS.size() == BloomStalk.CHANNELS + 1, "a part for each wound")
+	var held := 0
 	for i in BloomStalk.CHANNELS:
-		var pts := BloomStalk.channel(i)
-		check(pts.size() > BloomStalk.HEIGHT * 0.5, "channel %d shows for most of the stalk's height (%d pixels)" % [i, pts.size()])
-		if pts.size() < 2:
-			continue
-		var falls := 0
-		var wrong := 0
-		for p in pts.size():
-			if p > 0 and pts[p].y > pts[p - 1].y:
-				falls += 1
-			if img.get_pixel(int(pts[p].x) - BloomStalk.IMG.position.x, int(pts[p].y) - BloomStalk.IMG.position.y) != BloomStalk.GROOVE:
-				wrong += 1
-		check(falls == 0, "its pixels run from the floor up")
-		check(wrong == 0, "each is a groove in the baked stalk (%d are not)" % wrong)
-		check(pts[0].y > -40.0 and pts[pts.size() - 1].y < -BloomStalk.HEIGHT + 40.0, "it runs from the roots to the crown (%.0f to %.0f)" % [pts[0].y, pts[pts.size() - 1].y])
-		var seen := {}
-		var climbed := 0
-		for k in BloomStalk.BEADS:
-			var a := BloomStalk.bead_at(i, k, 10)
-			var b := BloomStalk.bead_at(i, k, 11)
-			seen[a] = true
-			check(a >= 0 and a < pts.size(), "bead %d stays on the channel" % k)
-			if b > a:
-				climbed += 1
-		check(seen.size() == BloomStalk.BEADS, "no two beads together")
-		check(climbed >= BloomStalk.BEADS - 1, "the beads climb toward the core (%d of %d rose in a step)" % [climbed, BloomStalk.BEADS])
+		var at := BloomStalk.wound(i)
+		var part := light.get_region(Rect2i(BloomStalk.cell(0, at)))
+		var burning := part.get_used_rect()
+		check(burning.size.y > 150 and burning.size.x > 40, "wound %d is a long one (%s canvas px)" % [i, burning.size])
+		held += _count(part)
+		if i > 0:
+			check(at.end.y == BloomStalk.wound(i - 1).position.y, "and it stands on the one below it")
+		var rises := 0
+		for step in 40:
+			var a := BloomStalk.bands(i, step)
+			var b := BloomStalk.bands(i, step + 1)
+			for band in a:
+				check(at.encloses(band), "a band keeps to its own wound")
+			rises += 1 if a.size() == 1 and b.size() == 1 and b[0].position.y < a[0].position.y else 0
+		check(rises > 5, "light climbs it (%d steps up)" % rises)
+	check(held == _count(light), "no light lies outside the six (%d of %d px)" % [held, _count(light)])
 	check(BloomStalk.STEP_FPS == LightVein.STEP_FPS, "the light steps at the veins' own rate")
 
 
@@ -240,7 +199,6 @@ func test_the_veins_have_their_stalk() -> void:
 	for c: Node in stalk.get_children():
 		check(c is VeinGlow, "scenery only: nothing to touch or to be hurt by, only its light (%s)" % c.name)
 	check(FileAccess.get_file_as_string("res://levels/evercrown/veins.room").contains("runs up these veins to the core"), "the sign still tells of the light that runs up to the core")
-	check(BloomStalk._baked != null, "the stalk is baked once for the whole run")
 
 
 func _veins_grid() -> Array[String]:

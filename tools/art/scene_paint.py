@@ -562,6 +562,157 @@ def amber():
     return im
 
 
+FLESH, FLESH_LIT, GLASS = (74, 44, 78, 255), (112, 72, 116, 255), (110, 214, 240, 255)
+BED_DARK = (48, 28, 54, 255)
+STALK_WIDE, STALK_TALL = 384, 688      # one picture of the Veins' stalk; its trunk leaves by the middle 200 px
+# The stalk's six wounds, two to a picture: (middle, top, foot, half width).
+WOUNDS = {"stalk_root": ((206, 60, 236, 24), (168, 300, 470, 26)),
+          "stalk_middle": ((172, 70, 270, 26), (216, 400, 610, 26)),
+          "stalk_crown": ((214, 470, 640, 24), (170, 280, 440, 22))}
+
+
+def _strand(d, points, wide, col):
+    """A limb along `points`, `wide` px across at its start and at its end."""
+    n = 60
+    for i in range(n * (len(points) - 1) + 1):
+        k, t = min(i // n, len(points) - 2), (i - min(i // n, len(points) - 2) * n) / n
+        a, b, c, e = (points[max(0, min(len(points) - 1, k + j))] for j in (-1, 0, 1, 2))
+        x, y = (0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - e[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + e[m]) * t ** 3) for m in (0, 1))
+        half = (wide[0] + (wide[1] - wide[0]) * i / (n * (len(points) - 1))) / 2
+        d.ellipse((x - half, y - half, x + half, y + half), fill=col)
+
+
+def _wounds(d, name):
+    for cx, top, foot, half in WOUNDS[name]:
+        d.polygon([(cx, top), (cx + half, top + (foot - top) * 0.4), (cx + half * 0.7, top + (foot - top) * 0.75), (cx - 4, foot),
+                   (cx - half, top + (foot - top) * 0.6), (cx - half * 0.7, top + (foot - top) * 0.25)], fill=GLASS)
+
+
+def stalk_root():
+    """The foot of the Veins' stalk (12.276): the trunk leaves by the top edge and spreads in roots on the floor."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((150, 420), (120, 560), (60, 640), (4, 684)), (90, 30)), (((236, 420), (270, 560), (326, 640), (380, 684)), (90, 30)),
+                         (((170, 480), (150, 600), (110, 684)), (80, 46)), (((214, 480), (240, 600), (276, 684)), (80, 46))):
+        _strand(d, points, wide, FLESH)
+    d.polygon([(92, 0), (292, 0), (284, 300), (300, 520), (320, 687), (76, 687), (88, 520), (100, 300)], fill=FLESH)
+    _wounds(d, "stalk_root")
+    return im
+
+
+def stalk_middle():
+    """Its middle: the trunk from edge to edge."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    d.polygon([(92, 0), (292, 0), (280, 180), (290, 360), (282, 540), (292, 687), (92, 687), (104, 520), (92, 340), (102, 170)], fill=FLESH)
+    _wounds(d, "stalk_middle")
+    return im
+
+
+def stalk_crown():
+    """Its head: two great limbs part round the place the core hangs, and grow into the vault."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((168, 330), (110, 220), (64, 120), (20, 0)), (120, 84)), (((216, 330), (274, 220), (320, 120), (364, 0)), (120, 84)),
+                         (((96, 190), (40, 150), (4, 130)), (44, 20)), (((288, 190), (344, 150), (380, 130)), (44, 20))):
+        _strand(d, points, wide, FLESH)
+    d.polygon([(110, 270), (274, 270), (284, 460), (292, 687), (92, 687), (100, 460)], fill=FLESH)
+    _wounds(d, "stalk_crown")
+    return im
+
+
+def stalk_collars():
+    """Two rings of sinew that hide where the stalk's pictures meet."""
+    im = Image.new("RGBA", (688, 384), GREEN)
+    d = ImageDraw.Draw(im)
+    for x, y in ((40, 120), (388, 130)):
+        d.polygon([(x, y + 40), (x + 30, y + 8), (x + 130, y + 26), (x + 230, y), (x + 262, y + 34), (x + 252, y + 92), (x + 130, y + 122), (x + 14, y + 100)], fill=FLESH_LIT)
+    return im
+
+
+def bloom_stamens():
+    """The Evercrown's ridge layer: three giant stamens, their long heads balanced across their tips."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide, head in ((((60, 687), (90, 460), (60, 260), (92, 150)), (46, 9), ((22, 176), (58, 150), (106, 140), (160, 152))),
+                               (((190, 687), (180, 420), (226, 200), (204, 66)), (58, 10), ((130, 40), (176, 56), (232, 62), (290, 96))),
+                               (((320, 687), (296, 500), (336, 370), (306, 262)), (42, 8), ((246, 292), (284, 262), (328, 250), (372, 262)))):
+        _strand(d, points, wide, FLESH)
+        _strand(d, head, (22, 22), FLESH_LIT)
+    return im
+
+
+def bloom_seedhead():
+    """The ridge's great seed head, a poppy's, on its stem, with small lit pores under its crown."""
+    im = Image.new("RGBA", (464, 576), GREEN)
+    d = ImageDraw.Draw(im)
+    _strand(d, ((226, 330), (250, 450), (214, 575)), (66, 96), FLESH)
+    d.ellipse((92, 84, 368, 360), fill=FLESH)
+    d.polygon([(70, 84), (120, 56), (170, 70), (230, 40), (290, 70), (342, 54), (392, 86), (340, 112), (230, 122), (120, 112)], fill=FLESH_LIT)
+    for x, y in ((130, 146), (180, 154), (232, 158), (284, 154), (332, 146)):
+        d.ellipse((x - 11, y - 9, x + 11, y + 11), fill=GLASS)
+    return im
+
+
+def bloom_arch():
+    """The ridge's arch of vessels, with torn skin hung in it."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((0, 46), (90, 74), (190, 120), (290, 80), (383, 30)), (84, 88)), (((44, 70), (36, 260), (74, 470), (44, 687)), (62, 90)),
+                         (((338, 70), (352, 280), (316, 480), (344, 687)), (64, 92)), (((190, 120), (178, 220), (200, 320)), (30, 7)), (((250, 110), (264, 190), (246, 250)), (24, 7))):
+        _strand(d, points, wide, FLESH)
+    d.polygon([(66, 104), (170, 140), (140, 200), (116, 186), (92, 300), (68, 250)], fill=FLESH_LIT)
+    return im
+
+
+def _petals(rows):
+    """A drift of fallen petals 688 px wide: (tip, top, half width, lean, color) each. Both ends of every drift are alike."""
+    im = Image.new("RGBA", (688, 384), GREEN)
+    d = ImageDraw.Draw(im)
+    for x, top, half, lean, col in rows + ((0, 236, 170, 20, BED_DARK), (688, 236, 170, 20, BED_DARK)):
+        d.polygon([(x - half, 384), (x - half * 0.8, top + 90), (x + lean - 20, top + 14), (x + lean, top), (x + lean * 0.5 + 40, top + 40), (x + half * 0.9, top + 120), (x + half, 384)], fill=col)
+    d.rectangle((0, 336, 687, 383), fill=BED_DARK)
+    return im
+
+
+def bloom_bed():
+    """What stands under them: a drift of great fallen petals, far to near."""
+    return _petals(((0, 96, 130, 40, FLESH_LIT), (688, 96, 130, 40, FLESH_LIT), (210, 60, 150, -60, FLESH_LIT), (450, 84, 160, 70, FLESH_LIT),
+                    (110, 160, 150, -50, FLESH), (350, 140, 170, 60, FLESH), (590, 170, 140, -40, FLESH), (240, 240, 190, 50, BED_DARK), (500, 230, 180, -60, BED_DARK)))
+
+
+def bloom_bed_b():
+    """A second stretch of it, to follow the first."""
+    return _petals(((0, 96, 130, 40, FLESH_LIT), (688, 96, 130, 40, FLESH_LIT), (180, 110, 130, 50, FLESH_LIT), (330, 40, 140, 30, FLESH_LIT), (510, 100, 130, -50, FLESH_LIT),
+                    (120, 190, 160, 60, FLESH), (420, 160, 200, -80, FLESH), (610, 150, 120, 40, FLESH), (300, 250, 200, -40, BED_DARK), (540, 240, 160, 50, BED_DARK)))
+
+
+def bloom_hanging():
+    """The Evercrown's mid layer: three vessels that hang from over the view."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((90, 0), (120, 200), (70, 400), (112, 600)), (64, 8)), (((220, 0), (200, 150), (244, 280), (222, 380)), (44, 7)), (((320, 0), (344, 220), (300, 420), (330, 520)), (54, 8))):
+        _strand(d, points, wide, FLESH)
+    return im
+
+
+def bloom_rising():
+    """And one great one that rises, with a curled head."""
+    im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    _strand(d, ((130, 687), (170, 500), (110, 320), (180, 150), (280, 90), (320, 170), (262, 210)), (120, 12), FLESH)
+    _strand(d, ((270, 687), (300, 560), (262, 440), (310, 360)), (60, 8), FLESH)
+    return im
+
+
+BLOOM_USE = ("blockout at final size on a flat green key: keep the exact outline, size and place of every shape{what}, and paint the finished picture over it")
+STALK_LOOK = ("It is braided of three thick twisting strands of dark wine-purple plant flesh, like old muscle and vine together, with fine fibres along every strand, deep near-black creases between them and thin pale violet light along each strand's left edge. "
+    "Exactly two long torn vertical wounds are open in it, where the blockout is cyan; inside each wound burns bright icy cyan crystal, with thin cracks of the same cyan running a little way into the flesh round it. No eyes, no face, no red, no flowers, no leaves.")
+BLOOM_NEAR = ("Fine fibres run along the strands, never rings across them: not a worm, not a tentacle. Finest one-pixel detail, never blocky. Very dark wine purple, near-black creases, thin violet light on the left edge. "
+    "Every tip is as solid and as dark as the rest. No eyes, no red, no crystal, no leaves.")
+BLOOM_FAR = ("Dusky wine purple and dull violet, dark, soft and quiet, few small marks, with fine fibres and thin veins, lit dimly from the upper left. No eyes, no face, no red, no leaves, no ground.")
+
+
 MARSH_WORDS = ("One stretch of a drowned wood in a vast marsh, part of a wide side-scroller parallax layer, painted exactly over the blockout. "
     "Three clearly separate planes, each one soft flat step of value apart: the farthest is pale grey, the middle is mid slate grey, the nearest is very dark slate. "
     "The farthest plane is tall bare dead trees with a few crooked broken limbs. {middle} "
@@ -689,6 +840,35 @@ SPECS = {
         "Dim, muted, old: never bright yellow. Frozen inside it, far apart, lie a few old brown leaves, one beetle, slow curling flow lines and small strings of bubbles; a few long pale fracture planes slant down through it. "
         "Large calm areas between them. The slab runs on past the left and the right edge." + STYLE,
         "blockout at final size: keep the level top edge, the four steps from honey down to dark, and the dark leaves where they are, and paint the finished amber over it"),
+    "stalk_root": (stalk_root, "The foot of the colossal stalk of an alien flower, seen strictly from the side, painted exactly over the blockout. " + STALK_LOOK
+        + " It leaves by the top edge at its full width, and at the bottom it spreads wide in gnarled roots." + GREENED + STYLE, BLOOM_USE.format(what=" and the two wounds (cyan)")),
+    "stalk_middle": (stalk_middle, "A straight upright length from the middle of the colossal stalk of an alien flower, seen strictly from the side, painted exactly over the blockout. " + STALK_LOOK
+        + " It leaves by the top edge and by the bottom edge at its full width." + GREENED + STYLE, BLOOM_USE.format(what=" and the two wounds (cyan)")),
+    "stalk_crown": (stalk_crown, "The head of the colossal stalk of an alien flower, seen strictly from the side, painted exactly over the blockout. " + STALK_LOOK
+        + " Over the wounds it parts into two great limbs that curve away left and right and leave by the top edge, with empty background between them. It leaves by the bottom edge at its full width." + GREENED + STYLE,
+        BLOOM_USE.format(what=", the empty gap between the two limbs, and the two wounds (cyan)")),
+    "stalk_collars": (stalk_collars, "Two separate clumps of living roots, side by side with a wide gap between them, each grown sideways round the front of a tree trunk that is not shown, painted exactly over the blockout. "
+        "Each is a wide band of five or six thick smooth dark wine-purple woody vessels of uneven width that lie across one another in one slanting sweep, tapering to pointed ends, with fine fibres along them, near-black creases between them and thin pale violet light on their upper edges. "
+        "Grown, never woven: no rope, no braid, no knot, no loops, no tassels. The two differ. No eyes, no red, no crystal." + GREENED + STYLE,
+        BLOOM_USE.format(what="")),
+    "bloom_stamens": (bloom_stamens, "Three giant stamens of a lily inside a colossal alien flower, far away, part of a side-scroller parallax layer, painted exactly over the blockout. Each is one long slender smooth curved stalk that narrows to a fine point, and on that point one long thin curved pollen pod balances crosswise, like the anther of a lily, "
+        "dusty and grooved along its length. Not a mushroom, not a bean, not a matchstick. " + BLOOM_FAR + GREENED + STYLE, BLOOM_USE.format(what="")),
+    "bloom_seedhead": (bloom_seedhead, "One giant ripe seed head of a poppy inside a colossal alien flower, far away, part of a side-scroller parallax layer, painted exactly over the blockout. It is a plump round smooth ribbed capsule on one thick stem, closed and whole, with a flat ruffled star-shaped crown lying on its top like a lid. "
+        "Just under the crown is one level row of exactly five small round pores, and each pore glows dim icy cyan. Nothing else on it is open. " + BLOOM_FAR + GREENED + STYLE, BLOOM_USE.format(what=" and the five small pores (cyan)")),
+    "bloom_arch": (bloom_arch, "A giant natural arch of thick twisted plant vessels inside a colossal alien flower, far away, part of a side-scroller parallax layer, painted exactly over the blockout. "
+        "Two thinner vessels hang from it to pointed tips, and one sheet of torn, veined, half see-through petal skin hangs in its upper left corner. " + BLOOM_FAR + GREENED + STYLE, BLOOM_USE.format(what="")),
+    "bloom_bed": (bloom_bed, "A deep drift of enormous fallen flower petals at the bottom of a colossal alien flower, far away, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Each petal is broad and stiff with one pointed torn tip that stands up and curls over a little, a midrib and fine branching veins, like huge dry leaves overlapping in a heap. Three planes, each one step darker than the one behind it, the nearest almost black. "
+        "Large calm shapes, no cloth, no drapery, no hollows, no openings between them, and exactly two small clusters of dim cyan crystal far apart. Everything runs on past the left, right and bottom edges. Dusky wine purple and dull violet, lit dimly from the upper left. No eyes, no red." + GREENED + STYLE,
+        BLOOM_USE.format(what=" and the three steps of value")),
+    "bloom_bed_b": (bloom_bed_b, "A deep drift of enormous fallen flower petals at the bottom of a colossal alien flower, far away, a wide side-scroller parallax layer, painted exactly over the blockout. "
+        "Each petal is broad and stiff with one pointed torn tip that stands up and curls over a little, a midrib and fine branching veins, like huge dry leaves overlapping in a heap. Three planes, each one step darker than the one behind it, the nearest almost black. "
+        "Large calm shapes, no cloth, no drapery, no hollows, no openings between them. Everything runs on past the left, right and bottom edges. Dusky wine purple and dull violet, lit dimly from the upper left. No eyes, no red." + GREENED + STYLE,
+        BLOOM_USE.format(what=" and the three steps of value")),
+    "bloom_hanging": (bloom_hanging, "Three long woody plant vessels hanging down from the top edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "
+        "Each is twisted of two or three smooth strands like old vine, thick at the top edge and narrowing smoothly to a sharp solid pointed tip, with a few thin rootlets. " + BLOOM_NEAR + GREENED + STYLE, BLOOM_USE.format(what="")),
+    "bloom_rising": (bloom_rising, "One great woody plant tendril rising from the bottom edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "
+        "It is twisted of three smooth strands like old vine, narrows as it rises and curls over at its head like a fern to a sharp solid tip; one short thin tendril rises beside it to a sharp solid tip. " + BLOOM_NEAR + GREENED + STYLE, BLOOM_USE.format(what="")),
     "great_mill": (mill,
         "An enormous ancient elven windmill grown from a living tree, painted exactly over the blockout, filling the canvas. "
         "Its tower is the hollow trunk of a great dead tree with deep ridged umber bark, wide roots flaring at the level base and green moss on them. "
