@@ -27,7 +27,7 @@ extends Node2D
 ## bolted under each trestle foot, an end plate at each end and a cast shadow
 ## beneath, so it reads as one heavy dark mass with a lit top edge. Its hangers
 ## are heavier (`CHAIN_W`, `ROPE_W`) and take the chord in a stirrup. The
-## Evercrown's grown shelves swell into a grown underside instead (`DECK_SWELL`).
+## Evercrown's shelves are whole pictures instead (`GrownShelf`, 12.281).
 ##
 ## Drawn once per room load behind the tiles (z -1, like the ladders), so the
 ## plank sits over the hanger's foot and actors pass in front. Collision is
@@ -56,8 +56,6 @@ const DECK_CHORD := 12.0
 const DECK_FOOT := 16.0
 ## The shadow a hung deck casts on the air under it, world px deep.
 const DECK_SHADOW := 4.0
-## How far a grown shelf's underside swells below its cell at its middle, world px.
-const DECK_SWELL := 5.0
 ## A chain link's width and a rope's, world px (pass 652: 3 and 1.5 read as hairs).
 const CHAIN_W := 4.0
 const ROPE_W := 2.5
@@ -91,14 +89,12 @@ const SPREADER_OVER := 3.0
 const KNOT_SAG := 0.3
 ## A grown arm (pass 689, bible 12.166): how far from its stalk or wall a shelf
 ## may grow one, how far below the deck's underside the arm leaves its anchor
-## (a share of the reach, within these bounds), how far in along the deck it
-## reaches, and its half width at the root and at the tip.
+## (a share of the reach, within these bounds), and how far in along the deck it
+## reaches.
 const GROW_MAX := 96.0
 const GROW_DROP_MIN := 12.0
 const GROW_DROP_MAX := 36.0
 const GROW_IN := 40.0
-const ARM_ROOT := 4.5
-const ARM_TIP := 2.0
 ## How each zone family builds a hung deck (pass 676, design bible 12.153). The pass
 ## 675 grade still read "the hung-platform setup as one template across the marsh
 ## road, Tower foot, sky steps and veins": the rig over each deck differed (12.148),
@@ -107,7 +103,7 @@ const ARM_TIP := 2.0
 ## lit zigzag ("truss"); the timber and water zones hang a raft of logs laid across
 ## the deck, their round ends in a row under the board ("raft"); the Spires and the
 ## dwarf halls hang a dressed stone slab corbelled in toward its foot ("slab"); the
-## Evercrown's shelves swell into a grown underside ("grown").
+## Evercrown's are painted whole ("grown", `GrownShelf`, pass 856).
 const DECKS := ["girder", "truss", "raft", "slab", "grown"]
 ## A raft log's diameter, world px (two to a cell), and a slab's depth below the cell's foot.
 const LOG := 8.0
@@ -149,18 +145,17 @@ const LOOKS := {
 	"tower": {"deck": "truss", "hang": "chain", "rig": "spreader", "lit": "aca1ba", "mid": "645e82", "dark": "2f2c3a", "wood": ["797767", "58544c", "363330"], "bolt": "84cbd6", "foot": ["867ba2", "645e82", "2f2c3a"]},
 	# The Evercrown's shelves are grown, not built (bible 12.34, pass 542): they hang on
 	# sinew strands (night-5, night-3, crystal-1: wine, not red, bible 12.48), not hot crystal chains.
-	"evercrown": {"deck": "grown", "frame": "web", "post": "squared", "hang": "sinew", "rig": "knot", "grow": true, "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
+	"evercrown": {"deck": "grown", "hang": "sinew", "rig": "knot", "grow": true, "lit": "af92c9", "mid": "5d4997", "dark": "421e48", "wood": ["8265b8", "5d4997", "2c2541"], "bolt": "b5e3e1", "foot": ["8265b8", "5d4997", "2c2541"]},
 }
 
 ## How a zone whose supports are drawn here frames two posts under one run (pass 604), and builds
 ## the post itself (pass 629, design bible 12.105). The gym keeps the carpenter's trestle ("x", a
 ## rail and a cross-brace per bay, on "squared" posts); the dwarf halls spring a stone arch
-## ("arch", voussoirs and a keystone); the Evercrown's shelves are grown ("web", two sagging
-## strands of sinew); and the Spires stand theirs on what is left of the city's stone ("pier",
+## ("arch", voussoirs and a keystone); and the Spires stand theirs on what is left of the city's stone ("pier",
 ## corbels stepping out under the board's ends and a coursed pier between bays, no timber).
 ## Every other zone stands its runs on painted supports instead (`StandingSupport`, 12.253, pass
 ## 834): four grades named the trestles that were drawn here one thin, ruled truss in every zone.
-const FRAMES := ["x", "arch", "web", "pier"]
+const FRAMES := ["x", "arch", "pier"]
 const POSTS := ["squared", "stone"]
 
 ## The plan, one Dictionary per support: {kind: "brace", "post" or "hang", ...}.
@@ -171,6 +166,8 @@ var decks: Array[Dictionary] = []
 var bridles: Array[Dictionary] = []
 ## The keels of the decks that float instead of hanging (pass 688), as `StoneKeel.keel_for` plans them.
 var keels: Array[Dictionary] = []
+## The Evercrown's shelves, one picture to a run (pass 856), as `GrownShelf.lay` lays them.
+var shelves: Array[Dictionary] = []
 ## The hangers of a zone that hangs its decks in roots, vines or posts (pass 783), as `hold_strands` bakes them.
 var strands: Array[Dictionary] = []
 ## The Evercrown's grown arms (pass 689), one per shelf that grows instead of hanging.
@@ -204,6 +201,9 @@ func setup(zone: String, planks: Dictionary, solid: Dictionary, size: Vector2i, 
 			_keel_textures.append(StoneKeel.texture_for(k))
 	elif not towers.is_empty():
 		supports = PlankSupports.unbacked(planks, supports, towers)
+	shelves.clear()
+	if GrownShelf.has(zone):
+		shelves = GrownShelf.lay(planks, supports, seed_value)
 	arms.clear()
 	if _look.get("grow", false):
 		arms = PlankSupports.grow_arms(planks, solid, size, supports, _look, stalk)
@@ -498,26 +498,6 @@ static func deck_parts(left: float, right: float, y: float, look: Dictionary) ->
 			return PlankSupports._slab_deck(left, right, y, look, ends)
 	var out: Array = []
 	var w: Array = look.wood
-	var width := right - left
-	if look.get("deck", "girder") == "grown":
-		# A grown underside, deepest at the middle, its rim a shade darker, a pore here and there;
-		# each end rounds off into a lip over its own reach (pass 703).
-		var n := int(width)
-		for i in n:
-			var t := (i + 0.5) / maxf(width, 1.0)
-			var x := left + i
-			var depth := DECK_FOOT - DECK_WEB + DECK_SWELL * sin(PI * t)
-			var e := PlankSupports.end_ease(x + 0.5, left, right, ends)
-			depth = maxf(2.0, roundf(depth * sqrt(1.0 - (1.0 - e) * (1.0 - e))))
-			# It faces down, away from the light: a band of the mid tone under the
-			# board, then the dark tone, so it is a shaded mass and not a flat slab.
-			var lit_h := floorf(depth * 0.3)
-			out.append([Rect2(x, y + DECK_WEB, 1.0, depth), w[2]])
-			out.append([Rect2(x, y + DECK_WEB, 1.0, lit_h + (1.0 if i % 3 == 0 else 0.0)), w[1]])
-			out.append([Rect2(x, y + DECK_WEB + depth, 1.0, DECK_SHADOW), w[2], 0.35])
-		for i in range(5, n - 4, 11):
-			out.append([Rect2(left + i, y + DECK_CHORD, 1.0, 1.0), look.bolt])
-		return out
 	# The web behind the plank's trestle and the chord under it (lit top, body, dark underside),
 	# so the girder reads as one mass, haunched toward each end (pass 703).
 	PlankSupports._haunched(out, left, right, y, ends, w[2], w[1], w[0], w[2])
@@ -933,8 +913,12 @@ func _draw() -> void:
 		if arm.kind != "collar":
 			_draw_arm(arm)
 	# Decks over their hangers' feet, then the stirrups that take each chord.
-	for d: Dictionary in decks:
-		_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
+	for s: Dictionary in shelves:
+		var r := GrownShelf.rects(s)
+		draw_texture_rect_region(GrownShelf.ART, r[0], r[1])
+	if shelves.is_empty():
+		for d: Dictionary in decks:
+			_draw_parts(PlankSupports.deck_parts(d.left, d.right, d.y, _look))
 	for s: Dictionary in supports:
 		if s.kind == "hang" and s.has("stirrup") and strands.is_empty():
 			_draw_stirrup(s.x, s.stirrup)
@@ -1119,60 +1103,11 @@ static func rig_parts(br: Dictionary, look: Dictionary) -> Array:
 ## A grown arm (pass 689): the shelf's tissue tapering from a flared root on its
 ## stalk or wall to a knot under the deck, outlined, lit along its upper side,
 ## shaded along its lower. Rootlets spread up and down the anchor from its root.
-## It is drawn in whole world pixels (`arm_pixels`, pass 761, bible 12.186), the
-## grain of the stalk it grows from.
+## It is the painted stem, bent along its path (`GrownShelf.bend`, bible 12.281).
 func _draw_arm(arm: Dictionary) -> void:
-	var px: Dictionary = arm.get("px", {})
-	if px.is_empty():
-		px = PlankSupports.arm_pixels(arm, _look)
-		arm["px"] = px
-	for cell: Vector2i in px:
-		draw_rect(Rect2(cell.x, cell.y, 1.0, 1.0), _c(px[cell]))
-	# The knot where it takes the shelf, with a pore glowing in it, as the bridle's knot had.
-	var tip: Vector2 = arm.tip
-	_draw_parts(PlankSupports.rig_parts({"x": tip.x, "apex": tip.y - 1.0, "foot": tip.y}, _look))
-
-
-## The whole world pixels of a grown arm, cell -> hex tone (pass 761). The pass
-## 760 grade read the arms as "smooth vector-like tendrils behind crisp tiles":
-## they were circles of fractional radius stamped every half pixel, so their
-## edges were smooth curves with a hairline highlight, beside a stalk baked a
-## world pixel at a time. Now the body is the cells whose centres lie inside the
-## taper, with a one-pixel outline round it, its top row of cells lit and its
-## bottom row shaded, so the edge is a stair of pixel clusters as the stalk's is.
-static func arm_pixels(arm: Dictionary, look: Dictionary) -> Dictionary:
-	var w: Array = look.wood
-	var path := PlankSupports.arm_path(arm)
-	var root: Vector2 = arm.root
-	var side: int = arm.side
-	var n := path.size()
-	var body := {}
-	# Rootlets along the anchor's face, up and down from the root.
-	for dir: float in [-1.0, 1.0]:
-		for j in 14:
-			_stamp(body, root + Vector2(-side * (0.5 + 0.02 * j * j), dir * j * 0.75), 1.5 - j * 0.06)
-	for i in n:
-		var t := float(i) / maxf(n - 1, 1)
-		_stamp(body, path[i], lerpf(ARM_ROOT, ARM_TIP, t) + 2.5 * maxf(0.0, 1.0 - t * 8.0))
-	var out := {}
-	for cell: Vector2i in body:
-		var above := body.has(cell + Vector2i.UP)
-		var below := body.has(cell + Vector2i.DOWN)
-		out[cell] = String(w[0]) if not above and below else (String(look.dark) if not below and above else String(w[1]))
-		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-			if not body.has(cell + d):
-				out[cell + d] = String(w[2])
-	return out
-
-
-## Marks the whole world pixels whose centres lie within `r` of `p`.
-static func _stamp(cells: Dictionary, p: Vector2, r: float) -> void:
-	if r <= 0.25:
-		return
-	for y in range(floori(p.y - r), ceili(p.y + r) + 1):
-		for x in range(floori(p.x - r), ceili(p.x + r) + 1):
-			if Vector2(x + 0.5, y + 0.5).distance_squared_to(p) <= r * r:
-				cells[Vector2i(x, y)] = true
+	if not arm.has("texture"):
+		arm.merge(GrownShelf.bend(arm))
+	draw_texture_rect(arm.texture, arm.box, false)
 
 
 ## The strap a hanger takes a deck's chord in: up both faces and under the chord.
@@ -1278,8 +1213,6 @@ static func frame_parts(left: float, right: float, top: float, bottom: float, lo
 	match String(look.get("frame", "x")):
 		"arch":
 			return PlankSupports._arch_parts(x0, x1, top, bottom, look)
-		"web":
-			return PlankSupports._web_parts(x0, x1, top, bottom, look)
 		"pier":
 			return PlankSupports._pier_parts(x0, x1, top, bottom, look)
 	var rail := bottom - 9.0
@@ -1349,30 +1282,6 @@ static func _arch_parts(x0: float, x1: float, top: float, bottom: float, look: D
 	out.append([Rect2(mid - 2.0, crown - 1.0, 4.0, 5.0), f[1]])
 	out.append([Rect2(mid - 2.0, crown - 1.0, 4.0, 1.0), f[0]])
 	out.append([Rect2(mid + 1.5, crown - 1.0, 0.5, 5.0), f[2]])
-	return out
-
-
-## Grown sinew (the Evercrown): two strands sag from post to post, crossing low
-## in the middle, with a knot of tissue where each takes a post.
-static func _web_parts(x0: float, x1: float, top: float, bottom: float, look: Dictionary) -> Array:
-	var w: Array = look.wood
-	var out: Array = []
-	var hi := top + 6.0
-	var lo := bottom - 10.0
-	for strand in 2:
-		var a := Vector2(x0, hi if strand == 0 else lo)
-		var e := Vector2(x1, lo if strand == 0 else hi)
-		var sag := (bottom - top) * 0.18
-		var n := maxi(8, ceili((x1 - x0) / 0.75))
-		for i in n + 1:
-			var t := float(i) / n
-			var q := a.lerp(e, t) + Vector2(0, sag * 4.0 * t * (1.0 - t))
-			q.y = minf(q.y, bottom - 2.0)
-			out.append([Rect2(q.x - 0.75, q.y - 0.5, 1.5, 1.0), w[1]])
-			out.append([Rect2(q.x - 0.75, q.y - 0.5, 1.5, 0.5), w[0]])
-		for end: Vector2 in [a, e]:
-			out.append([Rect2(end.x - 1.5, end.y - 1.5, 3.0, 3.0), w[2]])
-			out.append([Rect2(end.x - 1.0, end.y - 1.0, 1.0, 1.0), look.bolt])
 	return out
 
 

@@ -53,6 +53,7 @@ const SUITES := [
 	preload("res://tests/test_chest.gd"),
 	preload("res://tests/test_tileset_factory.gd"),
 	preload("res://tests/test_plank_supports.gd"),
+	preload("res://tests/test_grown_shelf.gd"),
 	preload("res://tests/test_air_shade.gd"),
 	preload("res://tests/test_wyrm_rig.gd"),
 	preload("res://tests/test_wyrm_arena.gd"),

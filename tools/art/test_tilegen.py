@@ -1828,6 +1828,41 @@ def Image_of(a):
     return Image.fromarray(a)
 
 
+def test_an_evercrown_shelf_is_a_whole_shape_with_a_pale_level_tread():
+    # Bible 12.281 (pass 856): four shapes, each cut to every length a run has. Its first row runs the whole
+    # length, because feet stand on it, and its tread is far lighter than anything under it.
+    import bloom_shelves as bs
+    picture, at = bs.sheet()
+    px = np.array(picture)
+    lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722])
+    for name in bs.SHELVES:
+        for cells in bs.LENGTHS:
+            # What the game never lays (GrownShelf.SMALL and TINY): a deep shape that short, a petal shorter still.
+            if cells < 4 and name in ("calyx", "scales") or cells < 3 and name == "petal":
+                continue
+            x, y, w, h = at[name][str(cells)]
+            assert w == cells * bs.CELL, f"{name} at {cells} cells is {w} px long"
+            part, light = px[y:y + h, x:x + w, 3] > 0, lum[y:y + h, x:x + w]
+            # A petal's curled tip is all it may lack.
+            assert (~part[1]).sum() <= 16, f"{name} at {cells} cells: its tread has a gap"
+            assert part[h // 2:].any(), f"{name} at {cells} cells has nothing under its tread"
+            under = light[bs.TREAD + 2:][part[bs.TREAD + 2:]]
+            assert light[1][part[1]].mean() > 2 * np.median(under), f"{name} at {cells} cells: tread and body are one value"
+    looks = {name: (at[name]["8"][3], int((px[at[name]["8"][1]:, at[name]["8"][0]:][:at[name]["8"][3], :256, 3] > 0).sum())) for name in bs.SHELVES}
+    assert len(set(looks.values())) == 4, f"four silhouettes, not one: {looks}"
+
+
+def test_the_shipped_evercrown_shelves_are_fresh():
+    import json
+    import bloom_shelves as bs
+    import support_paint as sp
+    picture, at = bs.sheet()
+    assert tg.Image.open(bs.OUT / "bloom_shelves.png").convert("RGBA").tobytes() == picture.tobytes(), "bloom_shelves.png is stale: run bloom_shelves.py"
+    assert json.loads((bs.OUT / "bloom_shelves.json").read_text(encoding="utf8")) == at, "bloom_shelves.json is stale"
+    stands, _ = sp.sheet("evercrown")
+    assert tg.Image.open(sp.OUT / "supports_evercrown.png").convert("RGBA").tobytes() == stands.tobytes(), "supports_evercrown.png is stale: run support_paint.py"
+
+
 def test_no_vessel_of_the_evercrown_ends_in_a_level_cut():
     # The old tendrils ended in one, over the floor of a tall room. Every one that hangs narrows to a tip, and
     # every one that rises runs off the layer's foot.

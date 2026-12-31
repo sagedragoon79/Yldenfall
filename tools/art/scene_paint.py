@@ -687,6 +687,59 @@ def bloom_bed_b():
                     (120, 190, 160, 60, FLESH), (420, 160, 200, -80, FLESH), (610, 150, 120, 40, FLESH), (300, 250, 200, -40, BED_DARK), (540, 240, 160, 50, BED_DARK)))
 
 
+# The Evercrown's shelves (12.281), four shapes in two lengths: (left, top, width) of each, art px.
+SHELF_WIDE, SHELF_TALL = 512, 496
+SHELVES = {"petal": ((8, 16, 320), (344, 16, 160)), "vessels": ((8, 136, 320), (344, 136, 160)),
+           "calyx": ((8, 256, 320), (344, 256, 160)), "pod": ((8, 376, 320), (344, 376, 160))}
+
+
+def bloom_shelves():
+    """Four kinds of ledge grown from the flower, each long and short, their tops dead level."""
+    im = Image.new("RGBA", (SHELF_WIDE, SHELF_TALL), GREEN)
+    d = ImageDraw.Draw(im)
+    top, body, deep, glow = (206, 190, 220, 255), (120, 98, 150, 255), (66, 48, 88, 255), (120, 210, 226, 255)
+    for name, spots in SHELVES.items():
+        for x, y, w in spots:
+            if name == "petal":         # deepest a third in, one long thin tip
+                under = [(0, 6), (w * 0.08, 34), (w * 0.3, 46), (w * 0.6, 30), (w * 0.86, 14), (w, 5)]
+            elif name == "vessels":     # a bundle of stems of uneven ends
+                under = [(0, 14), (w * 0.05, 26), (w * 0.4, 22), (w * 0.62, 34), (w * 0.94, 26), (w, 10)]
+            elif name == "calyx":       # a deep cup in the middle, with three hanging tips
+                under = [(0, 5), (w * 0.2, 16), (w * 0.32, 60), (w * 0.4, 34), (w * 0.5, 78), (w * 0.6, 34), (w * 0.7, 56), (w * 0.82, 16), (w, 5)]
+            else:                       # a long pod split along its side, seeds in the split
+                under = [(0, 8), (w * 0.1, 28), (w * 0.35, 40), (w * 0.7, 40), (w * 0.92, 26), (w, 8)]
+            d.polygon([(x, y), *[(x + a, y + b) for a, b in under], (x + w - 1, y)], fill=body)
+            d.line([(x + a, y + b) for a, b in under], fill=deep, width=5)
+            d.rectangle((x, y, x + w - 1, y + 6), fill=top)
+            if name == "pod":
+                for i in range(int(w // 32) - 1):
+                    cx = x + 32 + i * 32
+                    d.ellipse((cx - 7, y + 14, cx + 7, y + 28), fill=glow)
+    return im
+
+
+def bloom_stands():
+    """What an Evercrown shelf stands on, four supports side by side under one deck, and a fifth ledge, of bud
+    scales, long and short. On a canvas this size PixelLab keeps the blockout's scale; alone they came back at half."""
+    im = Image.new("RGBA", (512, 448), GREEN)
+    d = ImageDraw.Draw(im)
+    top, body, deep = (206, 190, 220, 255), (120, 98, 150, 255), (66, 48, 88, 255)
+    d.rectangle((0, 0, 511, 9), fill=top)
+    d.polygon([(12, 10), (140, 10), (106, 60), (98, 140), (134, 219), (18, 219), (54, 140), (46, 60)], fill=body)
+    d.line([(196, 10), (216, 74), (196, 140), (212, 219)], fill=body, width=30, joint="curve")
+    d.polygon([(262, 10), (284, 10), (316, 100), (346, 10), (368, 10), (334, 122), (344, 219), (290, 219), (300, 122)], fill=body)
+    for x in (404, 428, 456, 480):
+        d.line([(x, 10), (x + (442 - x) * 0.5, 118), (x + (x - 442) * 0.35, 219)], fill=deep if x in (428, 480) else body, width=16, joint="curve")
+    for x, w, n in ((8, 320, 6), (344, 160, 3)):
+        y, step = 300, w / n
+        for i in range(n - 1, -1, -1):
+            a = x + i * step
+            low = 30 + 30 * math.sin(math.pi * (i + 0.5) / n)
+            d.polygon([(a, y), (a + step * 0.2, y + low * 0.7), (a + step * 0.75, y + low), (min(a + step * 1.4, x + w - 1), y + low * 0.6), (min(a + step * 1.5, x + w - 1), y)], fill=body, outline=deep)
+        d.rectangle((x, y, x + w - 1, y + 6), fill=top)
+    return im
+
+
 def bloom_hanging():
     """The Evercrown's mid layer: three vessels that hang from over the view."""
     im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
@@ -865,6 +918,17 @@ SPECS = {
         "Each petal is broad and stiff with one pointed torn tip that stands up and curls over a little, a midrib and fine branching veins, like huge dry leaves overlapping in a heap. Three planes, each one step darker than the one behind it, the nearest almost black. "
         "Large calm shapes, no cloth, no drapery, no hollows, no openings between them. Everything runs on past the left, right and bottom edges. Dusky wine purple and dull violet, lit dimly from the upper left. No eyes, no red." + GREENED + STYLE,
         BLOOM_USE.format(what=" and the three steps of value")),
+    "bloom_shelves": (bloom_shelves, "Eight separate ledges grown inside a colossal alien flower, platforms for a side-scroller, in four rows of two, a long one on the left and a short one of the same kind on the right, painted exactly over the blockout, with empty background between them. "
+        "Every ledge has a perfectly level, straight, clean top edge from end to end: a thick pale lilac-grey skin, brightly lit, with nothing standing or growing on it. Under that skin each is dusky violet and falls to near-black along its foot. "
+        "First row: a thick fleshy flower petal lying flat, with branching veins on its underside and a thin curled tip at its right end. "
+        "Second row: a bundle of smooth woody vessels lying side by side, their cut ends uneven, bound by two thin sinews. "
+        "Third row: an upturned flower calyx, a broad flat cup with long pointed sepals hanging down from its middle. "
+        "Fourth row: a long ribbed seed pod lying on its side, split open along its flank, with a row of small round dim icy cyan seeds in the split. "
+        "Painted, organic, fine one-pixel grain. No stone, no wood planks, no rope, no eyes, no red." + GREENED + STYLE, BLOOM_USE.format(what=", the level pale tops and the seeds (cyan)")),
+    "bloom_stands": (bloom_stands, "Living plant parts grown inside a colossal alien flower, for a side-scroller, painted exactly over the blockout, filling the canvas, with empty background between them. "
+        "Upper half: four separate plant supports standing side by side under one long level pale lilac-grey ledge that runs along the very top edge. From left to right: a stout stump of root that flares wide at its head and at its foot; one single slender bowed stem; one stem that forks in two like a Y to hold the ledge; a loose sheaf of four thin stems pinched at the middle. Small roots at each foot, all four feet on one level line. "
+        "Lower half: two separate ledges, a long one and a short one of the same kind, each made of thick overlapping bud scales like the scales of an artichoke bud lying on its side, every scale smooth and leathery with a fine midrib and a paler rim. Their top edge is perfectly level, straight and clean from end to end, a thick pale lilac-grey skin, brightly lit. "
+        "All of it smooth dusky violet flesh with long fine fibres, thin pale light on the upper left edges, falling to near-black along the foot. Fine one-pixel grain. No stone, no wood planks, no logs, no rope, no binding, no eyes, no red, no crystal." + GREENED + STYLE, BLOOM_USE.format(what=" and the level pale tops")),
     "bloom_hanging": (bloom_hanging, "Three long woody plant vessels hanging down from the top edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "
         "Each is twisted of two or three smooth strands like old vine, thick at the top edge and narrowing smoothly to a sharp solid pointed tip, with a few thin rootlets. " + BLOOM_NEAR + GREENED + STYLE, BLOOM_USE.format(what="")),
     "bloom_rising": (bloom_rising, "One great woody plant tendril rising from the bottom edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "

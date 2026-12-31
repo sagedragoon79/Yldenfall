@@ -486,6 +486,10 @@ func build(text: String) -> void:
 		if String((PlankSupports.LOOKS.get(zone, {}) as Dictionary).get("deck", "")) == "raft":
 			raft_cells = deck_cells
 			deck_cells = {}
+		# A grown shelf is no box (12.281): its tread casts, and the air shows round what hangs under it.
+		if GrownShelf.has(zone):
+			deck_cells = {}
+			shade_haunches = _haunch_cells()
 	var air_shade := AirShade.new()
 	air_shade.name = "AirShade"
 	add_child(air_shade)
@@ -1208,6 +1212,10 @@ func _place(ch: String, cell: Vector2i, grid: Array[String]) -> void:
 			_one_way[cell] = true
 			if _decked.has(cell):
 				_unseen_layer().set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
+			elif GrownShelf.has(zone):
+				# `PlankSupports` draws the whole shelf as one picture (bible 12.281).
+				_unseen_layer().set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
+				_planks[cell] = true
 			else:
 				tiles.set_cell(cell, TilesetFactory.SOURCE_ID, TilesetFactory.ONE_WAY)
 				_planks[cell] = true

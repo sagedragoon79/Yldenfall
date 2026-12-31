@@ -434,8 +434,7 @@ func test_plank_no_post_juts_past_its_run() -> void:
 
 ## Pass 604: the pass 600 grade saw "the same X-braced trestle" in nearly every
 ## area. The zones without painted supports (pass 834) frame two posts their own way:
-## the gym's carpenter's trestle, stone piers in the Spires, a stone arch in the dwarf
-## halls and grown sinew in the Evercrown.
+## the gym's carpenter's trestle, stone piers in the Spires and a stone arch in the dwarf halls.
 func test_plank_each_zone_family_frames_its_own_way() -> void:
 	var by_style := {}
 	for zone: String in PlankSupports.LOOKS:
@@ -483,12 +482,6 @@ func test_plank_each_zone_family_frames_its_own_way() -> void:
 				check(corbels.size() == 6 and reach.max() == 12.0 and reach.min() == 4.0, "corbels step out under both ends of the board (%s)" % [reach])
 				var shafts := stone.filter(func(p: Array) -> bool: return p[0].size.x == 6.0)
 				check(shafts.size() >= 18, "and a coursed pier stands between bays (%d courses)" % shafts.size())
-			"web":
-				var strand := parts.filter(func(p: Array) -> bool: return p[1] == w[1])
-				var mids := strand.filter(func(p: Array) -> bool: return absf(p[0].get_center().x - (left + right) * 0.5) < 4.0)
-				var ys: Array = mids.map(func(p: Array) -> float: return p[0].get_center().y)
-				check(beams.is_empty() and struts.is_empty() and strand.size() > 100, "grown sinew: strands, no beams or struts")
-				check(not ys.is_empty() and ys.max() > top + 20.0, "and they sag toward the middle")
 		var key_str := str(parts.map(func(p: Array) -> String: return "%s%s" % [p[0], p[1]]))
 		check(not seen.has(key_str), "%s draws a frame of its own" % style)
 		seen[key_str] = true
@@ -680,28 +673,6 @@ func look_of_zone(zone: String) -> Dictionary:
 	return PlankSupports.LOOKS[zone]
 
 
-func test_plank_a_grown_shelf_swells_underneath() -> void:
-	var look: Dictionary = PlankSupports.LOOKS["evercrown"]
-	var parts := PlankSupports.deck_parts(0.0, 80.0, 0.0, look)
-	var foot := func(x0: float, x1: float) -> float:
-		var y := 0.0
-		for p: Array in parts:
-			var r: Rect2 = p[0]
-			if p.size() == 2 and r.position.x >= x0 and r.end.x <= x1:
-				y = maxf(y, r.end.y)
-		return y
-	# Past the lip its end rounds into (pass 703, 12.180), it reaches the cell's foot.
-	var reach := PlankSupports.deck_ends(0.0, 80.0, 0.0)
-	var ends: float = foot.call(reach.x, reach.x + 4.0)
-	var mid: float = foot.call(38.0, 42.0)
-	check(ends >= PlankSupports.DECK_FOOT - 0.5, "its ends reach the cell's foot: %s" % ends)
-	check(mid >= PlankSupports.DECK_FOOT + PlankSupports.DECK_SWELL - 1.0 and mid >= ends, "it is deepest at the middle: %s against %s" % [mid, ends])
-	var lit := parts.filter(func(p: Array) -> bool: return p.size() == 2 and p[1] == look.wood[1])
-	var dark := parts.filter(func(p: Array) -> bool: return p.size() == 2 and p[1] == look.wood[2])
-	var area := func(a: Array) -> float: return a.reduce(func(s: float, p: Array) -> float: return s + p[0].get_area(), 0.0)
-	check(area.call(dark) > area.call(lit), "it faces down: more of it in shadow than lit")
-
-
 func test_plank_a_held_run_is_no_deck_and_hangers_are_heavy() -> void:
 	var size := Vector2i(16, 12)
 	var planks := _planks(8, 5, 9)
@@ -761,7 +732,7 @@ func test_plank_a_decks_ends_are_its_own() -> void:
 		check(e.x > 0.0 and e.y > 0.0 and e.x <= (right - left) / 3.0 and e.y <= (right - left) / 3.0, "a deck's ends reach in a third of it at most: %s over %s" % [e, right - left])
 	check(same == 0, "and never the same at both ends: %d of 60" % same)
 	# Each family's underside, 96 px wide: shallower at both ends than in its middle.
-	for zone: String in ["tower", "hearthroot", "spires", "evercrown"]:
+	for zone: String in ["tower", "hearthroot", "spires"]:
 		var look: Dictionary = PlankSupports.LOOKS[zone]
 		var parts := PlankSupports.deck_parts(0.0, 96.0, 0.0, look)
 		var mid: float = foot_at.call(parts, 48.0)
@@ -788,7 +759,7 @@ func test_plank_a_decks_ends_are_its_own() -> void:
 	var box := _bounds(raft.filter(func(p: Array) -> bool: return p.size() == 2))
 	check(box.position.x < 0.0 or box.end.x > 96.0, "a raft's outrigger juts past its end: %s" % box)
 	# In the rooms the grade named, every deck is drawn in at its ends.
-	for path: String in ["res://levels/tower/foot.room", "res://levels/heartwood/grub_burrows.room", "res://levels/spires/sky_steps.room", "res://levels/evercrown/veins.room"]:
+	for path: String in ["res://levels/tower/foot.room", "res://levels/heartwood/grub_burrows.room", "res://levels/spires/sky_steps.room"]:
 		var room := Room.from_file(path)
 		arena.add_child(room)
 		var h := room.get_node_or_null("PlankSupports") as PlankSupports
@@ -991,49 +962,6 @@ func test_plank_the_woods_and_the_haar_hang_their_decks_their_own_way() -> void:
 	check(alpha_in.call(2) < 0.1 and alpha_in.call(img.get_height() - 6) > 0.9, "a strand from out of view fades in: %s to %s" % [alpha_in.call(2), alpha_in.call(img.get_height() - 6)])
 
 
-## Pass 761 (bible 12.186): a grown arm is whole world pixels, the stalk's grain, not
-## circles stamped on the half pixel (the pass 760 grade's "smooth vector-like tendrils").
-func test_plank_a_grown_arm_is_whole_world_pixels() -> void:
-	var look: Dictionary = PlankSupports.LOOKS["evercrown"]
-	var arm := {"kind": "arm", "anchor": "wall", "side": 1, "root": Vector2(40.25, 90.5), "ctrl": Vector2(70.0, 88.0), "tip": Vector2(96.0, 60.0)}
-	var px := PlankSupports.arm_pixels(arm, look)
-	check(px.size() > 300, "the arm covers enough to read (%d px)" % px.size())
-	var w: Array = look.wood
-	var tones := {}
-	var whole := true
-	var closed := true
-	var lit_over_dark := true
-	for cell: Variant in px:
-		if not cell is Vector2i:
-			whole = false
-			continue
-		tones[px[cell]] = true
-		if px[cell] != w[2]:
-			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-				if not px.has(cell + d):
-					closed = false
-		if px[cell] == w[0] and px.get(cell + Vector2i.UP, "") != w[2]:
-			lit_over_dark = false
-	check(whole, "every cell is a whole world pixel")
-	check(closed, "the outline closes round the body")
-	check(lit_over_dark, "the lit row is the body's top row, under the outline")
-	check(tones.has(w[0]) and tones.has(w[1]) and tones.has(w[2]) and tones.has(look.dark) and tones.size() == 4, "four tones: lit, body, shade, outline (%s)" % [tones.keys()])
-	# Its edge is a stair: along the run, the top outline moves a whole pixel at a time.
-	var tops := {}
-	for cell: Vector2i in px:
-		if px[cell] == w[2] and (not tops.has(cell.x) or cell.y < tops[cell.x]):
-			tops[cell.x] = cell.y
-	var steps := 0
-	for x: int in tops:
-		if tops.has(x + 1) and tops[x + 1] != tops[x]:
-			steps += 1
-	check(steps >= 6, "the arm's top edge steps (%d)" % steps)
-	var src := FileAccess.get_file_as_string("res://scripts/world/plank_supports.gd")
-	check(not src.contains("draw_circle("), "no part of a support is drawn with a circle")
-	var bible := FileAccess.get_file_as_string("res://docs/design-bible.md")
-	check(bible.contains("### 12.186") and bible.contains("arm_pixels") and bible.contains("put_block"), "the bible says so")
-
-
 ## Pass 834 (bible 12.253): four grades named one thin, ruled truss under the platforms of every
 ## zone. In every room of the zones with painted supports, each run that stands does so on them:
 ## under its own board, on level floor, with air between, and never two alike side by side.
@@ -1067,7 +995,10 @@ func test_plank_every_standing_run_stands_on_painted_supports() -> void:
 				var posts := plan.filter(func(s: Dictionary) -> bool: return s.kind == "post" and s.top == run.x * T + PlankSupports.BOARD and s.x >= left and s.x <= right)
 				var under := held.filter(func(s: Dictionary) -> bool: return s.kind == "stand" and s.bottom - s.tiles * T == (run.x + 1) * T and s.x + s.w * 0.5 >= left and s.x + s.w * 0.5 <= right)
 				var where := "%s/%s %s" % [zone, file, run]
-				check(posts.is_empty() == under.is_empty(), "%s stands if it was planned to (%d posts, %d supports)" % [where, posts.size(), under.size()])
+				# A shelf that also grows from the stalk or a wall may do without, where no stem has
+				# floor enough: `test_every_evercrown_shelf_is_held` answers for those.
+				var grows := zone == "evercrown" and under.is_empty() and plan.any(func(s: Dictionary) -> bool: return s.kind == "hang" and PlankSupports.holds(s, run))
+				check(posts.is_empty() == under.is_empty() or grows, "%s stands if it was planned to (%d posts, %d supports)" % [where, posts.size(), under.size()])
 				if under.is_empty():
 					continue
 				lone += 1 if under.size() == 1 else 0
