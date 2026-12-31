@@ -1,11 +1,13 @@
 class_name CoreBeam
 extends Node2D
 ## A beam the Everbloom's core fires down the Veins at you (the Everbloom, phase 2,
-## design bible 8.9). A thin flickering line marks where it will strike for
-## `tell` seconds (never under Enemy.MIN_TELEGRAPH) between two edges that close on it
-## (`edge`), then a lance of light burns
-## along it for FIRE seconds. Unparryable: get out of the line. The Stillstone
-## holds it, line and all. The origin is where it is fired from.
+## design bible 8.9). Light gathers down the line it will strike for `tell` seconds
+## (never under Enemy.MIN_TELEGRAPH) between two threads that close on it (`edge`), then a
+## lance of light burns along it for FIRE seconds. Unparryable: get out of the line. The
+## Stillstone holds it, line and all. The origin is where it is fired from.
+##
+## It ends on the first rock behind the hero it was aimed at (`run`, pass 852, design bible
+## 12.277), and burns nobody past that. shaders/core_beam.gdshader paints it.
 
 const FIRE := 0.35
 ## The lance striking (pass 244): the core's `zap` marks the line as it is
@@ -28,9 +30,18 @@ const REACH := WIDTH * 0.5 + 6.0
 ## and MARK_DROP is how far under an airborne hero the ground is looked for.
 const MARK_MAX := 220.0
 const MARK_DROP := 240.0
-const LIGHT := Color("e8fffc")
-const CYAN := Color("4ae0d8")
-const RED := Color("ff4060")
+## How tall the glass at the mark's ends stands: under a standing hero's knee.
+const MARK_TALL := 13.0
+## The mark's light, the lens's own (sky-4, and sky-6 as it burns).
+const CYAN := Color("51a5cd")
+const LIGHT := Color("b5e3e1")
+const SHADER := preload("res://shaders/core_beam.gdshader")
+## How finely the line is walked for the rock it ends on, and how far round the line the
+## shader paints: the eye's halo and the cracks where it lands.
+const RUN_STEP := 2.0
+const PAINTED := 60.0
+## Its light is stepped like the core's own.
+const STEP_FPS := 20.0
 
 ## Unit direction it fires along.
 var direction := Vector2.DOWN
@@ -38,19 +49,28 @@ var tell := 0.6
 ## The stretch of the hero's own ground the lance burns, set on the tell's first frame and
 ## held there: it does not follow him (`ground_mark`).
 var mark := Rect2()
-## The sparks that run down a lance's tell from the eye to its mark (pass 760), and how
-## far over the ground the last of them stops.
-const MARK_SPARKS := 6
-const MARK_SPARK_LIFT := 4.0
+## How far it runs from the eye, set on the tell's first frame (`measured_run`), and whether
+## it ends on rock there.
+var run := LENGTH
+var lands := false
 var _t := 0.0
 var _hit := false
 var _measured := false
+var _light: Node2D
 
 
 func _ready() -> void:
 	z_index = 3
 	add_to_group("enemy_projectile")
 	add_to_group(Player.MAGIC)
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	_light = Node2D.new()
+	_light.name = "Light"
+	_light.material = mat
+	_light.show_behind_parent = true
+	_light.draw.connect(_draw_light)
+	add_child(_light)
 
 
 func firing() -> bool:
@@ -62,9 +82,9 @@ func tell_fraction() -> float:
 	return clampf(_t / tell, 0.0, 1.0)
 
 
-## How far the point `p` is from the beam's line (only ahead of the origin).
+## How far the point `p` is from the beam (only ahead of the origin, and only as far as it runs).
 func distance_to(p: Vector2) -> float:
-	var along := clampf((p - global_position).dot(direction), 0.0, LENGTH)
+	var along := clampf((p - global_position).dot(direction), 0.0, run)
 	return (global_position + direction * along).distance_to(p)
 
 
@@ -74,6 +94,24 @@ func distance_to(p: Vector2) -> float:
 func edge(t: float) -> float:
 	var k := clampf(t / tell, 0.0, 1.0)
 	return lerpf(EDGE_OPEN, WIDTH * 0.5, k * k)
+
+
+## How far the beam runs: to the first rock its middle meets past the hero it is aimed at.
+## Rock between the eye and him doesn't stop it, so there is no hiding from it that the
+## picture doesn't show. A one-way ledge never stops it. LENGTH if it meets none.
+func measured_run() -> float:
+	var room := get_parent() as Room
+	if room == null:
+		return LENGTH
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	var s := 0.0
+	if pl != null and not pl.dead:
+		s = maxf(0.0, (pl.body_rect().get_center() - global_position).dot(direction))
+	while s < LENGTH:
+		if room.is_solid_at(global_position + direction * s):
+			return s
+		s += RUN_STEP
+	return LENGTH
 
 
 ## The stretch of ground a standing body is burned on, measured once on the tell's first
@@ -144,6 +182,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _measured:
 		_measured = true
+		run = measured_run()
+		lands = run < LENGTH
 		mark = ground_mark()
 	var was := _t
 	_t += delta
@@ -157,41 +197,50 @@ func _physics_process(delta: float) -> void:
 		if pl != null and not pl.dead and distance_to(pl.body_rect().get_center()) <= REACH:
 			_hit = pl.receive_attack(DAMAGE, self, false) != ""
 	queue_redraw()
+	_light.queue_redraw()
 
 
-## The mark on the ground: a line of the core's own light with a flare standing at each
-## end, from the tell's first frame, brightening into the lance (drawn through `TellMark`
-## since pass 760; a bar and posts in black boxes before). While the lance is still a
-## tell, sparks run down it from the eye to the ground it will burn, so the mark has a
-## source.
+## The mark on the ground: a line of the core's own light from the tell's first frame, exactly
+## as wide as what burns, with the ledge's stillglass splitting up through it at each end and
+## along it (`TellStuff`), brightening into the lance.
 func _draw_mark(k: float) -> void:
 	if mark.size.x <= 0.0:
 		return
 	var o := Vector2(mark.position.x, mark.end.y) - global_position
 	var c := LIGHT if _t >= tell else CYAN
 	TellMark.ground(self, o.x, o.y, mark.size.x, c, k)
-	for ex: float in [o.x + 1.0, o.x + mark.size.x - 2.0]:
-		TellMark.flare(self, ex, o.y, TellMark.POST, c, k)
-	if _t < tell and absf(direction.y) > 0.001:
-		var reach := (o.y - MARK_SPARK_LIFT) / direction.y
-		if reach > 0.0:
-			TellMark.motes(self, Vector2.ZERO, direction * reach, MARK_SPARKS, fposmod(_t * 5.0, 1.0), c, k)
+	TellStuff.dress(self, TellStuff.CRYSTAL, o.x, o.y, mark.size.x, c, k, _t, MARK_TALL)
+
+
+## What is left of the lance, 1 as it fires to 0 as it dies; -1 while it is a tell.
+func burn() -> float:
+	return -1.0 if _t < tell else clampf(1.0 - (_t - tell) / FIRE, 0.0, 1.0)
+
+
+## Tells the shader what burns, and when.
+func _tell_light() -> void:
+	var mat := _light.material as ShaderMaterial
+	mat.set_shader_parameter("dir", direction)
+	mat.set_shader_parameter("run", run)
+	mat.set_shader_parameter("lands", 1.0 if lands else 0.0)
+	mat.set_shader_parameter("edge", edge(_t))
+	mat.set_shader_parameter("k", tell_fraction())
+	mat.set_shader_parameter("burn", burn())
+	mat.set_shader_parameter("half_width", WIDTH * 0.5)
+	mat.set_shader_parameter("reach", REACH)
+	mat.set_shader_parameter("clock", floorf(_t * STEP_FPS) / STEP_FPS)
+
+
+## One strip along the line, painted by the shader.
+func _draw_light() -> void:
+	if not _measured:
+		return
+	_tell_light()
+	var side := direction.orthogonal() * PAINTED
+	var from := -direction * PAINTED
+	var to := direction * (run + PAINTED)
+	_light.draw_colored_polygon(PackedVector2Array([from + side, to + side, to - side, from - side]), Color.WHITE)
 
 
 func _draw() -> void:
-	var end := direction * LENGTH
-	if _t < tell:
-		var on := int(_t * (10.0 + 20.0 * _t / tell)) % 2 == 0
-		var k := _t / tell
-		var side := direction.orthogonal() * edge(_t)
-		# The band the lance will burn, closing on it.
-		draw_colored_polygon(PackedVector2Array([side, end + side, end - side, -side]), Color(CYAN, 0.05 + 0.1 * k))
-		draw_line(side, end + side, Color(CYAN, 0.25 + 0.45 * k), 1.0)
-		draw_line(-side, end - side, Color(CYAN, 0.25 + 0.45 * k), 1.0)
-		draw_line(Vector2.ZERO, end, Color(RED if on else CYAN, 0.35 + 0.4 * k), 1.0)
-		_draw_mark(k)
-		return
-	var k := 1.0 - (_t - tell) / FIRE
-	draw_line(Vector2.ZERO, end, Color(CYAN, 0.6 * k), WIDTH + 6.0)
-	draw_line(Vector2.ZERO, end, Color(LIGHT, k), WIDTH * 0.5)
-	_draw_mark(k)
+	_draw_mark(tell_fraction() if _t < tell else burn())

@@ -1437,7 +1437,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a crystal eye-flower that watches you.
     No blade reaches it. It feeds through six **light veins** (legend `x`, `LightVein`) grown above the ledges up
     the shaft; one cut (or a pogo, which also bounces you) severs a vein, and its health bar is the veins still
-    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you: the line flickers for its tell
+    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): its light gathers for its tell
     (0.6 s) and then burns for 0.35 s, 16 damage, unparryable. The core's `zap` marks the line; since pass 244 the lance sears as it fires (`core_beam`: a whoomph of light, a falling whine, a low thrum), so the dodge has a beat to the ear. Until then every other tell-then-strike hazard in the game sounded its strike, and the beam, the final fight's main pressure, was silent (`test_a_cores_beam_sears_as_it_fires`). Below half (three veins left) the tell is 0.45 s,
     volleys come every 1.6 s instead of 2.2 s, and every other volley is a pair of beams fanned to either side of
     you (stand still between them). The Stillstone holds the core and its beams. With the last vein cut the core
@@ -1482,7 +1482,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, a crystal
     eye-flower with petals all around it, out of any blade's reach. It drifts after you and attacks every
     2.0 / 1.7 / 1.4 s (by phase):
-    - **Beam** (a `CoreBeam`; the line flickers for its 0.6 s tell, 0.45 s in phase 3).
+    - **Beam** (a `CoreBeam`; 12.277: its light gathers for its 0.6 s tell, 0.45 s in phase 3).
     - **Seeds**: three Stillglass Seeds around you that swell for 0.7 s and burst. Crack them or step clear.
     - **Wave** (phase 2 on): crystal gathers under it for its tell, then spikes run out along the floor both ways
       (one under the heart, then ten to either side, 24 px and 0.07 s apart; `EvilHeart.wave_cells`).
@@ -5586,6 +5586,24 @@ The rule: the thing a fight is about is the largest thing in its room, and shows
 - **Not done here.** The shelves are the zone's stock shelf, all alike. The stamens came back a little coarser than the rest.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-851-veins.png`), and in seven of the zone's eight rooms. `tests/test_bloom_stalk.gd`; `test_no_layer_ends_above_the_foot_of_a_tall_room` and `test_the_veins_have_no_far_light_to_mistake_for_a_vein` in `tests/test_backdrop_room_shift.gd`; and `test_the_evercrown_stands_before_the_inside_of_its_flower`, `test_no_vessel_of_the_evercrown_ends_in_a_level_cut` and `test_the_shipped_evercrown_backdrops_and_stalk_are_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.277 The core's beam is light, and ends where it lands (pass 852)
+
+The pass 851 grade named the core's beam tell the weakest frame, for "thin vector lines" on "a painted room". The tell was three straight hairlines, one flickering red, and like the lance it ran on through solid rock.
+
+- **The beam is painted** (`shaders/core_beam.gdshader`), in whole art pixels on the world's grid at any slant, in five tones of the core's own lens (sky-2 to sky-7). Its tell has a soft core that is thick at the eye and thins with distance, two frayed threads where `CoreBeam.edge` stands, and motes drawn down the middle. The threads wander inward only, so the tell is never wider than it says.
+- **The lance is a different thing from its tell:** a near-white heart in hard steps with a torn blue skin, no wider than what burns, and a flare at the eye.
+- **It ends on the first rock past the hero it is aimed at** (`CoreBeam.measured_run`), with cracks of light round the place, and burns nobody beyond. Rock between the eye and him doesn't stop it, so it gives no new cover, and one-way ledges never do.
+- **Its mark on the ground** is still exactly as wide as what burns (8.9). The ledge's stillglass splits up through it at the ends (`TellStuff`, 12.218).
+- **Nothing in it flickers.** It counts down by closing and brightening.
+
+The Heart fires the same beam. Tell times, damage and widths are unchanged.
+
+The rule: an attack made of light starts at the thing that casts it, ends on the thing it hits, and is brightest when it can hurt.
+
+- **Waiting for Sean.** The core is still the ball of pass 753. Two bases for its new body, an eye and a seed, are in `shots/everbloom-core-base-for-approval.png`.
+
+`test_the_beam_ends_on_the_rock_it_lands_on` and `test_the_beams_light_is_the_lens_own_and_told_what_burns` in `tests/test_veins_arena.gd`.
 
 ## 13. Asset Production Plan
 

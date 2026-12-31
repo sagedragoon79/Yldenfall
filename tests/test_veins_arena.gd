@@ -412,3 +412,73 @@ func test_the_fanned_pair_marks_beside_him_and_never_where_he_stands() -> void:
 		await _hold(w, c)
 	check(marked > 0, "the pair marks the ground where there is ground under it (%d of 10)" % marked)
 	await _hold(w, c)
+
+
+## The lance ends on the first rock past the hero it is aimed at, and burns nobody beyond it
+## (pass 852, bible 12.277). It ran on through the solid wall before. Rock between the eye and
+## him doesn't stop it: what is painted is what burns.
+func test_the_beam_ends_on_the_rock_it_lands_on() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var c: EvilCore = s[1]
+	var p := w.player
+	for li: int in [0, 9, 17, 18]:
+		var l: Array = LEDGES[li]
+		var bs := await _one_beam(w, c, Vector2i((l[0] + l[1]) / 2, l[2]), false)
+		check(bs.size() == 1, "a beam is drawn at row %d" % l[2])
+		if bs.size() != 1:
+			continue
+		var b: CoreBeam = bs[0]
+		var aimed := (p.body_rect().get_center() - b.global_position).dot(b.direction)
+		check(b.lands and b.run < CoreBeam.LENGTH, "row %d: it lands on rock (%.0f px)" % [l[2], b.run])
+		check(w.room.is_solid_at(b.global_position + b.direction * b.run), "row %d: its end is rock" % l[2])
+		check(b.run > aimed + CoreBeam.REACH, "row %d: past the hero it is aimed at (%.0f, he is at %.0f)" % [l[2], b.run, aimed])
+		var through := 0
+		var at := aimed
+		while at < b.run - CoreBeam.RUN_STEP:
+			if w.room.is_solid_at(b.global_position + b.direction * at):
+				through += 1
+			at += CoreBeam.RUN_STEP
+		check(through == 0, "row %d: and it crosses no rock on the way there (%d)" % [l[2], through])
+		check(b.distance_to(b.global_position + b.direction * (b.run - 4.0)) < 0.01, "row %d: it burns up to the rock" % l[2])
+		check(b.distance_to(b.global_position + b.direction * (b.run + CoreBeam.REACH + 4.0)) > CoreBeam.REACH, "row %d: and nobody inside it" % l[2])
+		# A beam from inside the rock, aimed back at him, still reaches him.
+		var from := b.global_position + b.direction * (b.run + 8.0)
+		b.global_position = from
+		b.direction = (p.body_rect().get_center() - from).normalized()
+		check(w.room.is_solid_at(from) and b.measured_run() >= (p.body_rect().get_center() - from).length() - 1.0, "row %d: rock before him is no cover" % l[2])
+		await _hold(w, c)
+
+
+## Its light is painted by the shader in the core's own lens tones, on the sprites' grain, and
+## is told the numbers that burn: no line of it is drawn in code.
+func test_the_beams_light_is_the_lens_own_and_told_what_burns() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/core_beam.gdshader")
+	var tones := 0
+	var rx := RegEx.create_from_string("const vec3 \\w+ = vec3\\(([\\d.]+), ([\\d.]+), ([\\d.]+)\\)")
+	for m in rx.search_all(src):
+		var tone := Color(m.get_string(1).to_float(), m.get_string(2).to_float(), m.get_string(3).to_float())
+		tones += 1
+		check(EvilCore.LENS.any(func(l: Color) -> bool: return l.to_html(false) == tone.to_html(false)), "#%s is a tone of the lens" % tone.to_html(false))
+	check(tones == 5, "five tones (%d)" % tones)
+	check(src.contains("const float ART = %.1f;" % TellStuff.ART), "on the sprites' grain")
+	var code := FileAccess.get_file_as_string("res://scripts/bosses/core_beam.gd")
+	check(not code.contains("draw_line("), "no line of it is drawn in code")
+	var s := await _world()
+	var w: World = s[0]
+	var c: EvilCore = s[1]
+	var bs := await _one_beam(w, c, Vector2i(31, 12), false)
+	check(bs.size() == 1, "a beam is drawn")
+	if bs.size() != 1:
+		return
+	var b: CoreBeam = bs[0]
+	b._tell_light()
+	var mat := b._light.material as ShaderMaterial
+	check(mat.get_shader_parameter("burn") < 0.0, "a tell is painted as a tell")
+	check(is_equal_approx(mat.get_shader_parameter("edge"), b.edge(b._t)), "its threads stand where the edges do")
+	check(is_equal_approx(mat.get_shader_parameter("run"), b.run), "it is painted as far as it burns")
+	check(is_equal_approx(mat.get_shader_parameter("reach"), CoreBeam.REACH) and is_equal_approx(mat.get_shader_parameter("half_width"), CoreBeam.WIDTH * 0.5), "and as wide")
+	b._t = b.tell + CoreBeam.FIRE * 0.5
+	b._tell_light()
+	check(absf(float(mat.get_shader_parameter("burn")) - 0.5) < 0.05, "and a lance as a lance")
+	await _hold(w, c)

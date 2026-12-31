@@ -29,6 +29,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The laid-stone zones' walls, one large drawing each (bible 12.227): `python3 tools/art/wallgen.py` (`--sheet OUT.png` to look at them).
 - The High Boughs' wood, one large drawing, and the map of its plates that the deep shade reads (bible 12.243): `python3 tools/art/barkgen.py` (`--sheet OUT.png`).
 - The Evercrown's flesh, one large drawing of petals, and its map for the deep shade (bible 12.250): `python3 tools/art/fleshgen.py` (`--sheet OUT.png`).
+- The review picture of the Everbloom core's two bases (bible 12.277): `python3 tools/art/core_review.py FRAME.png OUT.png`.
 - The Veins' stalk with its six wounds, from its four PixelLab pictures (bible 12.276): `python3 tools/art/bloom_stalk.py` (`--sheet OUT.png`). The Evercrown's ridge and near layer, the inside of the flower:
   `bloom_inside.py --sheet OUT.png` to look at them; `tilegen.py` packs them.
 - The Heartwood's wood, one large drawing of roots, and its map for the deep shade (bible 12.259): `python3 tools/art/heartgen.py` (`--sheet OUT.png`).
