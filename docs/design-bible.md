@@ -2672,7 +2672,7 @@ Two lanterns hang on the outer piers and warm the stone round them: the room's l
 
 Tests: `tests/test_spring_wall.gd`.
 
-### 12.59 The Everbloom's stalk stands up the back of the Veins (pass 572)
+### 12.59 The Everbloom's stalk stands up the back of the Veins (pass 572) (painted, and twice as thick, since pass 851, 12.276)
 
 The fourth room by 12.56's rule, and the other half of the pass 570 grade's defect: "Hearthroot plaza and Evercrown veins: mostly empty dark space with flat silhouette backdrops and a handful of tiny props; no midground, no focal point". The Veins' sign has always read "The light that fled the throne runs up these veins to the core", and the shaft, 40 tiles wide and 68 high, showed six small crystals and the zone's far layer.
 
@@ -3521,7 +3521,7 @@ Every form is drawn in 2-pixel blocks, only where the shade's field is at least 
 
 Judged by eye at 1x and 2x in `heartwood/grub_burrows` (roots hanging into the dark over the tunnel), `evercrown/proving_scar` (violet cracks), `tower/old_flue` and `vorrhallow/waterfall_stair`. `tests/test_deep_shade.gd` holds it: `test_the_deepest_mass_holds_its_zones_forms` and `test_the_deep_forms_are_the_rooms_own_and_only_where_meant`. (Since pass 662 the burrows' roof is one chewed vault, so the band over the tunnel is a thin crust: 12.138.)
 
-### 12.124 Crystal grows through the halls' near plane (pass 648)
+### 12.124 Crystal grows through the halls' near plane (pass 648) (gone since pass 851: both halls' ridges are painted, 12.269 and 12.276)
 
 The grade of pass 645 named the Evercrown's "flat purple" a dead void. In a tall room such as `evercrown/veins` a band of the backdrop between the hanging tendrils and the floor was one value: the ridge's near plane (12.83), filled from under its crest to the layer's foot. Its lights did not show either. The two crystal halls' ridge body is the darkest step of its ramp (12.48), and the near plane takes its fill one step darker than that body and its light from the body itself, so in these two zones the fill and the light were the same color.
 
@@ -3951,7 +3951,7 @@ The grade of pass 685 named "the rope-hung triangle platform repeated across zon
 
 Judged by eye at 1x and 4x in `spires/sky_steps` (six decks, each a dressed slab on a spurred keel, beside the backdrop's floating islands), `spires/roost`, `spires/spire_stair`, `spires/broken_shrine` and the Spires hub. Collision is untouched. `test_plank_a_spires_deck_floats_on_a_keel` (`tests/test_plank_supports.gd`) holds it.
 
-### 12.166 An Evercrown shelf grows from its stalk or wall (pass 689)
+### 12.166 An Evercrown shelf grows from its stalk or wall (pass 689) (no collar is drawn on the stalk since pass 851, 12.276)
 
 The grade of pass 685 named "ropes into empty air" in the veins as well as the sky steps. Pass 688 floated the Spires' decks (12.165); in the veins every shelf still hung on a sinew knot (12.148) whose one strand rose out of the frame into the shaft's dark. The Evercrown is grown, not built (12.34), and the Everbloom's stalk (12.59) stands up the middle of the shaft.
 
@@ -4160,7 +4160,7 @@ The pass 738 grade called the Everbloom's core "a horned box with a straight-lin
 The fight, the hitbox, the beams and the veins are unchanged. Judged by eye at 1x and 5x against a shot of the old core in `evercrown/veins`. `tests/test_everbloom_core_art.gd` checks the palette, the closed outline, the ball lighting, the specular, the faceting and the stepped light. Mutation-checked: a two-dimensional normal fails the ball; a specular at 0.80 fails as a cap; petals lit by the half fail the black glass; a heartbeat across the lens fails; an off-palette wine fails the palette.
 
 
-### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761)
+### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761) (the Evercrown's tendrils are painted at the canvas's grain since pass 851, 12.276)
 
 (Since pass 807 a limb is painted at the hero's grain, with bark: 12.229. A vine and a tendril keep this rule.)
 
@@ -5566,6 +5566,26 @@ The rule: when a frame's sky is empty, ask what the place's own story says is up
 - **Not done here.** The other towns' windows still dim with the haze. The roots stand at one distance; the vault's stair-stepped shoulders are as they were.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-850-fountain-plaza.png`), at six places in the four streets, and in the five other towns touched. `test_the_yldens_roots_stand_over_hearthroots_roofs`, `test_hearthroots_windows_are_its_light`, `test_the_shipped_hearthroot_streets_backdrop_is_fresh` and `test_the_shipped_hearth_doors_are_fresh_and_keyed` in `tools/art/test_tilegen.py`; `test_hearthroots_vault_lets_no_light_through`, `test_hearthroots_windows_and_dusk_are_its_light` and `test_the_plazas_two_doors_are_painted` in `tests/test_town_dressing.gd`.
+
+### 12.276 The Veins climb a wounded stalk, inside a flower (pass 851)
+
+The pass 850 grade named the Veins (`evercrown/veins`) the weakest frame: "purple platforms on a purple trunk between purple walls, no landmark, a background of thin lines and flat triangles, tendrils that end in hard horizontal cuts above the floor". The stalk was three thin strands drawn in code, in the shelves' own violet.
+
+- **The stalk is the landmark** (`BloomStalk`, `tools/art/bloom_stalk.py`). It is painted: three great strands of dark wine flesh, about 92 px thick where it was about 50, with roots on the floor. At its head it parts in two limbs, and the core hangs between them. Roots wrap it where its pictures join.
+- **It has six wounds, and they are the core's health.** Each burns while its vein is whole, with bands of brighter light that climb to the core. Cut the vein and its wound goes dark. The lowest wound is the lowest vein's, as its channel was. The wounds go no higher than sky-4, so the veins you cut stay the brightest things in the shaft.
+- **A shelf that crosses the stalk is held by it.** No collar is drawn: beside the painted flesh it read as a loose slab.
+- **Behind every room of the zone is the inside of a flower** (`tools/art/bloom_inside.py`). The ridge was rows of flat crystal teeth. It is three giant stamens, an arch of vessels with torn skin in it, and a poppy's seed head with five lit pores, over a drift of fallen petals. The near layer is three vessels that hang and one that rises. All of it is at the canvas's own grain, as the Haar's wood is (12.272).
+- **The far wall has no bright rims.** Behind a painted ridge they read as cut paper.
+- **In the Veins the seed head stands behind the east wall** (`Backdrop.SHIFT_SET`). Its pores are the veins' own blue, and nothing far off may look like a thing to cut.
+- **No layer ends above the foot of a tall room** (`Backdrop.layer_scroll`). A layer is 90 px taller than the view under its foot, and in a shaft its own pace carried that foot up into the view: 74 px at the bottom of the Veins. That was the hard cut under the tendrils, and it was in every room over 52 tiles tall: the Old Flue, the Glass Rise and two of the Trials too. There a layer climbs only as fast as keeps its foot out of sight.
+
+No layout, vein, beam, timing or number changed.
+
+The rule: the thing a fight is about is the largest thing in its room, and shows how the fight stands.
+
+- **Not done here.** The shelves are the zone's stock shelf, all alike. The stamens came back a little coarser than the rest.
+
+Judged by eye at 1x beside the frame from before (`shots/pass-851-veins.png`), and in seven of the zone's eight rooms. `tests/test_bloom_stalk.gd`; `test_no_layer_ends_above_the_foot_of_a_tall_room` and `test_the_veins_have_no_far_light_to_mistake_for_a_vein` in `tests/test_backdrop_room_shift.gd`; and `test_the_evercrown_stands_before_the_inside_of_its_flower`, `test_no_vessel_of_the_evercrown_ends_in_a_level_cut` and `test_the_shipped_evercrown_backdrops_and_stalk_are_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

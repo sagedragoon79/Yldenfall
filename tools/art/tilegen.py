@@ -3261,10 +3261,11 @@ CORE_GLOW = 0.5  # the most of the core glow's pixels that are lit, at the foot
 # closed on the hall. Rows of great petals, each row lower, larger and darker than the one
 # behind it. (how far down the tips stand, how far they stray, half a petal's width, tones),
 # all in world pixels, far to near; the tones are (lit rim, lit face, body, shadow, vein).
+# No rim is brighter than its face since pass 851 (12.276): behind the painted ridge it read as a cut-out.
 EVERCROWN_PETALS = (
-    (40, 30, 78, 7, ("crystal-1", "night-1", "crystal-0", "night-0", "night-1")),
-    (150, 44, 100, 5, ("crystal-2", "crystal-1", "night-1", "crystal-0", "crystal-1")),
-    (300, 50, 128, 3, ("crystal-1", "night-1", "crystal-0", "night-0", "night-1")),
+    (40, 30, 78, 7, ("night-1", "night-1", "crystal-0", "night-0", "night-1")),
+    (150, 44, 100, 5, ("crystal-1", "crystal-1", "night-1", "crystal-0", "crystal-1")),
+    (300, 50, 128, 3, ("night-1", "night-1", "crystal-0", "night-0", "night-1")),
 )
 
 
@@ -3335,53 +3336,9 @@ def evercrown_far():
 
 
 def evercrown_mid():
-    img = Image.new("RGBA", (BG_W, BG_H), CLEAR)
-    rng = random.Random(78)
-    # Nearer: tendrils of stillglass flesh hanging and rising, crystal growing on them.
-    # Painted in whole world pixels (design bible 12.186, pass 761): the width and the
-    # sway step a world pixel at a time and hold for a world pixel's rows, so the
-    # tendril's edge is a stair of clusters like the tiles in front of it, not a
-    # smooth curve a texel fine.
-    for i in range(8):
-        x0 = int((i + rng.uniform(0.1, 0.8)) * BG_W / 8)
-        down = rng.random() > 0.5
-        ln = rng.randrange(120, 320) * D // D * D
-        w0 = rng.randrange(10, 20) * D
-        for t in range(ln):
-            y = t if down else BG_H - 1 - t
-            tb = t // D * D  # the tendril's row, in whole world pixels
-            wdt = max(D, int(w0 * (1 - tb / ln)) // D * D)
-            sway = int(math.sin(tb / (30 * D) + i) * 8) * D
-            left = (x0 + sway - wdt // 2) // D * D
-            for dx in range(wdt):
-                # A lit stillglass tendril, not another dark rib: a crisp night-0
-                # silhouette edge, a crystal-2 glass body and a crystal-3 core
-                # highlight down the centre. The far wall's ribs are night-1 and
-                # crystal-1, so the nearer flesh reads a clear step brighter and
-                # outlined against it instead of camouflaging into it (the grade's
-                # 'ambiguous translucent blocks / mid tendrils unclear against the
-                # ribbed far wall', pass 503/520; design bible 12.20).
-                edge = min(dx, wdt - 1 - dx) // D * D
-                if wdt <= 2 * D:
-                    col = "crystal-2"
-                elif edge < D:
-                    col = "night-0"
-                elif edge < wdt * 0.42:
-                    col = "crystal-2"
-                else:
-                    col = "crystal-3"
-                if (tb // (6 * D)) % 5 == 0 and dx // D == wdt // 2 // D:
-                    col = "sky-3"  # a bead of the bulb's light, not red (bible 12.48)
-                put(img, left + dx, y, c(col))
-        # A cyan bulb at the tip.
-        tip_y = (ln if down else BG_H - ln) // D * D
-        tip_x = (x0 + int(math.sin(ln / (30 * D) + i) * 8) * D) // D * D
-        for by in range(-3, 3):
-            for bx in range(-3, 3):
-                r2 = (bx + 0.5) ** 2 + (by + 0.5) ** 2
-                if r2 < 9:
-                    put_block(img, tip_x + bx * D, tip_y + by * D, c("sky-6" if r2 < 2 else "sky-3"))
-    return img
+    """Nearer: vessels that hang from over the view, and one that rises (bloom_inside.py, bible 12.276)."""
+    import bloom_inside
+    return bloom_inside.mid()
 
 
 # The Sunken Spring's far cavern (design bible 12.209, pass 787): every dripstone
@@ -4689,7 +4646,7 @@ RIDGE_KIND = {
     # shared the High Boughs' firs, and the pass 640 grade saw one pine band behind both.
     "heartwood": "root", "boughs": "crown",
     "haar": "marsh", "sunken": "hall",
-    "evercrown": "shard", "vorrhallow": "kings",
+    "evercrown": "bloom", "vorrhallow": "kings",
     "tower": "works", "trials": "crag",
     # The Spires stand before the elves' lightning-works (pass 844, 12.267): with one roofline
     # each, the town's window-dotted skyline repeated in the storm (pass 600 grade).
@@ -4723,18 +4680,6 @@ def _ridge_roll(rng):
         for x in range(BG_W):
             h[x] += amp * math.sin(2 * math.pi * cyc * x / BG_W + ph)
     return h
-
-
-def _tri(teeth, cx, half, peak, lean=0):
-    """A triangular crest `half` wide, `peak` tall, into `teeth` (indices wrap). A
-    `lean` slides both feet that far sideways under the apex at `cx`. (Until pass 635
-    each column was slid instead, which left gaps in a leaning shard's crest, and each
-    gap drew a cleft: the crystal halls' ridge was striped.)"""
-    left, right = min(-1, lean - half), max(1, lean + half)
-    for o in range(left, right + 1):
-        v = peak * (o - left) / -left if o <= 0 else peak * (right - o) / right
-        i = (cx + o) % BG_W
-        teeth[i] = max(teeth[i], v)
 
 
 def _block(teeth, cx, half, peak):
@@ -4860,17 +4805,13 @@ def _ridge_profile(kind, rng, ground=None):
     roll = _ridge_roll(rng)
     if ground is not None:
         ground.extend(roll)
-    if kind not in ("shard", "crag"):
+    if kind != "crag":
         raise ValueError(f"no ridge profile of kind {kind}: it is painted by a function of its own")
     teeth = [0.0] * BG_W
     x = rng.randint(0, 20) * D
     while x < BG_W:
-        if kind == "shard":
-            _tri(teeth, x, rng.randint(4, 9) * D, rng.randint(26, 54) * D, lean=rng.randint(-4, 4) * D)
-            x += rng.randint(12, 24) * D
-        elif kind == "crag":
-            _jag(teeth, x, rng.randint(10, 22) * D, rng.randint(14, 40) * D, rng)
-            x += rng.randint(14, 30) * D
+        _jag(teeth, x, rng.randint(10, 22) * D, rng.randint(14, 40) * D, rng)
+        x += rng.randint(14, 30) * D
     return [roll[i] + teeth[i] for i in range(BG_W)]
 
 
@@ -4890,7 +4831,7 @@ RIDGE_FACE_A = 96
 # woods, mounds and crags as one-value cutouts: past the thin lit faces each plane was
 # a single colour. Now the upper slopes catch the sky and fade, each east face falls
 # into shadow. (The woods were rows of firs until pass 839, 12.262.)
-RIDGE_FORMED = ("shard", "crag")
+RIDGE_FORMED = ("crag",)
 RIDGE_SKY = 26 * D             # how far the sky's light reaches below a crest
 RIDGE_SKY_A = (78, 46)         # its alpha at the crest, on the far plane and the near one
 RIDGE_SHADE = 8 * D            # how far an east face's shadow reaches below its crest
@@ -4905,7 +4846,9 @@ RIDGE_FOLD_SKY_A = 90
 ## halls. Dark shades (index 2), so the ridge stays under the haze.
 RIDGE_LIGHT = {
     "hearthroot": "gold-2", "spires": "ember-2", "tower": "ember-2", "trials": "gold-2",
-    "vorrhallow": "crystal-2", "evercrown": "crystal-2",
+    "vorrhallow": "crystal-2",
+    # The lit pores of its seed head (12.276).
+    "evercrown": "sky-2",
     # Glowing fungus in the hollows under the Heartwood's roots (12.118).
     "heartwood": "sky-2",
 }
@@ -5084,13 +5027,6 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, ground=None):
                     _over(img, x, y - D, rim, 56)
                     for th in range(D):
                         _over(img, x, y + th, seam, 170)
-    elif kind == "shard":
-        # Facets: a dark cleft down the middle of each spire of crystal.
-        for x in range(1, BG_W - 1):
-            if far_h[x] > far_h[x - 1] and far_h[x] >= far_h[x + 1] and far_h[x] > 18 * D:
-                for y in range(far_tops[x] + 3 * D, min(near_tops[x] - 8 * D, far_tops[x] + int(far_h[x] * 0.8))):
-                    _over(img, x, y, seam, 220)
-                    _over(img, x + 1, y, seam, 140)
     if not light:
         return
     # Distant lights: small and few, a dark shade that the haze recedes further.
@@ -5103,96 +5039,10 @@ def _ridge_detail(img, zone, far_h, near_tops, rng, ground=None):
         y = rng.randrange(RIDGE_BASE - 100 * D, RIDGE_BASE + RIDGE_NEAR_DROP)
         if not (far_tops[x] + 6 * D < y < near_tops[x] - 12 * D):
             continue
-        w, hh = (D, 2 * D) if kind == "shard" else (D, D)
-        for yy in range(y, y + hh):
-            for xx in range(x, x + w):
+        for yy in range(y, y + D):
+            for xx in range(x, x + D):
                 _over(img, xx, yy, light, 230)
         placed += 1
-
-
-# The crystal halls' near plane (design bible 12.124, pass 648). The pass 645 grade read
-# the Evercrown's backdrop as a dead void of flat purple: under its shard crest the near
-# plane was one fill to the layer's foot, and its lights did not show, since its body is
-# the darkest step of the ramp and the plane's rim was that same step. The near plane is
-# now lit in the next step up, and two rows of great crystal masses grow up through it
-# from below, each a leader and lesser shards, lit on the west facet, dark on the east,
-# with a lit west edge and a few glints, the nearer row darker.
-NEAR_MASS_ROWS = (  # per row: the foot (canvas px below the near crest's base), height range, alpha of body, lit facet, edge, dark facet
-    {"foot": 150 * D, "tall": (105 * D, 150 * D), "half": (16, 26), "step": (30, 52), "body": 34, "lit": 72, "edge": 120, "dark": 70},
-    {"foot": 172 * D, "tall": (60 * D, 92 * D), "half": (18, 30), "step": (40, 70), "body": 16, "lit": 44, "edge": 84, "dark": 110},
-)
-NEAR_MASS_CLEAR = 8 * D   # a mass's tip stays this far under the near crest
-NEAR_GLINT_SHARE = 0.5    # the share of masses with a glint on their lit facet
-
-
-def _near_shard(img, fx, fy, half, length, ang, row, rim, seam, glint, tops, rng):
-    """One great shard of the near plane, rooted at fx, fy (canvas px) and pointing
-    along `ang` (radians from straight up, east positive): its west facet lit, its
-    east facet dark, its west edge lit, laid in D-pixel blocks over the plane only."""
-    ux, uy = math.sin(ang), -math.cos(ang)       # along the shard, foot to tip
-    px, py = -uy, ux                              # across it, west to east (for a shard pointing up)
-    tx, ty = fx + ux * length, fy + uy * length
-    cut = []
-    xs = [fx - px * half, fx + px * half, tx]
-    ys = [fy - py * half, fy + py * half, ty]
-    x0, x1 = int(min(xs)) // D * D, int(max(xs)) + D
-    y0, y1 = max(0, int(min(ys)) // D * D), min(BG_H, int(max(ys)) + D)
-    for by in range(y0, y1, D):
-        for bx in range(x0, x1, D):
-            cx, cy = bx + D / 2 - fx, by + D / 2 - fy
-            along = cx * ux + cy * uy
-            if not 0 <= along <= length:
-                continue
-            across = cx * px + cy * py
-            w = half * (1 - along / length)
-            if abs(across) > w:
-                continue
-            if by < tops[bx % BG_W] + NEAR_MASS_CLEAR:
-                continue
-            cut.append((bx, by, across, w))
-    for bx, by, across, w in cut:
-        name, alpha = (rim, row["lit"]) if across < 0 else (seam, row["dark"])
-        if across < 0 and across < -w + D:
-            alpha = row["edge"]                   # the lit west edge
-        for yy in range(by, by + D):
-            for xx in range(bx, bx + D):
-                if img.getpixel((xx % BG_W, yy))[3]:
-                    _over(img, xx, yy, rim, row["body"])
-                    _over(img, xx, yy, name, alpha)
-    if glint and cut and rng.random() < NEAR_GLINT_SHARE:
-        lit = [k for k in cut if k[2] < -k[3] * 0.3]
-        if lit:
-            bx, by, _, _ = lit[rng.randrange(len(lit))]
-            for yy in range(by, by + 2 * D):
-                for xx in range(bx, bx + D):
-                    _over(img, xx, yy, glint, 200)
-    return len(cut)
-
-
-def _near_crystal(img, near_tops, near_base, rim, seam, glint, rng):
-    """Two rows of great crystal masses through the crystal halls' near plane (12.124).
-    Returns each mass: its foot, lean, reach and how many blocks it laid."""
-    masses = []
-    for row in NEAR_MASS_ROWS:
-        x = rng.randint(0, 20) * D
-        while x < BG_W:
-            fy = near_base + row["foot"] + rng.randint(-6, 6) * D
-            lean = rng.uniform(-0.18, 0.18)
-            # Its tip stays under the near crest rather than being cut off by it.
-            room = (fy - near_tops[x % BG_W] - 2 * NEAR_MASS_CLEAR) / math.cos(lean)
-            reach = min(rng.randint(*row["tall"]), int(room))
-            half = rng.randint(*row["half"]) * D
-            mass = {"x": x, "foot": fy, "lean": lean, "reach": reach, "blocks": 0}
-            # The lesser shards first, fanned beside the leader, so it lies over them.
-            for _ in range(rng.randint(1, 3)):
-                f = lean + rng.choice((-1, 1)) * rng.uniform(0.2, 0.45)
-                at = x + rng.randint(-half // D, half // D) * D
-                mass["blocks"] += _near_shard(img, at, fy, half * rng.uniform(0.5, 0.75), reach * rng.uniform(0.45, 0.75),
-                                              f, row, rim, seam, None, near_tops, rng)
-            mass["blocks"] += _near_shard(img, x, fy, half, reach, lean, row, rim, seam, glint, near_tops, rng)
-            masses.append(mass)
-            x += rng.randint(*row["step"]) * D
-    return masses
 
 
 # The High Boughs' ridge (design bible 12.262, pass 839). It was rows of firs, a sawtooth
@@ -5314,6 +5164,9 @@ def ridge(zone):
         return kings_range()
     if RIDGE_KIND[zone] == "marsh":
         return marsh_range()
+    if RIDGE_KIND[zone] == "bloom":
+        import bloom_inside
+        return bloom_inside.ridge()
     if RIDGE_KIND[zone] == "root":
         return root_range(zone)
     if RIDGE_KIND[zone] == "crown":
@@ -5352,8 +5205,6 @@ def ridge(zone):
     near_body = _ridge_shade(body)
     near_rim = rim if near_body == body else body
     _ridge_plane(img, near, near_base, near_body, near_rim, 255, True, RIDGE_SKY_A[1] if formed else 0)
-    if RIDGE_KIND[zone] == "shard":
-        _near_crystal(img, near_tops, near_base, near_rim, "night-0", RIDGE_LIGHT.get(zone), near_rng)
     return img
 
 
@@ -5474,7 +5325,7 @@ def ridge_layer(zone):
     light = RIDGE_LIGHT.get(zone)
     ramps = {n.rsplit("-", 1)[0] for n in RIDGE_COLOR[zone]}
     img = ridge(zone)
-    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall", "kings", "marsh"):
+    if RIDGE_KIND[zone] in ("storm", "roof", "root", "crown", "works", "hall", "kings", "marsh", "bloom"):
         return img  # painted on the palette, step by step
     return posterize(img, ramps, (light.rsplit("-", 1)[0],) if light else ())
 

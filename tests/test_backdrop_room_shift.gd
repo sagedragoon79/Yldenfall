@@ -142,7 +142,56 @@ func test_backdrop_shift_the_world_slides_the_backdrop_for_the_room_it_enters() 
 		if p != null and p.scroll_scale == Backdrop.FORE_SCROLL:
 			check(p.scroll_offset.x == Backdrop.room_shift("spires/fallen_bridge", Backdrop.NEAR_FORE), "and the foreground's")
 	b.queue_free()
-	check("backdrop.set_room(room.id)" in FileAccess.get_file_as_string("res://scripts/world/world.gd"), "World tells the backdrop which room it entered")
+	check("backdrop.set_room(room.id, room.size_tiles.y * Room.TILE)" in FileAccess.get_file_as_string("res://scripts/world/world.gd"), "World tells the backdrop which room it entered")
+
+
+## The seed head's lit pores are the veins' own blue. In the Veins it stands behind the east wall,
+## so nothing in the shaft but a vein looks like one (12.276).
+func test_the_veins_have_no_far_light_to_mistake_for_a_vein() -> void:
+	var art: Image = (load("res://assets/bg/evercrown_ridge.png") as Texture2D).get_image()
+	var shift := Backdrop.room_shift("evercrown/veins", "ridge")
+	var scale := Backdrop.SIZE.x / art.get_width()
+	var seen := 0
+	var pores := 0
+	for y in range(200, 520, 2):
+		for x in range(0, art.get_width(), 2):
+			var tone := art.get_pixel(x, y)
+			if tone.a > 0.0 and tone.b > tone.r + 0.14 and tone.g > tone.r + 0.05:
+				pores += 1
+				# The shaft is 40 tiles in the middle of a view of 60: its air is 176 to 784 px across.
+				var at := fposmod(x * scale + shift, Backdrop.SIZE.x)
+				seen += 1 if at > 176.0 and at < 784.0 else 0
+	check(pores > 100, "the seed head has its lit pores (%d)" % pores)
+	check(seen == 0, "and none shows in the shaft (%d)" % seen)
+
+
+## Pass 851 (bible 12.276): at the foot of the Veins the mid layer had climbed until its own
+## foot stood 74 px over the view's, and every tendril on it ended in a level cut.
+func test_no_layer_ends_above_the_foot_of_a_tall_room() -> void:
+	var tall := 0
+	for zone: String in DirAccess.get_directories_at("res://levels"):
+		for id: String in _room_ids(zone):
+			var text := FileAccess.get_file_as_string("res://levels/%s.room" % id).replace("\r", "")
+			var high := float(text.split("---\n")[1].strip_edges().split("\n").size() * Room.TILE)
+			var down := maxf(0.0, high - GameCamera.VIEW.y)
+			for suffix: String in Backdrop.LAYERS:
+				var pace := Backdrop.layer_scroll(suffix, high)
+				var own: Vector2 = Backdrop.LAYERS[suffix]
+				check(pace.x == own.x and pace.y <= own.y and pace.y > 0.0, "%s: the %s layer keeps its own pace across, and climbs" % [id, suffix])
+				var foot := Backdrop.OFFSET.y + Backdrop.SIZE.y - down * pace.y
+				check(foot > GameCamera.VIEW.y, "%s: the %s layer's foot is under the view's (%.0f)" % [id, suffix, foot])
+				if pace.y < own.y:
+					tall += 1
+	check(tall >= 5, "and some rooms needed it (%d layers)" % tall)
+	check(Backdrop.layer_scroll("mid", 540.0) == Backdrop.LAYERS["mid"], "a room of one view changes nothing")
+	var b := Backdrop.new()
+	arena.add_child(b)
+	b.set_zone("evercrown")
+	b.set_room("evercrown/veins", 1088.0)
+	check((b._layers["mid"] as Parallax2D).scroll_scale == Backdrop.layer_scroll("mid", 1088.0), "the Veins' layer is slowed")
+	b.set_room("evercrown/throne", 368.0)
+	check((b._layers["mid"] as Parallax2D).scroll_scale == Backdrop.LAYERS["mid"], "and the next room's is not")
+	b.queue_free()
 
 
 func test_backdrop_shift_the_foot_masses_stand_somewhere_else_in_each_room() -> void:

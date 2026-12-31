@@ -788,9 +788,9 @@ def test_ridge_is_horizon_weighted_and_clear_above():
     # The ridgeline sits at the horizon (RIDGE_BASE), its crest rising above and a
     # solid distant ground filled below; the sky above the crest stays clear so
     # the far layer grades through. (Filling from the top instead fails this.)
-    # A hall stands under a roof, so it fills the view up to it (bible 12.266, 12.269): each has a test of its own.
+    # A hall stands under a roof, so it fills the view up to it (bible 12.266, 12.269, 12.276): each has a test of its own.
     for z in tg.RIDGE_KIND:
-        if tg.RIDGE_KIND[z] in ("hall", "kings"):
+        if tg.RIDGE_KIND[z] in ("hall", "kings", "bloom"):
             continue
         m = _ridge(z)
         top_frac = m["top"] / (m["w"] * m["q"])
@@ -1310,19 +1310,6 @@ def test_no_mid_column_runs_the_height_of_the_room():
         assert stood > tg.BG_W // 2 * 0.06, f"{painter.__name__}: columns stand in only {stood} of the width"
 
 
-def test_a_leaning_shard_has_no_gaps():
-    # A leaning shard slid each column sideways, leaving holes in its crest, and every
-    # hole drew a cleft: the crystal halls' ridge was striped. It is whole now: from
-    # foot to apex and apex to foot its crest never turns back.
-    for lean in (-8, -3, 0, 5, 8):
-        teeth = [0.0] * tg.BG_W
-        tg._tri(teeth, 300, 10, 80, lean=lean)
-        row = [teeth[i] for i in range(250, 350)]
-        apex = row.index(max(row))
-        assert all(a <= b for a, b in zip(row[:apex], row[1:apex + 1])), f"lean {lean}: the west side turns back"
-        assert all(a >= b for a, b in zip(row[apex:], row[apex + 1:])), f"lean {lean}: the east side turns back"
-
-
 def test_ridge_carries_the_zones_distant_lights():
     # Lit windows in the town and the Spires, forge lamps in the Tower and the
     # Trials, crystal glints in the two crystal halls; none in the woods and mists.
@@ -1813,28 +1800,56 @@ def _lum(col):
     return 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]
 
 
-def test_evercrown_mid_tendrils_read_against_the_ribbed_far_wall():
-    # The nearer stillglass tendrils used to be painted in the far wall's own two
-    # rib colours (night-1 / crystal-1), so they camouflaged into it (the grade's
-    # 'ambiguous translucent blocks / mid tendrils unclear against the ribbed far
-    # wall', pass 503/520, bible 12.20). They now carry a lit crystal body
-    # (crystal-2/-3) and a dark night-0 silhouette rim, a clear step brighter than
-    # the wall. (Reverting the body to night-1/crystal-1 drops crystal-2/-3 and the
-    # brightness margin, so this fails.)
-    mid = tg.evercrown_mid()
-    px = mid.load()
-    w, h = mid.size
-    cols = [px[x, y] for y in range(h) for x in range(w) if px[x, y][3] != 0]
-    present = set(cols)
-    for shade in ("crystal-2", "crystal-3", "night-0"):
-        assert tg.c(shade) in present, f"evercrown tendrils carry {shade}"
-    body = [col for col in cols if col in (tg.c("crystal-2"), tg.c("crystal-3"))]
-    assert body, "tendrils have a lit crystal body"
-    body_lum = sum(_lum(col) for col in body) / len(body)
-    wall_lum = max(_lum(tg.c("crystal-1")), _lum(tg.c("night-1")))
-    assert body_lum > wall_lum + 20, (
-        f"tendril body (lum {body_lum:.0f}) reads a clear step brighter than the far "
-        f"wall ribs (lum {wall_lum:.0f})")
+def test_the_evercrown_stands_before_the_inside_of_its_flower():
+    # Bible 12.276 (pass 851). The ridge was rows of flat crystal teeth and the near layer eight tendrils that
+    # ended in a level cut. (Either one back fails the grain check; the bed out, or a thing out, the shares.)
+    assert tg.RIDGE_KIND["evercrown"] == "bloom"
+    ridge, mid = np.array(tg.ridge("evercrown")), np.array(tg.evercrown_mid())
+    for name, a, least in (("ridge", ridge, 0.12), ("mid", mid, 0.05)):
+        cells = a.reshape(tg.BG_H // 2, 2, tg.BG_W // 2, 2, 4).swapaxes(1, 2).reshape(-1, 4, 4)
+        cells = cells[(cells[..., 3] > 0).any(1)]
+        fine = (cells != cells[:, :1]).any((1, 2)).mean()
+        assert fine > least, f"{name}: only {fine:.3f} of its 2 px cells hold finer detail"
+        assert set(np.unique(a[..., 3])) <= {0, tg.RIDGE_A, 255}, f"{name} is cut out, not faded"
+        steps = np.abs(np.diff(_luma(Image_of(a)), axis=1, append=_luma(Image_of(a))[:, :1])).mean(0)
+        assert steps[-1] <= np.percentile(steps, 99.5), f"{name}: its two ends meet in a line ({steps[-1]:.1f})"
+    assert (ridge[576 + 300:, :, 3] == 255).all(), "the drift of petals fills the ridge's foot"
+    drift = ridge[720:576 + 300]
+    assert (drift[..., 3] > 0).mean() > 0.97 and len(np.unique(drift.reshape(-1, 4), axis=0)) >= 6, "it is a heap of petals, not a fill"
+    air = (ridge[150:600, :, 3] == 0).mean()
+    assert 0.3 < air < 0.8, f"{air:.2f} of the air over it is open"
+    assert 0.08 < (mid[120:840, :, 3] > 0).mean() < 0.35, "the near vessels leave the ridge to be seen"
+    lum = lambda a: _luma(Image_of(a))[a[..., 3] > 0].mean()
+    assert lum(ridge[150:600]) > lum(mid) * 1.3, "the near layer stands darker than the ridge"
+
+
+def Image_of(a):
+    from PIL import Image
+    return Image.fromarray(a)
+
+
+def test_no_vessel_of_the_evercrown_ends_in_a_level_cut():
+    # The old tendrils ended in one, over the floor of a tall room. Every one that hangs narrows to a tip, and
+    # every one that rises runs off the layer's foot.
+    solid = np.array(tg.evercrown_mid())[..., 3] > 0
+    for y in range(140, tg.BG_H - 1):
+        ends = solid[y] & ~solid[y + 1]
+        run = best = 0
+        for on in ends:
+            run = run + 1 if on else 0
+            best = max(best, run)
+        assert best < 26, f"a level cut {best} px wide at row {y}"
+    assert solid[-1].any(), "the one that rises comes from under the layer"
+
+
+def test_the_shipped_evercrown_backdrops_and_stalk_are_fresh():
+    from PIL import Image
+    import bloom_stalk
+    for painter, name in ((tg.far_layer, "evercrown_far"), (tg.ridge_layer, "evercrown_ridge"), (tg.mid_layer, "evercrown_mid")):
+        shipped = Image.open(tg.BG / f"{name}.png").convert("RGBA")
+        assert shipped.tobytes() == painter("evercrown").convert("RGBA").tobytes(), f"assets/bg/{name}.png is stale"
+    shipped = Image.open(bloom_stalk.OUT).convert("RGBA")
+    assert shipped.tobytes() == bloom_stalk.sheet().tobytes(), "assets/scenery/bloom_stalk.png is stale: run bloom_stalk.py"
 
 
 def _solid_body_warmth(zone):
@@ -2796,49 +2811,6 @@ def _near_band(zone):
     return img, tops, range(max(tops) + 20 * tg.D, tg.BG_H)
 
 
-def test_the_crystal_halls_near_plane_holds_crystal_masses():
-    # The pass 645 grade read the Evercrown's backdrop as a dead void of flat purple:
-    # its ridge's near plane was one fill from under its crest to the layer's foot, and
-    # its light was its own fill. Now it is lit a step up the ramp and great crystal
-    # masses grow up through it (bible 12.124, pass 648), each lit on its west facet and
-    # dark on its east. (No masses fails the first check; masses with no facets the
-    # third; the near plane lit in its own fill, the last.)
-    # Vorrhallow's ridge is painted since pass 846 (12.269), so this is the Evercrown's alone.
-    for zone in ("evercrown",):
-        img, tops, rows = _near_band(zone)
-        px = img.load()
-        fill = tg.c(tg._ridge_shade(tg.RIDGE_COLOR[zone][0]))[:3]
-        cells = [(x, y) for y in rows for x in range(0, tg.BG_W, tg.D)]
-        off = [p for p in cells if px[p][:3] != fill]
-        share = len(off) / len(cells)
-        assert 0.25 <= share <= 0.9, f"{zone}: {share:.2f} of the near plane's band differs from its fill"
-        # The forms reach into the band's top half, not only the layer's foot.
-        upper = [p for p in off if p[1] < rows.start + (rows.stop - rows.start) // 2]
-        assert len(upper) > len(off) * 0.15, f"{zone}: the masses keep to the foot ({len(upper)} of {len(off)})"
-        # Lit facets and dark ones: some of the forms well over the fill, and some (the
-        # east facets, laid in the night's darkest step) no lighter than it.
-        lum = lambda col: col[0] * 3 + col[1] * 6 + col[2]
-        lighter = sum(1 for p in off if lum(px[p]) > lum(fill) + 60)
-        darker = sum(1 for p in off if lum(px[p]) < lum(fill) + 20)
-        assert lighter > len(cells) * 0.05 and darker > len(cells) * 0.05, \
-            f"{zone}: lit {lighter}, dark {darker} of {len(cells)}"
-        # The near crest catches the light: just under it the plane is lighter than its fill.
-        lit = sum(1 for x in range(0, tg.BG_W, tg.D) if lum(px[x, tops[x] + 2 * tg.D]) > lum(fill) + 20)
-        assert lit > tg.BG_W // tg.D // 3, f"{zone}: the near crest is lit in only {lit} columns"
-    # Every mass's tip stays under the near crest: no mass is cut off by it.
-    import random
-    rng = random.Random(7)
-    from PIL import Image
-    img = Image.new("RGBA", (tg.BG_W, tg.BG_H), tg.c("crystal-0"))
-    tops = [tg.RIDGE_BASE + tg.RIDGE_NEAR_DROP + 60 * tg.D] * tg.BG_W  # a low crest, under the tallest reach
-    masses = tg._near_crystal(img, tops, tg.RIDGE_BASE + tg.RIDGE_NEAR_DROP, "crystal-1", "night-0", "crystal-2", rng)
-    assert len(masses) >= 20, f"only {len(masses)} masses"
-    for m in masses:
-        tip = m["foot"] - m["reach"] * math.cos(m["lean"])
-        assert tip >= tops[0] + tg.NEAR_MASS_CLEAR, f"a mass's tip ({tip:.0f}) rises into the crest ({tops[0]})"
-        assert m["blocks"] > 0
-
-
 # --- Backdrop limbs and tendrils in whole world pixels (bible 12.186, pass 761) ---
 def _blocks_are_whole(img, what):
     px = img.load()
@@ -2912,14 +2884,6 @@ def test_the_deep_forms_are_whole_pieces_at_the_heros_grain():
             a = np.asarray(p)[..., 3]
             assert not a[:, 0].any() and not a[:, -1].any() and not a[-1].any(), f"{zone}: piece {k} is cut by its cell"
             assert a.any() and (a > 0).mean() < 0.12, f"{zone}: piece {k} is a fill, not a stroke"
-
-
-def test_the_evercrowns_tendrils_are_painted_in_whole_world_pixels():
-    img = tg.evercrown_mid()
-    names = {tg.c(n)[:3] for n in ("night-0", "crystal-2", "crystal-3", "sky-3", "sky-6")}
-    seen = {p[:3] for p in img.getdata() if p[3]}
-    assert seen and seen <= names, f"tendril tones {seen - names}"
-    _blocks_are_whole(img, "the Evercrown's mid layer")
 
 
 # --- The boughs' great leaves in whole world pixels (bible 12.188, pass 763) ---

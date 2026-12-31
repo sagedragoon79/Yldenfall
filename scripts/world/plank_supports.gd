@@ -364,17 +364,11 @@ static func float_keels(planks: Dictionary, solid: Dictionary, size: Vector2i, h
 
 ## How far the Everbloom's stalk reaches either side of its axis at world `y`,
 ## for a stalk standing on the floor at `stalk` (its axis x, the floor's y):
-## its widest strand there, or -1 above or below it.
+## its trunk there, or -1 above or below it.
 static func stalk_reach(stalk: Vector2, y: float) -> float:
 	if not stalk.is_finite():
 		return -1.0
-	var h := stalk.y - y
-	if h < 0.0 or h > BloomStalk.HEIGHT:
-		return -1.0
-	var reach := 0.0
-	for k in BloomStalk.STRANDS:
-		reach = maxf(reach, absf(BloomStalk.strand_x(k, h)))
-	return reach + BloomStalk.strand_half(h)
+	return BloomStalk.reach(stalk.y - y)
 
 
 ## The Evercrown's shelves grow (design bible 12.166, pass 689). The pass 685
@@ -383,7 +377,7 @@ static func stalk_reach(stalk: Vector2, y: float) -> float:
 ## Evercrown is grown, not built (12.34), so a shelf that hangs grows an arm of
 ## its own tissue instead, from whichever is nearer within `GROW_MAX`: the
 ## Everbloom's stalk (where the room has one) or the wall beside it. A shelf
-## that crosses the stalk is grown round it in a collar. The arm leaves its
+## that crosses the stalk is held by it, and nothing is drawn for that (a "collar", 12.276). The arm leaves its
 ## anchor below the deck, rises to its underside and runs in along it; it must
 ## stay in open air. Marks each replaced hanger `grows`; returns one arm per
 ## shelf: {kind: "arm", root, ctrl, tip, side, anchor} or {kind: "collar", x, y, half}.
@@ -936,9 +930,7 @@ func _draw() -> void:
 			draw_rect(p[0], _c(p[1]))
 	# The Evercrown's grown arms behind their shelves (pass 689).
 	for arm: Dictionary in arms:
-		if arm.kind == "collar":
-			_draw_collar(arm)
-		else:
+		if arm.kind != "collar":
 			_draw_arm(arm)
 	# Decks over their hangers' feet, then the stirrups that take each chord.
 	for d: Dictionary in decks:
@@ -1181,29 +1173,6 @@ static func _stamp(cells: Dictionary, p: Vector2, r: float) -> void:
 		for x in range(floori(p.x - r), ceili(p.x + r) + 1):
 			if Vector2(x + 0.5, y + 0.5).distance_squared_to(p) <= r * r:
 				cells[Vector2i(x, y)] = true
-
-
-## A shelf grown round the stalk (pass 689): a swollen ring of tissue round the
-## stalk just under the deck, rounded top and bottom, lit on its upper left and
-## shaded on its lower right, two pores glowing in it.
-func _draw_collar(c: Dictionary) -> void:
-	var w: Array = _look.wood
-	var x: float = c.x
-	var half: float = c.half
-	var rows := [0.78, 0.9, 0.97, 1.0, 1.0, 0.97, 0.9, 0.78, 0.6]
-	for i in rows.size():
-		var hw := snappedf(half * rows[i], 0.5)
-		draw_rect(Rect2(x - hw - 0.5, c.y - 2.5 + i, hw * 2.0 + 1.0, 2.0), _c(w[2]))
-	for i in rows.size():
-		var y: float = c.y - 2.0 + i
-		var hw := snappedf(half * rows[i], 0.5)
-		draw_rect(Rect2(x - hw, y, hw * 2.0, 1.0), _c(w[1]))
-		if i <= 3:
-			draw_rect(Rect2(x - hw + 1.0, y, hw * 0.7, 1.0), _c(w[0]))
-		elif i >= 5:
-			draw_rect(Rect2(x + hw * 0.2, y, hw * 0.8, 1.0), _c(_look.dark))
-	draw_rect(Rect2(x + half * 0.35, c.y + 2.0, 1.0, 1.0), _c(_look.bolt))
-	draw_rect(Rect2(x - half * 0.4, c.y + 4.0, 1.0, 1.0), _c(_look.bolt))
 
 
 ## The strap a hanger takes a deck's chord in: up both faces and under the chord.
