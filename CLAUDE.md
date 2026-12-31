@@ -33,7 +33,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Veins' stalk with its six wounds, from its four PixelLab pictures (bible 12.276): `python3 tools/art/bloom_stalk.py` (`--sheet OUT.png`). The Evercrown's ridge and near layer, the inside of the flower:
   `bloom_inside.py --sheet OUT.png` to look at them; `tilegen.py` packs them.
 - The Heartwood's wood, one large drawing of roots, and its map for the deep shade (bible 12.259): `python3 tools/art/heartgen.py` (`--sheet OUT.png`).
-- The Drowned Warden's wave and its mark (bible 12.230 and 12.231): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
+- The Drowned Warden's wave, its mark and the curtain of spray behind it (bible 12.230, 12.231 and 12.285): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
 - The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and
   `castgen.py`, both with `--only=hag_matriarch`.
