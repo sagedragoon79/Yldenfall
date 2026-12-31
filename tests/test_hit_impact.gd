@@ -214,6 +214,22 @@ func test_a_small_foes_burst_leaves_it_in_sight() -> void:
 	check(is_equal_approx(Player._half_extent(h, Vector2.DOWN) * 2.0, h.body_size.y), "a blow measures the foe it lands on by its box (%s)" % h.body_size.y)
 
 
+## Pass 854 (bible 12.279): amber showed between a struck foe's legs and broke up its shape. The
+## burst starts past the foe, however deep it is, and no point of the flare leans back.
+func test_the_burst_starts_past_the_foe() -> void:
+	for blow: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
+		for deep: float in [20.0, 48.0, 90.0]:
+			var s := HitSpark.spawn(arena, Vector2(100, 100), blow, 1.0, 40.0, deep)
+			await frames(1)
+			for r: Array in s.burst_rays():
+				var on := (r[0] as Vector2).dot(blow)
+				check(on >= deep * 0.85, "a spike starts %.0f px on, through a foe %.0f deep" % [on, deep])
+				check(((r[1] as Vector2) - (r[0] as Vector2)).length() >= 20.0, "at its full length")
+			for r: Array in s.flare_rays():
+				check(((r[1] as Vector2) - (r[0] as Vector2)).dot(blow) > 0.0, "the flare leans on with the blow")
+			s.queue_free()
+
+
 ## Pass 838 (bible 12.261): the blow lit the room behind it (12.172), and the pale foe stood
 ## on a pale disc. For the burst's life it darkens the room instead: stepped discs of
 ## near-black under every actor, so the hero and the foe stay drawn whole over them.

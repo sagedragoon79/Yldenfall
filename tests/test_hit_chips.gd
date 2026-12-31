@@ -69,6 +69,26 @@ func test_a_blow_knocks_chips_off_the_foe() -> void:
 	check(h.chips.flying() == HitChips.HEAVY_COUNT, "a heavy blow breaks off %d (%d)" % [HitChips.HEAVY_COUNT, h.chips.flying()])
 
 
+## Pass 854 (bible 12.279): chips that start inside a foe's outline broke up its silhouette.
+func test_the_chips_start_clear_of_the_body() -> void:
+	var half := Vector2(20, 30)
+	for blow: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2(0, -1), Vector2(1.8, 0)]:
+		var c := HitChips.spawn(arena, Vector2(100, 100), blow, HitChips.BONE, half)
+		var least := INF
+		var most := 0.0
+		for chip: Array in c.chips:
+			var on := (chip[0] as Vector2).dot(blow.normalized())
+			if blow.x == 0.0:
+				# The scatter is up and down, so it is along this blow.
+				on += HitChips.SCATTER
+			least = minf(least, on)
+			most = maxf(most, on)
+		var edge := half.x if blow.x != 0.0 else half.y
+		check(least >= edge, "blown %s, every chip starts past the body's edge (%.1f of %.1f)" % [blow, least, edge])
+		check(blow.x == 0.0 or most <= edge + HitChips.STRUNG, "and near it (%.1f)" % most)
+		c.queue_free()
+
+
 func test_the_chips_are_the_foes_own_colors() -> void:
 	var h := _hornet()
 	await frames(2)
