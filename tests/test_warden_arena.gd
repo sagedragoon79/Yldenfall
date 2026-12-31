@@ -1012,6 +1012,76 @@ func test_the_waves_veil_is_never_taken_for_the_wave() -> void:
 	check(solid > high / 2, "and the wave is filled (%d of %d)" % [solid, high])
 
 
+## The warning wears the tell's gold and only water is cyan (pass 862, design bible 12.287): every
+## pixel of the veil is warm, it burns brighter with each step, and the wave and its foam are cool.
+func test_the_waves_warning_is_gold_and_water_is_not() -> void:
+	var img := _veil_image()
+	var tall := img.get_height() / DrownedWarden.MARK_GROWS
+	var last := 0.0
+	for g in DrownedWarden.MARK_GROWS:
+		var cool := 0
+		var lit := 0.0
+		var n := 0
+		for y in tall:
+			for x in img.get_width():
+				var c := img.get_pixel(x, g * tall + y)
+				if c.a < 0.05:
+					continue
+				cool += 0 if c.r > c.g and c.g > c.b and c.r - c.b > 0.25 else 1
+				if c.a > 0.95:
+					lit += c.get_luminance()
+					n += 1
+		check(cool == 0, "row %d: nothing in it is the color of water (%d px)" % [g, cool])
+		check(lit / n > last, "row %d burns brighter than the last (%.3f, %.3f)" % [g, lit / n, last])
+		last = lit / n
+	var foam := DrownedWarden.MARK_ALONG.get_image()
+	if foam.is_compressed():
+		foam.decompress()
+	for water: Image in [_wave_sheet(), foam]:
+		var warm := 0
+		for y in water.get_height():
+			for x in water.get_width():
+				var c := water.get_pixel(x, y)
+				warm += 1 if c.a > 0.9 and c.r > c.b else 0
+		check(warm == 0, "and water has none of the gold (%d px)" % warm)
+
+
+## Its lips are barbs thrown the way the wave goes (pass 862): each is thick where it leaves the crest
+## behind it and thins to a point ahead of it, over open air.
+func test_the_waves_warning_points_the_way_it_goes() -> void:
+	var img := _veil_image()
+	var tall := img.get_height() / DrownedWarden.MARK_GROWS
+	for g in DrownedWarden.MARK_GROWS:
+		# How thick the barb is over the air in each column, 0 where the crest is one piece.
+		var barb: Array[int] = []
+		for x in img.get_width():
+			var runs: Array[int] = []
+			var run := 0
+			for y in range(0, tall - int((TidalWave.HEIGHT - 9.0) / TellStuff.ART)):
+				if img.get_pixel(x, g * tall + y).a > 0.95:
+					run += 1
+				elif run > 0:
+					runs.append(run)
+					run = 0
+			if run > 0:
+				runs.append(run)
+			barb.append(runs[-2] if runs.size() > 1 else 0)
+		var pointing := 0
+		var backward := 0
+		var x := 0
+		while x < barb.size():
+			var from := x
+			while x < barb.size() and barb[x] > 0:
+				x += 1
+			if x - from >= 8:
+				if barb[from + 1] > barb[x - 2]:
+					pointing += 1
+				elif barb[from + 1] < barb[x - 2]:
+					backward += 1
+			x += 1
+		check(pointing >= 6 and backward == 0, "row %d: its barbs point ahead (%d ahead, %d back)" % [g, pointing, backward])
+
+
 ## The third phase's second wave is told too (pass 861): its run is set and marked as the first is
 ## raised, and it comes from there though the hero has crossed the pool since.
 func test_the_second_wave_comes_the_way_it_was_marked() -> void:
