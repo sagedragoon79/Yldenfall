@@ -1099,18 +1099,18 @@
     "attacks": [
       {
         "name": "Core beam",
-        "tell": "A thin flickering line from the eye to you with a zap, 0.6 s (0.45 s below half), inside a faint band whose two edges start 22 px to either side and close onto the line as it fires. From that first frame a line of cyan light with a flare at each end also lies on the ground he stands on, sparks running down the line from the eye to it, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
+        "tell": "A shaft of soft cyan light from the eye to you with a zap, 0.6 s (0.45 s below half), thick at the eye and thinning away from it, between two frayed threads that start 22 px to either side and close as it fires. It ends on the rock behind you in a star of cracks (pass 852). From that first frame a line of light with stillglass splitting up at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
         "effect": "A lance of light burns along the line for 0.35 s with a searing sound, 12 px wide, 16 damage, unparryable.",
         "counter": "Step or dash out of the closing band once it is drawn; the line does not follow you. A jump straight up stays in a steep line. On the top ledge beside the core the line lies flat along the ledge: jump it as the edges close, or dash."
       },
       {
         "name": "Fanned pair (phase 2)",
-        "tell": "Two flickering lines in their closing bands, 0.18 rad to either side of you, 0.45 s.",
+        "tell": "Two shafts of light between their closing threads, 0.18 rad to either side of you, 0.45 s.",
         "effect": "Two beams, 16 each, unparryable.",
         "counter": "Stand still between them."
       }
     ],
-    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye and its flickering line: move as soon as the line appears, because the beam burns where the line was drawn. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
+    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye and the light it gathers: move as soon as the shaft of light appears, because the beam burns where it lies. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
     "prompts": [
       {
         "style": "pixel",
@@ -1171,7 +1171,7 @@
     "attacks": [
       {
         "name": "Beam",
-        "tell": "A thin flickering cyan line from its eye to you, 0.6 s (0.45 s in phase 3).",
+        "tell": "A shaft of soft cyan light from its eye to you between two closing threads, 0.6 s (0.45 s in phase 3).",
         "effect": "A lance of light burns along the line for 0.35 s, 16 damage, unparryable.",
         "counter": "Step out of the line once it is drawn."
       },

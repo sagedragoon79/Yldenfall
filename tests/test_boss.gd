@@ -6825,9 +6825,9 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 		var marks := src.get_slice(rest[who], 1).get_slice("\n\n\n", 0)
 		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
-	# The core's lance has a source: sparks run down it from the eye to its mark, and
-	# stop short of the ground.
-	check(CoreBeam.MARK_SPARKS >= 4 and CoreBeam.MARK_SPARK_LIFT > 0.0, "sparks run down the lance's tell to its mark")
+	# The core's lance has a source: its own light, from the eye to where it lands (pass 852,
+	# test_the_beam_ends_on_the_rock_it_lands_on), and glass low enough to leave the hero clear.
+	check(CoreBeam.MARK_TALL <= TellStuff.END_TALL, "the glass at the lance's mark stands no taller than a guardian's own")
 	# A rock's flare is shorter than a guardian's own; the pound's stands as high as the
 	# fists reach, which is what says a jump clears it.
 	check(Rubble.MARK_POST < TellStuff.END_TALL and Rubble.MARK_POST >= 6.0, "a rock's mark is the smaller one (%.0f)" % Rubble.MARK_POST)

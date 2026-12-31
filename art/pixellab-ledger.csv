@@ -2230,3 +2230,7 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-30,generate-image-v2,scenery/bloom_seedhead/paint,?,queued edb85733-fb48-4058-aad1-4b65f774417e,"bloom_seedhead, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/bloom_arch/paint,25.0 generations,"done a3c221cd-f705-4186-b21b-05dbacb99741, 1 image(s)","bloom_arch, over a blockout on a magenta key. Subscription generations"
 2026-12-30,generate-image-v2,scenery/bloom_seedhead/paint,25.0 generations,"done edb85733-fb48-4058-aad1-4b65f774417e, 1 image(s)","bloom_seedhead, over a blockout on a magenta key. Subscription generations"
+2026-12-30,generate-image-v2,bosses/everbloom_core/base_eye,?,queued 1b39f66f-5fb2-4472-99c8-369b58b94cab,"Everbloom core, base for approval (eye). Subscription generations"
+2026-12-30,generate-image-v2,bosses/everbloom_core/base_seed,?,queued 44c8ec91-02cc-4459-9843-528958d7ce86,"Everbloom core, base for approval (seed). Subscription generations"
+2026-12-30,generate-image-v2,bosses/everbloom_core/base_seed,15.0 generations,"done 44c8ec91-02cc-4459-9843-528958d7ce86, 1 image(s)","Everbloom core, base for approval (seed). Subscription generations"
+2026-12-30,generate-image-v2,bosses/everbloom_core/base_eye,15.0 generations,"done 1b39f66f-5fb2-4472-99c8-369b58b94cab, 1 image(s)","Everbloom core, base for approval (eye). Subscription generations"
