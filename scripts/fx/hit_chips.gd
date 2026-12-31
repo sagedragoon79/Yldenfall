@@ -59,6 +59,8 @@ static var _rng := RandomNumberGenerator.new()
 ## The blow's line and the colors it was set up with (tests).
 var dir := Vector2.RIGHT
 var colors: Array[Color] = []
+## What the foe is made of (`HitStuff`, pass 858): it sets a chip's shape.
+var stuff := HitStuff.SOFT
 ## How far from the body's middle the nearest chip may start.
 var edge := AHEAD_MIN
 ## Each chip: [position, velocity, life left, whole life, color].
@@ -66,9 +68,11 @@ var chips: Array = []
 
 
 ## Adds chips to `parent` at global `at`, thrown along `blow` (a push: longer than
-## `HEAVY_AT` for a heavy blow), in `tones` (the first is used most). `half` is half the struck body's size.
-static func spawn(parent: Node, at: Vector2, blow: Vector2, tones: Array[Color], half := Vector2.ZERO) -> HitChips:
+## `HEAVY_AT` for a heavy blow), in `tones` (the first is used most). `half` is half the struck body's size,
+## and `of` what it is made of.
+static func spawn(parent: Node, at: Vector2, blow: Vector2, tones: Array[Color], half := Vector2.ZERO, of := HitStuff.SOFT) -> HitChips:
 	var c := HitChips.new()
+	c.stuff = of
 	c.setup(blow, tones, half)
 	parent.add_child(c)
 	c.global_position = at
@@ -136,5 +140,5 @@ func _draw() -> void:
 		var vel: Vector2 = c[1]
 		var way := vel.normalized() if vel != Vector2.ZERO else dir
 		var at := ((c[0] as Vector2) * 2.0).round() / 2.0
-		draw_colored_polygon(splinter(at + Vector2(0, 1), way, k), UNDER)
-		draw_colored_polygon(splinter(at, way, k), c[4])
+		draw_colored_polygon(HitStuff.chip(stuff, at + Vector2(0, 1), way, k), UNDER)
+		draw_colored_polygon(HitStuff.chip(stuff, at, way, k), c[4])
