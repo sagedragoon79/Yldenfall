@@ -1,8 +1,7 @@
 extends TestSuite
 ## The hit frame reads (pass 592, bible 6.7). The pass 590 grade scored combat
 ## readability 4.5: "the spark is small, and the struck foe shows no flash or
-## knockback pose". Every spark now lays a long tapered streak across the foe, the
-## cut itself, and a foe drawn from a sheet leans away from the blow through its
+## knockback pose". A foe drawn from a sheet leans away from the blow through its
 ## hitstun, easing upright as it ends.
 
 const ROWS := [
@@ -28,36 +27,6 @@ func _hornet() -> Hornet:
 	return null
 
 
-func test_a_spark_lays_a_streak_across_the_foe() -> void:
-	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
-	await frames(1)
-	check(s.streak() == 1.0 and s.streak_drawn == 1.0, "the streak is drawn at full the moment the blade bites")
-	var a := s.streak_axis()
-	check(a.x > 0.3 and a.y < -0.3, "a level cut to the right lays it on a rising diagonal (%s)" % a)
-	check(HitSpark.STREAK_LEN >= 36.0, "it is longer than a foe is wide (%s px)" % HitSpark.STREAK_LEN)
-	check(s.streak_center().x > 0.0, "its middle lies on past the spark, over the foe")
-	await frames(int(ceil(HitSpark.STREAK_LIFE * HitSpark.STREAK_HOLD * 60.0)) - 2)
-	check(s.streak() == 1.0, "it holds at full for the first part of its life")
-	await frames(int(ceil(HitSpark.STREAK_LIFE * 60.0)) + 1)
-	check(s.streak() == 0.0 and s.streak_drawn == 0.0, "and is gone by %s s" % HitSpark.STREAK_LIFE)
-
-	var l := HitSpark.spawn(arena, Vector2(100, 100), Vector2.LEFT)
-	await frames(1)
-	check(l.streak_axis().x < -0.3 and l.streak_axis().y < -0.3, "a cut to the left mirrors it")
-	check(l.streak_center().x < 0.0, "with its middle on the left")
-
-	var heavy := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT, 1.6)
-	await frames(1)
-	check(heavy.streak_center().length() > s.streak_center().length(), "the heavy finisher's streak is bigger")
-
-	# Both looks lay it: the code rays as well as the sheet.
-	HitSpark.trial = "code"
-	var c := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
-	await frames(1)
-	check(c.streak_drawn == 1.0, "the code look draws it too")
-	HitSpark.trial = ""
-
-
 ## Pass 820 (bible 12.239): the burst stood round the contact, and five grades running read
 ## it as a small orange star. It is a fan now, thrown the way of the blow from behind the foe.
 func test_a_spark_throws_a_fan_the_way_of_the_blow() -> void:
@@ -76,7 +45,7 @@ func test_a_spark_throws_a_fan_the_way_of_the_blow() -> void:
 	check(reach >= 50.0, "it reaches %.0f px out, past a 40 px foe" % reach)
 	check(inner >= 9.0, "and leaves the contact point open (%.0f px)" % inner)
 	check(angles.all(func(a: float) -> bool: return cos(a) > 0.0), "every spike goes the way of the blow (%s)" % [angles])
-	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "from behind the foe, so it covers no part of it")
+	check(not s.back_layer.z_as_relative and s.back_layer.z_index < 0, "from behind the foe, so it covers no part of it")
 	check(HitSpark.BURST_CORE.v > 0.9 and HitSpark.BURST_CORE.s > 0.6, "in a full amber: the struck foe alone is white (12.261)")
 	var left := HitSpark.spawn(arena, Vector2(100, 100), Vector2.LEFT)
 	await frames(1)
@@ -126,8 +95,8 @@ func test_a_struck_foe_leans_away_from_the_blow() -> void:
 
 
 ## Pass 848 (bible 12.271): the grades read the spark as "a spear or a beak". It is torn now,
-## with barbs, a hot heart and pieces broken off, and the blade's bite throws a small flare.
-func test_the_spark_is_torn_and_the_bite_flares() -> void:
+## with barbs, a hot heart and pieces broken off.
+func test_the_spark_is_torn() -> void:
 	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
 	await frames(1)
 	var ray: Array = s.burst_rays()[1]
@@ -156,17 +125,6 @@ func test_the_spark_is_torn_and_the_bite_flares() -> void:
 		past = past or bit[2].x > (ray[1] as Vector2).x
 	check(past, "a piece has broken off past its tip")
 	check(HitSpark.BURST_HOT.s > 0.4 and HitSpark.BURST_HOT.r > HitSpark.BURST_HOT.b + 0.3, "its heart is hot yellow, not the foe's white")
-	var flare := s.flare_rays()
-	check(flare.size() == HitSpark.FLARE.size(), "the bite throws %d points" % flare.size())
-	for r: Array in flare:
-		var v := (r[1] as Vector2) - (r[0] as Vector2)
-		check(absf(v.y) > absf(v.x) * 2.0, "they stand across the blow (%s)" % v)
-		check((r[0] as Vector2).x > 0.0 and v.length() < (ray[1] as Vector2).length() * 0.5, "short, and from the foe's edge, not the hero's side")
-	var left := HitSpark.spawn(arena, Vector2(100, 100), Vector2.LEFT)
-	await frames(1)
-	check((left.flare_rays()[0][1] as Vector2).y < 0.0 and (left.flare_rays()[0][0] as Vector2).x < 0.0, "a cut to the left mirrors it: the tall one still stands up")
-	await frames(int(ceil(HitSpark.BURST_LIFE * 60.0)) + 1)
-	check(s.flare_rays().is_empty(), "and it goes with the burst")
 
 
 ## Pass 848 (bible 12.271): a lean hardly showed on a foe wider than it is tall. The blow tips
@@ -215,7 +173,7 @@ func test_a_small_foes_burst_leaves_it_in_sight() -> void:
 
 
 ## Pass 854 (bible 12.279): amber showed between a struck foe's legs and broke up its shape. The
-## burst starts past the foe, however deep it is, and no point of the flare leans back.
+## burst starts past the foe, however deep it is, with clear room between them (pass 855, 12.280).
 func test_the_burst_starts_past_the_foe() -> void:
 	for blow: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
 		for deep: float in [20.0, 48.0, 90.0]:
@@ -223,10 +181,8 @@ func test_the_burst_starts_past_the_foe() -> void:
 			await frames(1)
 			for r: Array in s.burst_rays():
 				var on := (r[0] as Vector2).dot(blow)
-				check(on >= deep * 0.85, "a spike starts %.0f px on, through a foe %.0f deep" % [on, deep])
+				check(on >= deep + 4.0, "a spike starts %.0f px on, through a foe %.0f deep" % [on, deep])
 				check(((r[1] as Vector2) - (r[0] as Vector2)).length() >= 20.0, "at its full length")
-			for r: Array in s.flare_rays():
-				check(((r[1] as Vector2) - (r[0] as Vector2)).dot(blow) > 0.0, "the flare leans on with the blow")
 			s.queue_free()
 
 
@@ -253,8 +209,8 @@ func test_a_blow_hushes_the_room_behind_it() -> void:
 	check(heart >= 0.45 and heart <= 0.7, "the heart darkens the room (%.2f) without blanking it" % heart)
 	check(HitSpark.HUSH.v < 0.1, "in near-black")
 	check(rim > 0.01 and rim < heart * 0.25, "and fades out to the rim (%.2f), with no hard edge" % rim)
-	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "drawn under the actors (z %d)" % s.streak_layer.z_index)
-	check(s.hush_center().x > 0.0 and s.hush_center().x < s.streak_center().x + 0.5, "between the contact and the cut, over the foe's near side")
+	check(not s.back_layer.z_as_relative and s.back_layer.z_index < 0, "drawn under the actors (z %d)" % s.back_layer.z_index)
+	check(s.hush_center().x > 0.0 and s.hush_center().x <= 12.0, "a little past the contact, over the foe's near side")
 	var heavy := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT, 1.6)
 	await frames(1)
 	check(float(heavy.hush_bands()[0][0]) > widest * 1.4, "the heavy finisher's hush is bigger")
@@ -268,19 +224,13 @@ func test_a_blow_hushes_the_room_behind_it() -> void:
 
 
 ## Pass 599 (bible 6.7): the pass 595 grade read the slash and spark as covering
-## the struck foe. The streak now runs behind the actors and comes out past the
-## body, and a foe in its hit flash draws above the swing's smear.
-func test_the_cut_runs_behind_the_struck_foe() -> void:
+## the struck foe. A foe in its hit flash draws above the swing's smear and the spark.
+func test_nothing_crosses_a_struck_foe() -> void:
 	var s := HitSpark.spawn(arena, Vector2(100, 100), Vector2.RIGHT)
 	await frames(1)
-	check(not s.streak_layer.z_as_relative and s.streak_layer.z_index < 0, "the streak draws on its own layer, under the actors (z %d)" % s.streak_layer.z_index)
-	check(s.streak_drawn == 1.0, "and is drawn there at full")
+	check(not s.back_layer.z_as_relative and s.back_layer.z_index < 0, "the burst draws on its own layer, under the actors (z %d)" % s.back_layer.z_index)
 	check(s.z_index < Enemy.STRUCK_Z and s.z_index >= SlashFx.Z, "the spark's spray too: nothing crosses a struck foe (z %d, 12.269)" % s.z_index)
 	check(HitChips.Z < Enemy.STRUCK_Z, "nor do the chips off it")
-	for c: Color in [HitSpark.STREAK, HitSpark.STREAK_GLOW]:
-		check(c.b > c.r + 0.3 and c.s > 0.4, "the cut is blue: white is the struck foe's alone (%s)" % c)
-	var tip := s.streak_center() + s.streak_axis() * HitSpark.STREAK_LEN * 0.5
-	check(tip.x >= 30.0 and tip.y <= -18.0, "its far tip comes out past a foe's body, up and on (%s)" % tip)
 	check(SlashFx.Z < Enemy.STRUCK_Z, "the swing's smear draws under a struck foe")
 
 	var h := _hornet()
@@ -290,6 +240,7 @@ func test_the_cut_runs_behind_the_struck_foe() -> void:
 	h.take_hit(1, Vector2(1, 0))
 	await frames(1)
 	check(h.drawn_struck() and h.z_index == Enemy.STRUCK_Z, "struck, it draws above the smear (z %d)" % h.z_index)
+	check(h.get_parent().get_children().all(func(c: Node) -> bool: return not c is Dust), "and no pale dust is thrown over the arc: its chips are what flies (12.280)")
 	await frames(int(ceil(Enemy.STRUCK_TIME * 60.0)) + 2)
 	check(not h.drawn_struck() and h.z_index == rest, "and goes back to its own z when the blow has played (z %d)" % h.z_index)
 

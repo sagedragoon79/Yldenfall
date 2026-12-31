@@ -84,8 +84,8 @@ func test_the_chips_start_clear_of_the_body() -> void:
 			least = minf(least, on)
 			most = maxf(most, on)
 		var edge := half.x if blow.x != 0.0 else half.y
-		check(least >= edge, "blown %s, every chip starts past the body's edge (%.1f of %.1f)" % [blow, least, edge])
-		check(blow.x == 0.0 or most <= edge + HitChips.STRUNG, "and near it (%.1f)" % most)
+		check(least >= edge + 6.0, "blown %s, every chip starts past the body's edge (%.1f of %.1f)" % [blow, least, edge])
+		check(blow.x == 0.0 or most <= edge + HitChips.CLEAR + HitChips.STRUNG + 0.01, "and near it (%.1f)" % most)
 		c.queue_free()
 
 
