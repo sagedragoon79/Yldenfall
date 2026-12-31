@@ -103,14 +103,12 @@ void fragment() {
 			if (abs(along) < 1.0 && abs(d - d0) < 1.1 * (1.0 - along * along)) {
 				lay(c, abs(along) < 0.4 ? HOT : PALE, 0.5 + 0.35 * k);
 			}
-			// The soft core: thick where it leaves the eye, drawn out to a thread.
-			float core = mix(2.2, 0.5, far) * (0.3 + 0.7 * k) + 7.0 * k * exp(-a / 13.0);
+			// The soft core: thick where it leaves the eye, soon drawn out to a thread.
+			float core = mix(1.3, 0.5, far) * (0.3 + 0.7 * k) + 6.0 * k * exp(-a / 11.0);
 			core *= 0.8 + 0.4 * wander(a / 21.0 - clock * 7.0, 90.0);
-			if (off < core + 1.5) {
-				lay(c, MID, 0.35 + 0.35 * k);
-			}
+			// It stays dim and blue away from the eye: a warning never looks like the lance.
 			if (off < core) {
-				lay(c, off < core * 0.45 && k > 0.4 ? BRIGHT : PALE, 0.45 + 0.45 * k);
+				lay(c, a < 26.0 * k ? PALE : MID, 0.3 + 0.3 * k + 0.3 * k * exp(-a / 20.0));
 			}
 		} else {
 			// The lance: a hot heart in three hard steps, its skin torn along its run.

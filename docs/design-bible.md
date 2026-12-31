@@ -5595,6 +5595,7 @@ The pass 851 grade named the core's beam tell the weakest frame, for "thin vecto
 - **The lance is a different thing from its tell:** a near-white heart in hard steps with a torn blue skin, no wider than what burns, and a flare at the eye.
 - **It ends on the first rock past the hero it is aimed at** (`CoreBeam.measured_run`), with cracks of light round the place, and burns nobody beyond. Rock between the eye and him doesn't stop it, so it gives no new cover, and one-way ledges never do.
 - **Its mark on the ground** is still exactly as wide as what burns (8.9). The ledge's stillglass splits up through it at the ends (`TellStuff`, 12.218).
+- **The tell stays dim and blue away from the eye**, and the hero shows through it. Its first version had a pale, solid middle, and the pass 852 grade took it for the attack.
 - **Nothing in it flickers.** It counts down by closing and brightening.
 
 The Heart fires the same beam. Tell times, damage and widths are unchanged.

@@ -24,6 +24,8 @@ The Heart's beam in phase 3 is the same `CoreBeam`, so it changes with it. Tell 
 
 Before (top), the tell and the lance: `shots/pass-852-core-beam.png`.
 
+The independent grade (7.0) said the first version of the tell "already looks like a live attack". It was dimmed before the merge: blue and thin past the eye, with the hero visible through it.
+
 ## The core's new body: waiting for Sean
 
 Two bases, no animation: **A, the eye**, a lidded eye of plant flesh round cracked crystal, and **B, the seed**, a crystal seed gripped by roots. `shots/everbloom-core-base-for-approval.png` shows both in the Veins at the game's scale (a mock-up) and at 3x. The core has no side view and never turns, so there is no profile or turn to approve. The game keeps the old core until he picks one.
@@ -60,7 +62,7 @@ New 12.277; 8.9's phases 2 and 3 point to it. The guardian briefs for the veins 
 
 ## Next
 
-- The core's body, once Sean picks a base.
+- The core's body, once Sean picks a base. The Heart's body in phase 3 is a flat ball with spikes too, and should match it.
 - Skyrend's dive mark reads as brackets: brighter talons, a landing mark of her own, no island behind her lane.
 - The zones' shelves are repeated strips: three or four silhouettes a zone with uneven ends, the Evercrown's first.
 - Backdrops in coarser pixels than the sprites (Vorrhallow's kings, the Spires).
