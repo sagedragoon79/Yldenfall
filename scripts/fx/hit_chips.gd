@@ -35,11 +35,12 @@ const LONG := 9.0
 const WIDE := 4.0
 const SMALL := 0.6
 const SHRINK := 0.35
-## Every chip starts `AHEAD_MIN` to `AHEAD_MAX` on from the middle of the body, the
-## way the blow leaves it, and within `SCATTER` above or below. The furthest start past a small
-## foe, so the held frame of the hit shows them strung out along the blow (pass 848, 12.271).
+## Every chip starts past the body's far edge, up to `STRUNG` on the way the blow leaves it, and
+## within `SCATTER` above or below: the held frame shows them strung out along the blow (pass 848,
+## 12.271) and none against the struck foe's outline (pass 854, 12.279). `AHEAD_MIN` is the least
+## a chip starts from the body's middle, for a foe whose size isn't given.
 const AHEAD_MIN := 10.0
-const AHEAD_MAX := 38.0
+const STRUNG := 28.0
 const SCATTER := 14.0
 ## A chip is lit by the blow: its tone is mixed this far toward the flash's warm cream.
 const LIT := 0.2
@@ -57,22 +58,25 @@ static var _rng := RandomNumberGenerator.new()
 ## The blow's line and the colors it was set up with (tests).
 var dir := Vector2.RIGHT
 var colors: Array[Color] = []
+## How far from the body's middle the nearest chip may start.
+var edge := AHEAD_MIN
 ## Each chip: [position, velocity, life left, whole life, color].
 var chips: Array = []
 
 
 ## Adds chips to `parent` at global `at`, thrown along `blow` (a push: longer than
-## `HEAVY_AT` for a heavy blow), in `tones` (the first is used most).
-static func spawn(parent: Node, at: Vector2, blow: Vector2, tones: Array[Color]) -> HitChips:
+## `HEAVY_AT` for a heavy blow), in `tones` (the first is used most). `half` is half the struck body's size.
+static func spawn(parent: Node, at: Vector2, blow: Vector2, tones: Array[Color], half := Vector2.ZERO) -> HitChips:
 	var c := HitChips.new()
-	c.setup(blow, tones)
+	c.setup(blow, tones, half)
 	parent.add_child(c)
 	c.global_position = at
 	return c
 
 
-func setup(blow: Vector2, tones: Array[Color]) -> void:
+func setup(blow: Vector2, tones: Array[Color], half := Vector2.ZERO) -> void:
 	dir = blow.normalized() if blow != Vector2.ZERO else Vector2.RIGHT
+	edge = maxf(AHEAD_MIN, half.dot(dir.abs()))
 	colors = tones if not tones.is_empty() else BONE
 	var line := (dir + Vector2(0, -LIFT)).normalized()
 	var count := HEAVY_COUNT if blow.length() > HEAVY_AT else COUNT
@@ -82,7 +86,7 @@ func setup(blow: Vector2, tones: Array[Color]) -> void:
 		# Two chips in three take the body's main tone.
 		var tone: Color = colors[0] if i % 3 != 2 else colors[colors.size() - 1]
 		tone = tone.lerp(CREAM, LIT)
-		var from := dir * _rng.randf_range(AHEAD_MIN, AHEAD_MAX) + Vector2(0, _rng.randf_range(-SCATTER, SCATTER))
+		var from := dir * _rng.randf_range(edge, edge + STRUNG) + Vector2(0, _rng.randf_range(-SCATTER, SCATTER))
 		chips.append([from, way * _rng.randf_range(SPEED_MIN, SPEED_MAX), life, life, tone])
 	z_index = Z
 

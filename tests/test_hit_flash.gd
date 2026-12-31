@@ -118,9 +118,9 @@ func test_the_overlay_is_the_tint_for_a_tell_and_white_for_a_blow() -> void:
 
 
 ## Pass 838 (bible 12.261): half a coat of white, held for the whole arc, left a pale lump
-## beside a pale arc. A sheet foe pops in three hard tones of its own paint instead, and white
+## beside a pale arc. A sheet foe pops in hard tones instead (two since pass 854, 12.279), and white
 ## belongs to it alone: the arc is blue and the burst amber.
-func test_a_struck_foe_pops_in_three_tones_of_its_own_paint() -> void:
+func test_a_struck_foe_pops_in_hard_tones() -> void:
 	var h := _hornet()
 	await frames(2)
 	check(not h.struck_drawn(), "a hornet at rest is drawn in its room's light")
@@ -142,36 +142,53 @@ func test_a_struck_foe_pops_in_three_tones_of_its_own_paint() -> void:
 	check(not is_instance_valid(h) or not h.struck_drawn(), "a killing blow leaves the death its own look")
 
 
-## Whatever a foe's key, its sheet is cut so ink, hue and white each hold a fair share.
-func test_every_sheet_foe_is_cut_into_ink_hue_and_white() -> void:
-	for id: String in ["hornet", "grub_lump", "lantern_ghost", "spring_eel", "bark_knight", "iron_dwarf", "blinkhop",
-			"bog_puffcap", "clockwork_hound", "crystal_dwarf", "drowned_dwarf", "gear_bat", "leaf_mantis", "marsh_hag",
-			"meteor_slug", "minecart_rider", "mothling", "rot_dwarf", "sap_spitter", "seed_bomber", "shade_knight",
-			"silt_adder", "spire_sentinel", "storm_harpy", "thunder_beetle"]:
-		var cut: Vector2 = Enemy.struck_material(id).get_shader_parameter("steps")
-		var s := Sheet.get_sheet(id)
-		var img := (s.tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
-		var held := [0, 0, 0]
-		for y in img.get_height():
+## The sheets of every foe that pops in tones.
+const POPPERS := ["hornet", "grub_lump", "lantern_ghost", "spring_eel", "bark_knight", "iron_dwarf", "blinkhop",
+	"bog_puffcap", "clockwork_hound", "crystal_dwarf", "drowned_dwarf", "gear_bat", "leaf_mantis", "marsh_hag",
+	"meteor_slug", "minecart_rider", "mothling", "rot_dwarf", "sap_spitter", "seed_bomber", "shade_knight",
+	"silt_adder", "spire_sentinel", "storm_harpy", "thunder_beetle"]
+
+
+func _resting(id: String) -> Image:
+	return (Sheet.get_sheet(id).tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
+
+
+## Pass 854 (bible 12.279): cut from its own paint, a foe with much drawn on it popped as a tangle
+## of white and brown. Every foe is a white shape with one dark, colored side now.
+func test_every_sheet_foe_pops_white_with_one_shaded_side() -> void:
+	for id: String in POPPERS:
+		var mat := Enemy.struck_material(id)
+		var reach: Vector2 = mat.get_shader_parameter("reach")
+		var shade: Color = mat.get_shader_parameter("shade")
+		check(mat.get_shader_parameter("cell") == Sheet.get_sheet(id).cell, "%s is read inside its own cell" % id)
+		check(FoeLight.luma(shade) <= 0.45, "%s has a shade well under white (%.2f)" % [id, FoeLight.luma(shade)])
+		var img := _resting(id)
+		var dark := 0
+		var all := 0
+		for y in range(0, img.get_height(), 3):
+			for x in range(0, img.get_width(), 3):
+				if img.get_pixel(x, y).a > 0.5:
+					all += 1
+					dark += int(Enemy.struck_shaded(img, x, y, reach))
+		var share := dark / maxf(all, 1.0)
+		check(share >= 0.15 and share <= 0.75, "%s is part white, part shade (%.2f in shade)" % [id, share])
+
+
+## The two tones fall in broad masses: along each row far fewer changes from white to shade than
+## the foe's own paint makes across its middle luma.
+func test_a_pops_tones_fall_in_broad_masses() -> void:
+	for id: String in ["clockwork_hound", "bark_knight", "iron_dwarf", "shade_knight"]:
+		var reach: Vector2 = Enemy.struck_material(id).get_shader_parameter("reach")
+		var img := _resting(id)
+		var lumas: Array[float] = []
+		for y in range(0, img.get_height(), 2):
 			for x in img.get_width():
 				var c := img.get_pixel(x, y)
-				if c.a > 0.5 and x % 3 == 0 and y % 3 == 0:
-					var g := Enemy.struck_luma(img, x, y)
-					held[0 if g < cut.x else (1 if g < cut.y else 2)] += 1
-		var all := float(held[0] + held[1] + held[2])
-		check(all > 0.0 and held[0] / all >= 0.15, "%s keeps its dark lines (%.2f)" % [id, held[0] / all])
-		check(held[1] / all >= 0.08, "%s keeps some of its hue (%.2f)" % [id, held[1] / all])
-		check(held[2] / all >= 0.2 and held[2] / all <= 0.5, "%s is lit white, and not all over (%.2f)" % [id, held[2] / all])
-
-
-## Pass 846 (bible 12.269): cut pixel by pixel, a small foe's pop was "a cream scribble". The
-## tones fall in broad masses: far fewer changes from one pixel to the next than its own paint has.
-func test_a_pops_tones_fall_in_broad_masses() -> void:
-	for id: String in ["clockwork_hound", "bark_knight", "thunder_beetle"]:
-		var cut: Vector2 = Enemy.struck_material(id).get_shader_parameter("steps")
-		var s := Sheet.get_sheet(id)
-		var img := (s.tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
-		var raw := [0, 0]
+				if c.a > 0.5:
+					lumas.append(FoeLight.luma(c))
+		lumas.sort()
+		var middle := lumas[lumas.size() / 2]
+		var turns := [0, 0]
 		for y in range(0, img.get_height(), 2):
 			var last := [-1, -1]
 			for x in img.get_width():
@@ -180,12 +197,54 @@ func test_a_pops_tones_fall_in_broad_masses() -> void:
 					last = [-1, -1]
 					continue
 				for k in 2:
-					var g := FoeLight.luma(c) if k == 0 else Enemy.struck_luma(img, x, y)
-					var tone := 0 if g < cut.x else (1 if g < cut.y else 2)
+					var tone := int(FoeLight.luma(c) < middle) if k == 0 else int(Enemy.struck_shaded(img, x, y, reach))
 					if last[k] >= 0 and last[k] != tone:
-						raw[k] += 1
+						turns[k] += 1
 					last[k] = tone
-		check(raw[1] < raw[0] * 0.9, "%s changes tone %d times, not %d" % [id, raw[1], raw[0]])
+		check(turns[1] < turns[0] * 0.6, "%s changes tone %d times, its paint %d" % [id, turns[1], turns[0]])
+
+
+## White is on the side the blow came from, whichever way the foe faces.
+func test_the_pops_shade_lies_away_from_the_blow() -> void:
+	var h := _hornet()
+	await frames(2)
+	for face: int in [1, -1]:
+		for push: float in [1.0, -1.0]:
+			h.hp = 99
+			h.take_hit(1, Vector2(push, 0))
+			h.facing = face
+			h.flash_overlay(true, 1.0, "hornet")
+			check(h.struck_drawn(), "it pops")
+			var reach: Vector2 = (h.material as ShaderMaterial).get_shader_parameter("reach")
+			check(signf(reach.x * face) == push and reach.y > 0.0, "facing %d and pushed %d, its shade is on the far side and below (%s)" % [face, push, reach])
+			await frames(16)
+	# Its front lit or its back, the shade takes a like share of it.
+	var img := _resting("bark_knight")
+	var front: Vector2 = Enemy.struck_material("bark_knight", 1).get_shader_parameter("reach")
+	var white := [0, 0]
+	for y in range(0, img.get_height(), 2):
+		var row: Array[int] = []
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.5:
+				row.append(x)
+		if row.size() >= 12:
+			white[0] += int(not Enemy.struck_shaded(img, row[-1] - 3, y, front))
+			white[1] += int(not Enemy.struck_shaded(img, row[0] + 3, y, front))
+	check(white[0] > white[1], "struck from the front, its front edge is whiter than its back (%d, %d)" % white)
+
+
+## A Bark Knight's scars are on his body: they stood in the air through his recoil (pass 854).
+func test_a_bark_knights_scars_are_not_in_his_pop() -> void:
+	var k := BarkKnight.new()
+	k.position = Vector2(200, 100)
+	arena.add_child(k)
+	await frames(2)
+	check(not k.scarred(), "whole bark has no scar")
+	k.take_hit(10, Vector2(1, 0))
+	await frames(1)
+	check(k.bark == BarkKnight.BARK - 1 and k.struck_drawn() and not k.scarred(), "his pop is two tones, no scar on it")
+	await frames(20)
+	check(k.scarred(), "and the scar shows once he is in his own colors")
 
 
 ## White belongs to the struck foe: no tone of the arc is near it.

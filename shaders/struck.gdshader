@@ -1,44 +1,57 @@
 shader_type canvas_item;
-// A struck foe's white pop (design bible 12.261). A flat white laid over it took its inner
-// lines with it and left a pale lump. This is an impact frame instead: the foe's own paint in
-// three hard tones, its darks as ink, its middles in its own hue, its lights as white, so
-// the brightest thing in the picture still has a face. Its dark rim is ink and the lit edge
-// is white already, so both pass through as they are.
+// A struck foe's pop (design bible 12.261, 12.279). It is a silhouette lit by the blow, in two
+// tones: white, and one shade of the foe's own hue. The shade lies down the side away from the
+// blow and along the deepest lines of the drawing, inside the foe's dark rim. Until pass 854
+// there were three tones, cut from the foe's paint, and a foe with much drawn on it (a knight, a
+// hound) broke into a tangle of white and brown.
 //
-// The tones are cut from broad masses (12.269): each pixel's luma is mostly the mean of the
-// paint round it, so a small foe is three or four large shapes and not a scatter of pixels.
-// `Enemy.struck_luma` is the same rule, for the cuts read off the sheet: change both together.
+// `Enemy.struck_shaded` is the same rule: change both together.
 
-// The lumas between the ink and the middle tone, and between the middle and the white: read
-// off each sheet (Enemy.struck_tones), so a dark foe has lights too.
-uniform vec2 steps = vec2(0.2, 0.4);
-uniform vec4 ink : source_color = vec4(0.07, 0.05, 0.09, 1.0);
+// Away from the blow, in the sheet's texels: how deep the shade is, and which side it is on.
+uniform vec2 reach = vec2(6.0, 4.0);
+// The sheet's cell, in texels: the next cell's drawing is no part of this foe.
+uniform vec2 cell = vec2(128.0, 128.0);
+uniform vec4 shade : source_color = vec4(0.4, 0.2, 0.15, 1.0);
 uniform vec4 hot : source_color = vec4(1.0, 0.98, 0.93, 1.0);
-// The middle tone: the value it is lifted to, and the least saturation of a foe that has a hue.
-uniform float mid_value : hint_range(0.0, 1.0) = 0.62;
 
-// How much of a pixel's luma is its neighbors', and how far apart they are read, in texels.
-const float MASS = 0.8;
-const float REACH = 2.0;
+// A line is paint under this share of the light of the paint round it, RIM texels or more in
+// from the outline.
+const float LINE = 0.62;
+const float RIM = 3.0;
+// How far apart the paint round a pixel is read, in texels.
+const float WIDE = 3.0;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
+// The paint at the texel `P` of the sheet, or nothing past the edge of the cell `at` is in.
+// A macro: the engine won't take TEXTURE through a function into another.
+#define PAINT(P) (floor((P) / cell) == floor(at / cell) ? texture(TEXTURE, ((P) + 0.5) * TEXTURE_PIXEL_SIZE) : vec4(0.0))
+
 void fragment() {
-	vec3 c = COLOR.rgb;
 	vec4 own = texture(TEXTURE, UV);
-	float sum = 0.0;
-	float held = 0.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec4 t = texture(TEXTURE, UV + vec2(float(x), float(y)) * REACH * TEXTURE_PIXEL_SIZE);
-			sum += dot(t.rgb, LUMA) * t.a;
-			held += t.a;
+	// The foe's dark rim is its mask in one dark color, and a plain rectangle has no sheet
+	// under it (the engine's own few white texels): both stay as they are.
+	if (1.0 / TEXTURE_PIXEL_SIZE.x > 16.0 && !(dot(own.rgb, LUMA) > 0.99 && dot(COLOR.rgb, LUMA) < 0.5)) {
+		vec2 at = floor(UV / TEXTURE_PIXEL_SIZE);
+		bool dark = PAINT(at + reach).a <= 0.5;
+		bool inner = PAINT(at + vec2(RIM, 0.0)).a > 0.5 && PAINT(at - vec2(RIM, 0.0)).a > 0.5
+			&& PAINT(at + vec2(0.0, RIM)).a > 0.5 && PAINT(at - vec2(0.0, RIM)).a > 0.5;
+		if (!dark && inner) {
+			// Its light here (3x3), and all round it (5x5, WIDE apart): x the sum, y the weight.
+			vec2 near = vec2(0.0);
+			vec2 round_it = vec2(0.0);
+			for (int y = -2; y <= 2; y++) {
+				for (int x = -2; x <= 2; x++) {
+					vec2 d = vec2(float(x), float(y));
+					vec4 t = PAINT(at + d * WIDE);
+					round_it += vec2(dot(t.rgb, LUMA), 1.0) * t.a;
+					if (abs(x) <= 1 && abs(y) <= 1) {
+						t = PAINT(at + d);
+						near += vec2(dot(t.rgb, LUMA), 1.0) * t.a;
+					}
+				}
+			}
+			dark = near.x * round_it.y < round_it.x * near.y * LINE;
 		}
+		COLOR.rgb = dark ? shade.rgb : hot.rgb;
 	}
-	// As a share of its own paint, so a tint laid on the drawing still counts.
-	float mass = held > 0.0 ? sum / held / max(dot(own.rgb, LUMA), 0.004) : 1.0;
-	float g = dot(c, LUMA) * mix(1.0, mass, MASS);
-	float top = max(max(c.r, max(c.g, c.b)), 0.001);
-	vec3 mid = c / top * mid_value;
-	vec3 o = g < steps.x ? mix(ink.rgb, c, 0.35) : (g < steps.y ? mid : hot.rgb);
-	COLOR = vec4(o, COLOR.a);
 }

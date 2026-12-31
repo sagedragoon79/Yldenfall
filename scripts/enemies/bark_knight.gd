@@ -234,7 +234,15 @@ func _draw() -> void:
 	var now := anim_now()
 	var white := flashing() or (state == "windup" and telegraph_pulse())
 	draw_sheet("bark_knight", now[0], now[1], white)
-	if bark > 0 and bark < BARK and not dead:
-		# Pale scars where plates came off.
+	if scarred():
+		# Pale scars where plates came off, on him through a recoil: they stood in the air where
+		# he had been (pass 854).
+		draw_set_transform_matrix(_sheet_transform(Vector2.ZERO))
 		for i in BARK - bark:
-			draw_rect(Rect2(Vector2(-6.0 + i * 6.0 * facing, -48.0 + i * 10.0), Vector2(4, 4)), Color(0.87, 0.74, 0.52, 0.9))
+			draw_rect(Rect2(Vector2(-6.0 + i * 6.0, -48.0 + i * 10.0), Vector2(4, 4)), Color(0.87, 0.74, 0.52, 0.9))
+		draw_set_transform(Vector2.ZERO)
+
+
+## True while his scars are drawn: not in a blow's pop, which is two tones and no more (12.279).
+func scarred() -> bool:
+	return bark > 0 and bark < BARK and not dead and not struck_drawn()

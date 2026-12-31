@@ -83,12 +83,20 @@ const CHIP_DARK := 0.3
 const CHIP_TOP := 6
 static var _chip_colors := {}
 ## The white pop is an impact frame (bible 12.261, pass 838). Half a coat of flat white, held
-## for the whole arc, left a pale lump beside a pale arc. A foe drawn from a sheet goes to
-## three hard tones of its own paint instead: ink, its own hue, white (shaders/struck.gdshader).
-## Of its resting frame's opaque pixels (`struck_frame`), `STRUCK_INK` go to ink and those past `STRUCK_HOT` to
-## white, whatever the foe's own key, so a dark foe is struck as bright as a pale one.
-const STRUCK_INK := 0.34
-const STRUCK_HOT := 0.64
+## for the whole arc, left a pale lump beside a pale arc. Since pass 854 (12.279) a foe drawn from
+## a sheet is a silhouette lit by the blow (shaders/struck.gdshader), in two tones: white, and one
+## shade of its own hue on the side away from the blow and along its deepest lines. The shade is
+## `STRUCK_DEPTH` of the foe's size deep, in texels, within `STRUCK_DEEP`, and `STRUCK_DROP` of
+## that from below.
+const STRUCK_DEPTH := 0.14
+const STRUCK_DEEP := Vector2(3.0, 16.0)
+const STRUCK_DROP := 0.6
+## The shade's value: the foe's hue at this, over a little of the outline's near-black.
+const STRUCK_SHADE := 0.34
+## A line in the pop: paint under this share of the light round it, this far in from the
+## outline. LINE and RIM in the shader.
+const STRUCK_LINE := 0.62
+const STRUCK_RIM := 3
 static var _struck_materials := {}
 ## False for a foe whose resting material hides part of it, which the pop would show (the
 ## Drowned Warden under his water): it pops in the plain white coat.
@@ -530,7 +538,7 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	d.setup("hit")
 	get_parent().add_child(d)
 	d.global_position = center()
-	chips = HitChips.spawn(get_parent(), center(), dir, chip_colors())
+	chips = HitChips.spawn(get_parent(), center(), dir, chip_colors(), body_size * 0.5)
 	if hp <= 0:
 		die()
 		return
@@ -1315,7 +1323,7 @@ func _sheet_transform(offset: Vector2) -> Transform2D:
 ## flash, the tell's tint with no blow behind it. `k` scales its alpha (a foe
 ## half seen). Call it once per drawing, whether `white` or not.
 ##
-## A drawing that names its `sheet` pops in that sheet's three tones (12.261) and wears no
+## A drawing that names its `sheet` pops in that sheet's own cut (12.279) and wears no
 ## overlay through the pop: the alpha is 0, and the material does the work.
 func flash_overlay(white: bool, k := 1.0, sheet := "") -> Color:
 	var soft := _flash_is_soft()
@@ -1326,7 +1334,7 @@ func flash_overlay(white: bool, k := 1.0, sheet := "") -> Color:
 	_tell_drawn = white and _flash <= 0.0
 	var pops := white and not _tell_drawn and not soft and not dead and sheet != "" and pops_in_tones
 	if pops:
-		_struck_worn = struck_material(sheet)
+		_struck_worn = struck_material(sheet, struck_side() * facing)
 		material = _struck_worn
 	elif struck_drawn():
 		material = _rest_material
@@ -1339,38 +1347,57 @@ func flash_overlay(white: bool, k := 1.0, sheet := "") -> Color:
 	return Color(SOFT_TINT if soft else Color.WHITE, _sheet_white_alpha * k)
 
 
-## True while this foe is drawn in the three tones of a blow's pop (12.261).
+## True while this foe is drawn as a blow's pop (12.261, 12.279).
 func struck_drawn() -> bool:
 	return _struck_worn != null and material == _struck_worn
 
 
-## The pop's material for `sheet`, one for every foe drawn from it.
-static func struck_material(sheet: String) -> ShaderMaterial:
-	if not _struck_materials.has(sheet):
+## The pop's material for `sheet`, one for every foe drawn from it and struck on the same side
+## of its own drawing: `side` is 1 for its front, -1 for its back.
+static func struck_material(sheet: String, side := 1) -> ShaderMaterial:
+	var key := "%s:%d" % [sheet, side]
+	if not _struck_materials.has(key):
+		var cut := struck_cut(sheet)
 		var m := ShaderMaterial.new()
 		m.shader = STRUCK_SHADER
-		m.set_shader_parameter("steps", struck_tones(sheet))
-		_struck_materials[sheet] = m
-	return _struck_materials[sheet]
+		m.set_shader_parameter("reach", Vector2(-side * cut.depth, roundf(cut.depth * STRUCK_DROP)))
+		m.set_shader_parameter("cell", Sheet.get_sheet(sheet).cell)
+		m.set_shader_parameter("shade", cut.shade)
+		_struck_materials[key] = m
+	return _struck_materials[key]
 
 
-## The luma the pop cuts a pixel by: mostly the mean of the paint round it, so the tones fall
-## in broad masses. The rule of shaders/struck.gdshader (MASS, REACH): change both together.
-static func struck_luma(img: Image, x: int, y: int) -> float:
+## The mean luma of the paint round a pixel of `img` (one cell): `around` steps each way, `apart`
+## pixels apart.
+static func struck_mean(img: Image, x: int, y: int, around: int, apart: int) -> float:
 	var sum := 0.0
 	var held := 0.0
-	for dy: int in [-2, 0, 2]:
-		for dx: int in [-2, 0, 2]:
-			if x + dx < 0 or y + dy < 0 or x + dx >= img.get_width() or y + dy >= img.get_height():
-				continue
-			var c := img.get_pixel(x + dx, y + dy)
+	for dy in range(-around, around + 1):
+		for dx in range(-around, around + 1):
+			var c := _struck_paint(img, x + dx * apart, y + dy * apart)
 			sum += FoeLight.luma(c) * c.a
 			held += c.a
-	var own := FoeLight.luma(img.get_pixel(x, y))
-	return own if held <= 0.0 else lerpf(own, sum / held, 0.8)
+	return sum / held if held > 0.0 else 0.0
 
 
-## The frame `sheet`'s cuts are read off: the first of the pose it rests in. The sheet's first
+static func _struck_paint(img: Image, x: int, y: int) -> Color:
+	if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+		return Color(0, 0, 0, 0)
+	return img.get_pixel(x, y)
+
+
+## True where a pixel of `img` (one cell) pops in the foe's shade and not in white, with the
+## shade `reach` deep. The rule of shaders/struck.gdshader: change both together.
+static func struck_shaded(img: Image, x: int, y: int, reach: Vector2) -> bool:
+	if _struck_paint(img, x + int(reach.x), y + int(reach.y)).a <= 0.5:
+		return true
+	for step: Vector2 in RIM_STEPS:
+		if _struck_paint(img, x + int(step.x) * STRUCK_RIM, y + int(step.y) * STRUCK_RIM).a <= 0.5:
+			return false
+	return struck_mean(img, x, y, 1, 1) < struck_mean(img, x, y, 2, 3) * STRUCK_LINE
+
+
+## The frame `sheet`'s cut is read off: the first of the pose it rests in. The sheet's first
 ## cell will not do: the Drowned Dwarf's is the splash he rises from (12.269).
 static func struck_frame(sheet: String) -> Rect2i:
 	for anim: String in ["idle", "walk", "fly", "drift", "swim"]:
@@ -1379,22 +1406,36 @@ static func struck_frame(sheet: String) -> Rect2i:
 	return Rect2i(Vector2i.ZERO, Vector2i(Sheet.get_sheet(sheet).cell as Vector2))
 
 
-## The two lumas `sheet` is cut at for the pop: its resting frame's opaque pixels, in order of
-## luma, at `STRUCK_INK` and at `STRUCK_HOT` of the way up.
-static func struck_tones(sheet: String) -> Vector2:
-	var s := Sheet.get_sheet(sheet)
-	var img := (s.tex as Texture2D).get_image().get_region(struck_frame(sheet))
-	if img.is_compressed():
-		img.decompress()
-	var lumas: Array[float] = []
+## How `sheet` is cut for the pop, read off its resting frame: `depth`, how deep its shade
+## is, and `shade`, the hue it has most of, dark.
+static func struck_cut(sheet: String) -> Dictionary:
+	var whole := (Sheet.get_sheet(sheet).tex as Texture2D).get_image()
+	if whole.is_compressed():
+		whole.decompress()
+	var img := whole.get_region(struck_frame(sheet))
+	# Twelve hues, each the sum of its paint, weighed by how strong a color it is.
+	var hues := PackedVector3Array()
+	hues.resize(12)
+	var weights := PackedFloat32Array()
+	weights.resize(12)
 	for y in range(0, img.get_height(), 2):
 		for x in range(0, img.get_width(), 2):
 			var c := img.get_pixel(x, y)
-			if c.a > 0.5:
-				lumas.append(struck_luma(img, x, y))
-	if lumas.is_empty():
-		return Vector2(0.2, 0.4)
-	lumas.sort()
-	# Just past it: a sheet holds few tones, and the one it stands on is ink too.
-	var ink := lumas[int(lumas.size() * STRUCK_INK)] + 0.004
-	return Vector2(ink, maxf(lumas[int(lumas.size() * STRUCK_HOT)], ink + 0.02))
+			if c.a <= 0.5:
+				continue
+			var w := c.s * c.v
+			var h := int(c.h * 12.0 + 0.5) % 12
+			hues[h] += Vector3(c.r, c.g, c.b) * w
+			weights[h] += w
+	var best := 0
+	for i in 12:
+		if weights[i] > weights[best]:
+			best = i
+	var hue := hues[best] / maxf(weights[best], 0.001)
+	hue = hue / maxf(maxf(hue.x, maxf(hue.y, hue.z)), 0.01) * STRUCK_SHADE
+	hue += Vector3(HIT_RIM_COLOR.r, HIT_RIM_COLOR.g, HIT_RIM_COLOR.b) * 0.25
+	var used := img.get_used_rect().size
+	return {
+		"depth": roundf(clampf(sqrt(float(used.x * used.y)) * STRUCK_DEPTH, STRUCK_DEEP.x, STRUCK_DEEP.y)),
+		"shade": Color(hue.x, hue.y, hue.z),
+	}

@@ -83,7 +83,8 @@ const HOT_WIDE := 0.5
 ## The flare where the blade bites (pass 848): FLARE spikes stand across the blow at the
 ## foe's near edge (FLARE_AHEAD past the contact), [radians off the blow, length], under the foe
 ## and the arc, so only their points show round its edge: a star of its own is 12.239's fault.
-const FLARE := [[-1.2, 30.0], [-1.75, 19.0], [1.4, 17.0]]
+## Since pass 854 (12.279) none leans back: a point on the hero's side of the arc read as a flame.
+const FLARE := [[-1.2, 28.0], [1.3, 17.0]]
 const FLARE_AHEAD := 9.0
 const FLARE_WIDTH := 7.0
 const BURST_CORE := Color("ffb13a")
@@ -112,6 +113,9 @@ var dir := Vector2.RIGHT
 var size := 1.0
 ## How far the burst reaches for the struck foe, BURST_FIT_MIN to 1 (fit_for).
 var fit := 1.0
+## How deep the struck foe is along the blow, in world px (0 when not given). The burst starts
+## past it, so no amber shows between its legs (pass 854, bible 12.279).
+var through := 0.0
 var _life := LIFE
 var _angles: Array[float] = []
 ## The sheet being played ({} for the code look): frames, pivot, fps.
@@ -155,12 +159,14 @@ static func load_sheet(base: String) -> Dictionary:
 
 
 ## Adds a spark to `parent` at global `at`, its rays thrown along `swing_dir`.
-## `foe_height` is the struck foe's height in world px (0 for one of full size).
-static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0, foe_height := 0.0) -> HitSpark:
+## `foe_height` is the struck foe's height in world px (0 for one of full size), and `foe_depth`
+## its size along the blow.
+static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0, foe_height := 0.0, foe_depth := 0.0) -> HitSpark:
 	var s := HitSpark.new()
 	s.dir = swing_dir.normalized() if swing_dir != Vector2.ZERO else Vector2.RIGHT
 	s.size = scale_by
 	s.fit = fit_for(foe_height)
+	s.through = foe_depth
 	parent.add_child(s)
 	s.global_position = at
 	return s
@@ -256,7 +262,7 @@ func burst_rays() -> Array:
 	if k <= 0.0:
 		return out
 	var push := (1.0 - k) * 8.0
-	var root := dir * BURST_AHEAD * fit * size
+	var root := dir * maxf(BURST_AHEAD * fit * size, through - BURST_INNER * size)
 	for i in BURST_RAYS:
 		var v := dir.rotated(lerpf(-BURST_SPREAD, BURST_SPREAD, float(i) / (BURST_RAYS - 1)))
 		var reach := BURST_REACH * fit * (1.0 if i % 2 == 1 else BURST_SHORT)
