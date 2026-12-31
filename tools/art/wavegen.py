@@ -9,8 +9,8 @@ back trails behind it, and only the lip and loose spray reach past its front.
 
 It also paints the wave's mark (bible 12.231), the low run of foam that shows where the wave will go:
 wave_mark.png lies along the water and the stone, wave_mark_climb.png goes up the face of a step.
-wave_veil.png is the curtain of spray that stands behind it (bible 12.285): its crest is as high as the
-wave, and it fills from the water up through the tell.
+wave_veil.png is the crest that stands behind it, as high as the wave (bible 12.285), over open air
+(12.286). It is the tell's gold, never the water's own colors, and burns up as the wave gathers (12.287).
 
 Run from the repository's root: python3 tools/art/wavegen.py [--sheet OUT.png]   (3x, to look at)"""
 import sys
@@ -265,6 +265,12 @@ VEIL_LONG, VEIL_TALL, CREST = 512, 88, 40
 LIPS = [(58, 58), (104, 46), (196, 92), (246, 50), (330, 84), (372, 42), (452, 80), (512, 60)]
 
 
+# The tell's gold (Enemy.TELL_TINT, the rim his trident wears), what it burns up to, and its dark underside.
+GOLD, HOT, GOLD_DARK = (np.array(c) for c in ((255, 209, 97), (255, 234, 146), (150, 92, 30)))
+# How far a lip's barb is thrown ahead of it, and how far it falls, in art pixels and world pixels.
+BARB, BARB_FALL = 17, 2.6
+
+
 # How many flecks of spray fly under its crest, along the whole length, once they have risen to it.
 FLECKS = 150
 
@@ -272,6 +278,7 @@ FLECKS = 150
 def veil(g):
     """The room the wave will fill, grown to step `g`. Its crest is whole and bright at every step."""
     k = g / (GROWS - 1)
+    lit = GOLD + (HOT - GOLD) * k
     ys, xs = np.mgrid[0:VEIL_TALL, 0:VEIL_LONG]
     Y = (VEIL_TALL - ys - 0.5) / D
     n = lambda x, cells, row, seed: noise(x * cells / VEIL_LONG, row, cells, seed)
@@ -282,7 +289,7 @@ def veil(g):
         for at, long in LIPS:
             back = (at - x) % VEIL_LONG
             if back < long:
-                top[x] = CREST - 4.6 * (back / long) ** 0.5
+                top[x] = CREST - 5.8 * (back / long) ** 0.62
     top = top[None, :] - 1.1 * n(xs, 60, flat + 1.5, 51)
     depth = top - Y
     # Under the crest there is air: what stands behind it shows through whole, so the warning is never
@@ -305,21 +312,23 @@ def veil(g):
             at = (x - back) % VEIL_LONG
             if body[row, at]:
                 gone = back / long
-                rgb[row, at] = FOAM if gone < 0.3 else LIGHT
+                rgb[row, at] = lit if gone < 0.3 else GOLD
                 alpha[row, at] = int((230 if front else 150) * (1 - gone) ** 0.8)
-    # The crest: a closed rim of foam, thickest at each lip, whose point hangs forward.
+    # The crest: a closed rim of gold, thickest at each lip and heavier as the wave gathers. Each lip
+    # throws a barb ahead of it, which says which way the wave will go.
     near_lip = np.zeros(VEIL_LONG)
     for x in range(VEIL_LONG):
         near_lip[x] = max(np.clip(1 - ((at - x) % VEIL_LONG) / 26, 0, 1) for at, long in LIPS)
     torn = n(xs, 90, flat + 4.5, 55)
-    rim = 1.0 + near_lip[None, :] * (1.2 + 3.0 * torn)
+    rim = 1.0 + 0.5 * k + near_lip[None, :] * (1.2 + 2.4 * torn + 0.8 * k)
     crest = body & (depth < rim)
     for at, long in LIPS:
-        for i in range(9):
-            hang = (xs == (at + 1 + i) % VEIL_LONG) & (Y < CREST - 1 - i * 0.42) & (Y > CREST - 3.6 - i * 0.5 + 0.12 * i)
-            crest |= hang
+        for i in range(BARB):
+            out = i / (BARB - 1)
+            high = CREST - BARB_FALL * out * out
+            crest |= (xs == (at + 1 + i) % VEIL_LONG) & (Y < high) & (Y > high - 0.5 - 2.6 * (1 - out) ** 1.3)
         # The drop from the lip to the next back, so the rim never breaks.
-        crest |= ((xs == at % VEIL_LONG) | (xs == (at + 1) % VEIL_LONG)) & (Y < CREST - 1) & (Y > CREST - 6)
+        crest |= ((xs == at % VEIL_LONG) | (xs == (at + 1) % VEIL_LONG)) & (Y < CREST - 1) & (Y > CREST - 7)
     # Loose drops off the lips, over the crest and ahead of it.
     rng = np.random.default_rng(58)
     for at, long in LIPS:
@@ -329,9 +338,10 @@ def veil(g):
             if 0 <= row < VEIL_TALL and not body[row, x]:
                 crest[row, x] = True
     under = np.roll(crest, 1, 0) & ~crest & body
-    rgb[crest] = FOAM
+    rgb[crest] = lit
     alpha = np.where(crest, 255, alpha)
-    rgb[under] = LIGHT
+    # A dark seam holds it off pale stone.
+    rgb[under] = GOLD_DARK
     alpha = np.where(under, 190, alpha)
     return np.dstack([rgb, alpha]).astype(np.uint8)
 

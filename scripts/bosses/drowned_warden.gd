@@ -68,7 +68,8 @@ const SECOND_WAVE := 0.6
 const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
 const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
 ## The crest behind the mark (pass 860, design bible 12.285): the room the wave will fill, a row for each
-## step its spray has risen by, its foot on the ground and its crest at TidalWave.HEIGHT.
+## step its spray has risen by, its foot on the ground and its crest at TidalWave.HEIGHT. It is the tell's
+## gold, so it is never taken for water, and its lips point the way the wave goes (pass 862, 12.287).
 const VEIL: Texture2D = preload("res://assets/vfx/wave_veil.png")
 const VEIL_COLUMN := 2.0
 ## How fast the veil's breakers run out from him: the wave's own speed.
@@ -1033,7 +1034,7 @@ func veil_foot(s: float) -> float:
 
 ## The room the wave will take (pass 860, design bible 12.285): a torn crest along the whole run,
 ## exactly as high as the wave from the tell's first frame, with open air under it so it is never
-## taken for the wave (pass 861, 12.286). Flecks of spray rise to it as the time goes, its breakers
+## taken for the wave (pass 861, 12.286), in the gold his trident wears (pass 862, 12.287). Flecks of spray rise to it as the time goes, its breakers
 ## run the way the wave will, and under open water a line lies at the depth a dive must pass. It
 ## stands behind the hero.
 func _draw_veil() -> void:
