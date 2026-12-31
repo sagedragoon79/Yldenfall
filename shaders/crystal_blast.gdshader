@@ -5,6 +5,13 @@ render_mode unshaded;
 // past `radius`: what is lit is what hurts.
 
 const float ART = 0.5;
+// How thick its edge is as a tell begins, and how much it thickens as it nears.
+const float RIM = 1.0;
+const float RIM_GROWS = 1.0;
+// How much deeper its deepest facet is than its shallowest.
+const float FACET = 1.6;
+// The share of the way out its light stands as the tell begins.
+const float FILL_FROM = 0.4;
 
 uniform float radius = 56.0;
 // How far through the tell, 0 to 1.
@@ -61,37 +68,34 @@ void fragment() {
 		float id = mod(floor(tooth), n);
 		float across = abs(fract(tooth) - 0.5) * 2.0;
 		if (burn < 0.0) {
-			// The air it will fill, thickest at its skin.
-			float s = r / radius;
-			lay(c, MID, floor(s * s * 3.0 + dither) * (0.03 + 0.06 * k));
-			// Its skin freezes over: splinters of glass grow inward from it, a few at first and
-			// all of them as it goes off.
-			float here = around(turn, 9.0, 3.0) * 0.6 + chance(id + 20.0) * 0.4;
-			if (here > 0.72 - 0.8 * k) {
-				float tall = (2.0 + radius * 0.19 * chance(id + 60.0)) * (0.35 + 0.65 * k);
-				float in_from = (radius - r) / tall;
-				if (in_from < 1.0 && across < 1.0 - in_from) {
-					bool lit = fract(tooth) < 0.5;
-					lay(c, lit ? (k > 0.55 ? BRIGHT : PALE) : MID, 0.5 + 0.45 * k);
-				}
-				if (radius - r < 0.8 + 1.6 * around(turn, 17.0, 41.0)) {
-					lay(c, k > 0.55 ? BRIGHT : PALE, 0.6 + 0.4 * k);
-				}
+			// How far it will reach, closed and bright from the first frame to the last, along the
+			// ground too, on a dark seam so nothing behind swallows it.
+			float edge = min(radius - r, ground - q.y);
+			// It is cut glass: whole at its outer side, and its facets differ in depth on the inner one.
+			float facet = floor(turn * floor(radius * 0.4));
+			float rim = RIM + RIM_GROWS * k + (r > radius - 6.0 ? FACET * chance(facet + 9.0) : 0.0);
+			// Light wells up from the middle to meet it: when it is full, it goes off.
+			float front = radius * mix(FILL_FROM, 1.0, k);
+			// Glass at the front of it, in splinters that point the way it is going.
+			float tall = radius * 0.13 * chance(id + 60.0) * (1.0 - k * 0.5);
+			if (r < front) {
+				float s = r / front;
+				lay(c, MID, 0.14 + 0.12 * k + floor(s * s * 3.0 + dither) * 0.05);
 			}
-			// Light drawn in to the middle, in short strokes.
-			float lanes = floor(4.0 + radius * 0.16);
-			float lane = floor(turn * lanes);
-			float pull = fract(chance(lane + 7.0) + clock * 2.4);
-			float d = r - radius * (0.95 - 0.55 * pull);
-			float side = (fract(turn * lanes) - 0.2 - 0.6 * chance(lane + 50.0)) / lanes * TAU * r;
-			if (abs(d) < radius * (0.04 + 0.05 * k) && abs(side) < 0.6) {
-				lay(c, d < 0.0 ? BRIGHT : MID, (0.35 + 0.5 * k) * (1.0 - 0.4 * pull));
+			if (r < front + tall * (1.0 - across) && r > front - 1.0) {
+				lay(c, fract(tooth) < 0.5 ? PALE : MID, 0.55 + 0.3 * k);
+			}
+			if (edge < rim + 1.0) {
+				lay(c, NIGHT, 0.9);
+			}
+			if (edge < rim) {
+				c = vec4(k > 0.7 || edge < RIM ? HOT : (chance(facet + 70.0) > 0.4 ? BRIGHT : PALE), 1.0);
 			}
 		} else {
-			// The burst: a hard front that runs out to the edge and is torn behind. It is hollow, so
-			// what burst is seen through it, on the frame a hit holds too.
-			float gone = 1.0 - burn;
-			float front = radius * min(1.0, 0.7 + 1.2 * gone);
+			// The burst: the full shell goes hard and tears open from the inside. It stands at the
+			// edge from its first frame, the one that harms and that a hit holds, and it is hollow,
+			// so what burst is seen through it.
+			float front = radius;
 			float torn = around(turn, 23.0, 5.0);
 			float deep = radius * 0.3 * (0.25 + 0.65 * torn) * (0.35 + 0.65 * burn);
 			float back = front - r;

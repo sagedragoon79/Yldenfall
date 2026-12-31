@@ -401,6 +401,34 @@ func test_the_burst_is_seen_as_far_as_it_blasts_and_when() -> void:
 	h.phase = 1
 
 
+## Pass 859 (design bible 12.284): the edge of the burst is closed and bright all through its tell.
+## Headless games draw nothing, so the shader's own lines are read.
+func test_the_bursts_edge_is_closed_and_bright_from_the_first_frame() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
+	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
+	var fire := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 1)
+	var number := func(what: String) -> float: return src.get_slice("const float %s = " % what, 1).get_slice(";", 0).to_float()
+	check(number.call("RIM") >= 1.0, "the rim is at least two of the sprites' pixels thick from the first frame")
+	check(number.call("RIM_GROWS") > 0.0, "and thickens as the burst nears")
+	check(tell.contains("float edge = min(radius - r, ground - q.y);"), "it runs round the ball and along the ground")
+	# The rim is the last thing laid, opaque, and asks nothing but how near the edge a pixel is.
+	var rim := tell.get_slice("if (edge < rim) {", 1).get_slice("}", 0)
+	check(tell.count("if (edge < rim) {") == 1 and rim.contains(", 1.0);") and rim.contains("HOT") and rim.contains("BRIGHT"), "the rim is whole and in the two brightest tones")
+	check(tell.contains("\n\t\t\tif (edge < rim) {"), "with no gap in it at any point of the tell")
+	# The light inside starts well short of the edge and meets it as the shell goes off.
+	check(number.call("FILL_FROM") <= 0.5 and tell.contains("radius * mix(FILL_FROM, 1.0, k)"), "the light inside reaches the edge as it bursts")
+	check(fire.contains("float front = radius;"), "and the burst stands at that same edge from the frame that harms")
+
+
+func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/bosses/everbloom_heart.gd").replace("\r\n", "\n")
+	var drawn := src.get_slice("\nfunc _draw_burst_mark() -> void:", 1).get_slice("\n\n\n", 0)
+	check(drawn.contains("TellMark.ground("), "the ground it blasts is still marked")
+	check(not drawn.contains("TellStuff.dress(") and not drawn.contains("TellStuff.strew("), "with no glass standing along it")
+	check(EvilHeart.BURST_MARK_TALL <= TellStuff.END_TALL * 0.5, "and low glass at its ends")
+	check(not drawn.contains("CRYSTAL_LIGHT"), "in a deeper tone than the shell's edge")
+
+
 func test_a_seed_wears_the_same_shell_and_takes_it_along() -> void:
 	var s := await _world()
 	var w: World = s[0]
