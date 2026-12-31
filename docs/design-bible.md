@@ -1528,7 +1528,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     of its life cut away frees one of the springs' stolen lights (`HeartLight`, three withered buds hung from the vault): the
     bud opens and the light pours down to the floor (12.282), the player regains a quarter of their health, and the
     roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), its
-    shell freezing over (12.282) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
+    shell filling with light (12.284) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
     stopping time while it is bound is time to cut. Beaten, it dies for good ("The Heart of the Bloom Dies",
     `boss:everbloom`, 1 skill point) and every light goes home. Deviation: the bible had each strike restore a
     spring; as built it is each third, so the restoration lands as a beat rather than a trickle. The ending and
@@ -5679,7 +5679,7 @@ The rule: what you can stand on is told by its light, and what it is by its outl
 
 Judged by eye at 1x beside the frame from before, in six of the zone's rooms (`shots/pass-856-veins.png`). `tests/test_grown_shelf.gd`, and `test_an_evercrown_shelf_is_a_whole_shape_with_a_pale_level_tread` and `test_the_shipped_evercrown_shelves_are_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.282 The Heart's light is painted, and only a blow is bright (pass 857)
+### 12.282 The Heart's light is painted, and only a blow is bright (pass 857) (the shell's tell is a closed rim that fills since pass 859, 12.284)
 
 The pass 856 grade named the Heart's fight the weakest frame: "beams like plain translucent columns under flat circles", "a hairline ring", and nothing to say what strikes first. The columns were no beams. They were the springs' freed lights, which harm nobody, drawn brighter than the blow beside them. The burst's tell blanked the body white every other sixteenth of a second, and when the burst went off nothing was drawn at all.
 
@@ -5717,6 +5717,23 @@ The rule: a hit is told apart from what it hits, and it says what that was made 
 - **Not done here.** Foes drawn in code have no sheet to measure, so their force stays amber. No damage, reach, timing, knockback or hit-stop changed.
 
 Judged by eye at 1x and 2x in the hit frames of all seven zones that have one, and on a slug, a crystal dwarf and a sap spitter (`shots/pass-858-hit-materials.png`). `tests/test_hit_stuff.gd`.
+
+### 12.284 A blast shows its whole edge from the first frame (pass 859)
+
+The pass 858 grade: the Heart's burst has a danger radius that is "too faint", and the pale glass along the floor competes with it. The shell of 12.282 froze over in patches, so for most of the tell only a few splinters stood at the edge, and the brightest thing on screen was the ground mark's teeth. When it burst, the front jumped back to 70% of its reach on the very frame that harms, which hit-stop holds.
+
+- **The rim is closed and opaque from the first frame to the last** (`shaders/crystal_blast.gdshader`), round the ball and along the ground, on a dark seam. It is cut glass: whole at its outer side, with facets of unequal depth inside, and it thickens and goes to the hottest tone near the end.
+- **The time left is how far the light has to go.** Light wells up from the middle behind a front of splinters. When it meets the rim, the shell bursts.
+- **The burst stands at that same edge** from the frame that harms, then tears open from the inside.
+- **The ground mark stands back.** Its line and its width are as they were (8.9). The glass between its ends is gone, the glass at its ends is under half as tall (`BURST_MARK_TALL` 8), and it is a tone deeper.
+- **A crystal seed has all of this too**, since it wears the same shell.
+
+The rule: where a blow lands is shown whole and at once, and only the time left is drawn as change. One mark leads, and any other that tells of the same blow is quieter.
+
+- **Tried and left.** A rim of one even thickness: it read as a ring drawn by a tool.
+- **Not done here.** The Heart's body, which waits for Sean's pick of the core's base (12.277). No damage, reach, tell or timing changed.
+
+Judged by eye at 1x and 2x, through the tell and the burst, on the Heart and on its seeds (`shots/pass-859-burst-edge.png`). `tests/test_heart_arena.gd`.
 
 ## 13. Asset Production Plan
 

@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, a shell of glass freezing over round it for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, a bright closed shell of glass standing round it and filling with light for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1177,7 +1177,7 @@
       },
       {
         "name": "Seeds",
-        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in a shell of glass splinters as wide as its burst.",
+        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in a closed shell of glass as wide as its burst that fills with light as it nears.",
         "effect": "Each bursts in a 30 px ring for 10, unparryable.",
         "counter": "Crack a seed with one slash or a pogo, or step clear of all three."
       },
@@ -1189,9 +1189,9 @@
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "For the last 0.5 s the root holds it, splinters of glass freeze inward from a shell as wide as the blast, and its cracks fill with light.",
+        "tell": "For the last 0.5 s the root holds it, a closed shell of glass stands exactly as wide as the blast, light wells up inside to meet it, and its cracks fill with light.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
-        "counter": "Stop cutting and step back when the shell starts to freeze."
+        "counter": "Stop cutting and step back out of the shell as soon as it shows."
       },
       {
         "name": "The Tree's root (ally)",

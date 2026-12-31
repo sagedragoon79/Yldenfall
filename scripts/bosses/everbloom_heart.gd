@@ -54,6 +54,9 @@ const BURST_TELL := 0.5
 const BURST_RADIUS := 56.0
 const BURST_DAMAGE := 14
 const BURST_MARK_DROP := 240.0
+## How tall the glass at the mark's ends stands: low, and with none between them, so the
+## shell's own edge says how far the blast reaches (pass 859).
+const BURST_MARK_TALL := 8.0
 ## How long the burst is seen (CrystalBlast). The harm is its first frame's.
 const BURST_FIRE := 0.3
 ## How much of the player's health a freed light gives back.
@@ -583,5 +586,6 @@ func _draw_burst_mark() -> void:
 		return
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
-	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL_LIGHT, k)
-	TellStuff.dress(self, TellStuff.CRYSTAL, o.x, o.y, burst_mark.size.x, CRYSTAL_LIGHT, k, state_time)
+	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL, k)
+	for side: float in [1.0, -1.0]:
+		TellStuff.end(self, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, CRYSTAL, k)
