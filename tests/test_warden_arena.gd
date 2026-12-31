@@ -794,7 +794,6 @@ func test_the_waves_mark_is_one_run_on_what_it_will_climb() -> void:
 		await frames(2)
 		b.global_position.x = 27.0 * Room.TILE + 5.0
 		b.set_state("wave_tell")
-		b._measure_wave()
 		var runs := b._wave_runs
 		var run := b.wave_run()
 		var dir := float(run[1])
@@ -984,3 +983,89 @@ func test_the_waves_veil_stands_behind_the_hero() -> void:
 	check(b.dives_at(17 * Room.TILE + 8.0) and b.dives_at(30 * Room.TILE + 8.0), "the open pool is dived")
 	check(not b.dives_at(cell_feet(21, 19).x) and not b.dives_at(cell_feet(37, 19).x), "an island is not")
 	check(not b.dives_at(cell_feet(11, 17).x) and not b.dives_at(cell_feet(50, 14).x), "nor a step or a ledge")
+
+
+## Under its crest the veil is open air (pass 861, design bible 12.286): a few thin flecks, never a
+## body of water, so the warning is not taken for the wave. The wave itself is filled.
+func test_the_waves_veil_is_never_taken_for_the_wave() -> void:
+	var img := _veil_image()
+	var tall := img.get_height() / DrownedWarden.MARK_GROWS
+	# From the ground to where the lowest stretch of the crest hangs.
+	var under := int((TidalWave.HEIGHT - 9.0) / TellStuff.ART)
+	for g in DrownedWarden.MARK_GROWS:
+		var inked := 0
+		var thick := 0
+		for x in img.get_width():
+			var run := 0
+			for y in range(tall - under, tall):
+				run = run + 1 if img.get_pixel(x, g * tall + y).a > 0.05 else 0
+				inked += 1 if run > 0 else 0
+				thick = maxi(thick, run)
+		var share := float(inked) / (img.get_width() * under)
+		check(share < 0.08, "row %d: what stands behind it shows through (%.1f%% inked)" % [g, share * 100.0])
+		check(thick <= 5, "row %d: no fleck is a body of water (%d px)" % [g, thick])
+	var wave := _wave_sheet()
+	var solid := 0
+	var high := int((TidalWave.HEIGHT - 9.0) * TidalWave.DENSITY)
+	for y in high:
+		solid += 1 if wave.get_pixel(int(TidalWave.FOOT.x), int(TidalWave.FOOT.y) - 1 - y).a > 0.9 else 0
+	check(solid > high / 2, "and the wave is filled (%d of %d)" % [solid, high])
+
+
+## The third phase's second wave is told too (pass 861): its run is set and marked as the first is
+## raised, and it comes from there though the hero has crossed the pool since.
+func test_the_second_wave_comes_the_way_it_was_marked() -> void:
+	check(DrownedWarden.SECOND_WAVE >= Enemy.MIN_TELEGRAPH, "its mark is up as long as any tell must be")
+	for side: Array in [[Vector2i(6, 14), Vector2i(57, 14), -1.0], [Vector2i(57, 14), Vector2i(6, 14), 1.0]]:
+		var s := await _world()
+		var p: Player = s[0].player
+		var b: DrownedWarden = s[1]
+		var stood: Vector2i = side[0]
+		var crossed: Vector2i = side[1]
+		var dir: float = side[2]
+		b.phase = 3
+		p.teleport(cell_feet(stood.x, stood.y))
+		await frames(2)
+		b.set_state("wave_tell")
+		await _until(func() -> bool: return b.state == "wave", 90)
+		var run := b.wave_run()
+		if not check(not run.is_empty(), "it is marked the frame the first is raised"):
+			continue
+		check(float(run[1]) == dir, "toward the side he is on (%s)" % [run])
+		check_near(float(run[0]), (b.lane.y if dir < 0.0 else b.lane.x) + dir * 30.0, 0.5, "from the pool's other end")
+		check(b.wave_told() < 0.1, "its spray starts low (%.2f)" % b.wave_told())
+		var first := _waves_in(s[0])
+		p.teleport(cell_feet(crossed.x, crossed.y))
+		var waited := 0
+		while b.second_told() and waited < 120:
+			await frames(1)
+			waited += 1
+		check(waited >= int(Enemy.MIN_TELEGRAPH * 60.0), "it waits out its mark (%d frames)" % waited)
+		var late: Array = _waves_in(s[0]).filter(func(t: TidalWave) -> bool: return not first.has(t))
+		if check(late.size() == 1, "one more wave comes (%d)" % late.size()):
+			var t: TidalWave = late[0]
+			check(t.dir == dir, "the way it was marked")
+			check_near(t.global_position.x, float(run[0]), 10.0, "from where the mark began")
+		check(b.wave_run().is_empty(), "and the mark is gone as it moves")
+
+
+## Only the third phase marks a second wave, and one that is called off takes its mark with it.
+func test_no_mark_stands_for_a_wave_that_will_not_come() -> void:
+	for phase in [2, 3]:
+		var s := await _world()
+		var b: DrownedWarden = s[1]
+		b.phase = phase
+		(s[0].player as Player).teleport(cell_feet(6, 14))
+		await frames(2)
+		b.set_state("wave_tell")
+		await _until(func() -> bool: return b.state == "wave", 90)
+		check(b.wave_run().is_empty() == (phase == 2), "phase %d: marked only where one follows" % phase)
+		var before := _waves_in(s[0]).size()
+		b.stagger()
+		check(b.wave_run().is_empty(), "phase %d: reeling, he has nothing marked" % phase)
+		await frames(45)
+		check(_waves_in(s[0]).size() <= before, "phase %d: and none comes" % phase)
+
+
+func _waves_in(w: World) -> Array:
+	return w.room.get_children().filter(func(c: Node) -> bool: return c is TidalWave)
