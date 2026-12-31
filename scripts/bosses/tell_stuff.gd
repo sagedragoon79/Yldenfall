@@ -3,7 +3,7 @@ class_name TellStuff
 ## line of light that says exactly how wide a blow lands, and it is the same for all of
 ## them. What stands at the line's ends, breaks up along it and flies to it from the
 ## guardian is that guardian's own: crystal splits the floor for Thane Vorrund, feathers
-## come down ahead of Skyrend, the Gloamweaver's silk is slung before she rides it. Until
+## come down in the wind ahead of Skyrend, the Gloamweaver's silk is slung before she rides it. Until
 ## this pass all of them had the same two posts and the same dotted crosses, which the
 ## pass 795 grade read as debug markers.
 ##
@@ -27,6 +27,8 @@ const END_TALL := 17.0
 const STREW_TOP := 8.0
 ## How far apart the strewn pieces lie.
 const STREW_STEP := 11.0
+## Dust is half clear, so it never stands as a post at the mark's end.
+const GUST_CLEAR := 0.6
 ## The gap between two pieces in flight.
 const FLIGHT_GAP := 24.0
 ## Shares of the way at which a piece in flight is drawn small, then full.
@@ -60,43 +62,32 @@ const FEATHER_SMALL: Array[String] = [
 	"#+###.......",
 	".#..........",
 ]
-const FEATHER_STOOD: Array[String] = [
-	"......#...",
-	".....#+#..",
-	"....#-+#..",
-	"....#-+#..",
-	"...#--+-#.",
-	"...#--+-#.",
-	"...#oo+-#.",
-	"..#ooo+-#.",
-	"..#ooo+--#",
-	"..#ooo+##.",
-	".#oooo+--#",
-	".#oooo+--#",
-	".#ooo++--#",
-	".#ooo+---#",
-	"#oooo+---#",
-	"#oooo+---#",
-	"#oooo+-##.",
-	"#oooo+-##.",
-	"#oooo+---#",
-	"#oooo+---#",
-	"#ooo++--#.",
-	"#ooo+---#.",
-	"#ooo+---#.",
-	"#ooo+---#.",
-	"#ooo+--#..",
-	"#ooo+--#..",
-	"#oo+--#...",
-	".##+##....",
-	"..#+#.....",
-	"..#+#.....",
-	".#++#.....",
-	".#+#......",
-	".#+#......",
-	"#++#......",
-	"#+#.......",
-	".#........",
+## Dust the wind of its wings beats up off the ground: torn, highest at the outer side.
+const GUST: Array[String] = [
+	"....+++++...o.............",
+	"...+++++oo.o.o............",
+	"..++++ooooo...............",
+	".+++oooooooo..............",
+	".+ooooooooo-..............",
+	".oooooooo---..............",
+	".oooooo-----..............",
+	".oooo-------..............",
+	".ooo-------+oo............",
+	"..-------++oooo..o........",
+	".++++o-#+oooooooo.o.......",
+	"+++ooooooooooo--..........",
+	"+ooooooooooo----..........",
+	"oooooo--oo------++........",
+	"oooo----o------++ooo......",
+	"oo----ooo----#+ooooo....o.",
+	".+++ooooooo++oooooo--..o..",
+	".+oooooooo+ooooooo---.....",
+	".oooooooo-oooooo-----.....",
+	".oooooo---oooo-----#++oo..",
+	".oooo-----oo------#+oooo-.",
+	".ooo------o------#.oooo--.",
+	"..-------#-----##..oo----.",
+	"...----###---###....---#..",
 ]
 const MIRROR_BIG: Array[String] = [
 	".........##...",
@@ -378,7 +369,7 @@ static func end_parts(stuff: int, x: float, y: float, h: float, inward: float, c
 			out.append_array(middle_parts(MIRROR_BIG, Vector2(x + inward * 4.0, top + 5.0), col, inward < 0.0))
 			out.append_array(middle_parts(MIRROR_SMALL, Vector2(x + inward * 8.0, y - 4.5), col, inward > 0.0))
 		FEATHER:
-			out.append_array(stood_parts(FEATHER_STOOD, x + inward * 3.0, y, col, up, inward < 0.0))
+			out.append_array(stood_parts(GUST, x + inward * 6.5, y, Color(col, col.a * GUST_CLEAR), up, inward < 0.0))
 		SILK:
 			if inward < 0.0:
 				x -= ART

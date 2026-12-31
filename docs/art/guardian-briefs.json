@@ -633,7 +633,7 @@
       },
       {
         "name": "Dive bomb",
-        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. From the tell's first frame a line of storm light under a rising glow, as wide as the roc, with a flare at each end, lies on the ground under your feet (the floor, a landing or an island's top), and two falls of sparks run down from its underside to the flares.",
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. Storm light gathers round its talons. From the tell's first frame a violet wind with feathers in it falls from them onto the ground under your feet (the floor, a landing or an island's top), where a line of storm light as wide as the roc lies, with dust beating up at its ends and the marks of six claws cut down into the stone, deepening as the tell runs out. The scars cool after it lands.",
         "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. It never comes down through cloud-stone: a hero under an island is come down on overhead, on the roof, and loses nothing. Planks do not stop it. Then it climbs back to the sky and costs nothing to touch as it climbs.",
         "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride, or get under an island. A jump under it is struck."
       },

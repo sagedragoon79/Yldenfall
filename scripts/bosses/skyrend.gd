@@ -103,6 +103,18 @@ const CLOUD := 0.3
 const DIVE_KNEE := 64.0
 ## The stoop's mark is drawn over the room's fog (z 4), as Gloamweaver's landing is.
 const MARK_LAYER := 5
+## The wind it drives ahead of the stoop, and the claws scored where it lands (pass 853, bible
+## 12.278). The claws go CLAW_DEEP into stone and CLAW_SHALLOW into planks, and cool for
+## SCAR_TIME once it has landed.
+const WIND_SHADER := preload("res://shaders/stoop_wind.gdshader")
+const CLAW_DEEP := 13.0
+const CLAW_SHALLOW := 4.0
+const SCAR_TIME := 0.45
+const WIND_FPS := 20.0
+## The least share of the way down the wind takes to come over the mark.
+const WIND_SLANT := 0.6
+## Its talons from its middle, facing east (world px): as it aims, and as it stoops.
+const CLAWS := {"dive_tell": Vector2(20, 31), "dive": Vector2(-4, 37)}
 ## The painted parts: the body in each pose, and each wing through its beat. Two art pixels to
 ## a world pixel. The wings are far larger than its body box: the cloud doesn't take blows.
 const ART := 0.5
@@ -156,6 +168,10 @@ var _charged := {}
 ## The ground the stoop ends on, set as it starts (pass 731).
 var _ground := 0.0
 var _marks: Node2D
+var _wind: Node2D
+## Where its claws last came down, cooling (stoop_mark's strip), and how long ago.
+var _scar := Rect2()
+var _scar_age := SCAR_TIME
 
 
 func _init() -> void:
@@ -181,8 +197,18 @@ func _ready() -> void:
 	launchable = false
 	_marks = Node2D.new()
 	_marks.z_index = MARK_LAYER
+	# It lies on the ground, so it is laid out in the world and never moves with the roc.
+	_marks.top_level = true
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+	var mat := ShaderMaterial.new()
+	mat.shader = WIND_SHADER
+	_wind = Node2D.new()
+	_wind.name = "Wind"
+	_wind.material = mat
+	_wind.show_behind_parent = true
+	_wind.draw.connect(_draw_wind)
+	_marks.add_child(_wind)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -420,6 +446,7 @@ func _think(delta: float) -> void:
 				_hit_done = hit_player_in_rect(body_rect(), DIVE_DAMAGE, false) != ""
 			if state_time >= DIVE_TIME:
 				Feel.add_trauma(0.3)
+				_land_stoop()
 				_from = global_position
 				set_state("climb")
 		"climb":
@@ -710,6 +737,38 @@ func stoop_mark() -> Rect2:
 	return Rect2(end.x - body_size.x * 0.5, ground, body_size.x, 4.0)
 
 
+## Its claws strike the ground they were marked on: the wind bursts out along it, feathers fly,
+## and the claws' scars are left to cool.
+func _land_stoop() -> void:
+	_scar = stoop_mark()
+	_scar_age = 0.0
+	for kind: String in ["slam", "feathers"]:
+		var d := Dust.new()
+		d.setup(kind)
+		get_parent().add_child(d)
+		d.global_position = Vector2(_to.x, _ground)
+
+
+## The ground that is really there under the mark `m`, west to east: an island's edge can end
+## inside it, and nothing is scored in the air.
+func scored_ground(m: Rect2) -> Vector2:
+	var room := get_parent() as Room
+	if room == null:
+		return Vector2(m.position.x, m.end.x)
+	var mid := m.get_center().x
+	var out := Vector2(mid, mid)
+	var y := m.position.y + 2.0
+	for side: float in [-1.0, 1.0]:
+		var x := mid
+		while absf(x - mid) < m.size.x * 0.5 and (room.is_solid_at(Vector2(x + side, y)) or room.is_one_way_at(Vector2(x + side, y))):
+			x += side
+		if side < 0.0:
+			out.x = x
+		else:
+			out.y = x
+	return out
+
+
 func body_rect() -> Rect2:
 	return Rect2(global_position - body_size * 0.5, body_size)
 
@@ -730,6 +789,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _marks != null:
 		_marks.queue_redraw()
+		_wind.queue_redraw()
+	if _scar_age < SCAR_TIME and not TimeStop.active():
+		_scar_age += delta
 	if state != "dying":
 		return
 	state_time += delta
@@ -834,11 +896,59 @@ func _draw_sparks(t: float) -> void:
 		draw_polyline(PackedVector2Array([a, mid, b]), col, 1.0)
 
 
-## The stoop's mark (pass 731), over the fog: a line of storm light as wide
-## as the roc, with a feather standing at each end, on the ground the stoop ends on. Through
-## the tell feathers come down from its wingtips to those ends, the stoop's width, so the
-## mark says what comes down on it and a jump under it is still in its path; they brighten
-## as the tell runs out. The bar stays lit through the stoop until it lands.
+## Where its talons are (world px).
+func claws() -> Vector2:
+	var at: Vector2 = CLAWS.get(state, CLAWS["dive"])
+	return global_position + Vector2(at.x * facing, at.y)
+
+
+## The wind it drives down on the mark, from its talons along the way it will come, and the
+## claws scored in the ground there (pass 853). Both are told to the shader in world px. Once
+## it has landed only the scars are left, cooling. Returns the box to paint, empty for none.
+func _tell_wind() -> Rect2:
+	var m := stoop_mark()
+	var left := clampf(1.0 - _scar_age / SCAR_TIME, 0.0, 1.0)
+	var cooling := m.size.x <= 0.0
+	if cooling:
+		if left <= 0.0:
+			return Rect2()
+		m = _scar
+	var from := claws()
+	var knee := Vector2(m.get_center().x, m.position.y - DIVE_KNEE - body_size.y * 0.5)
+	# Hanging low, it still slants over: the wind always leaves the talons.
+	knee.y = maxf(knee.y, lerpf(from.y, m.position.y, WIND_SLANT))
+	var room := get_parent() as Room
+	var stone := room == null or room.is_solid_at(Vector2(m.get_center().x, m.position.y + 2.0))
+	var there := scored_ground(m)
+	var mat := _wind.material as ShaderMaterial
+	mat.set_shader_parameter("claw", from)
+	mat.set_shader_parameter("knee", knee)
+	mat.set_shader_parameter("ground", m.position.y)
+	mat.set_shader_parameter("half_width", m.size.x * 0.5)
+	mat.set_shader_parameter("west", there.x)
+	mat.set_shader_parameter("east", there.y)
+	mat.set_shader_parameter("deep", CLAW_DEEP if stone else CLAW_SHALLOW)
+	mat.set_shader_parameter("rake", float(facing))
+	mat.set_shader_parameter("k", clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0)
+	mat.set_shader_parameter("falling", 1.0 if state == "dive" else 0.0)
+	mat.set_shader_parameter("cooling", left if cooling else -1.0)
+	mat.set_shader_parameter("clock", floorf(state_time * WIND_FPS) / WIND_FPS)
+	var box := m.grow_individual(0.0, 2.0, 0.0, CLAW_DEEP)
+	if not cooling:
+		box = box.merge(Rect2(from, Vector2.ZERO).grow(24.0))
+	return box
+
+
+func _draw_wind() -> void:
+	var box := _tell_wind()
+	if box.has_area():
+		_wind.draw_rect(box, Color.WHITE)
+
+
+## The stoop's mark (pass 731), over the fog: a line of storm light as wide as the roc, on the
+## ground the stoop ends on, with the dust it beats up at each end and feathers
+## falling in it from its talons (pass 853). They brighten as the tell runs out. The line stays
+## lit through the stoop until it lands.
 func _draw_marks() -> void:
 	var m := stoop_mark()
 	if m.size.x <= 0.0:
@@ -846,14 +956,13 @@ func _draw_marks() -> void:
 	var cv := _marks
 	var k := clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0
 	var hot := BOLT.lerp(Color.WHITE, 0.6) if state == "dive" or telegraph_pulse() else BOLT
-	var c := hot
-	var o := m.position - global_position
-	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	var o := m.position
+	TellMark.ground(cv, o.x, o.y, m.size.x, hot, k)
 	TellStuff.dress(cv, TellStuff.FEATHER, o.x, o.y, m.size.x, PLUME, k, state_time)
 	if state != "dive_tell":
 		return
 	for side: float in [-1.0, 1.0]:
-		var top := Vector2(side * body_size.x * 0.5, body_size.y * 0.5)
-		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		# Feathers shaken from each wing, coming down to the mark's end ahead of it.
+		var top := claws()
+		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 9.0), o.y - 14.0)
+		# Feathers torn loose in the wind, coming down to the mark ahead of it.
 		TellStuff.flight(cv, TellStuff.FEATHER, top, bottom, fposmod(state_time * 2.5, 1.0), PLUME, k)
