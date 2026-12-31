@@ -904,3 +904,83 @@ func test_the_spring_gathers_round_the_wardens_tells() -> void:
 	b.set_state("wade")
 	check(b.shine() == 0.0 and b.churn() == 0.0, "and it is over with the tell")
 	check(DrownedWarden.LAP_HALF + DrownedWarden.CHURN_WIDE < 60.0 and DrownedWarden.CHURN_HIGH < 8.0, "the heave stays under a hero's knee, so it is never taken for the wave")
+
+
+func _veil_image() -> Image:
+	var img := DrownedWarden.VEIL.get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+## The veil shows the wave's whole height from the tell's first frame (pass 860, design bible
+## 12.285): its crest is closed, bright and as high as the box that hits at every step, and only
+## the spray under it grows.
+func test_the_waves_veil_shows_its_height_at_once() -> void:
+	var img := _veil_image()
+	var tall := img.get_height() / DrownedWarden.MARK_GROWS
+	var last := 0.0
+	for g in DrownedWarden.MARK_GROWS:
+		var bare := 0
+		var high := 0.0
+		var low := INF
+		var mass := 0.0
+		for x in img.get_width():
+			var crest := -1.0
+			for y in tall:
+				var c := img.get_pixel(x, g * tall + y)
+				# A loose drop has nothing solid under it.
+				if crest < 0.0 and c.a > 0.95 and y + 1 < tall and img.get_pixel(x, g * tall + y + 1).a > 0.7:
+					crest = (tall - y) * TellStuff.ART
+					bare += 0 if c.get_luminance() > 0.8 else 1
+				mass += c.a
+			if crest < 0.0:
+				bare += 1
+				continue
+			high = maxf(high, crest)
+			low = minf(low, crest)
+		check(bare == 0, "row %d: its crest is whole and bright (%d bare)" % [g, bare])
+		check(absf(high - TidalWave.HEIGHT) <= 1.0, "row %d: as high as the wave (%.1f)" % [g, high])
+		check(low >= TidalWave.HEIGHT - 7.0, "row %d: and nowhere much lower (%.1f)" % [g, low])
+		check(mass > last, "row %d holds more spray than the last (%.0f, %.0f)" % [g, mass, last])
+		last = mass
+
+
+## The veil's foot goes where the wave's does: over the steps, on the slant it climbs them by.
+func test_the_waves_veil_stands_where_the_wave_will_run() -> void:
+	for dir: float in [-1.0, 1.0]:
+		var s := await _world()
+		var b: DrownedWarden = s[1]
+		var p: Player = s[0].player
+		b.set_physics_process(false)
+		p.teleport(cell_feet(2 if dir < 0.0 else 57, 14))
+		b.global_position.x = 480.0
+		b.set_state("wave_tell")
+		var run := b.wave_run()
+		check(float(run[1]) == dir, "it is marked toward him (%s)" % [run])
+		var runs := b._wave_runs.duplicate()
+		var t := _wave(s[0], b, float(run[0]), dir)
+		var worst := 0.0
+		var climbed := 0.0
+		for i in 300:
+			p.teleport(cell_feet(28, 5))
+			await frames(1)
+			if not is_instance_valid(t):
+				break
+			var gone := (t.global_position.x - float(run[0])) * dir
+			if gone > absf(float(run[2]) - float(run[0])):
+				break
+			worst = maxf(worst, absf(b.veil_foot(gone) - t.global_position.y))
+			climbed = maxf(climbed, b.surface_y - t.global_position.y)
+		check(runs.size() >= 3 and climbed > 70.0, "running %s it climbs to the ledge (%.0f)" % [dir, climbed])
+		check(worst <= 11.0, "running %s the veil is never more than a frame's climb off the wave (%.1f)" % [dir, worst])
+
+
+## It stands behind the hero, and the line a dive must pass lies only where he can dive.
+func test_the_waves_veil_stands_behind_the_hero() -> void:
+	var s := await _world()
+	var b: DrownedWarden = s[1]
+	check(not b._veil.z_as_relative and b._veil.z_index < (s[0].player as Player).z_index, "behind him (%d)" % b._veil.z_index)
+	check(b.dives_at(17 * Room.TILE + 8.0) and b.dives_at(30 * Room.TILE + 8.0), "the open pool is dived")
+	check(not b.dives_at(cell_feet(21, 19).x) and not b.dives_at(cell_feet(37, 19).x), "an island is not")
+	check(not b.dives_at(cell_feet(11, 17).x) and not b.dives_at(cell_feet(50, 14).x), "nor a step or a ledge")
