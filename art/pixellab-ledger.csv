@@ -2240,3 +2240,7 @@ date,endpoint,out_dir,cost,result,notes
 2026-12-31,generate-image-v2,scenery/bloom_shelves/paint,25.0 generations,"done 16e2255e-4761-436c-86c0-126e64c34d87, 1 image(s)","bloom_shelves, over a blockout on a magenta key. Subscription generations"
 2026-12-31,generate-image-v2,scenery/bloom_stands/paint,?,queued 12610acb-c254-491e-ac6b-660efccc79f3,"bloom_stands, over a blockout on a magenta key. Subscription generations"
 2026-12-31,generate-image-v2,scenery/bloom_stands/paint,25.0 generations,"done 12610acb-c254-491e-ac6b-660efccc79f3, 1 image(s)","bloom_stands, over a blockout on a magenta key. Subscription generations"
+2026-12-31,generate-image-v2,scenery/bloom_sockets/paint,?,queued 2f7b38a8-010d-44eb-8ff9-281e665d7d22,"bloom_sockets, over a blockout on a magenta key. Subscription generations"
+2026-12-31,generate-image-v2,scenery/bloom_sockets/paint,25.0 generations,"done 2f7b38a8-010d-44eb-8ff9-281e665d7d22, 1 image(s)","bloom_sockets, over a blockout on a magenta key. Subscription generations"
+2026-12-31,generate-image-v2,scenery/bloom_sockets/paint,?,queued d02b4b38-a991-40ba-b9e5-4488ad9c4c26,"bloom_sockets, over a blockout on a magenta key. Subscription generations"
+2026-12-31,generate-image-v2,scenery/bloom_sockets/paint,25.0 generations,"done d02b4b38-a991-40ba-b9e5-4488ad9c4c26, 1 image(s)","bloom_sockets, over a blockout on a magenta key. Subscription generations"

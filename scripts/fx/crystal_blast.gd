@@ -1,0 +1,80 @@
+class_name CrystalBlast
+extends Node2D
+## The light of a ball of stillglass that swells and bursts (design bible 12.282): the Heart's
+## burst as a root lets it go (EvilHeart) and a crystal seed's (MeteorSeed). For `tell` seconds
+## its skin freezes over, splinter by splinter, exactly `radius` from its middle; then a hard
+## front of light runs out to that edge over `fire` seconds and is gone.
+##
+## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the
+## middle of the ball. shaders/crystal_blast.gdshader paints it.
+
+const SHADER := preload("res://shaders/crystal_blast.gdshader")
+## Its light is stepped like the core's own.
+const STEP_FPS := 20.0
+## While it is a tell it lies behind the foes and the hero, and the burst is over them.
+const TELL_Z := -1
+const FIRE_Z := 3
+
+var radius := 30.0
+var tell := 0.7
+var fire := 0.3
+## How far under its middle the ground cuts it off.
+var ground := 10000.0
+var _t := 0.0
+
+
+static func make(reach: float, tell_time: float, fire_time: float, ground_at := 10000.0) -> CrystalBlast:
+	var b := CrystalBlast.new()
+	b.radius = reach
+	b.tell = tell_time
+	b.fire = fire_time
+	b.ground = ground_at
+	return b
+
+
+func _ready() -> void:
+	z_as_relative = false
+	z_index = TELL_Z
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	material = mat
+	_tell_light()
+
+
+func bursting() -> bool:
+	return _t >= tell
+
+
+## How far through its tell it is, 0 to 1.
+func tell_fraction() -> float:
+	return clampf(_t / tell, 0.0, 1.0)
+
+
+## What is left of the burst, 1 as it goes off to 0; -1 while it is a tell.
+func burn() -> float:
+	return clampf(1.0 - (_t - tell) / fire, 0.0, 1.0) if bursting() else -1.0
+
+
+func _physics_process(delta: float) -> void:
+	if TimeStop.active():
+		return
+	_t += delta
+	if _t >= tell + fire:
+		queue_free()
+		return
+	z_index = FIRE_Z if bursting() else TELL_Z
+	_tell_light()
+
+
+## Tells the shader what is lit, and when.
+func _tell_light() -> void:
+	var mat := material as ShaderMaterial
+	mat.set_shader_parameter("radius", radius)
+	mat.set_shader_parameter("k", tell_fraction())
+	mat.set_shader_parameter("burn", burn())
+	mat.set_shader_parameter("ground", ground)
+	mat.set_shader_parameter("clock", floorf(_t * STEP_FPS) / STEP_FPS)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-radius, -radius, radius * 2.0, radius * 2.0), Color.WHITE)

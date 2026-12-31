@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, flashing for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, a shell of glass freezing over round it for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1177,21 +1177,21 @@
       },
       {
         "name": "Seeds",
-        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s.",
+        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in a shell of glass splinters as wide as its burst.",
         "effect": "Each bursts in a 30 px ring for 10, unparryable.",
         "counter": "Crack a seed with one slash or a pogo, or step clear of all three."
       },
       {
         "name": "Spike wave (phase 2+)",
-        "tell": "Crystal gathers under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
+        "tell": "Splinters stream from its eye to the floor under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
         "effect": "One crystal spike rises under the heart, then ten more run out along the floor each way, 24 px and 0.07 s apart (240 px), 12 each, unparryable. They stand too close to stand between.",
         "counter": "Jump the wave as it reaches you (under the heart, jump as it is loosed), stand past the last mark, or stand on a low ledge."
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "It flashes for the last 0.5 s it is held by the root.",
+        "tell": "For the last 0.5 s the root holds it, splinters of glass freeze inward from a shell as wide as the blast, and its cracks fill with light.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
-        "counter": "Stop cutting and step back when it flashes."
+        "counter": "Stop cutting and step back when the shell starts to freeze."
       },
       {
         "name": "The Tree's root (ally)",
@@ -1200,7 +1200,7 @@
         "counter": "Be under the heart when the green glow shows, then cut with the Severance; the Stillstone holds the bound heart for more time to cut."
       }
     ],
-    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as it flashes. The mistakes that kill are cutting through the flash into the release burst and wandering off from under it so the bind is wasted.",
+    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as the shell shows. The mistakes that kill are cutting on under the shell into the release burst and wandering off from under it so the bind is wasted.",
     "prompts": [
       {
         "style": "pixel",

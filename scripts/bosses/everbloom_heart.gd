@@ -54,6 +54,8 @@ const BURST_TELL := 0.5
 const BURST_RADIUS := 56.0
 const BURST_DAMAGE := 14
 const BURST_MARK_DROP := 240.0
+## How long the burst is seen (CrystalBlast). The harm is its first frame's.
+const BURST_FIRE := 0.3
 ## How much of the player's health a freed light gives back.
 const LIGHT_HEAL := 0.25
 const DRIFT := 40.0
@@ -85,6 +87,8 @@ var burst_mark := Rect2()
 var _burst_marked := false
 var _look := Vector2.DOWN
 var _root_node: TreeRoot
+## The burst's light, from its tell's first frame (pass 857).
+var _blast: CrystalBlast
 
 
 func _init() -> void:
@@ -115,6 +119,7 @@ func begin() -> void:
 	for i in 3:
 		var l := HeartLight.new()
 		l.depth = arena.end.y - (arena.position.y + 20.0)
+		l.which = i
 		get_parent().add_child(l)
 		l.global_position = Vector2(arena.position.x + arena.size.x * (0.2 + 0.3 * i), arena.position.y + 20.0)
 		lights.append(l)
@@ -208,6 +213,19 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	super._physics_process(delta)
+	var winding := winding_up()
+	for l in lights:
+		l.hush = winding
+
+
+## True while any blow of its is on the way: the freed lights stand back from it.
+func winding_up() -> bool:
+	if state == "gather" or bursting():
+		return true
+	for n in get_parent().get_children():
+		if n is CoreBeam or n is MeteorSeed or n is CrystalSpike or n is CrystalBlast:
+			return true
+	return false
 
 
 func _think(delta: float) -> void:
@@ -247,6 +265,9 @@ func _think(delta: float) -> void:
 			if bursting() and not _burst_marked:
 				_burst_marked = true
 				burst_mark = burst_ground_mark()
+				_blast = CrystalBlast.make(BURST_RADIUS, HOLD - state_time, BURST_FIRE, floor_y() - global_position.y)
+				get_parent().add_child(_blast)
+				_blast.global_position = global_position
 			if state_time >= HOLD:
 				if phase == 3:
 					_burst()
@@ -469,7 +490,7 @@ func die() -> void:
 	for l in lights:
 		l.light()
 	for n in get_parent().get_children():
-		if n is CoreBeam or n is MeteorSeed or n is CrystalSpike:
+		if n is CoreBeam or n is MeteorSeed or n is CrystalSpike or n is CrystalBlast:
 			n.queue_free()
 	Feel.boss_kill(1.5)
 	Feel.add_trauma(1.0)
@@ -495,7 +516,10 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var t := state_time
-	var white := flashing() or (bursting() and int(t * 16.0) % 2 == 0)
+	var white := flashing()
+	# Its tell shows in the body too: the light in it comes up through every crack, and never
+	# blanks it white (pass 857, bible 12.282).
+	var near := clampf((t - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0) if bursting() else 0.0
 	var dim := 1.0
 	if state == "dying":
 		dim = maxf(0.0, 1.0 - t / DYING_TIME)
@@ -510,16 +534,16 @@ func _draw() -> void:
 		var tip := dir * (58.0 + (8.0 if i % 2 else 0.0) + beat * 2.0) * reach
 		var side := dir.orthogonal() * 9.0
 		draw_colored_polygon(PackedVector2Array([base + side * 1.2, tip, base - side * 1.2]), OUTLINE)
-		draw_colored_polygon(PackedVector2Array([base + side, tip * 0.97, base - side]), PETAL if not white else Color.WHITE)
-		draw_line(base, tip * 0.9, PETAL_LIGHT if not white else Color.WHITE, 1.0)
+		draw_colored_polygon(PackedVector2Array([base + side, tip * 0.97, base - side]), PETAL.lerp(CRYSTAL, near * 0.45) if not white else Color.WHITE)
+		draw_line(base, tip * 0.9, PETAL_LIGHT.lerp(CRYSTAL_LIGHT, near) if not white else Color.WHITE, 1.0)
 	# The bulb, swelling with the heartbeat, cracked with cyan when it is cut.
 	var r := 26.0 + beat * 2.0
 	draw_circle(Vector2.ZERO, r + 2.0, OUTLINE)
 	draw_circle(Vector2.ZERO, r, FLESH.lerp(FLESH_LIGHT, beat * 0.5) if not white else Color.WHITE)
 	var cracks := 1.0 - health_fraction()
-	for i in int(cracks * 8.0):
+	for i in (8 if bursting() else int(cracks * 8.0)):
 		var a := i * 2.4
-		draw_line(Vector2.from_angle(a) * 8.0, Vector2.from_angle(a + 0.3) * r, Color(CRYSTAL, dim), 1.0)
+		draw_line(Vector2.from_angle(a) * 8.0, Vector2.from_angle(a + 0.3) * r, Color(CRYSTAL.lerp(CRYSTAL_LIGHT, near), dim), 1.0 + 2.0 * near)
 	# While held, the Tree's roots are wound over it from the floor.
 	if bound():
 		var grip := minf(1.0, state_time / DRAG)
@@ -545,9 +569,9 @@ func _draw() -> void:
 	draw_circle(pupil, 3.5, Color(IRIS, dim) if state != "dying" else OUTLINE)
 	if state == "gather":
 		var k := state_time / tell()
-		draw_arc(Vector2(0, floor_y() - global_position.y), 10.0 + 30.0 * k, PI, TAU, 16, Color(IRIS, 0.5 + 0.5 * k), 2.0)
+		# Splinters stream from its eye to the floor under it, where the first spike stands.
+		TellStuff.flight(self, TellStuff.CRYSTAL, e, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), CRYSTAL_LIGHT, k)
 	if bursting():
-		draw_arc(Vector2.ZERO, BURST_RADIUS, 0.0, TAU, 28, Color(CRYSTAL_LIGHT, 0.6), 1.0)
 		_draw_burst_mark()
 
 

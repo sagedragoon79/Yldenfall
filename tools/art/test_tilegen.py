@@ -1863,6 +1863,30 @@ def test_the_shipped_evercrown_shelves_are_fresh():
     assert tg.Image.open(sp.OUT / "supports_evercrown.png").convert("RGBA").tobytes() == stands.tobytes(), "supports_evercrown.png is stale: run support_paint.py"
 
 
+def test_the_springs_buds_are_whole_and_fresh():
+    # Bible 12.282 (pass 857): three buds, shut over open, hung by their stems from the top of their cells.
+    import bloom_sockets as bk
+    picture = bk.sheet()
+    assert tg.Image.open(bk.OUT).convert("RGBA").tobytes() == picture.tobytes(), "bloom_sockets.png is stale: run bloom_sockets.py"
+    px = np.array(picture).astype(int)
+    w, h = bk.CELL
+    shapes = set()
+    for opened in range(2):
+        for i in range(3):
+            cell = px[opened * h:(opened + 1) * h, i * w:(i + 1) * w]
+            solid = cell[..., 3] > 0
+            assert solid[0, w // 2 - 12:w // 2 + 12].any(), "it hangs by its stem"
+            assert not (solid[:, 0].any() or solid[:, -1].any() or solid[-1].any()), f"bud {i} is cut off at its cell's edge"
+            # A bud the canvas cut has a ruled side: no edge column of one is long.
+            cols = np.flatnonzero(solid.any(0))
+            assert max(solid[:, cols[0]].sum(), solid[:, cols[-1]].sum()) < 20, f"bud {i} has a ruled side"
+            shapes.add(solid.tobytes())
+            if opened:
+                # The hollow the game fills with light (HeartLight.MOUTH, GAPE), dark in the picture.
+                assert cell[112:128, w // 2 - 20:w // 2 + 20, :3].mean() < 35, "the open bud's mouth is dark"
+    assert len(shapes) == 6, "six silhouettes"
+
+
 def test_no_vessel_of_the_evercrown_ends_in_a_level_cut():
     # The old tendrils ended in one, over the floor of a tall room. Every one that hangs narrows to a tip, and
     # every one that rises runs off the layer's foot.
