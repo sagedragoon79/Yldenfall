@@ -2358,7 +2358,7 @@ The pass 540 grade listed the Spires' "floating magenta triangle islands with on
 
 The ruined towers on some islands (`ruined_spire`) follow the same grain and ramp: lit on the left, a shadow column and outline on the right, mortar courses, a broken crown and one warm window. Island positions are unchanged (the layer's random draws are kept). Every tone is a master palette value. Judged by eye at 1x and 4x in `spires/sky_steps` and `spires/fallen_bridge`. `tools/art/test_tilegen.py` checks the ramp and outline tones, the world-pixel grain, the light from the upper left, the selective outline and that islands differ and hang in more than one point.
 
-### 12.34 The Evercrown's shelves are grown (pass 542)
+### 12.34 The Evercrown's shelves are grown (pass 542) (its shelves are painted whole since pass 856, 12.281)
 
 The pass 540 grade listed the Evercrown's "hot-magenta platforms and chains" among its flat single-fill props. The zone's one-way plank was a stillglass board in the saturated crystal ramp on a crystal trestle, hung (12.30) on crystal chains: the brightest flat colour in a dark violet zone. The Evercrown is the inside of the Everbloom, so its shelves are now grown from the zone's own matter rather than built (`paint_grown_shelf` and `shelf_cells` in `tools/art/tilegen.py`, `PLANK["evercrown"]` marked `grown`):
 
@@ -3951,7 +3951,7 @@ The grade of pass 685 named "the rope-hung triangle platform repeated across zon
 
 Judged by eye at 1x and 4x in `spires/sky_steps` (six decks, each a dressed slab on a spurred keel, beside the backdrop's floating islands), `spires/roost`, `spires/spire_stair`, `spires/broken_shrine` and the Spires hub. Collision is untouched. `test_plank_a_spires_deck_floats_on_a_keel` (`tests/test_plank_supports.gd`) holds it.
 
-### 12.166 An Evercrown shelf grows from its stalk or wall (pass 689) (no collar is drawn on the stalk since pass 851, 12.276)
+### 12.166 An Evercrown shelf grows from its stalk or wall (pass 689) (no collar is drawn on the stalk since pass 851, 12.276; shelves and arms are painted since pass 856, 12.281)
 
 The grade of pass 685 named "ropes into empty air" in the veins as well as the sky steps. Pass 688 floated the Spires' decks (12.165); in the veins every shelf still hung on a sinew knot (12.148) whose one strand rose out of the frame into the shaft's dark. The Evercrown is grown, not built (12.34), and the Everbloom's stalk (12.59) stands up the middle of the shaft.
 
@@ -4160,7 +4160,7 @@ The pass 738 grade called the Everbloom's core "a horned box with a straight-lin
 The fight, the hitbox, the beams and the veins are unchanged. Judged by eye at 1x and 5x against a shot of the old core in `evercrown/veins`. `tests/test_everbloom_core_art.gd` checks the palette, the closed outline, the ball lighting, the specular, the faceting and the stepped light. Mutation-checked: a two-dimensional normal fails the ball; a specular at 0.80 fails as a cap; petals lit by the half fail the black glass; a heartbeat across the lens fails; an off-palette wine fails the palette.
 
 
-### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761) (the Evercrown's tendrils are painted at the canvas's grain since pass 851, 12.276)
+### 12.186 A vine, a limb or a tendril is whole world pixels (pass 761) (the Evercrown's tendrils are painted at the canvas's grain since pass 851, 12.276, and its shelves' arms since pass 856, 12.281)
 
 (Since pass 807 a limb is painted at the hero's grain, with bark: 12.229. A vine and a tendril keep this rule.)
 
@@ -5583,7 +5583,7 @@ No layout, vein, beam, timing or number changed.
 
 The rule: the thing a fight is about is the largest thing in its room, and shows how the fight stands.
 
-- **Not done here.** The shelves are the zone's stock shelf, all alike. The stamens came back a little coarser than the rest.
+- **Not done here.** The shelves were still the zone's stock shelf, all alike (12.281 paints them). The stamens came back a little coarser than the rest.
 
 Judged by eye at 1x beside the frame from before (`shots/pass-851-veins.png`), and in seven of the zone's eight rooms. `tests/test_bloom_stalk.gd`; `test_no_layer_ends_above_the_foot_of_a_tall_room` and `test_the_veins_have_no_far_light_to_mistake_for_a_vein` in `tests/test_backdrop_room_shift.gd`; and `test_the_evercrown_stands_before_the_inside_of_its_flower`, `test_no_vessel_of_the_evercrown_ends_in_a_level_cut` and `test_the_shipped_evercrown_backdrops_and_stalk_are_fresh` in `tools/art/test_tilegen.py`.
 
@@ -5657,6 +5657,27 @@ The rule: a flash lights a foe and never repaints it. Which foe it is comes firs
 - **Not done here.** The kennels' hound is small and brass, and its chips and the burst are amber too: it reads better, not well. Foes and guardians drawn in code keep the wash. No damage, reach, timing, knockback or hit-stop changed.
 
 Judged by eye at 1x, 2x and 4x in the hit frames of all seven zones that have one (`shots/pass-855-struck-foes.png`). `tests/test_hit_flash.gd`, `tests/test_hit_chips.gd` and `tests/test_hit_impact.gd`.
+
+### 12.281 A shelf in the Evercrown is a thing the flower grew (pass 856)
+
+Two grades running (854 and 855) named the Veins the weakest frame: "platforms, stalk, walls and backdrop share one violet value band", thin platforms all alike, and a "flat wooden gate" and a "wire-braced table" that "belong to another game". The gate and the table were the zone's drawn posts and sinew braces, and the same tables stood in the Throne and before the Heart.
+
+- **Four shapes** (`GrownShelf`, `tools/art/bloom_shelves.py`): a petal with a curled tip, a run of bud scales, a seed pod split along its side, and a calyx with its sepals hanging. Each run is one picture, cut to its own length. No shelf has the shape of either of the two over it, where its run leaves a choice.
+- **The tread is the lightest thing on the way up**: a pale skin five art pixels deep (night-7 to night-4) at about twice the light it had. What hangs under it falls to dark.
+- **What is behind steps back.** The stalk's flesh is a tenth darker (`FLESH_VALUE`), and the zone's walls stand a step lower (`StoneWall.QUIET_TONES`).
+- **Shelves stand on the flower's own stems** (12.253): a stump of root, a bowed stem, a forked one and a sheaf. A shelf that stands on one is a petal or a pod, so what hangs under it doesn't hide the stem.
+- **The arms are one painted stem, bent** (12.166). They were flat violet with a drawn knot.
+- **The pod's seeds are dimmer than a vein** (sky-1 to sky-3): nothing on a shelf may look like a thing to cut (12.276).
+- **The shade of the air follows the tread** (12.129), not the box of cells under it.
+
+The tiles still hold the hero, unseen. No layout, collision, vein, beam or number changed.
+
+The rule: what you can stand on is told by its light, and what it is by its outline.
+
+- **Tried and left.** A bundle of stems for the fourth shape came back as logs tied with rope. The stands, asked for alone on a small canvas, came back at half size: PixelLab keeps a blockout's scale at about 512 px.
+- **Not done here.** The one hung shelf of the Heart Stair keeps its sinew rig, and the Proving Scar's ladder tops keep the old tile.
+
+Judged by eye at 1x beside the frame from before, in six of the zone's rooms (`shots/pass-856-veins.png`). `tests/test_grown_shelf.gd`, and `test_an_evercrown_shelf_is_a_whole_shape_with_a_pale_level_tread` and `test_the_shipped_evercrown_shelves_are_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 

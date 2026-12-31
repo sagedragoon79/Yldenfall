@@ -46,6 +46,9 @@ ZONES = {
         ("limb", 2, 107, 0, 0.8, 0.5), ("stem", 118, 168, 0), ("twist", 198, 272, 0), ("bundle", 288, 360, 0))},
     "hearthroot": {"key": "green", "dim": 0.84, "body": ("night", "stone", "bark", "umber"), "grown": (), "deck": 8, "of": (
         ("pier", 4, 126, 100), ("bowed", 136, 183, 0), ("post", 188, 288, 46), ("mixed", 290, 346, 0))},
+    # Cut out of their picture by bloom_shelves.py (12.281).
+    "evercrown": {"key": "green", "dim": 0.62, "body": ("night",), "grown": (), "deck": 6, "of": (
+        ("stump", 0, 140, 0), ("stem", 164, 248, 0), ("fork", 262, 386, 0), ("sheaf", 387, 512, 0))},
 }
 
 

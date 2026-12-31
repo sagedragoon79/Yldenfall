@@ -2,7 +2,7 @@ class_name StandingSupport
 extends RefCounted
 ## What a platform stands on where the zone's supports are painted (design bible 12.253): stumps and
 ## log piles in the Heartwood, rotten jetty piles in the Haar, plated legs and furnace piers in the
-## Tower, living limbs in the Boughs, market piers in the town. `PlankSupports` plans which ends of a
+## Tower, living limbs in the Boughs, market piers in the town, the flower's own stems in the Evercrown (12.281). `PlankSupports` plans which ends of a
 ## run stand; `lay` puts the zone's supports under it, and never two like legs of a table: a short run
 ## stands on one, a longer one on a stout one and a slight one, and a long one on as many as it needs.
 ##
@@ -10,7 +10,7 @@ extends RefCounted
 ## each height a platform stands at, so nothing is stretched here.
 
 ## Which sheet each zone stands on. The Trials are the Tower's builders', and the spring's jetties are the marsh's.
-const SHEETS := {"heartwood": "heartwood", "haar": "haar", "sunken": "haar", "tower": "tower", "trials": "tower", "boughs": "boughs", "hearthroot": "hearthroot"}
+const SHEETS := {"heartwood": "heartwood", "haar": "haar", "sunken": "haar", "tower": "tower", "trials": "tower", "boughs": "boughs", "hearthroot": "hearthroot", "evercrown": "evercrown"}
 const DATA := "res://assets/scenery/supports.json"
 const TILE := 16
 ## Art px to a world px.

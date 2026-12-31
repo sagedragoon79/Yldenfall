@@ -29,7 +29,7 @@ TUCK = 14
 WANDER = 24
 WOUNDED = (184, 1840)                    # the rows the six wounds lie in: nothing else on it is lit
 SIDES = 330                              # the crown's limbs may touch its picture's sides over this row
-FLESH_VALUE = 0.7                        # the stalk stands behind the shelves: darker than they are
+FLESH_VALUE = 0.62                       # the stalk stands behind the shelves: darker than they are
 FLESH_LIGHTEST = 125                     # no channel of its flesh reaches this
 LIGHT_STEPS = slice(2, 5)                # the wounds burn in sky-2 to sky-4: the veins' own crystals stay brighter
 

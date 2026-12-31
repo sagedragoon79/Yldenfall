@@ -45,6 +45,8 @@ const FACE := 2
 ## meet the tile's, and the wall falls away faster behind the lit edge. Its hollows are holes, so they show at any depth.
 const GROWN: Array[String] = ["boughs", "evercrown", "heartwood"]
 const GROWN_TONES := [1.0, 0.7, 0.48]
+## In the flower the walls stand a step under the shelves between them (design bible 12.281).
+const QUIET_TONES := {"evercrown": [0.8, 0.6, 0.44]}
 
 var _tex: Texture2D
 var _mesh: ArrayMesh
@@ -75,7 +77,7 @@ static func on(layer: TileMapLayer, zone: String) -> StoneWall:
 		wall.name = "StoneWall"
 		wall._tex = load(path(zone))
 		wall._grown = zone in GROWN
-		wall._tones = GROWN_TONES if wall._grown else TONES
+		wall._tones = QUIET_TONES.get(zone, GROWN_TONES if wall._grown else TONES)
 		# The layer is drawn at the render density and scaled down; this is in world px.
 		wall.scale = Vector2.ONE * DENSITY
 		wall.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
