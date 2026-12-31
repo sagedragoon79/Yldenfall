@@ -67,6 +67,13 @@ const HOT_WIDE := 0.5
 const BURST_GAP := 10.0
 const BURST_CORE := Color("ffb13a")
 const BURST_LINE := Color("120c16")
+## The force off a foe whose own paint is warm (pass 858, 12.283): amber beside brass and bark was
+## more of the foe. Silver, paler than the arc's blue and never the foe's white.
+const COLD_CORE := Color("9fc4dc")
+const COLD_HOT := Color("e6f6fa")
+## Bark is torn down to its sapwood: silver splinters read as icicles.
+const SAP_CORE := Color("d9c48c")
+const SAP_HOT := Color("fbf1cc")
 ## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
 ## BURST_FIT_MIN of it (pass 657, bible 12.133).
 const BURST_FIT_FULL := 30.0
@@ -95,6 +102,9 @@ var fit := 1.0
 ## How deep the struck foe is along the blow, in world px (0 when not given). The burst starts
 ## past it, so no amber shows between its legs (pass 854, bible 12.279).
 var through := 0.0
+## What was struck (`HitStuff`), and whether its force is the cold one.
+var stuff := HitStuff.SOFT
+var cold := false
 var _life := LIFE
 var _angles: Array[float] = []
 ## The sheet being played ({} for the code look): frames, pivot, fps.
@@ -109,6 +119,7 @@ var hush_drawn := 0.0
 var back_layer: Node2D
 
 static var _sheets := {}
+static var _cold_sheets := {}
 
 
 static func uses_sheet() -> bool:
@@ -135,15 +146,45 @@ static func load_sheet(base: String) -> Dictionary:
 	return _sheets[base]
 
 
+## The same sheet in another force's tones: each pixel keeps its light and its outline.
+static func cold_sheet(base: String, of := HitStuff.METAL) -> Dictionary:
+	var tone := tones_for(of, true)
+	var key := base + tone[0].to_html()
+	if not _cold_sheets.has(key):
+		var warm := load_sheet(base)
+		var frames: Array[Texture2D] = []
+		for f: Texture2D in warm.frames:
+			var img := f.get_image()
+			for y in img.get_height():
+				for x in img.get_width():
+					var c := img.get_pixel(x, y)
+					if c.a > 0.0:
+						img.set_pixel(x, y, Color(chilled(c, tone), c.a))
+			frames.append(ImageTexture.create_from_image(img))
+		_cold_sheets[key] = {"frames": frames, "pivot": warm.pivot, "fps": warm.fps}
+	return _cold_sheets[key]
+
+
+## A warm tone's place on the ramp of `tone`, by its light: ink, body, near white.
+static func chilled(c: Color, tone: Array[Color]) -> Color:
+	if c.v < 0.5:
+		return BURST_LINE.lerp(tone[0], c.v * 0.8)
+	return tone[0].lerp(tone[1], clampf((c.get_luminance() - 0.45) / 0.4, 0.0, 1.0))
+
+
 ## Adds a spark to `parent` at global `at`, its rays thrown along `swing_dir`.
 ## `foe_height` is the struck foe's height in world px (0 for one of full size), and `foe_depth`
-## its size along the blow.
-static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0, foe_height := 0.0, foe_depth := 0.0) -> HitSpark:
+## its size along the blow; `struck` is what the blade met, which says what flies out of it.
+static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0, foe_height := 0.0, foe_depth := 0.0, struck: Node = null) -> HitSpark:
 	var s := HitSpark.new()
 	s.dir = swing_dir.normalized() if swing_dir != Vector2.ZERO else Vector2.RIGHT
 	s.size = scale_by
 	s.fit = fit_for(foe_height)
 	s.through = foe_depth
+	if struck != null:
+		s.stuff = HitStuff.of(struck)
+		var foe := HitStuff.body(struck) as Enemy
+		s.cold = foe != null and foe.warm()
 	parent.add_child(s)
 	s.global_position = at
 	return s
@@ -157,7 +198,8 @@ func _ready() -> void:
 	back_layer.draw.connect(_draw_back)
 	add_child(back_layer)
 	if uses_sheet():
-		_sheet = load_sheet(HEAVY_SHEET if size >= HEAVY_AT else SHEET)
+		var base := HEAVY_SHEET if size >= HEAVY_AT else SHEET
+		_sheet = cold_sheet(base, stuff) if cold else load_sheet(base)
 		life = _sheet.frames.size() / float(_sheet.fps)
 		_life = life
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -241,7 +283,36 @@ func burst_rays() -> Array:
 	return out
 
 
-## The burst: each ray a spike, broad at its root behind the foe and pointed at its tip,
+## The force's two tones: [its body, its hot heart].
+func tones() -> Array[Color]:
+	return tones_for(stuff, cold)
+
+
+static func tones_for(of: String, chill: bool) -> Array[Color]:
+	if chill and of == HitStuff.WOOD:
+		return [SAP_CORE, SAP_HOT]
+	if chill:
+		return [COLD_CORE, COLD_HOT]
+	return [BURST_CORE, BURST_HOT]
+
+
+## The burst off anything but a soft body: each ray's pieces (`HitStuff.pieces`), every one in
+## its own near-black line, the lines first so that none crosses a piece.
+func _draw_pieces(k: float) -> void:
+	var tone := tones()
+	var all := []
+	var rays := burst_rays()
+	for i in rays.size():
+		var r: Array = rays[i]
+		all.append_array(HitStuff.pieces(stuff, r[0], r[1], float(r[2]) * 0.5 * k * size, i % 2 == 1))
+	for p: Array in all:
+		for line: PackedVector2Array in Geometry2D.offset_polygon(p[0], 1.0):
+			_fill(line, BURST_LINE)
+	for p: Array in all:
+		_fill(p[0], tone[1] if p[1] else tone[0])
+
+
+## The burst off a soft body: each ray a spike, broad at its root behind the foe and pointed at its tip,
 ## in amber round a hot heart, inside a near-black line. It thins as it goes and never
 ## turns see-through.
 func _draw_burst() -> void:
@@ -249,6 +320,10 @@ func _draw_burst() -> void:
 	burst_drawn = k
 	if k <= 0.0:
 		return
+	if stuff != HitStuff.SOFT:
+		_draw_pieces(k)
+		return
+	var tone := tones()
 	var rays := burst_rays()
 	for r: Array in rays:
 		var half := float(r[2]) * 0.5 * k * size
@@ -257,10 +332,10 @@ func _draw_burst() -> void:
 			_fill(s, BURST_LINE)
 	for r: Array in rays:
 		var half := float(r[2]) * 0.5 * k * size
-		_fill(torn(r[0], r[1], half, 0.0), BURST_CORE)
+		_fill(torn(r[0], r[1], half, 0.0), tone[0])
 		for s: PackedVector2Array in scraps(r[0], r[1], half, 0.0):
-			_fill(s, BURST_CORE)
-		_fill(torn(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), half * HOT_WIDE, 0.0), BURST_HOT)
+			_fill(s, tone[0])
+		_fill(torn(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), half * HOT_WIDE, 0.0), tone[1])
 
 
 ## Fills one torn shape, unless the burst has thinned it to a sliver the engine can't fill.

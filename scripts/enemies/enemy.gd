@@ -82,6 +82,13 @@ const HIT_RIM := 0.95
 const CHIP_DARK := 0.3
 const CHIP_TOP := 6
 static var _chip_colors := {}
+## A foe is warm when `WARM_AT` of its paint has a hue within `WARM_HUES` (degrees) and at least
+## `WARM_SAT` of color. Measured, the cast falls in two: the Thunder Beetle has 0.29, and the
+## next one up, the minecart rider, 0.36.
+const WARM_AT := 0.33
+const WARM_HUES := Vector2(10, 58)
+const WARM_SAT := 0.35
+static var _warmth := {}
 ## The pop (bible 12.280, pass 855). Half a coat of white (12.239), three hard tones (12.261) and
 ## two (12.279) each hid the drawing, and the grades read every one as a tangle. A foe drawn from a
 ## sheet keeps its own paint now (shaders/struck.gdshader), lifted by `STRUCK_GAIN` at
@@ -527,7 +534,7 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	# A heavy blow comes in at 1.8x (the finisher, a thrust): its number is gold.
 	# Over its head, past it along the blow (pass 686): not over the spark at its middle.
 	DamageNumber.spawn(get_parent(), DamageNumber.over(center().x, box_top(), dir), dealt, "heavy" if dir.length() > 1.5 else "hit")
-	chips = HitChips.spawn(get_parent(), center(), dir, chip_colors(), body_size * 0.5)
+	chips = HitChips.spawn(get_parent(), center(), dir, chip_colors(), body_size * 0.5, HitStuff.of(self))
 	if hp <= 0:
 		die()
 		return
@@ -544,12 +551,45 @@ func take_hit(damage: int, dir: Vector2) -> void:
 ## and a lighter one, read off its sheet (the one it last drew from, or the one named
 ## for its script). A foe with no sheet is chipped in pale bone (`HitChips.BONE`).
 func chip_colors() -> Array[Color]:
-	var sheet := _sheet_drawn
-	if sheet == "":
-		var id := FoeLight.id_of(self)
-		if id != "" and Sheet.exists(id):
-			sheet = id
+	var sheet := _own_sheet()
 	return sheet_chip_colors(sheet) if sheet != "" else HitChips.BONE
+
+
+## The sheet this foe last drew itself from, or the one named for its script ("" for none).
+func _own_sheet() -> String:
+	if _sheet_drawn != "":
+		return _sheet_drawn
+	var id := FoeLight.id_of(self)
+	return id if id != "" and Sheet.exists(id) else ""
+
+
+## Whether this foe's own paint is warm, so that the force of a blow on it is drawn cold
+## (`HitSpark.cold`, bible 12.283). A foe with no sheet is taken for cool.
+func warm() -> bool:
+	var sheet := _own_sheet()
+	return sheet != "" and sheet_warmth(sheet) >= WARM_AT
+
+
+## How much of a sheet's first cell is in the amber force's own hues, 0 to 1: of its paint
+## lighter than outline and deep shade, the share from `WARM_HUES` with color in it.
+static func sheet_warmth(sheet: String) -> float:
+	if not _warmth.has(sheet):
+		var s := Sheet.get_sheet(sheet)
+		var cell: Vector2 = s.cell
+		var img := (s.tex as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		var all := 0
+		var hot := 0
+		for y in int(cell.y):
+			for x in int(cell.x):
+				var c := img.get_pixel(x, y)
+				if c.a > 0.9 and c.v >= CHIP_DARK:
+					all += 1
+					if c.s >= WARM_SAT and c.h * 360.0 >= WARM_HUES.x and c.h * 360.0 <= WARM_HUES.y:
+						hot += 1
+		_warmth[sheet] = float(hot) / maxf(1.0, all)
+	return _warmth[sheet]
 
 
 ## The two tones chipped off a foe drawn from `sheet`, read once from its first cell:
