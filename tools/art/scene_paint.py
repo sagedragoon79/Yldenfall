@@ -740,6 +740,28 @@ def bloom_stands():
     return im
 
 
+def bloom_sockets():
+    """What holds a spring's stolen light in the Heart: three buds hung from the vault, withered shut over the same
+    three open, side by side (bible 12.282). Their mouths are dark: the game paints the light in them."""
+    im = Image.new("RGBA", (512, 448), GREEN)
+    d = ImageDraw.Draw(im)
+    body, deep, dark = (120, 98, 150, 255), (66, 48, 88, 255), (18, 12, 28, 255)
+    for i, (half, tall, lean) in enumerate(((34, 150, -6), (40, 168, 5), (31, 158, 8))):
+        x = 85 + i * 171
+        # Shut: a stem, a knuckle of sepals, and a long bud drawn to a point.
+        d.line([(x, 0), (x + lean, 34), (x, 62)], fill=deep, width=16, joint="curve")
+        d.polygon([(x - 14, 50), (x - half * 0.6, 96), (x - 12, tall), (x + lean, tall + 26), (x + 12, tall), (x + half * 0.6, 96), (x + 14, 50)], fill=body)
+        d.polygon([(x - 16, 46), (x - half * 0.5, 84), (x, 70), (x + half * 0.5, 84), (x + 16, 46)], fill=deep)
+        # Open: the same stem, and its petals flung wide round a hollow.
+        y = 224
+        d.line([(x, y), (x + lean, y + 34), (x, y + 62)], fill=deep, width=16, joint="curve")
+        d.polygon([(x - 14, y + 50), (x - half * 0.7, y + 84), (x - half - 18, y + 150), (x - half, y + 128), (x - half * 0.35, y + 156), (x, y + 134),
+            (x + half * 0.35, y + 156), (x + half, y + 128), (x + half + 18, y + 150), (x + half * 0.7, y + 84), (x + 14, y + 50)], fill=body)
+        d.ellipse((x - half * 0.62, y + 100, x + half * 0.62, y + 134), fill=dark)
+        d.polygon([(x - 16, y + 46), (x - half * 0.5, y + 84), (x, y + 70), (x + half * 0.5, y + 84), (x + 16, y + 46)], fill=deep)
+    return im
+
+
 def bloom_hanging():
     """The Evercrown's mid layer: three vessels that hang from over the view."""
     im = Image.new("RGBA", (STALK_WIDE, STALK_TALL), GREEN)
@@ -929,6 +951,10 @@ SPECS = {
         "Upper half: four separate plant supports standing side by side under one long level pale lilac-grey ledge that runs along the very top edge. From left to right: a stout stump of root that flares wide at its head and at its foot; one single slender bowed stem; one stem that forks in two like a Y to hold the ledge; a loose sheaf of four thin stems pinched at the middle. Small roots at each foot, all four feet on one level line. "
         "Lower half: two separate ledges, a long one and a short one of the same kind, each made of thick overlapping bud scales like the scales of an artichoke bud lying on its side, every scale smooth and leathery with a fine midrib and a paler rim. Their top edge is perfectly level, straight and clean from end to end, a thick pale lilac-grey skin, brightly lit. "
         "All of it smooth dusky violet flesh with long fine fibres, thin pale light on the upper left edges, falling to near-black along the foot. Fine one-pixel grain. No stone, no wood planks, no logs, no rope, no binding, no eyes, no red, no crystal." + GREENED + STYLE, BLOOM_USE.format(what=" and the level pale tops")),
+    "bloom_sockets": (bloom_sockets, "Six separate flower buds hanging straight down from the top on short thick stems, inside a colossal alien flower, for a side-scroller, in two rows of three, painted exactly over the blockout, with empty background between them. "
+        "Upper row: three withered buds, shut tight, each a long dry wrinkled bud drawn to a point at its foot, gripped at its head by leathery sepals. "
+        "Lower row: the same three buds, open, each a hanging bell of thick fleshy petals flung wide and curled up at their tips, and inside each bell one deep empty hollow, almost black, seen from the side and a little from below. Nothing is in the hollow. "
+        "All of it smooth dusky violet flesh with fine fibres and branching veins, thin pale lilac light along the upper left edges, falling to near-black in the creases. Fine one-pixel grain. No crystal, no glow, no eyes, no teeth, no red, no leaves, no rope." + GREENED + STYLE, BLOOM_USE.format(what=" and the dark hollows")),
     "bloom_hanging": (bloom_hanging, "Three long woody plant vessels hanging down from the top edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "
         "Each is twisted of two or three smooth strands like old vine, thick at the top edge and narrowing smoothly to a sharp solid pointed tip, with a few thin rootlets. " + BLOOM_NEAR + GREENED + STYLE, BLOOM_USE.format(what="")),
     "bloom_rising": (bloom_rising, "One great woody plant tendril rising from the bottom edge inside a colossal alien flower, near at hand, part of a side-scroller parallax layer, painted exactly over the blockout. "

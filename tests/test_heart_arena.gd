@@ -358,3 +358,129 @@ func test_the_bursts_mark_is_as_wide_as_what_it_blasts() -> void:
 		var cost := await _play(w, h, "", 0, 60)
 		check((cost > 0) == inside, "stood %d px off, the mark says it %s him and the burst %s (%d)" % [dx, "blasts" if inside else "misses", "took him" if cost > 0 else "missed", cost])
 	h.phase = 1
+
+
+## Pass 857 (design bible 12.282): the burst is seen exactly as far and as long as it is.
+func _blasts(n: Node) -> Array:
+	return n.get_children().filter(func(c: Node) -> bool: return c is CrystalBlast and not c.is_queued_for_deletion())
+
+
+func test_the_burst_is_seen_as_far_as_it_blasts_and_when() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	await _hold(w, h)
+	h.phase = 1
+	h.global_position.x = 480.0
+	await _put(w, Vector2(620.0, 336))
+	h._on_root_struck()
+	h.state_time = EvilHeart.HOLD - EvilHeart.BURST_TELL
+	await frames(2)
+	check(_blasts(w.room).is_empty(), "before the last phase the root lets go with no burst, and none is painted")
+	await _at_burst(w, h, 140.0)
+	var bs := _blasts(w.room)
+	if not check(bs.size() == 1, "the tell paints one ball (%d)" % bs.size()):
+		return
+	var b: CrystalBlast = bs[0]
+	var mat := b.material as ShaderMaterial
+	check(b.radius == EvilHeart.BURST_RADIUS and is_equal_approx(mat.get_shader_parameter("radius"), EvilHeart.BURST_RADIUS), "as wide as the blast")
+	check(b.global_position.distance_to(h.global_position) < 1.0, "about the heart's middle")
+	check_near(b.global_position.y + b.ground, h.floor_y(), 1.0, "and cut off by the floor")
+	check(mat.get_shader_parameter("burn") < 0.0, "a tell is painted as a tell")
+	# It goes off with the heart, not before it and not after.
+	var apart := 0
+	for f in 60:
+		await frames(1)
+		if not is_instance_valid(b):
+			break
+		if b.bursting() != (h.state != "bound"):
+			apart += 1
+	check(apart <= 1, "it bursts as the root lets go (%d frames apart)" % apart)
+	await frames(30)
+	check(_blasts(w.room).is_empty(), "and nothing of it is left hanging")
+	h.phase = 1
+
+
+func test_a_seed_wears_the_same_shell_and_takes_it_along() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	await _hold(w, h)
+	await _put(w, Vector2(200.0, 336))
+	var seed := MeteorSeed.new()
+	w.room.add_child(seed)
+	seed.global_position = Vector2(600.0, 300.0)
+	await frames(2)
+	var bs := _blasts(seed)
+	if not check(bs.size() == 1, "a seed has its shell from the first"):
+		return
+	var b: CrystalBlast = bs[0]
+	check(b.radius == MeteorSeed.RADIUS and b.tell == MeteorSeed.TELL, "as wide as its burst, and as long in coming")
+	TimeStop.start()
+	var t := b.tell_fraction()
+	await frames(10)
+	check(b.tell_fraction() == t, "the Stillstone holds it")
+	TimeStop.reset()
+	seed.take_hit(5, Vector2(1, 0))
+	await frames(2)
+	check(not is_instance_valid(b), "a cracked seed's shell goes with it")
+
+
+func test_a_freed_light_opens_its_bud_and_stands_back_from_a_blow() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	await _hold(w, h)
+	await _put(w, Vector2(100.0, 336))
+	check(h.lights.size() == 3 and h.lights[0].which != h.lights[1].which and h.lights[1].which != h.lights[2].which, "three buds, no two alike")
+	var l: HeartLight = h.lights[1]
+	var mat := l._light.material as ShaderMaterial
+	check(not l._light.visible, "a shut bud gives no light")
+	l.light()
+	await frames(50)
+	check(l._light.visible and is_equal_approx(mat.get_shader_parameter("open"), 1.0), "a freed one has poured down")
+	check_near(l.global_position.y + HeartLight.MOUTH.y + float(mat.get_shader_parameter("drop")), h.floor_y(), 0.5, "to the floor")
+	check(is_zero_approx(mat.get_shader_parameter("hush")), "at its full light while nothing is coming")
+	h.phase = 2
+	h.gather()
+	await frames(15)
+	check(is_equal_approx(mat.get_shader_parameter("hush"), 1.0), "it stands back while a blow is on its way")
+	await _hold(w, h)
+	await frames(15)
+	check(is_zero_approx(mat.get_shader_parameter("hush")), "and comes up again after")
+	h.phase = 1
+
+
+func test_the_hearts_light_is_painted_on_the_sprites_grain() -> void:
+	var rx := RegEx.create_from_string("const vec3 \\w+ = vec3\\(([\\d.]+), ([\\d.]+), ([\\d.]+)\\)")
+	var brightest := {}
+	for path: String in ["res://shaders/crystal_blast.gdshader", "res://shaders/spring_fall.gdshader"]:
+		var src := FileAccess.get_file_as_string(path)
+		check(src.contains("const float ART = %.1f;" % TellStuff.ART), "%s is on the sprites' grain" % path)
+		var top := 0.0
+		for m in rx.search_all(src):
+			var tone := Color(m.get_string(1).to_float(), m.get_string(2).to_float(), m.get_string(3).to_float())
+			check(EvilCore.LENS.any(func(l: Color) -> bool: return l.to_html(false) == tone.to_html(false)), "#%s is a tone of the lens" % tone.to_html(false))
+			top = maxf(top, tone.get_luminance())
+		brightest[path] = top
+	check(brightest["res://shaders/spring_fall.gdshader"] < brightest["res://shaders/crystal_blast.gdshader"], "a light that harms nobody is never as bright as a blow")
+	for path: String in ["res://scripts/bosses/heart_light.gd", "res://scripts/enemies/meteor_seed.gd", "res://scripts/enemies/crystal_spike.gd", "res://scripts/fx/crystal_blast.gd"]:
+		var code := FileAccess.get_file_as_string(path)
+		check(not code.contains("draw_circle(") and not code.contains("draw_arc(") and not code.contains("draw_line("), "%s draws no disc, ring or line" % path)
+	check(not FileAccess.get_file_as_string("res://scripts/bosses/everbloom_heart.gd").contains("draw_arc("), "nor does the heart draw a ring")
+
+
+func test_a_spike_is_drawn_no_bigger_than_it_stabs() -> void:
+	var room := await _world()
+	var w: World = room[0]
+	for x: float in [100.0, 217.0, 480.0, 733.0]:
+		var sp := CrystalSpike.new()
+		w.room.add_child(sp)
+		sp.global_position = Vector2(x, 336.0)
+		sp._t = CrystalSpike.WARN + CrystalSpike.UP * 0.5
+		var box := Rect2()
+		for c: Array in sp.cells():
+			box = c[0] if box.size == Vector2.ZERO else box.merge(c[0])
+		check(box.position.x >= -CrystalSpike.WIDTH * 0.5 - 1.0 and box.end.x <= CrystalSpike.WIDTH * 0.5 + 1.0, "at x %d it is as wide as it stabs (%s)" % [x, box])
+		check_near(-box.position.y, CrystalSpike.HEIGHT, 1.0, "and as tall")
+		sp.free()

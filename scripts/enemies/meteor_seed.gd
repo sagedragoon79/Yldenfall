@@ -1,8 +1,8 @@
 class_name MeteorSeed
 extends Enemy
 ## What a corrupted foe of the Evercrown leaves when it dies (design bible 8.9): the
-## shard of stillglass that was growing in it hangs in the air, swells and
-## flickers for TELL seconds, then bursts in a ring of cyan light that hurts
+## shard of stillglass that was growing in it hangs in the air and swells for
+## TELL seconds, then bursts in a ball of cyan light (CrystalBlast) that hurts
 ## anything inside it. Unparryable. Strike it first (a slash or a pogo) and it
 ## cracks harmlessly, so pressing on is safer than backing off. The Stillstone
 ## holds it still. The origin is the seed's centre.
@@ -42,6 +42,7 @@ func _ready() -> void:
 	z_index = 2
 	set_state("tell")
 	Sfx.play("swell", 0.1, -6.0)
+	add_child(CrystalBlast.make(RADIUS, TELL, BURST_TIME))
 
 
 ## The ring the burst covers.
@@ -98,17 +99,31 @@ func die() -> void:
 
 func _draw() -> void:
 	if state == "burst":
-		var k := state_time / BURST_TIME
-		draw_arc(Vector2.ZERO, RADIUS * (0.5 + 0.5 * k), 0.0, TAU, 24, Color(CYAN, 1.0 - k), 4.0)
-		draw_circle(Vector2.ZERO, RADIUS * 0.6 * (1.0 - k), Color(LIGHT, 0.8 * (1.0 - k)))
 		return
-	var t := state_time / TELL
-	# Swells and flickers faster as it nears the burst; the ring it will fill shows faint.
-	var s := SIZE * 0.5 * (0.8 + 0.5 * t)
-	var on := int(state_time * (8.0 + 16.0 * t)) % 2 == 0
-	draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 24, Color(CYAN, 0.12 + 0.25 * t), 1.0)
-	var pts := PackedVector2Array([Vector2(0, -s * 1.4), Vector2(s, 0), Vector2(0, s * 1.4), Vector2(-s, 0)])
-	var rim := PackedVector2Array([Vector2(0, -s * 1.4 - 1.0), Vector2(s + 1.0, 0), Vector2(0, s * 1.4 + 1.0), Vector2(-s - 1.0, 0)])
-	draw_colored_polygon(rim, OUTLINE)
-	draw_colored_polygon(pts, LIGHT if (on or flashing()) else CYAN)
-	draw_rect(Rect2(-1.0, -s * 0.8, 2.0, s * 1.2), DEEP if on else LIGHT)
+	TellMark.paint(self, shard_cells(clampf(state_time / TELL, 0.0, 1.0), flashing()))
+
+
+## The shard at `t` of its tell, a cut stone in whole art pixels: a lit face, a shaded one
+## and a dark contour. It grows and brightens to the burst, and never flickers (12.282).
+static func shard_cells(t: float, struck := false) -> Array:
+	var out: Array = []
+	var art := TellStuff.ART
+	var wide := snappedf(SIZE * 0.5 * (0.8 + 0.5 * t), art)
+	var tall := snappedf(wide * 1.5, art)
+	var lit := CYAN.lerp(LIGHT, 0.4 + 0.6 * t)
+	var shade := DEEP.lerp(CYAN, 0.25 + 0.75 * t)
+	if struck:
+		lit = LIGHT
+		shade = LIGHT
+	var y := -tall
+	while y < tall:
+		var half := maxf(art, snappedf(wide * (1.0 - absf(y + art * 0.5) / tall), art))
+		out.append([Rect2(-half - art, y, half * 2.0 + art * 2.0, art), OUTLINE])
+		out.append([Rect2(-half, y, half, art), lit])
+		out.append([Rect2(0.0, y, half, art), shade])
+		# The ridge between the faces, and a glint high on the lit one.
+		out.append([Rect2(-art, y, art, art), LIGHT])
+		if absf(y + tall * 0.35) < art * 2.0 and half > art * 4.0:
+			out.append([Rect2(-half + art, y, art * 2.0, art), Color.WHITE])
+		y += art
+	return out

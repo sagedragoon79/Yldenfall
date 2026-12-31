@@ -227,8 +227,7 @@ static func moment(tree: SceneTree, what: String) -> bool:
 		# its tell is under way with the ground it blasts marked under the hero.
 		for e in tree.get_nodes_in_group("boss"):
 			if e is EvilHeart and not e.dead and e.bursting() and e.burst_mark.size.x > 0.0:
-				# Not on one of the flash's white frames, where the heart is a white disc.
-				return int(e.state_time * 16.0) % 2 == 1
+				return true
 		return false
 	match what:
 		"hit":

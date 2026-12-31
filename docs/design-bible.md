@@ -1525,10 +1525,10 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     **The Tree fights alongside you:** every 7 / 6 / 5 s (the first after 4 s) the floor under the heart cracks and
     glows green for 0.8 s, and a **root** (`TreeRoot`) whips up, binds it and drags it to the floor for 2.4 s. Only
     then can it be hurt, and only by a swing of the Severance (other blades and magic glance off). Each third
-    of its life cut away frees one of the springs' stolen lights (`HeartLight`, three sockets in the vault): the
-    socket fills with blue light and pours a shaft down, the player regains a quarter of their health, and the
-    roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), flashing
-    for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
+    of its life cut away frees one of the springs' stolen lights (`HeartLight`, three withered buds hung from the vault): the
+    bud opens and the light pours down to the floor (12.282), the player regains a quarter of their health, and the
+    roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), its
+    shell freezing over (12.282) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
     stopping time while it is bound is time to cut. Beaten, it dies for good ("The Heart of the Bloom Dies",
     `boss:everbloom`, 1 skill point) and every light goes home. Deviation: the bible had each strike restore a
     spring; as built it is each third, so the restoration lands as a beat rather than a trickle. The ending and
@@ -5678,6 +5678,27 @@ The rule: what you can stand on is told by its light, and what it is by its outl
 - **Not done here.** The one hung shelf of the Heart Stair keeps its sinew rig, and the Proving Scar's ladder tops keep the old tile.
 
 Judged by eye at 1x beside the frame from before, in six of the zone's rooms (`shots/pass-856-veins.png`). `tests/test_grown_shelf.gd`, and `test_an_evercrown_shelf_is_a_whole_shape_with_a_pale_level_tread` and `test_the_shipped_evercrown_shelves_are_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.282 The Heart's light is painted, and only a blow is bright (pass 857)
+
+The pass 856 grade named the Heart's fight the weakest frame: "beams like plain translucent columns under flat circles", "a hairline ring", and nothing to say what strikes first. The columns were no beams. They were the springs' freed lights, which harm nobody, drawn brighter than the blow beside them. The burst's tell blanked the body white every other sixteenth of a second, and when the burst went off nothing was drawn at all.
+
+- **The lights hang in painted buds** (`HeartLight`, `tools/art/bloom_sockets.py`): three withered buds on their stems, no two alike, each with its own open bell. Cutting away a third of the Heart opens one.
+- **What pours out is water made of light** (`shaders/spring_fall.gdshader`): threads of uneven length that thin as they fall, loose drops, and rings where they land. It is all but gone at the hero's height.
+- **It stands back** (`HeartLight.hush`) while any blow of the Heart's is on its way, and its brightest tone is a step under a blow's.
+- **The burst is a shell of glass** (`CrystalBlast`, `shaders/crystal_blast.gdshader`), exactly as wide as it blasts and cut off by the floor. Splinters freeze inward from its skin, a few at first and all of them as it goes off. Then a hard torn front runs out to the edge. The front is hollow, so what burst is seen through it on the frame a hit holds.
+- **The body doesn't blink.** Its cracks fill with light instead.
+- **A crystal seed is a small one of the same**, with a cut stone in the middle. It grows and brightens, and no longer flickers.
+- **The wave's spikes are cut glass**, each leaning its own way with a splinter at its foot, and the pale disc behind each is gone. Splinters stream from the eye to where the first one rises, in place of a red arc.
+
+Every tone of the two shaders is one of the core's lens. The spikes keep their magenta. No damage, reach, tell or timing changed.
+
+The rule: in a fight, light means harm. What harms nobody is dimmer than what does, and dims again when a blow is coming.
+
+- **Tried and left.** A white flash in the burst's first frame: hit-stop holds that frame, and it was a white ball over the Heart again. The buds, asked for wide, ran off the canvas's sides; a narrower blockout kept them whole.
+- **Not done here.** The Heart's body is still a flat ball with spikes: it waits for Sean's pick of the core's base (12.277). The Tree's root (`TreeRoot`) is still drawn in plain strokes, and should be painted with that body.
+
+Judged by eye at 1x and 2x (`shots/pass-857-heart.png`). `tests/test_heart_arena.gd`, and `test_the_springs_buds_are_whole_and_fresh` in `tools/art/test_tilegen.py`.
 
 ## 13. Asset Production Plan
 
