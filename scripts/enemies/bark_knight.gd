@@ -243,6 +243,6 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
-## True while his scars are drawn: not in a blow's pop, which is two tones and no more (12.279).
+## True while his scars are drawn, not in a blow's pop: a flat square on lifted paint reads as a hole (12.280).
 func scarred() -> bool:
 	return bark > 0 and bark < BARK and not dead and not struck_drawn()

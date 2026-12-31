@@ -30,36 +30,18 @@ const RING := Color("ffe9a8")
 ## A hot rim under each ray, so the spark reads even over a foe's white hit flash.
 const RIM := Color("f07a28")
 const RAYS := 5
-## The impact streak (bible 6.7, pass 592): a long, thin, tapered blaze laid across
-## the struck foe, the cut itself, for the first STREAK_LIFE of every spark, in
-## both looks. Its length is in world pixels (a foe is 24 to 40 tall), scaled with
-## the spark; it crosses the swing at STREAK_TILT, so a level swing cuts a diagonal.
-## The sheet spark alone was 30 render pixels across on a 1280-wide frame.
-const STREAK_LIFE := 0.16
-## Since pass 599 it runs behind the foe (STREAK_Z), so it is long enough to come
-## out past a 24 to 40 px body on the far side: the cut passes through.
-const STREAK_LEN := 60.0
-const STREAK_WIDTH := 3.0
-const STREAK_TILT := 0.75
-const STREAK_HOLD := 0.5
-## The spark sits on the foe's near edge; the streak's middle is this far on, over its body.
-const STREAK_AHEAD := 12.0
-## In the cut's own blue since pass 846 (12.269): it was white, which is the struck foe's alone.
-const STREAK := Color("8ebcff")
-const STREAK_GLOW := Color("3f6fd0")
-## The streak's layer (pass 599): an absolute z under every actor (the hero and the
-## foes draw at 0, a struck foe at Enemy.STRUCK_Z), with the room's decor, so the
-## struck body covers the cut where they cross and the streak shows only where it
-## passes beyond the silhouette. The spark itself stays on top, at the contact.
-const STREAK_Z := -1
+## The layer behind (pass 599): an absolute z under every actor (the hero and the foes draw at 0,
+## a struck foe at Enemy.STRUCK_Z), with the room's decor. The hush and the burst are drawn on it.
+## Until pass 855 a blue streak and a flare of points lay there too, across the struck foe: they
+## stuck out all round its outline and broke it (12.280).
+const BACK_Z := -1
 ## The impact burst (pass 654, bible 6.7; a fan since pass 820, 12.239). It was eight
 ## spikes in an orange rim standing round the contact, over the foe and the hero, and the
 ## grades of passes 815 to 819 read it as "a small orange star". Now the force goes the way
 ## of the blow: for the first BURST_LIFE, BURST_RAYS long spikes fan out within
 ## BURST_SPREAD radians of the swing, from the struck foe's middle (BURST_AHEAD past the
 ## contact), BURST_INNER to BURST_REACH world px, every other one BURST_SHORT of that. They
-## are drawn on the streak's layer, under every actor, so they come out from behind the foe
-## and never cover it. Scaled with the spark (the heavy one is 1.6x).
+## are drawn on the layer behind, under every actor, so they never cover the foe. Scaled with the spark (the heavy one is 1.6x).
 const BURST_LIFE := 0.1
 ## Since pass 846 (12.269) it is one large spark and a small one to either side: seven
 ## spikes round a small foe's legs and tail were one tangle with them.
@@ -80,13 +62,9 @@ const SCRAPS := [[0.7, -1.2, 1.0], [1.14, 0.2, 1.2]]
 const BURST_HOT := Color("ffe27a")
 const HOT_LONG := 0.62
 const HOT_WIDE := 0.5
-## The flare where the blade bites (pass 848): FLARE spikes stand across the blow at the
-## foe's near edge (FLARE_AHEAD past the contact), [radians off the blow, length], under the foe
-## and the arc, so only their points show round its edge: a star of its own is 12.239's fault.
-## Since pass 854 (12.279) none leans back: a point on the hero's side of the arc read as a flame.
-const FLARE := [[-1.2, 28.0], [1.3, 17.0]]
-const FLARE_AHEAD := 9.0
-const FLARE_WIDTH := 7.0
+## Clear room between the struck foe and the burst (pass 855, 12.280): recoiling, it is drawn
+## a little past its box.
+const BURST_GAP := 10.0
 const BURST_CORE := Color("ffb13a")
 const BURST_LINE := Color("120c16")
 ## A foe shorter than BURST_FIT_FULL px gets a shorter reach, in proportion, down to
@@ -96,10 +74,11 @@ const BURST_FIT_MIN := 0.7
 ## The hush (pass 838, bible 12.261). A blow lit the room behind it in warm bands (12.172),
 ## and the pale foe, the pale arc and the pale spikes all stood on a pale disc. It takes the
 ## light away instead: for the burst's life HUSH_BANDS stepped discs of near-black, HUSH_RADIUS
-## world px at the widest, darken the room behind the hero and the foe, drawn on the streak's
-## layer under both. The bands stack to HUSH_ALPHA at the heart, each outer one fainter, so
+## world px at the widest, darken the room behind the hero and the foe, drawn on the layer
+## behind, its middle HUSH_AHEAD past the contact. The bands stack to HUSH_ALPHA at the heart, each outer one fainter, so
 ## the rim has no edge; it swells HUSH_SWELL as it fades. The heavy one is 1.6x.
 const HUSH_RADIUS := 64.0
+const HUSH_AHEAD := 6.0
 const HUSH_BANDS := 8
 const HUSH_ALPHA := 0.6
 const HUSH_SWELL := 0.25
@@ -122,14 +101,12 @@ var _angles: Array[float] = []
 var _sheet := {}
 ## How long this spark lives: LIFE for the code look, the sheet's run for the sheet.
 var life := LIFE
-## How strong the streak was in the last drawing (0 when none was drawn).
-var streak_drawn := 0.0
 ## How strong the burst was in the last drawing (0 when none was drawn).
 var burst_drawn := 0.0
 ## How strong the hush was in the last drawing (0 when none was drawn).
 var hush_drawn := 0.0
-## The node the streak is drawn on, at STREAK_Z.
-var streak_layer: Node2D
+## The node the hush and the burst are drawn on, at BACK_Z.
+var back_layer: Node2D
 
 static var _sheets := {}
 
@@ -174,11 +151,11 @@ static func spawn(parent: Node, at: Vector2, swing_dir: Vector2, scale_by := 1.0
 
 func _ready() -> void:
 	z_index = Z
-	streak_layer = Node2D.new()
-	streak_layer.z_as_relative = false
-	streak_layer.z_index = STREAK_Z
-	streak_layer.draw.connect(_draw_streak)
-	add_child(streak_layer)
+	back_layer = Node2D.new()
+	back_layer.z_as_relative = false
+	back_layer.z_index = BACK_Z
+	back_layer.draw.connect(_draw_back)
+	add_child(back_layer)
 	if uses_sheet():
 		_sheet = load_sheet(HEAVY_SHEET if size >= HEAVY_AT else SHEET)
 		life = _sheet.frames.size() / float(_sheet.fps)
@@ -197,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0:
 		queue_free()
 	queue_redraw()
-	streak_layer.queue_redraw()
+	back_layer.queue_redraw()
 
 
 ## The sheet frame showing now.
@@ -205,15 +182,6 @@ func frame() -> int:
 	if _sheet.is_empty():
 		return -1
 	return clampi(int((life - _life) * float(_sheet.fps)), 0, _sheet.frames.size() - 1)
-
-
-## How much of the impact streak shows now, 1 to 0 (0 once it is gone): full
-## for the first STREAK_HOLD of its life, then fading.
-func streak() -> float:
-	var t := (life - _life) / STREAK_LIFE
-	if t >= 1.0:
-		return 0.0
-	return 1.0 if t <= STREAK_HOLD else 1.0 - (t - STREAK_HOLD) / (1.0 - STREAK_HOLD)
 
 
 ## How much of the impact burst shows now, 1 to 0: full for its first half, then fading.
@@ -241,9 +209,9 @@ func hush_bands() -> Array:
 	return out
 
 
-## The hush's middle, relative to the spark: halfway to the cut's middle.
+## The hush's middle, relative to the spark.
 func hush_center() -> Vector2:
-	return (streak_center() * 0.5).round()
+	return (dir * HUSH_AHEAD * size).round()
 
 
 ## The burst's reach for a foe `foe_height` px tall: 1 for a full-sized foe (or 0,
@@ -262,7 +230,8 @@ func burst_rays() -> Array:
 	if k <= 0.0:
 		return out
 	var push := (1.0 - k) * 8.0
-	var root := dir * maxf(BURST_AHEAD * fit * size, through - BURST_INNER * size)
+	var past := through + BURST_GAP if through > 0.0 else 0.0
+	var root := dir * maxf(BURST_AHEAD * fit * size, past - BURST_INNER * size)
 	for i in BURST_RAYS:
 		var v := dir.rotated(lerpf(-BURST_SPREAD, BURST_SPREAD, float(i) / (BURST_RAYS - 1)))
 		var reach := BURST_REACH * fit * (1.0 if i % 2 == 1 else BURST_SHORT)
@@ -281,44 +250,23 @@ func _draw_burst() -> void:
 	if k <= 0.0:
 		return
 	var rays := burst_rays()
-	var flare := flare_rays()
-	for r: Array in flare:
-		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k + 1.0, 3.0, BURST_LINE)
 	for r: Array in rays:
 		var half := float(r[2]) * 0.5 * k * size
 		_fill(torn(r[0], r[1], half + 1.0, 2.0), BURST_LINE)
 		for s: PackedVector2Array in scraps(r[0], r[1], half, 1.0):
 			_fill(s, BURST_LINE)
-	for r: Array in flare:
-		colored_spike(r[0], r[1], float(r[2]) * 0.5 * k, 0.0, BURST_CORE)
 	for r: Array in rays:
 		var half := float(r[2]) * 0.5 * k * size
 		_fill(torn(r[0], r[1], half, 0.0), BURST_CORE)
 		for s: PackedVector2Array in scraps(r[0], r[1], half, 0.0):
 			_fill(s, BURST_CORE)
 		_fill(torn(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), half * HOT_WIDE, 0.0), BURST_HOT)
-	for r: Array in flare:
-		colored_spike(r[0], (r[0] as Vector2).lerp(r[1], HOT_LONG), float(r[2]) * 0.25 * k, 0.0, BURST_HOT)
 
 
 ## Fills one torn shape, unless the burst has thinned it to a sliver the engine can't fill.
 func _fill(shape: PackedVector2Array, c: Color) -> void:
 	if not Geometry2D.triangulate_polygon(shape).is_empty():
-		streak_layer.draw_colored_polygon(shape, c)
-
-
-## The flare's spikes now, as `burst_rays`: they stand across the blow, from the contact.
-func flare_rays() -> Array:
-	var k := burst()
-	var out := []
-	if k <= 0.0:
-		return out
-	var root := dir * FLARE_AHEAD * fit * size
-	for f: Array in FLARE:
-		var side := -1.0 if dir.x < 0.0 else 1.0
-		var v := dir.rotated(float(f[0]) * side)
-		out.append([root.round(), (root + v * float(f[1]) * fit * size).round(), FLARE_WIDTH * size])
-	return out
+		back_layer.draw_colored_polygon(shape, c)
 
 
 ## A torn spike from `from` to `to`, `half` wide each side at its widest, drawn `over` past
@@ -350,45 +298,13 @@ static func scraps(from: Vector2, to: Vector2, half: float, over: float) -> Arra
 	return out
 
 
-## A spike from `from` to `to`, `half` wide each side at its root, its tip `over` past `to`.
-func colored_spike(from: Vector2, to: Vector2, half: float, over: float, c: Color) -> void:
-	var v := (to - from).normalized()
-	var n := Vector2(-v.y, v.x) * half
-	streak_layer.draw_colored_polygon(PackedVector2Array([from - v * over * 0.5 + n, to + v * over, from - v * over * 0.5 - n]), c)
-
-
-## The streak's axis: across the swing, tilted so its far end leans forward.
-func streak_axis() -> Vector2:
-	var side := -1.0 if dir.x < 0.0 else 1.0
-	return dir.rotated(-STREAK_TILT * side)
-
-
-## The streak's middle, relative to the spark: on along the swing, over the foe.
-func streak_center() -> Vector2:
-	return dir * STREAK_AHEAD * size
-
-
-## The streak's tapered blaze: pointed ends, widest at the middle, a warm glow
-## under a white core. It stretches a little as it fades.
-func _draw_streak() -> void:
+## The layer behind: the hush, then the burst over it.
+func _draw_back() -> void:
 	var bands := hush_bands()
 	hush_drawn = burst() if not bands.is_empty() else 0.0
 	for b: Array in bands:
-		streak_layer.draw_circle(hush_center(), float(b[0]), b[1])
+		back_layer.draw_circle(hush_center(), float(b[0]), b[1])
 	_draw_burst()
-	var k := streak()
-	streak_drawn = k
-	if k <= 0.0:
-		return
-	var a := streak_axis()
-	var n := Vector2(-a.y, a.x)
-	var c := streak_center()
-	var half := STREAK_LEN * size * (0.5 + 0.1 * (1.0 - k))
-	var w := STREAK_WIDTH * size * (0.4 + 0.6 * k)
-	var glow := PackedVector2Array([c + a * (half + 3.0), c + n * (w + 1.5), c - a * (half + 3.0), c - n * (w + 1.5)])
-	streak_layer.draw_colored_polygon(glow, Color(STREAK_GLOW, 0.75 * k))
-	var core := PackedVector2Array([c + a * half, c + n * w, c - a * half, c - n * w])
-	streak_layer.draw_colored_polygon(core, Color(STREAK, k))
 
 
 func _draw() -> void:

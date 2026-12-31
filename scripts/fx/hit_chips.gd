@@ -2,7 +2,7 @@ class_name HitChips
 extends Node2D
 ## A blow knocks chips off the foe (design bible 6.7, pass 621). The pass 615 grade
 ## read a landed hit as "one small spark with no foe flash, streak or debris in the
-## frame": the spark and the streak are white and gold whatever is struck, so nothing
+## frame": the spark was white and gold whatever was struck, so nothing
 ## in the frame was *of the foe*. A blow that wounds now breaks a few chips off the
 ## body, in the foe's own colors (`Enemy.chip_colors`), thrown on along the blow and
 ## a little up, falling under their own weight. Each chip is a splinter, a small kite
@@ -14,9 +14,9 @@ extends Node2D
 ## body in the first frames after it.
 
 ## Chips from an ordinary blow, and from a heavy one (a finisher, a thrust: its
-## push comes in longer than `HEAVY_AT`).
-const COUNT := 9
-const HEAVY_COUNT := 14
+## push comes in longer than `HEAVY_AT`). Nine and fourteen until pass 855: they crowded a small foe.
+const COUNT := 6
+const HEAVY_COUNT := 10
 const HEAVY_AT := 1.5
 ## Thrown within `SPREAD` radians of the blow's line, which is tipped up by `LIFT`.
 const SPREAD := 0.7
@@ -35,11 +35,12 @@ const LONG := 9.0
 const WIDE := 4.0
 const SMALL := 0.6
 const SHRINK := 0.35
-## Every chip starts past the body's far edge, up to `STRUNG` on the way the blow leaves it, and
+## Every chip starts `CLEAR` past the body's far edge (pass 855, 12.280), up to `STRUNG` more on the way the blow leaves it, and
 ## within `SCATTER` above or below: the held frame shows them strung out along the blow (pass 848,
 ## 12.271) and none against the struck foe's outline (pass 854, 12.279). `AHEAD_MIN` is the least
 ## a chip starts from the body's middle, for a foe whose size isn't given.
 const AHEAD_MIN := 10.0
+const CLEAR := 8.0
 const STRUNG := 28.0
 const SCATTER := 14.0
 ## A chip is lit by the blow: its tone is mixed this far toward the flash's warm cream.
@@ -76,7 +77,7 @@ static func spawn(parent: Node, at: Vector2, blow: Vector2, tones: Array[Color],
 
 func setup(blow: Vector2, tones: Array[Color], half := Vector2.ZERO) -> void:
 	dir = blow.normalized() if blow != Vector2.ZERO else Vector2.RIGHT
-	edge = maxf(AHEAD_MIN, half.dot(dir.abs()))
+	edge = maxf(AHEAD_MIN, half.dot(dir.abs()) + CLEAR)
 	colors = tones if not tones.is_empty() else BONE
 	var line := (dir + Vector2(0, -LIFT)).normalized()
 	var count := HEAVY_COUNT if blow.length() > HEAVY_AT else COUNT

@@ -118,15 +118,15 @@ func test_the_overlay_is_the_tint_for_a_tell_and_white_for_a_blow() -> void:
 
 
 ## Pass 838 (bible 12.261): half a coat of white, held for the whole arc, left a pale lump
-## beside a pale arc. A sheet foe pops in hard tones instead (two since pass 854, 12.279), and white
-## belongs to it alone: the arc is blue and the burst amber.
-func test_a_struck_foe_pops_in_hard_tones() -> void:
+## beside a pale arc. A sheet foe pops in a material of its own instead (its lifted paint since pass
+## 855, 12.280), and white belongs to it alone: the arc is blue and the burst amber.
+func test_a_struck_foe_pops_in_its_own_material() -> void:
 	var h := _hornet()
 	await frames(2)
 	check(not h.struck_drawn(), "a hornet at rest is drawn in its room's light")
 	h.take_hit(1, Vector2(1, 0))
 	await frames(1)
-	check(h.struck_drawn(), "struck, it is drawn in the pop's tones")
+	check(h.struck_drawn(), "struck, it is drawn in the pop's material")
 	check(h.flash_overlay(true, 1.0, "hornet").a == 0.0, "with no coat of white over them")
 	await frames(5)
 	check(h.drawn_white() and not h.struck_drawn(), "its own colors come back while the flash still runs")
@@ -149,63 +149,64 @@ const POPPERS := ["hornet", "grub_lump", "lantern_ghost", "spring_eel", "bark_kn
 	"silt_adder", "spire_sentinel", "storm_harpy", "thunder_beetle"]
 
 
+## The first frame of the pose a foe rests in.
 func _resting(id: String) -> Image:
-	return (Sheet.get_sheet(id).tex as Texture2D).get_image().get_region(Enemy.struck_frame(id))
+	var part := Rect2i(Vector2i.ZERO, Vector2i(Sheet.get_sheet(id).cell as Vector2))
+	for anim: String in ["idle", "walk", "fly", "drift", "swim"]:
+		if Sheet.has_anim(id, anim):
+			part = Rect2i(Sheet.region(id, anim, 0))
+			break
+	return (Sheet.get_sheet(id).tex as Texture2D).get_image().get_region(part)
 
 
-## Pass 854 (bible 12.279): cut from its own paint, a foe with much drawn on it popped as a tangle
-## of white and brown. Every foe is a white shape with one dark, colored side now.
-func test_every_sheet_foe_pops_white_with_one_shaded_side() -> void:
+## Pass 855 (bible 12.280): every fill of white hid the drawing. A struck foe keeps its own paint:
+## most of it is no edge, and its hues stay its own.
+func test_every_sheet_foe_pops_in_its_own_paint() -> void:
 	for id: String in POPPERS:
 		var mat := Enemy.struck_material(id)
-		var reach: Vector2 = mat.get_shader_parameter("reach")
-		var shade: Color = mat.get_shader_parameter("shade")
+		var from: Vector2 = mat.get_shader_parameter("lit_from")
 		check(mat.get_shader_parameter("cell") == Sheet.get_sheet(id).cell, "%s is read inside its own cell" % id)
-		check(FoeLight.luma(shade) <= 0.45, "%s has a shade well under white (%.2f)" % [id, FoeLight.luma(shade)])
+		check(mat.get_shader_parameter("gain") == Enemy.STRUCK_GAIN and mat.get_shader_parameter("body") == Enemy.STRUCK_BODY, "%s's shader keeps the numbers the tests read" % id)
 		var img := _resting(id)
-		var dark := 0
 		var all := 0
-		for y in range(0, img.get_height(), 3):
-			for x in range(0, img.get_width(), 3):
-				if img.get_pixel(x, y).a > 0.5:
-					all += 1
-					dark += int(Enemy.struck_shaded(img, x, y, reach))
-		var share := dark / maxf(all, 1.0)
-		check(share >= 0.15 and share <= 0.75, "%s is part white, part shade (%.2f in shade)" % [id, share])
-
-
-## The two tones fall in broad masses: along each row far fewer changes from white to shade than
-## the foe's own paint makes across its middle luma.
-func test_a_pops_tones_fall_in_broad_masses() -> void:
-	for id: String in ["clockwork_hound", "bark_knight", "iron_dwarf", "shade_knight"]:
-		var reach: Vector2 = Enemy.struck_material(id).get_shader_parameter("reach")
-		var img := _resting(id)
-		var lumas: Array[float] = []
+		var lit := 0
+		var white := 0
+		var was_white := 0
+		var light := [0.0, 0.0]
 		for y in range(0, img.get_height(), 2):
-			for x in img.get_width():
-				var c := img.get_pixel(x, y)
-				if c.a > 0.5:
-					lumas.append(FoeLight.luma(c))
-		lumas.sort()
-		var middle := lumas[lumas.size() / 2]
-		var turns := [0, 0]
-		for y in range(0, img.get_height(), 2):
-			var last := [-1, -1]
-			for x in img.get_width():
+			for x in range(0, img.get_width(), 2):
 				var c := img.get_pixel(x, y)
 				if c.a <= 0.5:
-					last = [-1, -1]
 					continue
-				for k in 2:
-					var tone := int(FoeLight.luma(c) < middle) if k == 0 else int(Enemy.struck_shaded(img, x, y, reach))
-					if last[k] >= 0 and last[k] != tone:
-						turns[k] += 1
-					last[k] = tone
-		check(turns[1] < turns[0] * 0.6, "%s changes tone %d times, its paint %d" % [id, turns[1], turns[0]])
+				all += 1
+				if Enemy.struck_lit(img, x, y, from):
+					lit += 1
+					continue
+				var up := Enemy.struck_lifted(c)
+				light[0] += FoeLight.luma(c)
+				light[1] += FoeLight.luma(up)
+				white += int(up.v > 0.97 and up.s < 0.1)
+				was_white += int(c.v > 0.93 and c.s < 0.1)
+		var share := lit / maxf(all, 1.0)
+		check(share >= 0.01 and share <= 0.25, "%s has a white edge and no more (%.2f of it)" % [id, share])
+		check(white <= was_white, "%s's own paint is not blown out to white (%d pixels, %d at rest)" % [id, white, was_white])
+		check(light[1] >= light[0] * 1.1, "%s is lifted by the blow (%.2f times)" % [id, light[1] / maxf(light[0], 0.001)])
 
 
-## White is on the side the blow came from, whichever way the foe faces.
-func test_the_pops_shade_lies_away_from_the_blow() -> void:
+## Two colors the foe is painted in stay apart, and keep their hue, when they are lifted.
+func test_the_lift_keeps_a_foes_colors() -> void:
+	for c: Color in [Color("6b2f1c"), Color("3a2f4a"), Color("2f5a34"), Color("7a6a3a")]:
+		var up := Enemy.struck_lifted(c)
+		check(up.v > c.v * 1.4, "%s is lifted (%.2f from %.2f)" % [c.to_html(false), up.v, c.v])
+		check(absf(up.h - c.h) < 0.03 and up.s > c.s * 0.95, "in its own hue (%s)" % up.to_html(false))
+	var line := Enemy.struck_lifted(Color("1a1014"))
+	var plate := Enemy.struck_lifted(Color("8a4a2a"))
+	check(line.v < 0.25 and plate.v - line.v > 0.45, "an inner line stays dark beside a lifted plate (%.2f, %.2f)" % [line.v, plate.v])
+
+
+## White is the edge on the side the blow came from, whichever way the foe faces, and a thin
+## limb is never white all through.
+func test_the_pops_edge_is_toward_the_blow() -> void:
 	var h := _hornet()
 	await frames(2)
 	for face: int in [1, -1]:
@@ -215,22 +216,20 @@ func test_the_pops_shade_lies_away_from_the_blow() -> void:
 			h.facing = face
 			h.flash_overlay(true, 1.0, "hornet")
 			check(h.struck_drawn(), "it pops")
-			var reach: Vector2 = (h.material as ShaderMaterial).get_shader_parameter("reach")
-			check(signf(reach.x * face) == push and reach.y > 0.0, "facing %d and pushed %d, its shade is on the far side and below (%s)" % [face, push, reach])
+			var from: Vector2 = (h.material as ShaderMaterial).get_shader_parameter("lit_from")
+			check(signf(from.x * face) == -push and from.y < 0.0, "facing %d and pushed %d, it is lit from the near side and above (%s)" % [face, push, from])
 			await frames(16)
-	# Its front lit or its back, the shade takes a like share of it.
-	var img := _resting("bark_knight")
-	var front: Vector2 = Enemy.struck_material("bark_knight", 1).get_shader_parameter("reach")
-	var white := [0, 0]
-	for y in range(0, img.get_height(), 2):
-		var row: Array[int] = []
-		for x in img.get_width():
-			if img.get_pixel(x, y).a > 0.5:
-				row.append(x)
-		if row.size() >= 12:
-			white[0] += int(not Enemy.struck_shaded(img, row[-1] - 3, y, front))
-			white[1] += int(not Enemy.struck_shaded(img, row[0] + 3, y, front))
-	check(white[0] > white[1], "struck from the front, its front edge is whiter than its back (%d, %d)" % white)
+	var img := Image.create_empty(60, 60, false, Image.FORMAT_RGBA8)
+	img.fill_rect(Rect2i(20, 10, 30, 30), Color.BROWN)
+	img.fill_rect(Rect2i(4, 45, 4, 12), Color.BROWN)
+	var toward := Vector2(-Enemy.STRUCK_FROM.x, Enemy.STRUCK_FROM.y)
+	check(Enemy.struck_lit(img, 21, 25, toward) and not Enemy.struck_lit(img, 48, 25, toward), "a block struck from the left is white down its left")
+	check(not Enemy.struck_lit(img, 35, 25, toward), "and keeps its paint in the middle")
+	var thin := 0
+	for y in range(45, 57):
+		for x in range(4, 8):
+			thin += int(Enemy.struck_lit(img, x, y, toward))
+	check(thin == 0, "a leg four texels wide keeps its paint (%d white)" % thin)
 
 
 ## A Bark Knight's scars are on his body: they stood in the air through his recoil (pass 854).
@@ -242,7 +241,7 @@ func test_a_bark_knights_scars_are_not_in_his_pop() -> void:
 	check(not k.scarred(), "whole bark has no scar")
 	k.take_hit(10, Vector2(1, 0))
 	await frames(1)
-	check(k.bark == BarkKnight.BARK - 1 and k.struck_drawn() and not k.scarred(), "his pop is two tones, no scar on it")
+	check(k.bark == BarkKnight.BARK - 1 and k.struck_drawn() and not k.scarred(), "his pop has no scar on it")
 	await frames(20)
 	check(k.scarred(), "and the scar shows once he is in his own colors")
 
