@@ -432,6 +432,54 @@ func test_the_stoop_is_marked_where_it_lands_and_ends_on_his_ground() -> void:
 
 
 
+## Pass 853 (design bible 12.278). The stoop's wind starts at the talons and falls on the mark,
+## exactly as wide as the roc; its claws are scored only in ground that is there; the mark lies
+## in the world and does not move with the falling roc; and once it lands the scars cool away.
+func test_the_stoops_wind_falls_on_its_mark_and_its_claws_score_the_ground() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	var mat := b._wind.material as ShaderMaterial
+	# Where he stands, how far east the ground runs inside the mark, and how deep it is scored.
+	var spots := [
+		[cell_feet(20, 25), INF, Skyrend.CLAW_DEEP, "the open floor"],
+		[cell_feet(14, 19), 240.0, Skyrend.CLAW_DEEP, "the west island's east edge"],
+		[cell_feet(19, 22), INF, Skyrend.CLAW_SHALLOW, "a landing's planks"],
+	]
+	for spot: Array in spots:
+		var what: String = spot[3]
+		await _place(b, p, spot[0], Vector2((spot[0] as Vector2).x + 260.0, 120))
+		check(not b._tell_wind().has_area(), "on %s, nothing is painted before the tell" % what)
+		await _dive(b)
+		await frames(1)
+		var first := -1.0
+		var on_it := true
+		var fits := true
+		var falling := false
+		while b.state in ["dive_tell", "dive"]:
+			var m := b.stoop_mark()
+			var box := b._tell_wind()
+			if first < 0.0:
+				first = mat.get_shader_parameter("k")
+			falling = falling or mat.get_shader_parameter("falling") == 1.0
+			var knee: Vector2 = mat.get_shader_parameter("knee")
+			on_it = on_it and is_equal_approx(knee.x, m.get_center().x) and is_equal_approx(mat.get_shader_parameter("ground"), m.position.y) and is_equal_approx(mat.get_shader_parameter("half_width"), b.body_size.x * 0.5) and (mat.get_shader_parameter("claw") as Vector2).is_equal_approx(b.claws()) and mat.get_shader_parameter("cooling") < 0.0
+			var west: float = mat.get_shader_parameter("west")
+			var east: float = mat.get_shader_parameter("east")
+			fits = fits and west >= m.position.x - 1.0 and east <= minf(m.end.x + 1.0, spot[1]) and east > west and box.encloses(Rect2(m.position, Vector2(m.size.x, spot[2])))
+			await frames(1)
+		check(on_it, "on %s the wind runs from the talons to the mark, as wide as the roc" % what)
+		check(fits, "on %s the claws are scored inside the mark and only where there is ground" % what)
+		check(is_equal_approx(mat.get_shader_parameter("deep"), spot[2]), "on %s they go %.0f px deep" % [what, spot[2]])
+		check(first < 0.2 and falling and mat.get_shader_parameter("k") == 1.0, "on %s it comes up through the tell and is told when the roc stoops (%.2f)" % [what, first])
+		check(b._marks.global_position == Vector2.ZERO, "the mark lies in the world, not on the roc")
+		check(b.state == "climb" and b._tell_wind().has_area() and mat.get_shader_parameter("cooling") > 0.5, "on %s, landed, it leaves its scars" % what)
+		await frames(int(Skyrend.SCAR_TIME * 60.0) + 4)
+		check(not b._tell_wind().has_area(), "on %s they cool away" % what)
+		await _until(func() -> bool: return b.state == "circle", 200)
+
+
 ## Pass 748. The three islands roof three pockets of floor, and a hero standing in one was
 ## reached by nothing the fight is built on except a stoop that came down through the stone:
 ## its body spent three frames inside the island and took 35 off him through the roof. The

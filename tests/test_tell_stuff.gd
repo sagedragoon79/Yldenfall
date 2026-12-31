@@ -82,7 +82,7 @@ func test_a_mark_grows_as_the_blow_nears() -> void:
 
 
 func test_every_painted_piece_is_whole() -> void:
-	var pieces: Array = [TellStuff.FEATHER_BIG, TellStuff.FEATHER_SMALL, TellStuff.FEATHER_STOOD, TellStuff.MIRROR_BIG, TellStuff.MIRROR_SMALL, TellStuff.WAVE_BIG, TellStuff.WAVE_SMALL, TellStuff.SPLASH, TellStuff.DRIP_BIG, TellStuff.DRIP_SMALL, TellStuff.BLOB, TellStuff.BUBBLE, TellStuff.CHIP_BIG, TellStuff.CHIP_MID, TellStuff.CHIP_SMALL]
+	var pieces: Array = [TellStuff.FEATHER_BIG, TellStuff.FEATHER_SMALL, TellStuff.GUST, TellStuff.MIRROR_BIG, TellStuff.MIRROR_SMALL, TellStuff.WAVE_BIG, TellStuff.WAVE_SMALL, TellStuff.SPLASH, TellStuff.DRIP_BIG, TellStuff.DRIP_SMALL, TellStuff.BLOB, TellStuff.BUBBLE, TellStuff.CHIP_BIG, TellStuff.CHIP_MID, TellStuff.CHIP_SMALL]
 	for p in pieces.size():
 		var art: Array[String] = pieces[p]
 		var tones := {}
