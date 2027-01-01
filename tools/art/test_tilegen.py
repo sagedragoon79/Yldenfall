@@ -3454,6 +3454,23 @@ def test_both_thanes_stand_on_one_set_of_steps():
         assert (made[made[..., 3] > 0] == strip[made[..., 3] > 0]).all(), f"{sheet} is stale: run pixellab_sheets.py"
 
 
+def test_the_thanes_robe_is_three_flat_planes():
+    """Design bible 12.294: his robe is the plane values and no others, and they lie in patches, not specks."""
+    from PIL import Image
+    import thane_clips
+    import thane_steps
+    for clip, n in (("walk", 3), ("idle", 0), ("c_walk", 3)):
+        raw = Image.open(thane_clips.CLIPS / clip / f"{n:02d}.png").convert("RGBA")
+        cloth = thane_steps.masses(np.array(raw))[5]
+        value = (np.array(thane_steps.stepped(raw, (clip, n)))[..., :3].max(-1) / 255.0).round(2)
+        seen = value[cloth & ~thane_steps.masses(np.array(raw))[6]]
+        on = np.isin(seen, np.round(thane_steps.PLANES, 2)).mean()
+        assert on > 0.97, f"{clip}: {1 - on:.0%} of his robe is on no plane"
+        side = cloth[:, 1:] & cloth[:, :-1]
+        jumps = (value[:, 1:] != value[:, :-1])[side].mean()
+        assert jumps < 0.08, f"{clip}: his robe is specks ({jumps:.0%} of its pixels differ from the next)"
+
+
 def test_the_shipped_platform_supports_are_fresh():
     """What the platforms stand on (bible 12.253) is what its script makes, with no key left on it, and dark under the deck."""
     import json
