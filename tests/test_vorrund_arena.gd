@@ -536,14 +536,27 @@ func test_the_stopped_flood_falls_when_he_is_at_rest() -> void:
 	seat.queue_free()
 
 
+## How tall `frame` of an animation is drawn (world px up from his feet).
+func _tall(sheet: String, anim: String, frame: int) -> float:
+	var s := Sheet.get_sheet(sheet)
+	var cell := (s.mask as Texture2D).get_image().get_region(Rect2i(Sheet.region(sheet, anim, frame)))
+	return ((s.origin as Vector2).y - cell.get_used_rect().position.y) / float(s.density)
+
+
 ## The one wind-up that can't be parried is the one that burns: a deep crouch, the axe hauled
-## up clear of him, and a light on its blade that grows until he goes.
+## back behind him, clear of his back and never over his head as a chop's is (12.290), and a light
+## on its blade that grows until he goes.
 func test_the_leaps_axe_stands_clear_of_him_and_kindles() -> void:
 	for sheet: String in [ThaneVorrund.SHEET, ThaneVorrund.CRACKED_SHEET]:
 		var s := Sheet.get_sheet(sheet)
 		var last: int = (s.animations.leap_tell.frames as Array).size() - 1
 		var at := (Enemy.tell_point(sheet, "leap_tell", last) - (s.origin as Vector2)) / float(s.density)
-		check(at.y < -ThaneVorrund.STANDING.y and at.x < -ThaneVorrund.STANDING.x, "%s: the blade hangs behind him, over his crown's height (%s)" % [sheet, at])
+		check(at.x < -ThaneVorrund.STANDING.x and at.y > -ThaneVorrund.STANDING.y, "%s: the blade hangs behind him, under his crown's height (%s)" % [sheet, at])
+		var crouched := _tall(sheet, "leap_tell", last)
+		var stood := _tall(sheet, "walk", 0)
+		check(crouched <= stood * 0.92, "%s: he is coiled low, and nothing of him or the axe stands over it (%.0f px, %.0f walking)" % [sheet, crouched, stood])
+		var chop: int = (s.animations.chop_tell.frames as Array).size() - 1
+		check(crouched < _tall(sheet, "chop_tell", chop) * 0.85, "%s: and it is not the chop's raised axe" % sheet)
 	var b := ThaneVorrund.new()
 	arena.add_child(b)
 	await frames(1)
@@ -556,4 +569,48 @@ func test_the_leaps_axe_stands_clear_of_him_and_kindles() -> void:
 	check(seen[0] < 0.2 and seen[0] < seen[1] and seen[1] < seen[2] and seen[2] > 0.9, "the light grows through the tell (%s)" % [seen])
 	b.set_state("chop_tell")
 	check(b.kindled() == 0.0, "and no other wind-up has it")
+	check(b.rears(), "another wind-up rears him")
+	b.set_state("leap_tell")
+	check(not b.rears(), "he sinks to leap, so the rear does not stretch him up again")
 	b.queue_free()
+
+
+## Pass 865: the leap shows him coming down, still, where he will land, and the curve that takes him there.
+## Both stand from the tell's first frame, and the light runs along them as the time goes.
+func test_the_leap_shows_him_where_he_lands_and_the_way_he_flies() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var p := w.player
+	for place: Array in [[Vector2(300, FLOOR_Y), Vector2(550, FLOOR_Y), 1], [Vector2(790, 368), Vector2(400, FLOOR_Y), 3]]:
+		await _duel(b, p, place[2], place[1], place[0])
+		await _settle(p, place[0])
+		check(b.landing_at().x == INF, "nothing stands there before the tell")
+		b.set_state("leap_tell")
+		await frames(1)
+		check(b.landing_step() == 0, "the light starts at his foot")
+		var steps: Array[int] = []
+		while b.state == "leap_tell":
+			check(b.landing_at().is_equal_approx(b.leap_end()), "he stands in outline where he will land")
+			steps.append(b.landing_step())
+			await frames(1)
+		var climbs := true
+		for i in range(1, steps.size()):
+			climbs = climbs and steps[i] >= steps[i - 1]
+		check(climbs and steps[-1] == ThaneVorrund.LANDING_STEPS - 1, "and the light is all the way up him as he goes (%s)" % [steps])
+		# In the air the outline holds still, and he flies the curve that was drawn.
+		var at := b.landing_at()
+		var path := b.leap_path(place[1], at)
+		check(path[0].is_equal_approx(place[1]) and path[-1].is_equal_approx(at), "the curve runs from his feet to the outline's")
+		var off := 0.0
+		while b.state == "leap":
+			check(b.landing_at() == at, "it holds still while he flies")
+			var near_it := INF
+			for q in path:
+				near_it = minf(near_it, q.distance_to(b.global_position))
+			off = maxf(off, near_it)
+			await frames(1)
+		check(off <= 9.0, "he flies the curve that was drawn (%.1f px off it at most)" % off)
+		check(b.global_position.distance_to(at) <= 1.0, "and comes down where he stood in outline")
+		check(b.landing_at().x == INF, "which is gone as he lands")
+	TimeStop.reset()

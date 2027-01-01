@@ -215,11 +215,11 @@ const TELL_POINTS := {
 	"storm_harpy": {"windup": Vector2(84, 36)},
 	"thane_vorrund": {"chop_tell": [Vector2(164, 76), Vector2(116, 36), Vector2(86, 44), Vector2(76, 44)],
 		"sweep_tell": Vector2(80, 234),
-		"leap_tell": [Vector2(220, 115), Vector2(236, 152), Vector2(125, 222), Vector2(42, 58), Vector2(32, 66), Vector2(32, 66)],
+		"leap_tell": [Vector2(222, 152), Vector2(178, 236), Vector2(20, 176), Vector2(20, 176), Vector2(20, 176)],
 		"summon_tell": Vector2(180, 100)},
 	"thane_vorrund_cracked": {"chop_tell": [Vector2(172, 100), Vector2(136, 56), Vector2(104, 40), Vector2(90, 40)],
 		"sweep_tell": Vector2(60, 230), "burst_tell": [Vector2(194, 170), Vector2(180, 140), Vector2(176, 122), Vector2(170, 124)],
-		"leap_tell": [Vector2(236, 118), Vector2(92, 50), Vector2(52, 52), Vector2(52, 52), Vector2(52, 52)]},
+		"leap_tell": [Vector2(234, 156), Vector2(202, 236), Vector2(44, 170), Vector2(44, 170), Vector2(44, 170)]},
 	"thunder_beetle": {"charge": Vector2(98, 44)},
 }
 

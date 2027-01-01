@@ -730,7 +730,7 @@
       },
       {
         "name": "Leap slam",
-        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he sinks into a deep crouch and hauls the axe up behind him, clear of his crown, light growing on its blade, 0.6 s. From that first frame a line of crystal light under a rising glow, as wide as the slam, with a flare at each end, marks where he will land, on the ground under your feet, with sparks arcing from the axe to its ends, as the leap will; it follows you while he gathers and holds still once he is in the air.",
+        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he coils into a deep crouch and hauls the axe back behind him at his hip, light growing on its blade, 0.6 s. From that first frame he also stands in see-through gold where he will land, axe and all, over a line of crystal light on the ground as wide as the slam, with shards at each end. Gold dashes trace the curve he will fly. They light from him to the figure, and the figure's edge lights from foot to axe, as the time runs out. All of it follows you while he gathers and holds still once he is in the air.",
         "effect": "A 0.7 s leap that lands on the marked ground where you stood, the dais's top as readily as the hall floor, a slam of 22 (unparryable) in a 72 px box, and shockwaves rolling each way along that ground at 170 px/s for 12.",
         "counter": "Step off the mark as he leaves the ground, and hop the shockwaves. There is no standing out of his reach: the dais's top is landed on too."
       },

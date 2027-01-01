@@ -1,0 +1,14 @@
+{
+ "usage": null,
+ "background_job_id": "e7e5da59-09ff-40a0-9e31-764a9be3151d",
+ "image_id": "d4d82aec-b866-507d-8399-e632bfeb9cf9",
+ "source_image_id": "d4d82aec-b866-507d-8399-e632bfeb9cf9",
+ "status": "processing",
+ "output_count": 1,
+ "image_size": {
+  "width": 256,
+  "height": 256
+ },
+ "estimated_generations": 9,
+ "pricing_provisional": true
+}

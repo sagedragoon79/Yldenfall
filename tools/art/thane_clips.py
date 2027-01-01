@@ -27,7 +27,7 @@ KING = {
     "rise": ("recover", [9, 10, 11, 12], 12, False, LEFT),
     "sweep_tell": ("sweep2", [3, 5, 7, 8], 12, False, LEFT),
     "sweep": ("sweep2", [10, 11, 12], 16, False, LEFT),
-    "leap_tell": ("leap_tell", [2, 3, 4, 5, 6, 8], 14, False, MID),
+    "leap_tell": ("leap_gather", [0, 1, 2, 3, 4], 14, False, MID),
     "leap": ("leap", [8, 9, 10, 11, 12], 12, False, MID, "ground"),
     "stagger": ("stagger", [2, 3, 4, 5, 6, 7, 8], 8, False, MID),
     "summon_tell": ("summon", [5, 6, 7, 8], 12, True, MID),
@@ -47,7 +47,7 @@ CRACKED = {
     "burst_tell": ("c_burst", [2, 3, 4, 6], 14, False, MID),
     "burst": ("c_burst", [8, 9, 10, 11, 12], 12, False, MID),
     "wrench": ("c_wrench", [2, 3, 4, 5], 12, False, MID),
-    "leap_tell": ("c_leap_tell", [2, 4, 5, 6, 8], 16, False, MID),
+    "leap_tell": ("c_leap_gather", [0, 1, 2, 3, 4], 16, False, MID),
     "leap": ("c_leap", [8, 9], 10, False, MID, "ground"),
     "stagger": ("c_stagger", [2, 3, 4, 5, 6, 7, 8], 8, False, MID),
     "death": ("c_death", [1, 2, 4, 7, 8, 10, 11, 12], 7, False, MID),
@@ -98,6 +98,28 @@ def cut_axe():
         Image.fromarray(f).save(CLIPS / "fall_bare" / f"{n:02d}.png")
 
 
+# The leap's deep crouch (bible 12.290), put together from its takes: (take, frame). Frames where a
+# streak is painted over him are passed over; the king's second only trails one off the blade.
+GATHER = {
+    "leap_gather": [("leap_sink_b", 2), ("leap_sink_b", 3), ("leap_sink", 5), ("leap_sink", 6), ("leap_sink", 8)],
+    "c_leap_gather": [("c_leap_sink_b", 2), ("c_leap_sink_b", 3), ("c_leap_sink_b", 6), ("c_leap_sink_b", 7), ("c_leap_sink_b", 8)],
+}
+STREAK_FROM = 210
+
+
+def gather():
+    for clip, frames in GATHER.items():
+        (CLIPS / clip).mkdir(exist_ok=True)
+        for i, (take, n) in enumerate(frames):
+            f = np.array(Image.open(CLIPS / take / f"{n:02d}.png").convert("RGBA"))
+            if (take, n) == ("leap_sink_b", 3):
+                r, g, b = (f[..., c].astype(int) for c in range(3))
+                streak = (r - g > 50) & (b - g > 40)
+                streak[:, :STREAK_FROM] = False
+                f[streak] = 0
+            Image.fromarray(f).save(CLIPS / clip / f"{i:02d}.png")
+
+
 def entry(name, anims, reference):
     first = anims[reference]
     img = Image.open(CLIPS / first[0] / f"{first[1][0]:02d}.png").convert("RGBA")
@@ -115,6 +137,7 @@ def entry(name, anims, reference):
 
 if __name__ == "__main__":
     cut_axe()
+    gather()
     # The manifest is laid out by hand, so his two entries are written as text at its end.
     text = MANIFEST.read_text(encoding="utf-8").rstrip()
     cut = text.find(',\n "thane_vorrund"')
