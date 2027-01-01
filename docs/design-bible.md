@@ -3626,7 +3626,7 @@ Judged by eye at 1x and 3x in the eleven fight frames: the grub in `heartwood-hi
 
 The grade of pass 655 found fights hard to read, and among its reasons "a foe half under the flooded hall's cyan water band". The tide (12.41) stands a full tile (32 px) deep on the floors and is drawn in front of what wades in it, at up to 0.68 alpha toward the floor, with the hall's mirror (12.115) laid over it at 0.5: the Crystal Dwarf (a 28 px box) lost everything under its belt to a teal band, and the hero his boots.
 
-- **Cleared over a wader** (`Tide.CLEAR` 0.35, 0.2 since pass 677 (12.154); `CLEAR_PAD` 2 px). Over every body that breaks the surface (the waders of 12.41), from its box's edge 2 px out, the surface row's body and its mirror are drawn at 0.35 of their strength, so legs and feet show through, tinted, under the bright waterline that still crosses them. The water elsewhere is as before, and the ripples, glints and laps stay on top.
+- **Cleared over a wader** (`Tide.CLEAR` 0.35, 0.2 since pass 677 (12.154); `CLEAR_PAD` 2 px). Over every body that breaks the surface (the waders of 12.41), from its box's edge 2 px out, the surface row's body and its mirror are drawn at 0.35 of their strength, so legs and feet show through, tinted, under the bright waterline that still crosses them (bright only at his sides since pass 870, 12.295). The water elsewhere is as before, and the ripples, glints and laps stay on top.
 - **In the dither's columns** (`CHUNK` 4 px). The clearing is laid in 4 px columns, the body strip's dither period, so the pattern keeps its phase; one more column either side is half way back, so the clearing has no hard edge. The mirror's shader reads the same spans (`clear_spans`, at most `MAX_CLEAR` 8 at once) and clears by the same amount. The deep water's swim surface (`SwimWater`) shares the shader and clears nothing.
 
 Judged by eye at 1x and 3x in `vorrhallow-tell`: the Crystal Dwarf now stands whole in the water with its feet on the floor, and the hero's boots show; the band reads as water round them, not a bar across them. `test_the_water_clears_over_a_wader` (`tests/test_tide_wake.gd`) holds it.
@@ -5458,14 +5458,14 @@ The rule: at the moment of a hit the foe is one whole shape, and everything else
 
 Judged by eye at 1x beside the frames from before (`shots/pass-846-dwarf-kings.png`, `shots/pass-846-hits.png`), in six of the zone's rooms and in the hit frames of all seven zones that have one. `test_vorrhallow_stands_before_the_dwarf_kings` and `test_vorrhallows_glass_comes_to_a_point` in `tools/art/test_tilegen.py`, `test_a_pops_tones_fall_in_broad_masses` in `tests/test_hit_flash.gd`, and `tests/test_hit_impact.gd`.
 
-### 12.270 The first king stands in his water (pass 847)
+### 12.270 The first king stands in his water (pass 847) (the near water is deep since pass 870, 12.295)
 
 The pass 846 grade named the Flooded Hall (`vorrhallow/flooded_hall`) the weakest frame, in the zone that pass had painted: "everything sits in one narrow blue-violet band", the water a thin strip, both kings cropped or headless, and nothing to lead the eye. The room was 22 rows tall in a view of 34, so its floor was a third of the way up the picture.
 
 - **60x34, in the one map cell it had.** You wade in by a low way at either side, and one great vault opens over you. Its west side is whole. Its east side has fallen in, and lies in a heap with the chest on top, as in 12.74.
 - **The first king is the landmark**, whole from his crown to his hammer, in the middle of the room. He is the ridge's own king (12.269). The room slides its three layers by hand (`Backdrop.SHIFT_SET`), so nothing stands before him, a pillar frames him at each side, and the broken king is behind the walls.
 - **One light lies in the still mist** (`still_light` in `tilegen.py`), pale and cold, and this room puts it behind his head. It is on the zone's far layer, so every hall of Vorrhallow has a lit place now, and the kings and the pillars stand dark on it. This is 12.268's rule.
-- **The flood reaches back to his feet** (`StillMere`, room prop `still_mere`). It is 80 px deep behind the walk, where the water was one tile. It mirrors the backdrop's three layers, in strips that sway more the nearer they are, under a tone of its own that is palest at the far shore. The light lies down it in broken dashes. It is the palest broad thing in the room, so a foe or the hero stands dark on it.
+- **The flood reaches back to his feet** (`StillMere`, room prop `still_mere`). It is 80 px deep behind the walk, where the water was one tile. It mirrors the backdrop's three layers, in strips that sway more the nearer they are, under a tone of its own that is palest at the far shore. The light lies down it in broken dashes. It was the palest broad thing in the room, so that a foe or the hero stood dark on it; since pass 870 it is pale only far off, and deep behind whoever wades (12.295).
 - **You wade in the same water as before.** The `tide:` stands in front, a tile deep. The mere is scenery: it stops no one and hides nothing. The Stillstone holds its sway, and it goes with the tide once Thane Vorrund is at rest, which bares the city under it.
 - **Two spiked pits, not one**, with the second Crystal Dwarf between them, under the king. Both foes, the chest, the tablet and both doors are kept, and the room asks for no ability. An old save that opened the chest has it open.
 
@@ -5907,6 +5907,23 @@ The rule has two parts. A guardian who is cut from inside its own outline hangs 
 - **Not changed.** Damage, reach, tells, timing, his outline, and his clips. Nothing was generated. The Heart's body still waits for Sean's pick of the core's base (12.277).
 
 Judged by eye at 1x and 2x (`shots/pass-869-hero-in-front.png`, before on top). `tests/test_heart_arena.gd`: `test_the_heart_never_hides_the_hero`. `tests/test_guardian_light.gd`: `test_the_king_is_three_masses_in_his_hall`. `tools/art/test_tilegen.py`: `test_the_thanes_robe_is_three_flat_planes`.
+
+### 12.295 Still water is deep where you stand, and pale far off (pass 870)
+
+The pass 869 grade: the Flooded Hall's foes "dissolve into the water", "pale smudges at the waterline". The tide in front of them was not the cause, since it has been clear over a wader since pass 658. The mere behind them was (12.270): its near water was at luma 0.31 and the Crystal Dwarf's body at 0.34, with bright dashes across his outline.
+
+- **The near water is deep** (`StillMere.NEAR`, `VEIL_NEAR`, `depth`). Far off, the eye runs along still water and sees the mist in it. At your feet it goes in and sees the dark. So the mere is as pale as it was at its far shore, and falls in flat steps to a near black blue, where it hides most of its mirror.
+- **The deep part is a foe's height** (`WADER`, 40 px), so he stands on it from head to boot. No dash of light lies on it: they stay on the pale half, under the king.
+- **The waterline does not cut a wader in two** (`Tide.line_across`). It was two bright rows from side to side. It is bright at his sides, where the water climbs him (12.143), and one thin row between. The surface's own line and glints stop at him (`Tide.clear_runs`).
+- **The pink disc is gone** from the front of the Crystal Dwarf's wind-up. It was a flat circle that floated off his fist, in the color of his blow (12.292). The gold glint on his fist (12.88) and his swelling glow (12.52) are the tell.
+
+The rule: what stands behind a lane is darkest at the height of whoever walks it, and its bright detail is kept above their heads.
+
+- **This changes 12.270** in one point: the mere was the palest broad thing in the room so that a foe stood dark on it. His paint is a middle value, and did not.
+- **Not changed.** Damage, reach, tells' timing, the tide's depth, and the drained hall. Nothing was generated.
+- **Not done here.** The Drowned Nave has no mere. The Threshold's foes, in the same grade, need the same rule on its backdrop.
+
+Judged by eye at 1x and 2x, at rest, in a tell, and in a hit (`shots/pass-870-deep-water.png`, before on top and at the left). `tests/test_flooded_hall.gd`: `test_the_water_is_deep_behind_whoever_wades`. `tests/test_tide_wake.gd`: `test_the_waterline_does_not_cut_a_wader_in_two`.
 
 ## 13. Asset Production Plan
 
