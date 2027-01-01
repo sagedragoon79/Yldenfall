@@ -201,9 +201,7 @@ func test_the_rain_runs_to_two_spikes_past_him_and_is_jumped_or_run_from() -> vo
 	var cast := _spikes(w)
 	check(cast.size() >= 10 and cast.all(func(c: CrystalSpike) -> bool: return c.marked), "every spike of the line is marked from the cast (%d)" % cast.size())
 	check(cast.any(func(c: CrystalSpike) -> bool: return c.delay > 0.5), "though the far ones are more than half a second off")
-	var d := CrystalSpike.new()
-	check(not d.marked, "a Crystal Dwarf's spikes are not")
-	d.free()
+	check(cast.all(func(c: CrystalSpike) -> bool: return not c.cells().is_empty()), "and every one of them is drawn")
 
 
 func test_the_rain_rises_from_the_plank_he_stands_on_and_climbs_the_dais() -> void:

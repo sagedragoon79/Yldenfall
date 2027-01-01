@@ -255,8 +255,7 @@ func test_a_tell_is_keyed_off_the_background() -> void:
 	check(tint - Enemy.TELL_KEY.get_luminance() >= 0.6, "the key is far darker than the tell's gold (%.2f, %.2f)" % [Enemy.TELL_KEY.get_luminance(), tint])
 	check(Enemy.TELL_KEY_STEP > 1.0, "the keyline lies outside the warm rim (%.1f px out)" % Enemy.TELL_KEY_STEP)
 	check(Enemy.GLINT_KEY >= 2.0, "the glint's backing shows a whole pixel each side (%.1f)" % Enemy.GLINT_KEY)
-	check(CrystalDwarf.CRYSTAL_LIGHT.get_luminance() - CrystalDwarf.LANE_KEY.get_luminance() >= 0.5, "the lane's key is dark against its crystal")
-	check(CrystalDwarf.SEAM_HEIGHT >= 10.0, "a spike's tip stands tall enough to read (%.0f px)" % CrystalDwarf.SEAM_HEIGHT)
+	check(TellMark.GOLD_WAITING.get_luminance() - TellMark.SEAM_GOLD.get_luminance() >= 0.5, "a mark's seam is dark against its gold, even waiting")
 
 	var d := _dwarf()
 	await frames(2)
@@ -281,39 +280,44 @@ func test_a_tell_is_keyed_off_the_background() -> void:
 	await frames(14)
 
 
-## A reached spike tip is solid and hot at its point (pass 692, bible 12.169). The pass
-## 690 grade found the Crystal Dwarf's spikes "merging with the purple": his tips were
-## drawn see-through, a flat mauve like the Flooded Hall's own crystal.
-func test_a_reached_spike_tip_is_solid_and_hot() -> void:
-	var tones := {}
-	var top := 0.0
-	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
-		var c: Color = part[1]
-		check(c.a >= 0.999, "a reached tip is opaque, key and all (%s)" % c)
-		tones[c.to_html(false)] = c
-		var r: Rect2 = part[0]
-		if c == CrystalDwarf.LANE_HOT and r.position.y < top:
-			top = r.position.y
-	check(top <= -CrystalDwarf.SEAM_HEIGHT, "its very point burns white-hot (%.0f)" % top)
-	var body := CrystalDwarf.CRYSTAL_LIGHT.get_luminance()
-	var shade := CrystalDwarf.TIP_SHADE.get_luminance()
-	var hot := CrystalDwarf.LANE_HOT.get_luminance()
-	check(tones.has(CrystalDwarf.TIP_SHADE.to_html(false)), "it has a shaded far face")
-	check(hot - body >= 0.1 and body - shade >= 0.15, "three steps of value: point, body, shade (%.2f, %.2f, %.2f)" % [hot, body, shade])
-	check(shade - CrystalDwarf.LANE_KEY.get_luminance() >= 0.15, "the shade stays off the key")
-	var shade_px := 0.0
-	var body_px := 0.0
-	for part: Array in CrystalDwarf.tip_parts(0.0, 1.0):
-		var r: Rect2 = part[0]
-		if part[1] == CrystalDwarf.TIP_SHADE:
-			shade_px += r.size.x
-			check(r.position.x >= 1.0, "the shade lies right of the ridge")
-		elif part[1] == CrystalDwarf.CRYSTAL_LIGHT:
-			body_px += r.size.x
-	check(shade_px > 0.0 and shade_px < body_px, "the shade is the far half, not the whole (%.0f of %.0f)" % [shade_px, body_px])
-	# Before the crack reaches it, a tip is still faint.
-	var faint := CrystalDwarf.tip_parts(0.0, CrystalDwarf.SEAM_FAINT)
-	check(faint.all(func(p: Array) -> bool: return (p[1] as Color).a < 0.5), "a tip not yet reached stays faint")
+## What is about to hurt is one gold, in outline, as large as the blow (pass 866, bible 12.291). The pass
+## 865 grade read the Crystal Dwarf's tips, 10 px of solid pink, as the Flooded Hall's own crystal.
+func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
+	for at: float in [100.0, 217.0, 480.0]:
+		for k: float in [0.0, 0.5, 1.0]:
+			var box := Rect2()
+			var inked := 0.0
+			var hot := 0.0
+			for part: Array in CrystalSpike.outline(at, 0.0, k):
+				var r: Rect2 = part[0]
+				var c: Color = part[1]
+				box = r if box.size == Vector2.ZERO else box.merge(r)
+				if c == TellMark.SEAM_GOLD:
+					continue
+				check(c.r > c.g and c.g > c.b + 0.2, "every line of it is gold (%s)" % c)
+				# What is inked well inside it, under its point and off its sides.
+				if r.position.y > -CrystalSpike.HEIGHT * 0.5 and absf(r.get_center().x) < 2.5:
+					inked += r.get_area()
+				if Color(c, 1.0) == TellMark.gold(k):
+					hot = maxf(hot, -r.position.y)
+			check_near(-box.position.y, CrystalSpike.HEIGHT, 0.6, "it stands as tall as the spike from the first frame")
+			check(box.position.x >= -CrystalSpike.WIDTH * 0.5 - 0.6 and box.end.x <= CrystalSpike.WIDTH * 0.5 + 0.6, "and no wider than it stabs (%s)" % box)
+			check(inked < 5.0 * CrystalSpike.HEIGHT * 0.5 * 0.15, "and it is empty: what is filled is what hurts (%.1f px inked)" % inked)
+			check_near(hot, CrystalSpike.HEIGHT * k, 0.6, "the light has climbed as far as the time has run")
+
+
+## Stillglass is what Vorrhallow and the Evercrown are made of, so no mark there wears its colors.
+func test_no_mark_in_the_glass_halls_is_the_color_of_glass() -> void:
+	for who: String in ["thane_vorrund", "everbloom_avatar", "likeness"]:
+		var drawn := 0
+		for body in FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who).split("\nfunc "):
+			if not body.contains("TellMark.ground("):
+				continue
+			drawn += 1
+			check(body.contains("TellMark.gold(k)"), "%s's line on the ground is the tell's gold (%s)" % [who, body.get_slice("(", 0)])
+			check(not body.contains("else CRYSTAL"), "and does not pulse in glass")
+		check(drawn > 0, "%s has a mark on the ground" % who)
+	check(FileAccess.get_file_as_string("res://docs/design-bible.md").contains("### 12.291"), "the bible has the rule")
 
 
 ## A tell runs up the body to its point (pass 701, bible 12.178): no ring over the foe

@@ -19,9 +19,12 @@ SHEETS = {"thane_vorrund": 4, "thane_vorrund_cracked": 0}
 WIDE, TALL, MIDDLE, FOOT = 208, 216, 100, 212
 # How far up him the light climbs (sheet pixels): all of him, from his cape's hem to the axe.
 CLIMB = 210
-# His own drawing inside the line, in the tell's golds from dark to light, and how much of it shows.
-TONES = np.array(((46, 26, 22), (92, 54, 30), (150, 98, 44), (206, 150, 66)))
-BODY = 150
+# Inside the line he is a shadow of himself (bible 12.291): his own drawing in four dark tones, so the hero
+# in front of him stands clear and the carving behind him goes quiet.
+TONES = np.array(((16, 10, 22), (36, 23, 30), (70, 44, 36), (110, 72, 44)))
+BODY = 140
+# Slits in him up to this wide (twice it, in sheet pixels) are closed, and every hole in him is filled.
+CLOSED = 1
 
 
 def pose(name, frame):
@@ -33,11 +36,21 @@ def pose(name, frame):
 
 
 def drawn(name, frame):
-    """(the line round him, which of TONES each pixel of him is)."""
+    """(the line round him, all of him, which of TONES each pixel of him is)."""
     px = pose(name, frame)
-    solid = px[..., 3] > 127
     light = px[..., :3] @ np.array((0.3, 0.59, 0.11))
-    tone = np.digitize(light, np.percentile(light[solid], (30, 62, 88)))
+    tone = np.digitize(light, np.percentile(light[px[..., 3] > 127], (30, 62, 88)))
+    solid = np.pad(px[..., 3] > 127, CLOSED)
+    for _ in range(CLOSED):
+        solid = near(solid)
+    solid = shrink(solid, CLOSED)
+    out = ~solid & (np.cumsum(np.ones_like(solid, int), 0) == 1)
+    while True:
+        more = near(out) & ~solid
+        if (more == out).all():
+            break
+        out = more | out
+    solid = ~out[CLOSED:-CLOSED, CLOSED:-CLOSED]
     return solid & ~shrink(solid, 2), solid, tone
 
 
