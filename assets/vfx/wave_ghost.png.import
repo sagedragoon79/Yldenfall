@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clc5h5w21s4a3"
-path="res://.godot/imported/wave_veil.png-2733af8068171a7dca71664f98c67c95.ctex"
+uid="uid://crflbjbscwwle"
+path="res://.godot/imported/wave_ghost.png-abfbeeecaf1a7e47d448b7a8962deb9b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vfx/wave_veil.png"
-dest_files=["res://.godot/imported/wave_veil.png-2733af8068171a7dca71664f98c67c95.ctex"]
+source_file="res://assets/vfx/wave_ghost.png"
+dest_files=["res://.godot/imported/wave_ghost.png-abfbeeecaf1a7e47d448b7a8962deb9b.ctex"]
 
 [params]
 
