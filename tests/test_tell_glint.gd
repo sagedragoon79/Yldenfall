@@ -306,6 +306,40 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 			check_near(hot, CrystalSpike.HEIGHT * k, 0.6, "the light has climbed as far as the time has run")
 
 
+## Pass 873 (bible 12.298): "the spikes' marks are the slowest read". The gold throws light on the dark behind it.
+## The light is soft, and the line stays what it was: the halo is drawn first, and never as strong as the gold.
+func test_a_spike_to_comes_gold_lights_the_dark_behind_it() -> void:
+	for at: float in [100.0, 217.0]:
+		var last := -1.0
+		for k: float in [0.0, 0.5, 1.0]:
+			var box := Rect2()
+			var top := 0.0
+			var most := 0.0
+			for part: Array in CrystalSpike.halo(at, 0.0, k):
+				var r: Rect2 = part[0]
+				var c: Color = part[1]
+				box = r if box.size == Vector2.ZERO else box.merge(r)
+				check(Color(c, 1.0) == TellMark.GOLD and c.a <= 0.15, "each step is a faint gold (%s)" % c)
+				top = maxf(top, -r.position.y)
+			for step: Vector2 in CrystalSpike.HALO:
+				most = 1.0 - (1.0 - most) * (1.0 - step.y)
+			check(most <= 0.45, "all of them together are under half the gold's strength (%.2f)" % most)
+			check(box.size.x >= CrystalSpike.WIDTH * 2.0, "it reaches well past the outline (%s)" % box)
+			check(box.end.y <= 0.0, "and never into the floor")
+			check(top > last, "and climbs as the time runs out (%.0f px)" % top)
+			last = top
+	var sp := CrystalSpike.new()
+	sp.marked = true
+	sp.delay = 60.0
+	var cells := sp.cells()
+	var light := CrystalSpike.halo(0.0, 0.0, 0.0).size()
+	check(cells.size() == light + CrystalSpike.outline(0.0, 0.0, 0.0).size(), "a spike on its way is its halo and its outline")
+	check(Color(cells[light - 1][1], 1.0) == TellMark.GOLD and cells[light][1] == TellMark.SEAM_GOLD, "the halo under the line")
+	sp._t = 60.0 + CrystalSpike.WARN + 0.1
+	check(sp.cells().all(func(p: Array) -> bool: return Color(p[1], 1.0) != TellMark.GOLD), "and once it stabs the gold is gone")
+	sp.free()
+
+
 ## Pass 867 (bible 12.292): the pass 866 grade saw the gold spikes cross the hero's legs, "like small fence
 ## posts". A warning stands behind him, and in standing water the rest of it is over the water.
 func test_a_spike_to_come_stands_behind_the_hero_wet_or_dry() -> void:

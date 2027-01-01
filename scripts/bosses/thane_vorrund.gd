@@ -691,10 +691,15 @@ func _draw_burst_spikes() -> void:
 	var cv := _landing
 	var floor_at := burst_line().position.y - global_position.y
 	var spots := burst_spots()
+	var light: Array = []
+	var lines: Array = []
 	for i in spots.size():
-		var parts := CrystalSpike.outline(spots[i].x, roundf(spots[i].x - global_position.x), CrystalSpike.burnt(state_time, 0.0, tell(BURST_TELL) + i * SPIKE_STEP))
-		for part: Array in parts:
-			cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, floor_at), (part[0] as Rect2).size), part[1])
+		var k := CrystalSpike.burnt(state_time, 0.0, tell(BURST_TELL) + i * SPIKE_STEP)
+		var x := roundf(spots[i].x - global_position.x)
+		light.append_array(CrystalSpike.halo(spots[i].x, x, k))
+		lines.append_array(CrystalSpike.outline(spots[i].x, x, k))
+	for part: Array in light + lines:
+		cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, floor_at), (part[0] as Rect2).size), part[1])
 
 
 ## The mark of the slam to come: a gold line on the ground with shards at each end (`TellStuff`), exactly as wide as the slam. His outline over it says what comes down (`_draw_landing`).

@@ -12,7 +12,7 @@ extends Node2D
 ## It is scenery: you wade in the room's `tide:`, which stands in front of it, and it goes
 ## with that water once Thane Vorrund is at rest. The Stillstone holds its sway.
 
-const RISE := 80.0
+const RISE := 88.0
 ## The mirror is laid in strips this tall, and a strip sways this far at the near shore (px).
 const STRIP := 4.0
 const SWAY := 3.0
@@ -26,8 +26,8 @@ const TONES := 6
 const VEIL := 0.52
 const VEIL_NEAR := 0.86
 ## How far down the water (0 the far shore, 1 the near one) it is at its deepest: from there
-## to your feet is WADER px, a foe's height, and no dash of light lies on it.
-const WADER := 40.0
+## to your feet is WADER px, the hero's height to his hair (a foe's since pass 870), and no dash of light lies on it.
+const WADER := 60.0
 const DEEP_AT := 1.0 - WADER / RISE
 ## The pale far shore, and the light that lies down the water under the break in the mist.
 const SHORE := Color("9cc8cc")
@@ -37,6 +37,11 @@ const PATH := Vector2(120, 210)
 const DASH := Vector2i(6, 26)
 ## How far to the east of the prop the light lies.
 const PATH_AT := 16.0
+## The light that falls through the break in the vault onto the walk (bible 12.298), from the prop: a pool on the
+## stone you fight on, with nothing in the air behind a figure's chest.
+const POOL_AT := Vector2(0, -14)
+const POOL_LIGHT := Color("cdd8ff")
+const POOL_REACH := 110.0
 
 ## The hall's width (px), from the room.
 var wide := 960.0
@@ -57,6 +62,11 @@ func _ready() -> void:
 		m.draw.connect(_draw_mirror.bind(m, suffix))
 		add_child(m)
 		_mirrors.append(m)
+	var pool := PoolLight.new()
+	pool.name = "pool"
+	pool.position = POOL_AT
+	pool.add_to_group(RoomLight.GROUP)
+	add_child(pool)
 	var top := Node2D.new()
 	top.name = "light"
 	top.draw.connect(_draw_light.bind(top))
@@ -171,3 +181,9 @@ func _draw_light(top: Node2D) -> void:
 	for run in shore_runs(b.size.x):
 		top.draw_rect(Rect2(b.position + Vector2(run.x, 0), Vector2(run.y, 1)), Color(SHORE, 0.8))
 		top.draw_rect(Rect2(b.position + Vector2(run.x + 3.0, 1), Vector2(maxf(run.y - 6.0, 1.0), 1)), Color(SHORE, 0.3))
+
+
+## The pool as `RoomLight` gathers it.
+class PoolLight extends Node2D:
+	var glow_color := POOL_LIGHT
+	var glow_radius := POOL_REACH
