@@ -79,7 +79,7 @@ const ACCENTS := {
 	"shade_knight": [160.0, 30.0, 0.38, 0.5, 0.8, 0.5],  # the lights of his plate
 	"clockwork_hound": [35.0, 20.0, 0.62, 0.5, 0.7, 0.45],  # its brass
 	"meteor_slug": [8.0, 22.0, 0.6, 0.45, 0.7, 0.45],  # the fire in its shell
-	"thane_vorrund": [308.0, 22.0, 0.55, 0.45, 0.6, 0.4],  # the stillglass in him
+	"thane_vorrund": [308.0, 22.0, 0.55, 0.45, 0.5, 0.4],  # the ends of his stillglass: the rest of it is under the floors (12.293)
 	"gloamweaver": [38.0, 14.0, 0.72, 0.6, 0.6, 0.5],  # her eyes; her lanterns are paler, and left alone
 	"drowned_warden": [184.0, 14.0, 0.5, 0.5, 0.6, 0.4],  # the spring's light: his eyes and his chest lamp
 	"hag_matriarch": [72.0, 10.0, 0.5, 0.66, 0.6, 0.6],  # the great wisp in her staff
@@ -118,6 +118,7 @@ const GUARDIANS := {
 	"drowned_warden": [1.35, 1.45, 0.4],  # on a sheet, not in parts (12.219): the fill took his verdigris to mint
 	"gloamweaver": [1.45, 1.7, 0.5],  # on a sheet (12.220): the fill took her dark body back to the fog's grey
 	"bark_captain": [1.15, 1.25, 0.4, 0.12],  # on a sheet: his dark bark sank to the leaves' own green (bible 8)
+	"thane_vorrund": [1.35, 1.3, 0.25, 0.4],  # on two sheets: the fill took his robe and his glass to the grey of his beard (12.293)
 	"clockwork_alpha": [1.4, 1.0, 0.45, 0.3],  # on a sheet: the haze took his brass to one flat tan, his own paint was loud orange (12.240)
 }
 
