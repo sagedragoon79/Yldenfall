@@ -2746,14 +2746,46 @@ def test_one_light_lies_in_the_still_mist():
 
 
 def test_vorrhallows_glass_comes_to_a_point():
-    # Bible 12.269: the picture's key had eaten the tips of the west pillar's shards, which left them cut flat.
-    a = np.array(tg.vorrhallow_mid())[:: tg.D, :: tg.D, 3] > 0
-    box, at, _, _ = tg.GLASSED_AT[0]
-    west = a[:, at[0]:at[0] + tg.GLASSED_TIPS - box[0] - 14]
-    first = int(west.any(1).argmax())
-    row = np.flatnonzero(west[first])
-    longest = max(len(r) for r in np.split(row, np.flatnonzero(np.diff(row) > 1) + 1))
-    assert longest <= 2, f"a shard ends {longest} px wide"
+    # Bible 12.269: the picture's key had eaten the tips of the west pillar's shards, which left them cut flat. No shard
+    # starts flat, and the lowest narrows to its root (12.296: it ran on under the picture's foot, and ended in a level cut).
+    a = np.array(tg.vorrhallow_mid()).astype(int)
+    glass = (a[..., 3] > 0) & (a[..., 0] - a[..., 1] > 34)
+    assert glass.any(), "the pillars are split by stillglass"
+    for side in (glass[:, :640], glass[:, 640:]):
+        rows = np.flatnonzero(side.any(1))
+        for row, most in ((rows[0], 4), (rows[-1], 8)):
+            assert side[row].sum() <= most, f"a shard ends {side[row].sum()} px wide at row {row}"
+
+
+def test_vorrhallows_backdrop_is_at_the_canvass_own_grain():
+    # Bible 12.296. The pass 870 grade: "coarse backdrops behind fine sprites". Both layers were half a canvas laid in
+    # 2 px blocks. (Either laid that way again has no finer detail at all, and fails.)
+    for name, layer in (("ridge", tg.ridge_layer), ("mid", tg.mid_layer)):
+        a = np.array(layer("vorrhallow").convert("RGBA"))
+        cells = a.reshape(tg.BG_H // 2, 2, tg.BG_W // 2, 2, 4).swapaxes(1, 2).reshape(-1, 4, 4)
+        cells = cells[(cells[..., 3] > 0).any(1)]
+        broken = (cells != cells[:, :1]).any((1, 2)).mean()
+        assert broken > 0.05, f"{name}: only {broken:.3f} of its painted 2 px cells hold any finer detail"
+
+
+def test_vorrhallows_planes_narrow_as_they_recede():
+    # Bible 12.296: depth by value. The kings wore near-black outlines, as the play plane does. No line on a king is darker
+    # than the city's lit walls now, and no plane holds more range than the one before it.
+    import kings_hall as hall
+    luma = lambda tone: np.array(tg.c(tone)[:3]) @ hall.WEIGH
+    spans = [[luma(t) for _, t in plane] for plane in (hall.KING, hall.CITY, hall.FALLEN)]
+    king, city, fallen = spans
+    assert min(king) >= max(city) and min(city) >= min(fallen), f"the planes cross: {spans}"
+    a = np.array(tg.ridge("vorrhallow")).astype(int)
+    high = a[300:560]                                       # over the city's roofs
+    assert (high[high[..., 3] > 0][:, :3] @ hall.WEIGH).min() >= min(king) - 1, "a line on the kings is darker than their plane"
+    assert (a[-1] == (*tg.c("night-0")[:3], 255)).all(), "what fell is solid to the layer's foot"
+
+
+def test_the_shipped_vorrhallow_backdrops_are_fresh():
+    for name, layer in (("ridge", tg.ridge_layer), ("mid", tg.mid_layer)):
+        shipped = np.array(Image.open(tg.BG / f"vorrhallow_{name}.png").convert("RGBA"))
+        assert (shipped == np.array(layer("vorrhallow").convert("RGBA"))).all(), f"vorrhallow_{name}.png is stale: run tilegen.py"
 
 
 def _luma(img):
