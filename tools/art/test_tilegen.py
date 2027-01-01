@@ -3520,6 +3520,31 @@ def test_both_thanes_stand_on_one_set_of_steps():
         assert (made[made[..., 3] > 0] == strip[made[..., 3] > 0]).all(), f"{sheet} is stale: run pixellab_sheets.py"
 
 
+def test_the_crystal_dwarf_wears_rust_and_bronze():
+    """Design bible 12.298: his packed strips are dwarf_rust.py's. His cloth and steel are warm, and his glass,
+    his outline and every pixel's alpha are as PixelLab painted them."""
+    from PIL import Image
+    import dwarf_rust
+    import pixellab_sheets
+    for name, folder in pixellab_sheets.ENEMY_SHEETS["crystal_dwarf"].items():
+        paths = pixellab_sheets.frames_of(folder)
+        was = np.array(pixellab_sheets.pack(paths))
+        made = np.array(pixellab_sheets.pack(paths, True, dwarf_rust.stepped))
+        strip = np.array(Image.open(Path("art/pixellab/sheets/crystal_dwarf") / name).convert("RGBA"))
+        solid = was[..., 3] > 128
+        assert (made[solid] == strip[solid]).all(), f"{name} is stale: run pixellab_sheets.py --only=crystal_dwarf"
+        assert (was[..., 3] == made[..., 3]).all(), f"{name}: a pixel was added or lost"
+        h, s, v = dwarf_rust.hsv(was[..., :3] / 255.0)
+        glass = solid & (np.abs(h - 318) < 20) & (s > 0.5) & (v > 0.3)
+        line = solid & (v < dwarf_rust.LINE[0] - 0.005)
+        assert glass.sum() > 500 and (np.abs(was[glass].astype(int) - made[glass]) <= 1).all(), f"{name}: his glass changed"
+        assert (np.abs(was[line].astype(int) - made[line]) <= 1).all(), f"{name}: his outline changed"
+        teal = solid & (np.abs(h - 192) < 15) & (s > 0.45) & (v > 0.25)
+        assert teal.sum() > 500, f"{name}: no cloth found"
+        r, b = made[teal][:, 0].astype(int), made[teal][:, 2].astype(int)
+        assert (r > b * 1.8).mean() > 0.97, f"{name}: {(r > b * 1.8).mean():.2f} of his cloth is rust"
+
+
 def test_the_thanes_robe_is_three_flat_planes():
     """Design bible 12.294: his robe is the plane values and no others, and they lie in patches, not specks."""
     from PIL import Image

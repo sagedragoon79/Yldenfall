@@ -10,6 +10,11 @@ const UP := 0.45
 const HEIGHT := 26.0
 const WIDTH := 12.0
 const DAMAGE := 12
+## Its warning's halo: how far each step stands past the outline (px) and its alpha, the height of a row, and how
+## much of its height is lit from the first frame.
+const HALO: Array[Vector2] = [Vector2(14, 0.045), Vector2(11, 0.06), Vector2(8, 0.075), Vector2(5, 0.09), Vector2(2, 0.11)]
+const HALO_ROW := 2.0
+const HALO_FIRST := 0.35
 const LIGHT := Color("f0a0f0")
 const MID := Color("c050c8")
 const OUTLINE := Color("13101f")
@@ -96,6 +101,24 @@ static func outline(at: float, x: float, k: float) -> Array:
 	return TellStuff.shard_outline_parts(x, 0.0, HEIGHT, WIDTH - 2.0, lean_at(at), k)
 
 
+## The light its gold throws on the dark behind it (bible 12.298): HALO soft steps past the outline's own shape,
+## drawn first, so the outline stays empty and no wider than the spike. It climbs as the gold does.
+static func halo(at: float, x: float, k: float) -> Array:
+	var out: Array = []
+	var lit := HEIGHT * lerpf(HALO_FIRST, 1.0, clampf(k, 0.0, 1.0))
+	var rows := ceili(HEIGHT / HALO_ROW)
+	for step: Vector2 in HALO:
+		for r in range(-int(step.x / HALO_ROW), rows):
+			var up := HEIGHT - (r + 1) * HALO_ROW
+			if up > lit + step.x:
+				continue
+			var s := clampf(float(r) / rows, 0.0, 1.0)
+			var half := (WIDTH * 0.5 - 1.0) * minf(1.0, s * 1.5) + step.x * clampf(float(r + step.x / HALO_ROW + 1) / 4.0, 0.3, 1.0)
+			out.append([Rect2(roundf(x + lean_at(at) * (1.0 - s) - half), -up - HALO_ROW, roundf(half * 2.0), HALO_ROW),
+				Color(TellMark.GOLD, step.y * lerpf(0.6, 1.0, k))])
+	return out
+
+
 func waiting() -> bool:
 	return _t < delay + WARN
 
@@ -112,7 +135,8 @@ func cells() -> Array:
 	if waiting():
 		if _t < delay and not marked:
 			return []
-		return outline(global_position.x, 0.0, burnt(_t, told, delay))
+		var k := burnt(_t, told, delay)
+		return halo(global_position.x, 0.0, k) + outline(global_position.x, 0.0, k)
 	if rise() * HEIGHT <= 0.5:
 		return []
 	# It comes up whole out of the ground, with a smaller splinter at its foot.

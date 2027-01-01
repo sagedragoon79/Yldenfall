@@ -118,6 +118,44 @@ func test_the_water_is_deep_behind_whoever_wades() -> void:
 			check(dash.end.y <= -StillMere.WADER, "no dash of light crosses him (%s)" % dash)
 
 
+## Pass 873 (bible 12.298): the pass 872 grade saw the fight "tiny, blue-gray on blue-gray". The dwarf is
+## warm where the water is blue, the deep water stands as high as the hero's hair, and a light lies on the walk.
+func test_the_fight_stands_warm_before_deep_water_in_a_pool_of_light() -> void:
+	var img := (load("res://assets/sprites/crystal_dwarf.png") as Texture2D).get_image()
+	var body := Vector3.ZERO
+	var warm := 0
+	var n := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			var c := img.get_pixel(x, y)
+			# His glass is left out, and his outline.
+			if c.a <= 0.5 or c.v < 0.2 or (c.s > 0.3 and c.h > 0.7 and c.h < 0.95):
+				continue
+			var lit := FoeLight.lit(c, "vorrhallow", "crystal_dwarf")
+			body += Vector3(lit.r, lit.g, lit.b)
+			warm += 1 if lit.r > lit.b else 0
+			n += 1
+	body /= n
+	check(body.x > body.z * 1.12, "his steel and cloth are warm in this hall's light (red %.2f, blue %.2f)" % [body.x, body.z])
+	check(warm > n * 0.7, "nearly all of them, but what lies next to his outline (%d of %d)" % [warm, n])
+	check(StillMere.NEAR.b > StillMere.NEAR.r * 2.0, "and the water behind him is blue")
+	var w := make_world({}, ID, cell_feet(28, 27))
+	await frames(4)
+	# His drawn figure reaches TellLayer.OVER px past his body, to his hair.
+	var tall := w.player.body_rect().size.y + TellLayer.OVER
+	check(StillMere.WADER >= tall, "the deep water is as high as the hero's hair (%.0f of %.0f px)" % [StillMere.WADER, tall])
+	var overlay := w.room.get_node("RoomLight") as RoomLight
+	var lit_stone := 0
+	var wall := w.room.get_node("WallLight") as WallLight
+	var mere: StillMere = w.room.get_children().filter(func(c: Node) -> bool: return c is StillMere)[0]
+	var on_walk := overlay._pools.filter(func(p: Array) -> bool: return (p[0] as Vector2).distance_to(mere.position + StillMere.POOL_AT) < 1.0)
+	check(on_walk.size() == 1, "one pool of light lies on the walk (%d)" % on_walk.size())
+	for x in range(26, 34):
+		lit_stone += 1 if wall.lip(Vector2i(x, 28), Vector2i.UP) > 0.15 else 0
+	check(lit_stone == 8, "and the stone between the pits takes it, end to end (%d of 8 tiles)" % lit_stone)
+	check(wall.lip(Vector2i(6, 28), Vector2i.UP) < 0.05, "where the way in does not")
+
+
 func test_the_flood_reaches_back_to_his_feet() -> void:
 	var w := make_world({}, ID)
 	await frames(3)

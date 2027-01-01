@@ -38,6 +38,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - Thane Vorrund in gold where his leap lands (bible 12.290 and 12.297), a few strokes laid over a frame of his leap: `python3 tools/art/leap_ghost.py` (`--sheet OUT.png`). If `castgen.py` changes that pose, lay the strokes again. His clips:
   `thane_clips.py`, then `pixellab_sheets.py` and `castgen.py`, both with `--only=thane_vorrund,thane_vorrund_cracked`. His value steps, in both
   phases (bible 12.293), are `thane_steps.py` (`OUT.png` to look at them), which `pixellab_sheets.py` runs.
+- The Crystal Dwarf's rust and bronze (bible 12.298): `dwarf_rust.py` (`OUT.png` to look at them), which `pixellab_sheets.py` runs; then `castgen.py` and
+  `glassgen.py`, all with `--only=crystal_dwarf`.
 - The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and
   `castgen.py`, both with `--only=hag_matriarch`.
 - The Bark Knight Captain (bible 8): `python3 tools/art/bark_captain_cut.py`, then `bark_captain_clips.py` (`--sheet OUT.png` to look at them), then
