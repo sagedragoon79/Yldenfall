@@ -60,6 +60,11 @@ const COLLAR := 2
 const COLLAR_FOOT := 3
 const COLLAR_ALPHA := 0.8
 const BOW := 6
+## The waterline on the body itself (pass 870, 12.295): bright for LINE_ENDS px at each side,
+## where the water climbs it, and between them one thin row at LINE_OVER, so the line says
+## how deep he stands and does not cut him in two.
+const LINE_ENDS := 4.0
+const LINE_OVER := 0.4
 ## (The spray a moving wader kicks is the hero's own step dust: `Dust`, "wade".)
 ## A moving wader stirs silt off the floor: a puff every SILT_EVERY seconds at its feet that
 ## rises SILT_RISE px and drifts back SILT_DRIFT px over SILT_LIFE seconds, fading.
@@ -356,6 +361,23 @@ static func clarity_at(px: float, spans: Array[Vector2]) -> float:
 	return f
 
 
+## The stretches of the surface between `x0` and `x1` (local px) that no wader stands in,
+## left to right: each (first px, end px). A wader draws its own line (`line_across`).
+static func clear_runs(x0: float, x1: float, spans: Array[Vector2]) -> Array[Vector2]:
+	var by: Array[Vector2] = spans.duplicate()
+	by.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var out: Array[Vector2] = []
+	var at := x0
+	for s in by:
+		if s.x > at:
+			out.append(Vector2(at, minf(s.x, x1)))
+		at = maxf(at, s.y)
+		if at >= x1:
+			return out
+	out.append(Vector2(at, x1))
+	return out
+
+
 ## A cell's own number, the same every frame and on every machine.
 static func _cell_hash(c: int) -> int:
 	var x := (c + 101) * 0x9E3779B1
@@ -443,6 +465,19 @@ static func collar(x: float, half: float, y: float, vx: float) -> Array:
 		for i in BOW / 2:
 			var at := lead + side * float(i * 2) - (0.0 if side > 0.0 else 2.0)
 			out.append([Rect2(at, y - 1.0, 2.0, 1.0), COLLAR_ALPHA * (1.0 - float(i) / float(BOW / 2))])
+	return out
+
+
+## The waterline across a wader at `x`, `half` wide, on the surface at `y`: [Rect2, alpha]
+## pieces, local px. It runs 2 px past the body at each side.
+static func line_across(x: float, half: float, y: float) -> Array:
+	var x0 := roundf(x - half) - 2.0
+	var x1 := roundf(x + half) + 2.0
+	var out: Array = []
+	for at: float in [x0, x1 - LINE_ENDS]:
+		out.append([Rect2(at, y - 1.0, LINE_ENDS, 1.0), 0.9])
+		out.append([Rect2(at, y, LINE_ENDS, 1.0), 0.55])
+	out.append([Rect2(x0 + LINE_ENDS, y, x1 - x0 - LINE_ENDS * 2.0, 1.0), LINE_OVER])
 	return out
 
 
@@ -622,11 +657,14 @@ func _draw() -> void:
 	for run: Array in surface_runs():
 		var x0 := int(run[0]) * Room.TILE
 		var x1 := (int(run[1]) + 1) * Room.TILE
-		draw_rect(Rect2(x0, y, x1 - x0, 1), Color(SURFACE, LINE_ALPHA))
+		for dry: Vector2 in clear_runs(float(x0), float(x1), clear_spans):
+			draw_rect(Rect2(dry.x, y, dry.y - dry.x, 1), Color(SURFACE, LINE_ALPHA))
 		for s: Array in streak_runs(x0, x1, _t):
 			var f := clarity_at(float(s[0]) + float(s[1]) * 0.5, clear_spans)
 			draw_rect(Rect2(float(s[0]), y + float(s[2]), float(s[1]), 1), Color(SURFACE, STREAK_ALPHA * f))
 		for g: Array in glint_runs(x0, x1, _t):
+			if clarity_at(float(g[0]) + float(g[1]) * 0.5, clear_spans) < 1.0:
+				continue
 			draw_rect(Rect2(float(g[0]), y, float(g[1]), 1), Color(SURFACE, GLINT_ALPHA))
 			if int(g[1]) >= CREST_MIN:
 				draw_rect(Rect2(float(g[0]) + 2.0, y - 1, float(g[1]) - 4.0, 1), Color(SURFACE, CREST_ALPHA))
@@ -645,12 +683,12 @@ func _draw() -> void:
 			var x0 := cx - (w if side < 0.0 else 0.0)
 			draw_rect(Rect2(x0, y - 1, w, 1), Color(SURFACE, a))
 			draw_rect(Rect2(x0 + side, y + 1, w, 1), Color(FLOOR, a * 0.6))
-	# Where the water meets a body: a bright line across it, lifted a pixel, and its lips.
+	# Where the water meets a body: a line across it, bright and lifted a pixel at its sides, and its lips.
 	for wake: Array in wakes:
 		var x0 := roundf(float(wake[0]) - float(wake[1])) - 2.0
 		var x1 := roundf(float(wake[0]) + float(wake[1])) + 2.0
-		draw_rect(Rect2(x0, y - 1, x1 - x0, 1), Color(SURFACE, 0.9))
-		draw_rect(Rect2(x0, y, x1 - x0, 1), Color(SURFACE, 0.55))
+		for piece: Array in line_across(float(wake[0]), float(wake[1]), y):
+			draw_rect(piece[0], Color(SURFACE, float(piece[1])))
 		draw_rect(Rect2(x0 - 1, y, 1, 1), Color(SURFACE, 0.6))
 		draw_rect(Rect2(x1, y, 1, 1), Color(SURFACE, 0.6))
 		# The water climbs the legs, and a moving wader pushes a bow wave (12.143).

@@ -3,7 +3,7 @@ extends Enemy
 ## A dwarf of Vorrhallow fused with the Everbloom (design bible 7, Vorrhallow). Magenta
 ## crystal has grown out of his back like a shell and swallowed his right arm.
 ## He trudges toward you, and with you ahead of him he raises the crystal fist
-## (it brightens: the telegraph) and drives it into the floor. A chain of crystal
+## (a gold glint on it: the telegraph) and drives it into the floor. A chain of crystal
 ## spikes erupts along the floor toward you, one after another: jump them. His
 ## fist stays rooted for a moment after, and that is the time to hit him. His
 ## crystal back turns any blow from behind; only a pogo from above gets past it.
@@ -22,8 +22,6 @@ const SPIKE_STEP := 0.09
 const FIST_DAMAGE := 16
 ## The sheet's animation for each state (docs/art/enemy-style-guide.md 4).
 const ANIMS := {"idle": "idle", "walk": "walk", "windup": "windup", "rooted": "rooted", "recover": "recover"}
-## The raised crystal fist in the windup (world px from his feet, facing right), where it blazes.
-const FIST_AT := Vector2(6, -30)
 const CRYSTAL_LIGHT := Color("f0a0f0")
 ## The lane his spikes will rise along, lit through the windup (bible 12.144 and 12.291): a gold crack
 ## runs along the floor from his fist over `LANE_RUN` of the windup, and every spike stands over it in
@@ -243,9 +241,6 @@ func _draw() -> void:
 	var glow := state == "windup" and telegraph_pulse()
 	var now := anim_now()
 	draw_sheet("crystal_dwarf", now[0], now[1], flashing() or glow)
-	if state == "windup" and not dead:
-		# The raised fist brightens: the tell.
-		draw_circle(FIST_AT * Vector2(facing, 1), 8.0 + 3.0 * sin(state_time * 30.0), Color(CRYSTAL_LIGHT, 0.25))
 
 
 ## The crack along the floor to where the spikes will rise, a jagged gold line on the floor's top with a

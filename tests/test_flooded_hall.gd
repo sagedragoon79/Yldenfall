@@ -81,6 +81,43 @@ func test_the_first_king_stands_whole_under_the_vault() -> void:
 	check(lit > dim * 2.0, "the mist's one light is behind him (%.2f, and %.2f at the wall)" % [lit / 40, dim / 40])
 
 
+## The lightness the water can show in strip `i`, with the palest mist in the hall mirrored there.
+func _water(i: int) -> float:
+	return lerpf(0.5, FoeLight.luma(StillMere.tone(i)), StillMere.veil(i))
+
+
+## Pass 870 (bible 12.295): the pass 869 grade saw the hall's foes "dissolve into the water".
+## The water behind them was as light as they are, with dashes of light across their outline.
+func test_the_water_is_deep_behind_whoever_wades() -> void:
+	# The Crystal Dwarf's own paint in this hall's light, outline left out.
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/crystal_dwarf.json"))
+	check(not d.is_empty(), "his sheet is there")
+	var img := (load("res://assets/sprites/crystal_dwarf.png") as Texture2D).get_image()
+	var sum := 0.0
+	var n := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5 and c.v >= 0.12:
+				sum += FoeLight.luma(FoeLight.lit(c, "vorrhallow", "crystal_dwarf"))
+				n += 1
+	var body := sum / n
+	var dwarf := CrystalDwarf.new()
+	var tall := dwarf.body_size.y
+	dwarf.free()
+	var last := int(StillMere.RISE / StillMere.STRIP)
+	var deep := 0.0
+	for i in last:
+		if StillMere.RISE - i * StillMere.STRIP <= tall:
+			deep = maxf(deep, _water(i))
+	check(StillMere.WADER >= tall, "the deep part is as tall as he is (%.0f of %.0f px)" % [StillMere.WADER, tall])
+	check(body > deep * 1.5, "his paint is well over the water behind him, head to boot (%.2f over %.2f)" % [body, deep])
+	check(_water(0) > deep * 2.0, "and the far water stays pale (%.2f)" % _water(0))
+	for t: float in [0.0, 1.7, 3.0]:
+		for dash in StillMere.dashes(t):
+			check(dash.end.y <= -StillMere.WADER, "no dash of light crosses him (%s)" % dash)
+
+
 func test_the_flood_reaches_back_to_his_feet() -> void:
 	var w := make_world({}, ID)
 	await frames(3)
@@ -102,7 +139,6 @@ func test_the_flood_reaches_back_to_his_feet() -> void:
 		steps[StillMere.tone(i)] = true
 		falling = falling and (i == 0 or StillMere.tone(i).get_luminance() <= StillMere.tone(i - 1).get_luminance())
 	check(falling and steps.size() == StillMere.TONES, "from the far shore it darkens toward you in %d steps (%d)" % [StillMere.TONES, steps.size()])
-	check(StillMere.NEAR.get_luminance() > Backdrop.haze_for("vorrhallow").get_luminance() * 2.0, "and is well over the hall's dark")
 	# Still at the far shore, swaying at the near one, in whole pixels, never the same all through.
 	var moved := false
 	var whole := true

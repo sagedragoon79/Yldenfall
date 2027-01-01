@@ -3,8 +3,11 @@ extends Node2D
 ## The water of the Hall of Audience (room prop `still_mere`, design bible 12.270): the flood
 ## behind the walk, reaching back to the first king's feet. It fills the hall from wall to
 ## wall, `RISE` px up from the ground it is placed on, and mirrors what stands over its far
-## shore: the zone's own backdrop, upside down, in strips that sway. It is the palest broad
-## thing in the hall, so whoever wades before it stands dark on it.
+## shore: the zone's own backdrop, upside down, in strips that sway.
+##
+## Pass 870 (bible 12.295): it is pale only far off. Near you the eye goes into still water
+## and not along it, so there it is deep and dark, with no light lying on it. That near part
+## is as tall as whoever wades before it: their paint is the lighter thing, head to boot.
 ##
 ## It is scenery: you wade in the room's `tide:`, which stands in front of it, and it goes
 ## with that water once Thane Vorrund is at rest. The Stillstone holds its sway.
@@ -15,11 +18,17 @@ const STRIP := 4.0
 const SWAY := 3.0
 const PACE := 0.9
 ## The water's own tone, from the far shore to the near one in TONES flat steps, laid over the
-## mirror at VEIL (the backdrop's shader draws a layer solid, so the mirror can't be thinned).
+## mirror (the backdrop's shader draws a layer solid, so the mirror can't be thinned). It lies
+## at VEIL at the far shore, and at VEIL_NEAR where you see into it and not along it.
 const FAR := Color("6d9fae")
-const NEAR := Color("2f6478")
-const TONES := 5
+const NEAR := Color("10283a")
+const TONES := 6
 const VEIL := 0.52
+const VEIL_NEAR := 0.86
+## How far down the water (0 the far shore, 1 the near one) it is at its deepest: from there
+## to your feet is WADER px, a foe's height, and no dash of light lies on it.
+const WADER := 40.0
+const DEEP_AT := 1.0 - WADER / RISE
 ## The pale far shore, and the light that lies down the water under the break in the mist.
 const SHORE := Color("9cc8cc")
 const LIGHT := Color("c4e4e2")
@@ -83,7 +92,7 @@ static func sway(i: int, t: float) -> float:
 ## within the light's width there.
 static func dashes(t: float) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for i in range(1, int(RISE / STRIP)):
+	for i in range(1, int(RISE * DEEP_AT / STRIP)):
 		var near := float(i) * STRIP / RISE
 		var half := lerpf(PATH.x, PATH.y, near)
 		for k in 5:
@@ -98,11 +107,20 @@ static func dashes(t: float) -> Array[Rect2]:
 	return out
 
 
+## How deep you see in strip `i`, in TONES flat steps: 0 at the far shore, 1 from DEEP_AT on.
+static func depth(i: int) -> float:
+	var near := float(i) * STRIP / RISE
+	return minf(floorf(near / DEEP_AT * (TONES - 1)) / (TONES - 1), 1.0)
+
+
 ## The water's tone in strip `i`: palest at the far shore.
 static func tone(i: int) -> Color:
-	var near := float(i) * STRIP / RISE
-	# The far steps are the narrow ones, as a floor seen from its near edge.
-	return FAR.lerp(NEAR, minf(floorf(sqrt(near) * TONES) / (TONES - 1), 1.0))
+	return FAR.lerp(NEAR, depth(i))
+
+
+## How much of the mirror the water hides in strip `i`.
+static func veil(i: int) -> float:
+	return lerpf(VEIL, VEIL_NEAR, depth(i))
 
 
 ## The breaks in the far shore's line: each run [first px, length] from the west end.
@@ -146,7 +164,7 @@ func _draw_mirror(m: Node2D, suffix: String) -> void:
 func _draw_light(top: Node2D) -> void:
 	var b := box()
 	for i in int(RISE / STRIP):
-		top.draw_rect(Rect2(b.position.x, b.position.y + i * STRIP, b.size.x, STRIP), Color(tone(i), VEIL))
+		top.draw_rect(Rect2(b.position.x, b.position.y + i * STRIP, b.size.x, STRIP), Color(tone(i), veil(i)))
 	for d in dashes(_t):
 		top.draw_rect(d, Color(LIGHT, 0.55))
 	# The far shore: a pale line, broken where the water laps the stone.

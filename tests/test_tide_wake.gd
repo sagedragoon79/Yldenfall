@@ -240,6 +240,32 @@ func test_the_water_clears_over_a_wader() -> void:
 	GameState.data.flags.erase(Tide.DRAIN_FLAG)
 
 
+## Pass 870 (bible 12.295): the line across a wader was two bright rows from side to side, and
+## cut him in two. It is bright where the water climbs him, and one thin row between.
+func test_the_waterline_does_not_cut_a_wader_in_two() -> void:
+	var half := 10.0
+	var ends := 0.0
+	var rows := {}
+	for piece: Array in Tide.line_across(50.0, half, 100.0):
+		var r: Rect2 = piece[0]
+		check(r.position.x >= 50.0 - half - 2.0 and r.end.x <= 50.0 + half + 2.0, "it ends just past him (%s)" % r)
+		if r.has_point(Vector2(50.0, r.position.y)):
+			rows[r.position.y] = piece[1]
+		else:
+			ends = maxf(ends, piece[1])
+	check(rows.size() == 1, "one thin row lies over him (%d)" % rows.size())
+	var over: float = rows.values().max()
+	check(over <= ends * 0.5, "at half the brightness of its ends, or less (%.2f of %.2f)" % [over, ends])
+	# The surface's own line stops at him, so nothing adds to that row.
+	var spans: Array[Vector2] = [Vector2(60, 80), Vector2(20, 40), Vector2(36, 48)]
+	var dry: Array[Vector2] = [Vector2(0, 20), Vector2(48, 60), Vector2(80, 100)]
+	var whole: Array[Vector2] = [Vector2(0, 100)]
+	var none: Array[Vector2] = []
+	check(Tide.clear_runs(0.0, 100.0, spans) == dry, "the surface is drawn round the waders (%s)" % [Tide.clear_runs(0.0, 100.0, spans)])
+	check(Tide.clear_runs(0.0, 100.0, none) == whole, "and whole where nobody stands")
+	check(Tide.clear_runs(25.0, 35.0, spans).is_empty(), "and not at all where one fills it")
+
+
 ## Pass 666 (bible 12.143): the pass 665 grade saw the flooded hall's band with nothing
 ## round the feet. The water climbs a wader's legs, a moving one pushes a bow wave and
 ## stirs silt behind it, and its spray is single drops, not a square on its hip.
