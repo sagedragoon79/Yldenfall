@@ -7,6 +7,8 @@ const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
 }
+## The luma of the wall behind the throne hall's floor, measured in its picture (pass 869).
+const HALL_WALL := 0.24
 ## The ink each guardian's painter lines its parts with (INK in tools/art/*_parts.py).
 const INK := {"skyrend": "120f19", "snapcrown": "0d1c12"}
 
@@ -38,7 +40,8 @@ func test_the_room_lights_the_painted_guardians() -> void:
 
 
 ## Thane Vorrund in his hall, in both looks (bible 12.293): his head is the light mass, his robe sits
-## well under it, his glass is the darkest, and only the ends of the glass burn.
+## well under it, his glass is the darkest, and only the ends of the glass burn. The robe's open cloth is
+## lighter than the hall behind him and its folds darker (12.294): as one tone it was the wall's own.
 func test_the_king_is_three_masses_in_his_hall() -> void:
 	var robes: Array[float] = []
 	for sheet: String in [ThaneVorrund.SHEET, ThaneVorrund.CRACKED_SHEET]:
@@ -65,7 +68,11 @@ func test_the_king_is_three_masses_in_his_hall() -> void:
 		robe.sort()
 		glass.sort()
 		var tones := Vector3(head[head.size() / 2], robe[robe.size() / 2], glass[glass.size() / 2])
-		check(tones.x > tones.y * 3.0, "%s: his head is three times as light as his robe (%s)" % [sheet, tones])
+		check(tones.x > tones.y * 1.7, "%s: his head is far lighter than his robe (%s)" % [sheet, tones])
+		var open := robe[int(robe.size() * 0.85)]
+		var fold := robe[int(robe.size() * 0.1)]
+		check(open > HALL_WALL * 1.25, "%s: the open cloth stands off the wall (%.2f)" % [sheet, open])
+		check(fold < HALL_WALL * 0.6, "%s: and so do the folds (%.2f)" % [sheet, fold])
 		check(tones.z < tones.y + 0.02, "%s: and his glass is no lighter than his robe (%s)" % [sheet, tones])
 		var share := float(burns) / glass.size()
 		check(share > 0.04 and share < 0.25, "%s: the ends of his glass burn, and not the rest (%.2f)" % [sheet, share])

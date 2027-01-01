@@ -467,7 +467,30 @@ func test_the_ground_splits_out_to_the_marks_ends_as_the_burst_comes() -> void:
 			if k == 1.0:
 				check(absf(left - span.x) <= 1.0 and absf(right - span.x - span.y) <= 1.0, "at both its ends as the burst comes")
 	var src := FileAccess.get_file_as_string("res://scripts/bosses/everbloom_heart.gd")
-	check(src.contains("\n\tTellMark.paint(self, crack_cells(o.x, o.y, burst_mark.size.x, k))"), "and it is drawn along the burst's own mark")
+	check(src.contains("\n\tTellMark.paint(_marks, crack_cells(o.x, o.y, burst_mark.size.x, k))"), "and it is drawn along the burst's own mark")
+
+
+## Pass 869 (design bible 12.294): the one place to cut the Heart is against its body, and it was drawn over
+## the hero there. It, its root, its buds and its burst's shell stand behind him, a blow does not raise it,
+## and its body is over all three.
+func test_the_heart_never_hides_the_hero() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	var p := w.player
+	check(h.z_index < p.z_index, "it hangs behind him (z %d, his %d)" % [h.z_index, p.z_index])
+	await _hold(w, h)
+	h._call_root()
+	await _until(func() -> bool: return h.bound(), 120)
+	check(h._root_node.z_index == h.z_index and h._root_node.get_index() < h.get_index(), "the root that grips it is under it, and behind him")
+	h._struck_for = Enemy.STRUCK_TIME
+	await frames(1)
+	check(h.drawn_struck() and h.z_index < p.z_index, "cut, it stays there (z %d)" % h.z_index)
+	await _at_burst(w, h, 20.0)
+	check(h._blast.z_index == h.z_index and h._blast.get_index() < h.get_index(), "its shell is under it, so the splinters come out of it")
+	for l in h.lights:
+		check(l.z_index == h.z_index and l.get_index() < h.get_index(), "a bud hangs behind it")
+	check(not h._marks.z_as_relative and h._marks.z_index > w.room.tiles.z_index, "and the split in the ground is over the floor's tiles (z %d)" % h._marks.z_index)
 
 
 func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:

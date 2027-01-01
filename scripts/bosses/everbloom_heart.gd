@@ -68,6 +68,11 @@ const CRACK_STEP := 3.0
 ## How much of the player's health a freed light gives back.
 const LIGHT_HEAL := 0.25
 const DRIFT := 40.0
+## It hangs behind the hero, as Gloamweaver does (bible 12.294): the one place to cut it is
+## against its body, where it hid him. Under 0, a blow does not raise it over him either.
+const BODY_Z := -1
+## The ground its burst blasts is marked over the floor's own tiles.
+const MARK_LAYER := 1
 
 const OUTLINE := Color("0c0812")
 const FLESH := Color("4a1430")
@@ -98,6 +103,7 @@ var _look := Vector2.DOWN
 var _root_node: TreeRoot
 ## The burst's light, from its tell's first frame (pass 857).
 var _blast: CrystalBlast
+var _marks: Node2D
 
 
 func _init() -> void:
@@ -118,7 +124,20 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("boss")
 	collision_mask = 0
-	z_index = 1
+	z_index = BODY_Z
+	_marks = Node2D.new()
+	_marks.z_as_relative = false
+	_marks.z_index = MARK_LAYER
+	_marks.draw.connect(_draw_burst_mark)
+	add_child(_marks)
+
+
+## Puts `n` into the room on the Heart's own layer and under its body: what hangs behind it,
+## comes out of it, or grips it from below.
+func _add_under(n: Node2D) -> void:
+	var room := get_parent()
+	room.add_child(n)
+	room.move_child(n, get_index())
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -129,7 +148,7 @@ func begin() -> void:
 		var l := HeartLight.new()
 		l.depth = arena.end.y - (arena.position.y + 20.0)
 		l.which = i
-		get_parent().add_child(l)
+		_add_under(l)
 		l.global_position = Vector2(arena.position.x + arena.size.x * (0.2 + 0.3 * i), arena.position.y + 20.0)
 		lights.append(l)
 	set_state("intro")
@@ -275,7 +294,7 @@ func _think(delta: float) -> void:
 				_burst_marked = true
 				burst_mark = burst_ground_mark()
 				_blast = CrystalBlast.make(BURST_RADIUS, HOLD - state_time, BURST_FIRE, floor_y() - global_position.y, BODY_ROUND)
-				get_parent().add_child(_blast)
+				_add_under(_blast)
 				_blast.global_position = global_position
 			if state_time >= HOLD:
 				if phase == 3:
@@ -306,7 +325,7 @@ func _call_root() -> void:
 	_root_node = TreeRoot.new()
 	_root_node.target = self
 	_root_node.hold = HOLD + DRAG
-	get_parent().add_child(_root_node)
+	_add_under(_root_node)
 	_root_node.global_position = Vector2(global_position.x, floor_y())
 	_root_node.struck.connect(_on_root_struck)
 	Sfx.play("rumble", 0.1, -4.0)
@@ -524,6 +543,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_marks.queue_redraw()
 	var t := state_time
 	var white := flashing()
 	# Its tell shows in the body too: the light in it comes up through every crack, and never
@@ -580,8 +600,6 @@ func _draw() -> void:
 		var k := state_time / tell()
 		# Splinters stream from its eye to the floor under it, where the first spike stands.
 		TellStuff.flight(self, TellStuff.CRYSTAL, e, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), TellMark.gold(k), k)
-	if bursting():
-		_draw_burst_mark()
 
 
 ## The split in the ground at `k` of the tell, in whole art pixels: from the point of the mark
@@ -618,11 +636,11 @@ static func _crack_deep(i: int, side: float) -> float:
 ## The ground the burst blasts: a line in the tell's gold with a low shard at each end, from the
 ## tell's first frame, brightening as the root lets go (pass 867, bible 12.292; glass before).
 func _draw_burst_mark() -> void:
-	if burst_mark.size.x <= 0.0:
+	if not bursting() or burst_mark.size.x <= 0.0:
 		return
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
-	TellMark.paint(self, crack_cells(o.x, o.y, burst_mark.size.x, k))
-	TellMark.ground(self, o.x, o.y, burst_mark.size.x, TellMark.gold(k), k)
+	TellMark.paint(_marks, crack_cells(o.x, o.y, burst_mark.size.x, k))
+	TellMark.ground(_marks, o.x, o.y, burst_mark.size.x, TellMark.gold(k), k)
 	for side: float in [1.0, -1.0]:
-		TellStuff.end(self, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, TellMark.gold(k), k)
+		TellStuff.end(_marks, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, TellMark.gold(k), k)

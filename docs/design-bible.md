@@ -5875,7 +5875,7 @@ The rule adds two lines to 12.291: the color of the blow is kept for the blow, a
 
 Judged by eye at 1x and 2x (`shots/pass-867-gold-burst.png`, before on top). `tests/test_heart_arena.gd`: `test_the_bursts_warning_shares_no_color_with_the_burst`. `tests/test_tell_glint.gd`: `test_a_spike_to_come_stands_behind_the_hero_wet_or_dry`.
 
-### 12.293 A guardian is three masses of value, and his loudest color is kept for a point (pass 868)
+### 12.293 A guardian is three masses of value, and his loudest color is kept for a point (pass 868) (his robe is split round the hall's value since pass 869, 12.294)
 
 The pass 866 and 867 grades: Thane Vorrund is "drawn two ways", soft in his first phase and, cracked, noise: "crystals, beard, robe and axe merge". Two things did it. PixelLab painted his glass, his robe and his gold at one middle value, with the same magenta in the shards, the beard, the fists and the cracks. Then the room's light made it worse: `FoeLight`'s accent lifted every one of those pixels to full magenta, and its fill took the teal robe to the gray of his beard.
 
@@ -5890,6 +5890,23 @@ The rule: a figure is read by three masses of value first. A color at full stren
 - **Not changed.** His outline, every facet, his clips, and all numbers of the fight. Nothing was generated.
 
 Judged by eye at 1x and 2x in five moments of the fight, and over all 157 frames he uses (`shots/pass-868-three-masses.png`, before on top). `tests/test_guardian_light.gd`: `test_the_king_is_three_masses_in_his_hall`. `tools/art/test_tilegen.py`: `test_both_thanes_stand_on_one_set_of_steps`.
+
+### 12.294 The hero is never hidden where he must stand, and a robe is open cloth and folds (pass 869)
+
+The pass 868 grade: in the Heart's burst "the boss hides the hero at the moment of danger", and Thane Vorrund's dark robe "sinks into the blue backdrop", with a texture "noisy beside the hero's clean clusters".
+
+- **The Heart hangs behind the hero** (`EvilHeart.BODY_Z`), as Gloamweaver does (12.221). The Severance cuts it only while a root holds it, and the place to stand for that is against its body. Drawn a layer over him, and raised higher still by each blow he landed, it covered him from crown to boot for the whole opening.
+- **What belongs to the Heart stands under its body**: the root that grips it, the buds, and the shell of its burst (`_add_under`). The split and the gold line on the ground stay over the floor's tiles, on a layer of their own (`_marks`).
+- **The king's robe is three flat planes** (`PLANES` in `tools/art/thane_steps.py`). Its old value was the wall's own: 0.23 against 0.24. Its open cloth is now lighter than the hall, its folds are darker, and its teal leans a little to green, away from the hall's blue.
+- **His specks are gone.** Each pixel of cloth, beard, hands, and steel takes the middle value of its neighbors before it is put on a step, so a fold has one clean edge.
+
+The rule has two parts. A guardian who is cut from inside its own outline hangs behind the hero. And a mass the same value as its room is split around that value, part over and part under, and not moved to one side of it.
+
+- **Tried and left.** The robe raised in one piece, with a greener and fuller teal: turquoise, the loudest thing on him.
+- **This changes 12.293** in one number: his head was over three times as light as his robe, and is now about twice as light as its middle plane. The order of the three masses is the same.
+- **Not changed.** Damage, reach, tells, timing, his outline, and his clips. Nothing was generated. The Heart's body still waits for Sean's pick of the core's base (12.277).
+
+Judged by eye at 1x and 2x (`shots/pass-869-hero-in-front.png`, before on top). `tests/test_heart_arena.gd`: `test_the_heart_never_hides_the_hero`. `tests/test_guardian_light.gd`: `test_the_king_is_three_masses_in_his_hall`. `tools/art/test_tilegen.py`: `test_the_thanes_robe_is_three_flat_planes`.
 
 ## 13. Asset Production Plan
 

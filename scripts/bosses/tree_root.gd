@@ -26,8 +26,8 @@ var _struck := false
 
 
 func _ready() -> void:
-	# Under the core it grips (EvilHeart draws a layer up), so it seems to hold it from below.
-	z_index = 0
+	# Behind the hero, and under the core it grips (EvilHeart._add_under), so it seems to hold it from below.
+	z_index = EvilHeart.BODY_Z
 
 
 ## 0..1: how far up the root has reached toward its target.

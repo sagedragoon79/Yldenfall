@@ -32,8 +32,15 @@ CUFF = (38.0, 0.62, 0.8)
 # A crack in his robe and a vein in his beard: what is left of them.
 CRACK, VEIN = (300.0, 0.46, 0.4), 0.72
 EYE = 5
-# The cloth's and the gold's steps down (a scale on value, and on saturation).
-CLOTH, GOLD = (0.74, 1.08), (0.84, 0.95)
+# The gold's step down (a scale on value, and on saturation).
+GOLD = (0.84, 0.95)
+# The robe is three flat planes (12.294): where one painted value ends and the next starts, and each plane's own
+# value. His hall is the robe's old value, so the folds are under it and the open cloth is over it.
+FOLDS, PLANES = (0.355, 0.44), (0.22, 0.41, 0.52)
+# The cloth's hue is pulled this far to a greener teal than the hall's blue, and its saturation scaled.
+TEAL, TEAL_PULL, CLOTH_SAT = 178.0, 0.5, 0.92
+# The beard, the hands and the steel: their values, each pixel on the nearest. Fewer and flatter than painted.
+PALES = (0.34, 0.48, 0.62, 0.8, 0.95)
 
 
 def to_hsv(rgb):
@@ -76,6 +83,20 @@ def masses(a):
     return solid, shards, (glass | glint) & ~shards, flush & head, head, cloth, gold
 
 
+def calm(v, m, n):
+    """`v` with each pixel of `m` at the middle value of its neighbors in `m`, `n` pixels round: a speck goes, an edge stays."""
+    pad = np.pad(np.where(m, v, np.nan), n, constant_values=np.nan)
+    near = np.lib.stride_tricks.sliding_window_view(pad, (2 * n + 1, 2 * n + 1))
+    out = v.copy()
+    out[m] = np.nanmedian(near[m].reshape(m.sum(), -1), axis=1)
+    return out
+
+
+def planes(v, cloth):
+    """The robe's value, in PLANES: calmed twice, so a fold has one clean edge."""
+    return np.array(PLANES)[np.digitize(calm(calm(v, cloth, 3), cloth, 2), FOLDS)]
+
+
 def eye(veins, hsv):
     """His eye among the veins of his face: the largest patch that burns, as far as EYE from its middle."""
     _, s, v = hsv
@@ -112,8 +133,12 @@ def stepped(im, frame=None):
     solid, shards, cracks, flush, head, cloth, gold = masses(a)
     h, s, v = to_hsv(a[..., :3] / 255.0)
     out = a[..., :3] / 255.0
-    for m, (value, sat) in ((cloth, CLOTH), (gold, GOLD)):
-        out[m] = from_hsv(h[m], np.clip(s[m] * sat, 0, 1), v[m] * value)
+    out[gold] = from_hsv(h[gold], np.clip(s[gold] * GOLD[1], 0, 1), v[gold] * GOLD[0])
+    hue = h + (TEAL - h) * TEAL_PULL
+    out[cloth] = from_hsv(hue[cloth], np.clip(s[cloth] * CLOTH_SAT, 0, 1), planes(v, cloth)[cloth])
+    pales = np.array(PALES)
+    flat = pales[np.abs(calm(v, head, 1)[..., None] - pales).argmin(-1)]
+    out[head] = from_hsv(h[head], s[head], flat[head])
     cuff = solid & ~shards & ~cracks & ((h > 342) | (h < 28)) & (s > 0.3) & (v > 0.62)
     out[cuff] = from_hsv(np.full(cuff.sum(), CUFF[0]), np.full(cuff.sum(), CUFF[1]), v[cuff] * CUFF[2])
     light = a[..., :3] @ np.array((0.3, 0.59, 0.11)) / 255.0
