@@ -67,19 +67,22 @@ const SECOND_WAVE := 0.6
 ## streams (px/s), and its tint between the tell's pulses.
 const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
 const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
-## The crest behind the mark (pass 860, design bible 12.285): the room the wave will fill, a row for each
-## step its spray has risen by, its foot on the ground and its crest at TidalWave.HEIGHT. It is the tell's
-## gold, so it is never taken for water, and its lips point the way the wave goes (pass 862, 12.287).
-const VEIL: Texture2D = preload("res://assets/vfx/wave_veil.png")
-const VEIL_COLUMN := 2.0
-## How fast the veil's breakers run out from him: the wave's own speed.
-const VEIL_FLOW := TidalWave.SPEED
-## The layer it is drawn on: with the room's decor, behind the hero and the Warden.
-const VEIL_Z := -1
-## How bright the line is under the water, below which a dive is safe.
-const DEEP_LINE := Color(1, 1, 1, 0.5)
-## How much of the veil's top that line is cut from (world px).
-const DEEP_CUT := 7.0
+## The wave's own outline, which stands still at each of `ghosts()` behind the mark (pass 863, design bible
+## 12.288): as high as the wave, open inside, in the tell's gold, leaning the way the wave will go. A cell
+## for each step of the time gone, its foot GHOST_FOOT world px along it.
+const GHOST: Texture2D = preload("res://assets/vfx/wave_ghost.png")
+const GHOST_FOOT := 34.0
+## About how far apart they stand, how far the first is from where the wave is raised, and the shortest
+## stretch that holds one (world px).
+const GHOST_APART := 84.0
+const GHOST_START := 30.0
+const GHOST_LEAST := 30.0
+## The layer they are drawn on: with the room's decor, behind the hero and the Warden.
+const GHOST_Z := -1
+## The line under the water, below which a dive is safe: even dashes of the same gold.
+const DEEP_LINE := Color(Enemy.TELL_TINT, 0.4)
+const DEEP_DASH := 8.0
+const DEEP_GAP := 6.0
 const MARK_GROWS := 8
 const MARK_FOOT := 10.5
 const MARK_FLOW := 90.0
@@ -203,7 +206,7 @@ var _wave_to := 0.0
 ## drawn from these and reads the room no more while the tell is up (pass 734).
 var _wave_runs: Array[Vector3] = []
 var _marks: Node2D = null
-var _veil: Node2D = null
+var _ghosts: Node2D = null
 var _lap: Node2D = null
 var _rng := RandomNumberGenerator.new()
 
@@ -234,11 +237,11 @@ func _ready() -> void:
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
-	_veil = Node2D.new()
-	_veil.z_as_relative = false
-	_veil.z_index = VEIL_Z
-	_veil.draw.connect(_draw_veil)
-	add_child(_veil)
+	_ghosts = Node2D.new()
+	_ghosts.z_as_relative = false
+	_ghosts.z_index = GHOST_Z
+	_ghosts.draw.connect(_draw_ghosts)
+	add_child(_ghosts)
 	_lap = Node2D.new()
 	_lap.z_index = LAP_LAYER - z_index
 	_lap.draw.connect(_draw_lap)
@@ -989,7 +992,7 @@ func _redraw_marks() -> void:
 	if _marks == null:
 		return
 	_marks.queue_redraw()
-	_veil.queue_redraw()
+	_ghosts.queue_redraw()
 
 
 ## The run the wave will take, drawn from the tell's first frame (pass 734): one low run of
@@ -1010,7 +1013,7 @@ func _draw_marks() -> void:
 		_mark_along(at, r, row, flow, lit)
 		if i > 0:
 			_mark_climb(at, r.x, _wave_runs[i - 1].z, r.z, row, flow, lit)
-	_draw_deep_line(at, row)
+	_draw_deep_line(at)
 	if second_told():
 		# Nobody stands where the second one rises, so the water heaves up there.
 		TellStuff.end(_marks, TellStuff.WATER, at.x + _wave_from, at.y + _wave_runs[0].z, TidalWave.HEIGHT, _wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
@@ -1019,64 +1022,47 @@ func _draw_marks() -> void:
 	TellStuff.end(_marks, TellStuff.WATER, at.x + last.y, at.y + last.z, TidalWave.HEIGHT, -_wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
 
 
-## How high the ground under the wave's foot stands `s` px along its run: the wave takes a step at
-## TidalWave.CLIMB_SPEED while it runs on, so its crest slants up over the edge and does not jump.
-func veil_foot(s: float) -> float:
-	var x := _wave_from + _wave_dir * s
-	var foot := _wave_runs[0].z
-	for i in range(1, _wave_runs.size()):
-		var gone := (x - _wave_runs[i].x) * _wave_dir
-		if gone < 0.0:
-			break
-		foot = move_toward(_wave_runs[i - 1].z, _wave_runs[i].z, gone * TidalWave.CLIMB_SPEED / TidalWave.SPEED)
-	return foot
+## Where the wave's outline stands along its run, as (x, the top of what it stands on): spread evenly along
+## each level stretch, so every step it climbs holds one.
+func ghosts() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in _wave_runs.size():
+		var r := _wave_runs[i]
+		var from := r.x + _wave_dir * (GHOST_START if i == 0 else 0.0)
+		var long := (r.y - from) * _wave_dir
+		if long < GHOST_LEAST:
+			continue
+		var n := maxi(1, roundi(long / GHOST_APART))
+		for j in n:
+			out.append(Vector2(from + _wave_dir * long * (j + 0.5) / n, r.z))
+	return out
 
 
-## The room the wave will take (pass 860, design bible 12.285): a torn crest along the whole run,
-## exactly as high as the wave from the tell's first frame, with open air under it so it is never
-## taken for the wave (pass 861, 12.286), in the gold his trident wears (pass 862, 12.287). Flecks of spray rise to it as the time goes, its breakers
-## run the way the wave will, and under open water a line lies at the depth a dive must pass. It
-## stands behind the hero.
-func _draw_veil() -> void:
+## The shape of what is coming (pass 863, design bible 12.288). They never move, so nobody jumps the mark.
+func _draw_ghosts() -> void:
 	if wave_run().is_empty() or _wave_runs.is_empty():
 		return
-	var k := wave_told()
-	var row := mini(int(k * MARK_GROWS), MARK_GROWS - 1)
-	var size := Vector2(VEIL.get_width(), VEIL.get_height() / float(MARK_GROWS)) * TellStuff.ART
-	var flow := snappedf(state_time * VEIL_FLOW, TellStuff.ART)
-	var at := TellStuff.on_grid(_veil, -global_position)
-	var run := absf(_wave_to - _wave_from)
-	var s := 0.0
-	while s < run:
-		# Where it slants over a step it is laid an art pixel at a time, so its crest never breaks.
-		var level := is_equal_approx(veil_foot(s), veil_foot(s + VEIL_COLUMN))
-		var n := minf(VEIL_COLUMN if level else TellStuff.ART, run - s)
-		var x := _wave_from + _wave_dir * s
-		var left := at.x + minf(x, x + _wave_dir * n)
-		var foot := snappedf(veil_foot(s + n * 0.5), TellStuff.ART)
-		var ink := Color(1, 1, 1, minf(1.0, (s + 1.0) / MARK_FADE))
-		var from := Vector2(fposmod(s - flow, size.x), row * size.y) / TellStuff.ART
-		_veil.draw_texture_rect_region(VEIL, Rect2(left, at.y + foot - size.y, n * _wave_dir, size.y), Rect2(from, Vector2(n, size.y) / TellStuff.ART), ink)
-		s += n
+	var cell := Vector2(GHOST.get_width() / float(MARK_GROWS), GHOST.get_height())
+	var step := mini(int(wave_told() * MARK_GROWS), MARK_GROWS - 1)
+	var size := cell * TellStuff.ART
+	var at := TellStuff.on_grid(_ghosts, -global_position)
+	for g in ghosts():
+		var foot := (at + g).snapped(Vector2(TellStuff.ART, TellStuff.ART))
+		# Mirrored by its width, as the wave is.
+		_ghosts.draw_texture_rect_region(GHOST, Rect2(foot.x - (GHOST_FOOT if _wave_dir > 0.0 else size.x - GHOST_FOOT), foot.y - size.y, size.x * _wave_dir, size.y),
+			Rect2(Vector2(step * cell.x, 0.0), cell))
 
 
-## The line under open water that a dive must pass (TidalWave.DEPTH): the veil's own crest hung
-## upside down, paler, over the water and never across the stone of an island or a ledge.
-func _draw_deep_line(at: Vector2, row: int) -> void:
-	var tall := VEIL.get_height() / float(MARK_GROWS) * TellStuff.ART
-	var flow := snappedf(state_time * VEIL_FLOW, TellStuff.ART)
+## The line under open water that a dive must pass (TidalWave.DEPTH): still, even dashes, over the water
+## and never across the stone of an island or a ledge.
+func _draw_deep_line(at: Vector2) -> void:
 	var run := absf(_wave_to - _wave_from)
-	var s := 0.0
-	while s < run:
-		var n := minf(VEIL_COLUMN, run - s)
+	var s := GHOST_START
+	while s + DEEP_DASH < run:
 		var x := _wave_from + _wave_dir * s
-		if dives_at(x + _wave_dir * n * 0.5):
-			var ink := DEEP_LINE
-			ink.a *= minf(1.0, (s + 1.0) / MARK_FADE)
-			var from := Vector2(fposmod(s - flow, VEIL.get_width() * TellStuff.ART), row * tall + tall - TidalWave.HEIGHT) / TellStuff.ART
-			_marks.draw_texture_rect_region(VEIL, Rect2(at.x + minf(x, x + _wave_dir * n), at.y + surface_y + TidalWave.DEPTH - DEEP_CUT, n * _wave_dir, -DEEP_CUT),
-				Rect2(from, Vector2(n, DEEP_CUT) / TellStuff.ART), ink)
-		s += n
+		if dives_at(x) and dives_at(x + _wave_dir * DEEP_DASH):
+			_marks.draw_rect(Rect2(at.x + minf(x, x + _wave_dir * DEEP_DASH), at.y + surface_y + TidalWave.DEPTH, DEEP_DASH, 1.0), DEEP_LINE)
+		s += DEEP_DASH + DEEP_GAP
 
 
 ## Whether the water at `x` is open down past the wave's reach.

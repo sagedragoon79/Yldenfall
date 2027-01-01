@@ -9,8 +9,8 @@ back trails behind it, and only the lip and loose spray reach past its front.
 
 It also paints the wave's mark (bible 12.231), the low run of foam that shows where the wave will go:
 wave_mark.png lies along the water and the stone, wave_mark_climb.png goes up the face of a step.
-wave_veil.png is the crest that stands behind it, as high as the wave (bible 12.285), over open air
-(12.286). It is the tell's gold, never the water's own colors, and burns up as the wave gathers (12.287).
+wave_ghost.png is the wave's own outline, which stands still along the run behind it (bible 12.288): as high as
+the wave (12.285), open air inside (12.286), in the tell's gold (12.287), burning up from the foot as the time goes.
 
 Run from the repository's root: python3 tools/art/wavegen.py [--sheet OUT.png]   (3x, to look at)"""
 import sys
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 OUT = "assets/vfx/tidal_wave.png"
 MARK, CLIMB = "assets/vfx/wave_mark.png", "assets/vfx/wave_mark_climb.png"
-VEIL = "assets/vfx/wave_veil.png"
+GHOST = "assets/vfx/wave_ghost.png"
 D = 2                      # art pixels to a world pixel
 FRAMES = 8
 CELL = (232, 112)          # art pixels
@@ -65,9 +65,9 @@ def near(mask):
     return out
 
 
-def frame(i):
-    phase = i / FRAMES
-    turn = 2 * np.pi * phase
+def body(i):
+    """The wave's own outline at frame `i`: which pixels of its cell it fills."""
+    turn = 2 * np.pi * i / FRAMES
     w, h = CELL
     # The crest heaves a little and the lip reaches and falls back, so it is never one stamp slid along.
     pts = smooth(FACE + LIP + BACK)
@@ -78,7 +78,13 @@ def frame(i):
     pts[back, 1] += 1.3 * np.sin(pts[back, 0] * 0.21 + turn) * np.clip(-pts[back, 0] / 40, 0, 1)
     big = Image.new("L", (w * SS, h * SS))
     ImageDraw.Draw(big).polygon([((FOOT[0] + x * D) * SS, (FOOT[1] - y * D) * SS) for x, y in pts], fill=255)
-    solid = np.array(big.resize(CELL, Image.BOX)) > 127
+    return np.array(big.resize(CELL, Image.BOX)) > 127
+
+
+def frame(i):
+    phase = i / FRAMES
+    w, h = CELL
+    solid = body(i)
     ys, xs = np.mgrid[0:h, 0:w]
     X, Y = (xs + 0.5 - FOOT[0]) / D, (FOOT[1] - ys - 0.5) / D
     # How far each pixel is under the wave's own top, and behind its hollow face.
@@ -199,7 +205,7 @@ def mark(g):
         run = np.clip(run, 0, 1)
         swell = np.maximum(swell, tall * run * run * (3 - 2 * run))
     chop = n(23, 32, 1.5 + g * 0.35)
-    top = 1.5 + 0.8 * k + swell * (1.3 + 3.4 * k) + chop * (0.6 + 1.3 * k)
+    top = 1.5 + 0.8 * k + swell * (1.3 + 1.5 * k) + chop * (0.6 + 0.5 * k)
     solid = (Y < top) & (Y > 0)
     depth = top - Y
     streak = noise(xs * 24 / MARK_LONG, Y / 1.4 + 8, 24, 33)
@@ -258,91 +264,53 @@ def climb(g):
     return np.dstack([rgb, np.where(solid, 255, 0)]).astype(np.uint8)
 
 
-# The veil: a row for each step it fills by, VEIL_TALL high with the ground at its foot, repeating along
-# its length. The wave stands CREST world pixels high (TidalWave.HEIGHT).
-VEIL_LONG, VEIL_TALL, CREST = 512, 88, 40
-# Its breakers: (where the lip hangs, how long the back behind it is), in art pixels. None alike.
-LIPS = [(58, 58), (104, 46), (196, 92), (246, 50), (330, 84), (372, 42), (452, 80), (512, 60)]
+# The warning's shape: the wave's own outline, standing still, a cell for each step the time has gone by.
+# A cell runs from GHOST_BACK world pixels behind the wave's foot to its lip, with the ground at its bottom.
+GHOST_TALL, GHOST_FOOT, GHOST_WIDE = 88, 68, 110
+GHOST_BACK = GHOST_FOOT / D
+# The tell's gold (Enemy.TELL_TINT, the rim his trident wears), what it burns up to, and its dark seam.
+GOLD, HOT, GOLD_DARK = (np.array(c) for c in ((255, 209, 97), (255, 234, 146), (112, 66, 26)))
+# The gold of the part the time has not come up to yet.
+WAITING = np.array((214, 158, 66))
 
 
-# The tell's gold (Enemy.TELL_TINT, the rim his trident wears), what it burns up to, and its dark underside.
-GOLD, HOT, GOLD_DARK = (np.array(c) for c in ((255, 209, 97), (255, 234, 146), (150, 92, 30)))
-# How far a lip's barb is thrown ahead of it, and how far it falls, in art pixels and world pixels.
-BARB, BARB_FALL = 17, 2.6
-
-
-# How many flecks of spray fly under its crest, along the whole length, once they have risen to it.
-FLECKS = 150
-
-
-def veil(g):
-    """The room the wave will fill, grown to step `g`. Its crest is whole and bright at every step."""
+def ghost(g):
+    """The wave's outline, `g` steps into its warning. All of it stands from the first step, and it never
+    moves: the time gone burns up it from the foot to the lip. Inside it is open air."""
     k = g / (GROWS - 1)
-    lit = GOLD + (HOT - GOLD) * k
-    ys, xs = np.mgrid[0:VEIL_TALL, 0:VEIL_LONG]
-    Y = (VEIL_TALL - ys - 0.5) / D
-    n = lambda x, cells, row, seed: noise(x * cells / VEIL_LONG, row, cells, seed)
-    flat = np.zeros(xs.shape)
-    # Each breaker climbs its back to the wave's height and drops off its lip, the way it goes.
-    top = np.zeros(VEIL_LONG)
-    for x in range(VEIL_LONG):
-        for at, long in LIPS:
-            back = (at - x) % VEIL_LONG
-            if back < long:
-                top[x] = CREST - 5.8 * (back / long) ** 0.62
-    top = top[None, :] - 1.1 * n(xs, 60, flat + 1.5, 51)
-    depth = top - Y
-    # Under the crest there is air: what stands behind it shows through whole, so the warning is never
-    # taken for water (12.286). Only flecks of spray fly there, each a short streak thrown the way the
-    # wave goes, bright at its head. They rise with the time gone: thick along the line they have come
-    # up to, few under it, none over it.
-    level = 3 + k * (CREST - 10)
-    body = depth > 0
-    rgb = np.zeros(xs.shape + (3,))
-    alpha = np.zeros(xs.shape, int)
-    rng = np.random.default_rng(52)
-    for i in range(FLECKS):
-        x, high, long = int(rng.random() * VEIL_LONG), rng.random(), int(rng.integers(5, 15))
-        front = i % 3 == 0
-        y = level - 3.5 * high if front else high * CREST
-        row = int(VEIL_TALL - y * D)
-        if y > level or not 0 <= row < VEIL_TALL:
-            continue
-        for back in range(long):
-            at = (x - back) % VEIL_LONG
-            if body[row, at]:
-                gone = back / long
-                rgb[row, at] = lit if gone < 0.3 else GOLD
-                alpha[row, at] = int((230 if front else 150) * (1 - gone) ** 0.8)
-    # The crest: a closed rim of gold, thickest at each lip and heavier as the wave gathers. Each lip
-    # throws a barb ahead of it, which says which way the wave will go.
-    near_lip = np.zeros(VEIL_LONG)
-    for x in range(VEIL_LONG):
-        near_lip[x] = max(np.clip(1 - ((at - x) % VEIL_LONG) / 26, 0, 1) for at, long in LIPS)
-    torn = n(xs, 90, flat + 4.5, 55)
-    rim = 1.0 + 0.5 * k + near_lip[None, :] * (1.2 + 2.4 * torn + 0.8 * k)
-    crest = body & (depth < rim)
-    for at, long in LIPS:
-        for i in range(BARB):
-            out = i / (BARB - 1)
-            high = CREST - BARB_FALL * out * out
-            crest |= (xs == (at + 1 + i) % VEIL_LONG) & (Y < high) & (Y > high - 0.5 - 2.6 * (1 - out) ** 1.3)
-        # The drop from the lip to the next back, so the rim never breaks.
-        crest |= ((xs == at % VEIL_LONG) | (xs == (at + 1) % VEIL_LONG)) & (Y < CREST - 1) & (Y > CREST - 7)
-    # Loose drops off the lips, over the crest and ahead of it.
-    rng = np.random.default_rng(58)
-    for at, long in LIPS:
-        for i in range(6):
-            x, y = (at + int(rng.integers(-14, 14))) % VEIL_LONG, CREST + rng.uniform(-1.5, 3.4)
-            row = int(VEIL_TALL - y * D)
-            if 0 <= row < VEIL_TALL and not body[row, x]:
-                crest[row, x] = True
-    under = np.roll(crest, 1, 0) & ~crest & body
-    rgb[crest] = lit
-    alpha = np.where(crest, 255, alpha)
-    # A dark seam holds it off pale stone.
-    rgb[under] = GOLD_DARK
-    alpha = np.where(under, 190, alpha)
+    solid = body(0)
+    left, up = FOOT[0] - GHOST_FOOT, FOOT[1] - GHOST_TALL
+    solid = solid[up:FOOT[1], left:left + GHOST_WIDE]
+    solid = np.pad(solid, ((0, 0), (0, GHOST_WIDE - solid.shape[1])))
+    ys, xs = np.mgrid[0:GHOST_TALL, 0:GHOST_WIDE]
+    X, Y = (xs + 0.5 - GHOST_FOOT) / D, (GHOST_TALL - ys - 0.5) / D
+    # How deep each pixel lies inside the outline. The ground and the cut back are not its edge.
+    inner = np.pad(solid, 24, mode="edge")
+    inner[:24] = False
+    deep = np.zeros(inner.shape, int)
+    for _ in range(24):
+        deep += inner
+        inner = ~near(~inner)
+    deep = deep[24:-24, 24:-24]
+    burnt = Y < 3 + k * 40
+    # A brush's line: heavy round the crest and the lip, where the wave will break, and thin to its ends.
+    heavy = np.clip((Y - 12) / 18, 0, 1) * np.clip((X + 24) / 22, 0, 1)
+    rim = solid & (deep <= 2 + np.round(2.4 * heavy))
+    rgb = np.zeros(solid.shape + (3,))
+    alpha = np.zeros(solid.shape)
+    # Two strokes inside follow its back over, as a woodcut's wave is drawn, and break off.
+    for at, lo, hi in ((9, -19, 3), (16, -13, 0)):
+        stroke = solid & (deep >= at) & (deep < at + 2) & (X > lo) & (X < hi) & (Y > 14) & (Y < 38)
+        rgb[stroke] = WAITING
+        alpha[stroke] = 150
+    seam = near(rim) & ~rim
+    rgb[seam] = GOLD_DARK
+    alpha[seam] = 170
+    rgb[rim] = WAITING
+    rgb[rim & burnt] = GOLD + (HOT - GOLD) * k
+    alpha[rim] = 255
+    # Its back trails off, so the line has an end and not a cut.
+    alpha *= np.clip((X + GHOST_BACK) / 14, 0, 1)
     return np.dstack([rgb, alpha]).astype(np.uint8)
 
 
@@ -357,7 +325,7 @@ if __name__ == "__main__":
     along.save(MARK)
     up.save(CLIMB)
     s.save(OUT)
-    Image.fromarray(np.vstack([veil(g) for g in range(GROWS)])).save(VEIL)
+    Image.fromarray(np.hstack([ghost(g) for g in range(GROWS)])).save(GHOST)
     if "--sheet" in sys.argv:
         look = Image.new("RGBA", (CELL[0] * 2, CELL[1] * 4), (40, 42, 62, 255))
         for i in range(FRAMES):
