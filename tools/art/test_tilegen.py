@@ -3455,11 +3455,45 @@ def test_the_shipped_still_flood_and_throne_are_fresh():
 
 
 def test_the_shipped_landing_of_the_thane_is_fresh():
-    """Thane Vorrund in gold where his leap lands (bible 12.290) is cut from his own sheets as they are now."""
+    """Thane Vorrund in gold where his leap lands (bible 12.290) is what its script draws."""
     from PIL import Image
     import leap_ghost
     shipped = Image.open(leap_ghost.OUT).convert("RGBA")
     assert shipped.tobytes() == leap_ghost.sheet().tobytes(), f"{leap_ghost.OUT} is stale: run leap_ghost.py"
+
+
+def test_the_landing_thane_is_one_clean_shape():
+    """Where he lands he is a few long strokes with flat shade inside (bible 12.297), as large as he is."""
+    import leap_ghost
+    for name, frame in leap_ghost.SHEETS.items():
+        rim, solid, pale = leap_ghost.drawn(name)
+        him = leap_ghost.pose(name, frame)[..., 3] > 127
+        both = (solid & him).sum() / (solid | him).sum()
+        assert both >= 0.75, f"{name}: he lies over {both:.2f} of the leap he is drawn from"
+        # How often his edge turns a corner: cut from his sheet it was 878 and 918 times.
+        k = solid.astype(int)
+        turns = (np.abs(k[1:, 1:] - k[1:, :-1] - k[:-1, 1:] + k[:-1, :-1]) % 2).sum()
+        assert turns <= 700, f"{name}: his edge turns {turns} times"
+        cell = leap_ghost.ghost((rim, solid, pale), 3)
+        inside = {tuple(c) for c in cell[solid & ~rim]}
+        assert len(inside) == 2, f"{name}: {len(inside)} tones inside him"
+        out = np.zeros(solid.shape, bool)
+        out[0] = True
+        while (more := (leap_ghost.near(out) & ~solid) | out).sum() > out.sum():
+            out = more
+        assert (out | solid).all(), f"{name}: there is a hole in him"
+
+
+def test_the_stopped_floods_splash_is_dark():
+    """The foot of Thane Vorrund's window is darker than its fall (bible 12.297), and its strands are kept."""
+    from PIL import Image
+    import still_flood
+    a = np.array(Image.open(still_flood.OUT["window"]).convert("RGBA")).astype(float)
+    a = a[:, a.shape[1] // 2:]
+    light, wet, h = a[..., :3] @ np.array((0.3, 0.59, 0.11)), a[..., 3] > 0, len(a)
+    fall, foot = (light[int(h * y):int(h * z)][wet[int(h * y):int(h * z)]] for y, z in ((0.4, 0.6), (0.85, 0.97)))
+    assert foot.mean() <= fall.mean() * 0.75, f"its splash is {foot.mean():.0f} and its fall {fall.mean():.0f}"
+    assert foot.std() >= 8, f"its splash is one flat slab ({foot.std():.1f})"
 
 
 def test_both_thanes_stand_on_one_set_of_steps():

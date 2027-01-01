@@ -16,17 +16,25 @@ const HEART := Vector2(0, -120)
 const GLOW := Color("5cb4c8")
 const REACH := 330.0
 const AIR_ALPHA := 0.26
+const LIGHT := 0.9
 ## One swell of its light (s), and how dim it falls.
 const SWELL := 6.0
 const LOW := 0.8
 ## How strong the water is drawn: behind a fight, it is a step under what stands before it.
 const STRENGTH := 0.62
+## While the king is up the whole window is hushed (12.297): what he and his blows stand before is darker than
+## they are. How much of its light is left, and how long it takes to sink (s), which is most of his intro.
+const HUSHED := Color(0.66, 0.68, 0.74)
+const HUSH := 1.2
 ## How long it takes to fall once he is beaten (s).
 const FALL := 1.5
 
 var _t := 0.0
 ## How much of the torrent has come down: 0 it hangs, 1 it is gone.
 var fallen := 0.0
+## Set by the king as he gets up (`ThaneVorrund.set_state`), and how far the window has sunk: 0 to 1.
+var fought := false
+var hush := 0.0
 var _light: FallLight
 
 
@@ -36,7 +44,7 @@ func _ready() -> void:
 	if GameState.flag(FLAG):
 		fallen = 1.0
 		return
-	_light = FallLight.new(HEART, GLOW, REACH, 0.9)
+	_light = FallLight.new(HEART, GLOW, REACH, LIGHT)
 	add_child(_light)
 
 
@@ -52,13 +60,22 @@ func _process(delta: float) -> void:
 		if fallen >= 1.0 and _light != null:
 			_light.queue_free()
 			_light = null
-	if fallen < 1.0 or _t < 1.0:
+	var was := hush
+	hush = move_toward(hush, 1.0 if fought and not GameState.flag(FLAG) else 0.0, delta / HUSH)
+	if _light != null:
+		_light.glow_share = LIGHT * lerpf(1.0, HUSHED.g, hush)
+	if fallen < 1.0 or _t < 1.0 or hush != was:
 		queue_redraw()
 
 
 ## How bright the stopped water is now.
 func swell() -> float:
 	return lerpf(LOW, 1.0, 0.5 + 0.5 * cos(_t * TAU / SWELL))
+
+
+## The window's light as it is drawn now: whole, or sunk behind a fight.
+func shade() -> Color:
+	return Color.WHITE.lerp(HUSHED, hush)
 
 
 ## Picture `i` of the sheet: 0 the window dry, 1 the water.
@@ -74,7 +91,7 @@ static func place() -> Rect2:
 
 
 func _draw() -> void:
-	draw_texture_rect_region(ART, place(), cell(0))
+	draw_texture_rect_region(ART, place(), cell(0), shade())
 	if fallen >= 1.0:
 		return
 	# It comes down as a fall does: its top edge drops faster and faster, on the art's grid.
@@ -83,6 +100,6 @@ func _draw() -> void:
 	var gone := roundf(fallen * fallen * at.size.y)
 	var left := 1.0 - fallen * fallen
 	var reach := Vector2(GreatBud.AIR, GreatBud.AIR)
-	draw_texture_rect(GreatBud.air(), Rect2(HEART - reach, reach * 2.0), false, Color(GLOW, AIR_ALPHA * swell() * left))
+	draw_texture_rect(GreatBud.air(), Rect2(HEART - reach, reach * 2.0), false, Color(GLOW, AIR_ALPHA * swell() * left * shade().g))
 	draw_texture_rect_region(ART, Rect2(at.position + Vector2(0, gone), at.size - Vector2(0, gone)),
-		Rect2(part.position + Vector2(0, gone * DENSITY), part.size - Vector2(0, gone * DENSITY)), Color(1, 1, 1, STRENGTH * lerpf(0.85, 1.0, swell())))
+		Rect2(part.position + Vector2(0, gone * DENSITY), part.size - Vector2(0, gone * DENSITY)), Color(shade(), STRENGTH * lerpf(0.85, 1.0, swell())))

@@ -536,6 +536,39 @@ func test_the_stopped_flood_falls_when_he_is_at_rest() -> void:
 	seat.queue_free()
 
 
+## Past his getting up the window is hushed, so he and his marks are the lighter things (12.297); at rest it is whole.
+func test_the_window_is_hushed_while_he_fights() -> void:
+	TimeStop.reset()
+	var alone := StillFlood.new()
+	arena.add_child(alone)
+	await frames(2)
+	alone._process(StillFlood.HUSH * 2.0)
+	check(alone.hush == 0.0 and alone.shade() == Color.WHITE, "with no one to fight its light is whole")
+	alone.queue_free()
+	check(StillFlood.HUSH <= ThaneVorrund.INTRO_TIME, "it has sunk by his first step")
+	var s := await _world()
+	var w: World = s[0]
+	var b: ThaneVorrund = s[1]
+	var flood: StillFlood = null
+	for c in b.get_parent().get_children():
+		if c is StillFlood:
+			flood = c
+	check(flood != null and flood.fought and flood.hush == 1.0, "as he walks it is hushed")
+	if flood == null:
+		return
+	check(flood.shade().get_luminance() <= 0.72, "by more than a quarter (%.2f)" % flood.shade().get_luminance())
+	check(flood._light.glow_share < StillFlood.LIGHT * 0.75, "and so is the light it throws (%.2f)" % flood._light.glow_share)
+	for name: String in ["leap_tell", "recover", "fallen"]:
+		b.set_state(name)
+		check(flood.fought, "it stays hushed through %s" % name)
+	w.player.hp = HP
+	b.set_state("dormant")
+	GameState.set_flag(StillFlood.FLAG)
+	flood._process(StillFlood.HUSH * 2.0)
+	check(flood.hush == 0.0, "and once he is at rest the dry window has its own light")
+	TimeStop.reset()
+
+
 ## How tall `frame` of an animation is drawn (world px up from his feet).
 func _tall(sheet: String, anim: String, frame: int) -> float:
 	var s := Sheet.get_sheet(sheet)
