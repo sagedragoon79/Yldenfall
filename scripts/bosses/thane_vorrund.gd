@@ -104,8 +104,21 @@ const SLAM_REACH := 36.0
 const OTHER_GROUND := 8.0
 ## The mark of a landing is drawn over the hall's water and dust, under the hero.
 const MARK_LAYER := 5
-## How far the sparks of his leap's mark bow over the straight line, as the leap does.
-const MARK_ARC := 22.0
+## Himself coming down, in outline, where the leap will land (12.290, `tools/art/leap_ghost.py`): the king's row
+## and the cracked king's, one column a step of the tell, and his middle and foot in a cell (its own px).
+const LANDING: Texture2D = preload("res://assets/vfx/thane_landing.png")
+const LANDING_STEPS := 8
+const LANDING_AT := Vector2(100, 212)
+## Drawn with the room's decor, behind the hero and the king.
+const LANDING_Z := -1
+## The way he will fly: dashes along it at the height of his chest, from clear of him to clear of his outline.
+const PATH_CHEST := 34.0
+const PATH_DASH := 7.0
+const PATH_GAP := 6.0
+const PATH_CLEAR := Vector2(44.0, 40.0)
+const PATH_AHEAD := Color(0.84, 0.62, 0.26, 0.85)
+const PATH_FLOWN := Color(1.0, 0.92, 0.57)
+const PATH_SEAM := Color(0.44, 0.26, 0.1, 0.7)
 const ARMOR := 0.5
 ## How strongly the stopped flood lights his edge (StillFlood, 12.252).
 const RIM := 0.8
@@ -144,6 +157,7 @@ var _lain := 0.0
 var _leap_end := Vector2.INF
 var _leap_ground := 0.0
 var _marks: Node2D
+var _landing: Node2D
 
 
 ## The Shade Knight of his guard now in the hall, if any, and how many he has called.
@@ -186,6 +200,11 @@ func _ready() -> void:
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+	_landing = Node2D.new()
+	_landing.z_as_relative = false
+	_landing.z_index = LANDING_Z
+	_landing.draw.connect(_draw_landing)
+	add_child(_landing)
 
 
 ## He fights before the stopped flood (12.252): its light lies on the edge of him that is
@@ -266,6 +285,7 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if _marks != null:
 		_marks.queue_redraw()
+		_landing.queue_redraw()
 
 
 func _modify_damage(damage: int, dir: Vector2) -> int:
@@ -663,9 +683,8 @@ func _draw_burst_mark() -> void:
 	TellStuff.end(cv, TellStuff.CRYSTAL, o.x + m.size.x, o.y, TellStuff.END_TALL, -1.0, c, k)
 
 
-## The mark of the slam to come: a line of crystal light on the ground with shards at
-## each end, and splinters flying from the axe to them while he gathers (`TellStuff`),
-## so the mark says what comes down on it (Gloamweaver's landing, pass 729).
+## The mark of the slam to come: a line of crystal light on the ground with shards at each end
+## (`TellStuff`), exactly as wide as the slam. His outline over it says what comes down (`_draw_landing`).
 func _draw_marks() -> void:
 	if state == "burst_tell":
 		_draw_burst_mark()
@@ -680,13 +699,70 @@ func _draw_marks() -> void:
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
 	TellStuff.dress(cv, TellStuff.CRYSTAL, o.x, o.y, m.size.x, c, k, state_time)
-	if state != "leap_tell":
+
+## The way he will fly, as his feet go: the leap's own curve (`_leap_to`), sampled from `from` to `to`.
+func leap_path(from: Vector2, to: Vector2, steps := 48) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in steps + 1:
+		out.append(TellMark.along(from, to, float(i) / steps, GRAVITY * LEAP_AIR * LEAP_AIR / 8.0))
+	return out
+
+
+## Where his outline stands: on the mark, for as long as the mark is there (12.288).
+func landing_at() -> Vector2:
+	if state == "leap_tell":
+		return leap_end()
+	return _leap_end if state == "leap" else Vector2.INF
+
+
+## Which step of the tell his outline is drawn at: all of it is there from the first, and the light climbs it.
+func landing_step() -> int:
+	return mini(int(kindled() * LANDING_STEPS), LANDING_STEPS - 1) if state == "leap_tell" else LANDING_STEPS - 1
+
+
+## The king in outline where he will come down, and the curve that takes him there, which lights from him
+## to it as the time runs out (12.290).
+func _draw_landing() -> void:
+	var at := landing_at()
+	if at.x == INF:
 		return
-	for side: float in [-1.0, 1.0]:
-		var top := Vector2(side * body_size.x * 0.5, -body_size.y)
-		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 1.0), o.y - 10.0)
-		# Splinters off the raised axe along the arc he will take, either side of him.
-		TellStuff.flight(cv, TellStuff.CRYSTAL, top, bottom, fposmod(state_time * 3.0, 1.0), c, k, MARK_ARC)
+	if state == "leap_tell":
+		_draw_path(at)
+	var cell := Vector2(LANDING.get_width() / float(LANDING_STEPS), LANDING.get_height() * 0.5)
+	var size := cell * TellStuff.ART
+	var foot := TellStuff.on_grid(_landing, at - global_position)
+	var middle := LANDING_AT.x * TellStuff.ART
+	# Mirrored by its width, as he is.
+	_landing.draw_texture_rect_region(LANDING, Rect2(foot.x - (middle if facing > 0 else size.x - middle), foot.y - LANDING_AT.y * TellStuff.ART, size.x * facing, size.y),
+		Rect2(Vector2(landing_step() * cell.x, cell.y if cracked() else 0.0), cell))
+
+
+func _draw_path(to: Vector2) -> void:
+	var chest := Vector2(0.0, -PATH_CHEST)
+	var path := leap_path(chest, to - global_position + chest)
+	var whole := 0.0
+	for i in path.size() - 1:
+		whole += path[i].distance_to(path[i + 1])
+	var until := whole - PATH_CLEAR.y
+	var flown := lerpf(PATH_CLEAR.x, until, kindled())
+	# A dot each pixel of the way, in the art's own grid, so the curve is drawn as he is.
+	var from := _landing.get_global_transform().origin
+	var grid := Vector2(TellStuff.ART, TellStuff.ART)
+	var gone := 0.0
+	var dots: Array = []
+	for i in path.size() - 1:
+		var long := path[i].distance_to(path[i + 1])
+		var s := 0.0
+		while s < long:
+			var d := gone + s
+			if d > PATH_CLEAR.x and d < until and fposmod(d - PATH_CLEAR.x, PATH_DASH + PATH_GAP) < PATH_DASH:
+				dots.append([(path[i].lerp(path[i + 1], s / long) + from).snapped(grid) - from, d <= flown])
+			s += 1.0
+		gone += long
+	for dot: Array in dots:
+		_landing.draw_rect(Rect2((dot[0] as Vector2) - Vector2(1.0, 1.0), Vector2(2.5, 2.5)), PATH_SEAM)
+	for dot: Array in dots:
+		_landing.draw_rect(Rect2((dot[0] as Vector2) - Vector2(0.5, 0.5), Vector2(1.5, 1.5)), PATH_FLOWN if dot[1] else PATH_AHEAD)
 
 
 func _player_x() -> float:
@@ -814,6 +890,11 @@ func _draw() -> void:
 	var white := flashing()
 	draw_sheet(sheet, anim, t, white or (state.ends_with("_tell") and telegraph_pulse()))
 	facing = way
+
+
+## He sinks to leap, and the rear of a wind-up (12.109) would draw him taller.
+func rears() -> bool:
+	return state != "leap_tell"
 
 
 ## How far the axe has kindled for the leap: 0 as he sinks, 1 as he goes.

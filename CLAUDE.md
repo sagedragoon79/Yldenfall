@@ -35,6 +35,8 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The Heartwood's wood, one large drawing of roots, and its map for the deep shade (bible 12.259): `python3 tools/art/heartgen.py` (`--sheet OUT.png`).
 - The Drowned Warden's wave, its mark and the still outlines of it that stand behind (bible 12.230, 12.231 and 12.285 to 12.288): `python3 tools/art/wavegen.py` (`--sheet OUT.png` to look at it). His plate's value steps are
   `tools/art/warden_steps.py`, which `pixellab_sheets.py --only=drowned_warden` runs; then `castgen.py --only=drowned_warden`.
+- Thane Vorrund in gold where his leap lands (bible 12.290), cut from his own sheets: `python3 tools/art/leap_ghost.py` (`--sheet OUT.png`). Rerun it after `castgen.py` changes them. His clips:
+  `thane_clips.py`, then `pixellab_sheets.py` and `castgen.py`, both with `--only=thane_vorrund,thane_vorrund_cracked`.
 - The Marsh Hag Matriarch's clips (bible 8): `python3 tools/art/hag_clips.py` (`--sheet OUT.png` to look at them), then `pixellab_sheets.py` and
   `castgen.py`, both with `--only=hag_matriarch`.
 - The Bark Knight Captain (bible 8): `python3 tools/art/bark_captain_cut.py`, then `bark_captain_clips.py` (`--sheet OUT.png` to look at them), then

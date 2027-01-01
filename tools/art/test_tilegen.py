@@ -3422,6 +3422,14 @@ def test_the_shipped_still_flood_and_throne_are_fresh():
     assert len(window.crop((160, 250, 290, 500)).getcolors(1 << 20)) <= 2, "the dry window still shows the water"
 
 
+def test_the_shipped_landing_of_the_thane_is_fresh():
+    """Thane Vorrund in gold where his leap lands (bible 12.290) is cut from his own sheets as they are now."""
+    from PIL import Image
+    import leap_ghost
+    shipped = Image.open(leap_ghost.OUT).convert("RGBA")
+    assert shipped.tobytes() == leap_ghost.sheet().tobytes(), f"{leap_ghost.OUT} is stale: run leap_ghost.py"
+
+
 def test_the_shipped_platform_supports_are_fresh():
     """What the platforms stand on (bible 12.253) is what its script makes, with no key left on it, and dark under the deck."""
     import json

@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "e7e5da59-09ff-40a0-9e31-764a9be3151d",
+ "status": "completed",
+ "created_at": "2027-01-01T05:03:46.872434+00:00",
+ "last_response": {
+  "seed": 2,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Removing background",
+  "height": 256,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "The same dwarf king, in the same strict side profile facing right, coiled to jump. He squats as low as he can: hips down by his heels, both knees sharply bent and pushed forward, both boots flat on the same ground line, chest leaning forward over his knees, head low and looking ahead to the right. His crown is at about two thirds of its height in the picture now. Both hands grip the long axe haft and swing it low behind his back: the haft slopes down and back to the left from his hands at his hip, and the axe blade hangs in the air behind him on the left, at the height of his waist, clear of his robe and cape. Nothing is over his head. The axe is not raised. Keep his crown, beard, gold mantle, robe, magenta crystal on his back and axe exactly as drawn, same colors, same pixel size, same outline. One axe, two hands. Nothing else in the picture. His fists are crystal, his robe is torn and veined with magenta light, as drawn.",
+  "status": "completed",
+  "asset_id": "d4d82aec-b866-507d-8399-e632bfeb9cf9",
+  "image_id": "d4d82aec-b866-507d-8399-e632bfeb9cf9",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/d4d82aec-b866-507d-8399-e632bfeb9cf9/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270101%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270101T050414Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=260a510412ab247683be0b16e878779ac8c4df819fe6c93fd4551d87fa1e7693",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "50552049-871d-47e1-b669-487e655a9e18",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "d4d82aec-b866-507d-8399-e632bfeb9cf9",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-01T05:03:46.904158+00:00"
+ }
+}

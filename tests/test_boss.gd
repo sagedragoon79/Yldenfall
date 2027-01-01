@@ -6795,7 +6795,6 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 	var b := Vector2(100, 40)
 	check(TellMark.along(a, b, 0.0, 20.0) == a and TellMark.along(a, b, 1.0, 20.0) == b, "an arc starts and ends where the line does")
 	check(is_equal_approx(TellMark.along(a, b, 0.5, 20.0).y, 0.0), "and stands its lift over the line's middle")
-	check(ThaneVorrund.MARK_ARC >= 12.0, "the sparks of the king's leap bow as the leap does")
 	# Every guardian that marks the ground draws it this way, and none keeps a box.
 	for who: String in ["thane_vorrund", "everbloom_avatar", "likeness", "skyrend", "gloamweaver"]:
 		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
