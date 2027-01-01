@@ -19,6 +19,10 @@ const UNDER := 2.0
 var parts := Callable()
 ## What is drawn over the water.
 var over: Node2D
+## The parts as they stand this frame, split once for the two layers that draw them: a line of spikes has
+## thousands (pass 873).
+var _now: Array = [[], []]
+var _now_at := -1
 
 
 static func make(what: Callable) -> TellLayer:
@@ -33,7 +37,7 @@ func _ready() -> void:
 	over = Node2D.new()
 	over.z_as_relative = false
 	over.z_index = OVER_WATER_Z
-	over.draw.connect(func() -> void: TellMark.paint(over, split()[1]))
+	over.draw.connect(func() -> void: TellMark.paint(over, now()[1]))
 	add_child(over)
 
 
@@ -43,7 +47,16 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	TellMark.paint(self, split()[0])
+	TellMark.paint(self, now()[0])
+
+
+## `split()` for this frame, worked out once.
+func now() -> Array:
+	var f := Engine.get_process_frames()
+	if f != _now_at:
+		_now_at = f
+		_now = split()
+	return _now
 
 
 ## What is drawn behind the hero, and what over the water. Each part is in one of the two, once.
