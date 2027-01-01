@@ -42,7 +42,7 @@ func _ready() -> void:
 	z_index = 2
 	set_state("tell")
 	Sfx.play("swell", 0.1, -6.0)
-	add_child(CrystalBlast.make(RADIUS, TELL, BURST_TIME))
+	add_child(CrystalBlast.make(RADIUS, TELL, BURST_TIME, 10000.0, SIZE * 0.5))
 
 
 ## The ring the burst covers.

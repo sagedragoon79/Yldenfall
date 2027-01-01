@@ -2,8 +2,8 @@ class_name CrystalBlast
 extends Node2D
 ## The light of a ball of stillglass that swells and bursts (design bible 12.282 and 12.284): the Heart's
 ## burst as a root lets it go (EvilHeart) and a crystal seed's (MeteorSeed). For `tell` seconds
-## a closed rim of glass stands exactly `radius` from its middle while light wells up inside to
-## meet it (pass 859, 12.284); then the shell bursts at that edge over `fire` seconds and is gone.
+## a closed rim of cut glass stands `radius` from its middle while splinters drive out of what
+## bursts to meet it (passes 859 and 864, 12.284 and 12.289); then the shell bursts at that edge over `fire` seconds and is gone.
 ##
 ## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the
 ## middle of the ball. shaders/crystal_blast.gdshader paints it.
@@ -20,15 +20,18 @@ var tell := 0.7
 var fire := 0.3
 ## How far under its middle the ground cuts it off.
 var ground := 10000.0
+## How big what bursts is, where its splinters start (pass 864, 12.289).
+var body := 0.0
 var _t := 0.0
 
 
-static func make(reach: float, tell_time: float, fire_time: float, ground_at := 10000.0) -> CrystalBlast:
+static func make(reach: float, tell_time: float, fire_time: float, ground_at := 10000.0, body_size := 0.0) -> CrystalBlast:
 	var b := CrystalBlast.new()
 	b.radius = reach
 	b.tell = tell_time
 	b.fire = fire_time
 	b.ground = ground_at
+	b.body = body_size
 	return b
 
 
@@ -73,6 +76,7 @@ func _tell_light() -> void:
 	mat.set_shader_parameter("k", tell_fraction())
 	mat.set_shader_parameter("burn", burn())
 	mat.set_shader_parameter("ground", ground)
+	mat.set_shader_parameter("body", body)
 	mat.set_shader_parameter("clock", floorf(_t * STEP_FPS) / STEP_FPS)
 
 
