@@ -176,7 +176,7 @@ GUARDIAN_MOMENTS = [
     ('warden-wave-tell', 'sunken/wellspring', 'state:wave_tell', '21,19', '760,400', 24, ['--act=jump', '--act-lead=10']),
     ('avatar-lunge-tell', 'evercrown/throne', 'state:lunge_tell', '37,19', '640,330', 20, ['--act=jump', '--act-lead=10']),
     ('core-beam-tell', 'evercrown/veins', 'beam:core', '31,11', '640,330', 6, ['--act=dash,left', '--act-lead=5']),
-    ('heart-burst-tell', 'evercrown/heart', 'heart:burst', '30,20', '640,330', 6, ['--boss-hp=0.3', '--act=dash,left', '--act-lead=5']),
+    ('heart-burst-tell', 'evercrown/heart', 'heart:burst', '30,20', '640,330', 20, ['--boss-hp=0.3', '--act=dash,left', '--act-lead=5']),
 ]
 
 

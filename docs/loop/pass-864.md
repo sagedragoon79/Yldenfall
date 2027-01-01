@@ -23,6 +23,8 @@ Damage, reach, tell, and timing are the same. Before (top) and after: `shots/pas
 
 The first cut had ten faces to the Heart's ball, and one of them ran 5 px inside the blast. Fourteen keep every face within 3 px.
 
+The workbench's picture of the burst (`heart-burst-tell`) is now taken two thirds through the tell, like the core's beam, not 6 frames in.
+
 ## PixelLab
 
 Nothing spent.
