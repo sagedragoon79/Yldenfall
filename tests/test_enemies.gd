@@ -790,8 +790,9 @@ func test_the_crystal_dwarfs_tell_lights_the_spikes_lane() -> void:
 	var d: CrystalDwarf = _find(room, CrystalDwarf)
 	await frames(3)
 	check(d.lane_now().is_empty(), "walking, nothing is lit")
-	check(d.lane_fx != null and not d.lane_fx.z_as_relative and d.lane_fx.z_index > 1 and d.lane_fx.z_index < Enemy.STRUCK_Z,
-		"the lane draws over the tide (z 1) and under a struck foe (%d)" % (d.lane_fx.z_index if d.lane_fx else -99))
+	check(d.lane_fx != null and not d.lane_fx.z_as_relative and d.lane_fx.z_index < 0, "the lane draws behind the hero (pass 867)")
+	check(d.lane_fx.over.z_index > 1 and d.lane_fx.over.z_index < Enemy.STRUCK_Z,
+		"and over the tide (z 1), under a struck foe (%d)" % d.lane_fx.over.z_index)
 	d.facing = -1
 	p.teleport(Vector2(d.global_position.x - 84.0, 7 * 16))
 	for i in 60:

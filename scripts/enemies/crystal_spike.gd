@@ -33,6 +33,8 @@ var _hit := false
 
 func _ready() -> void:
 	z_index = 1
+	# Its warning stands behind the hero, and the spike itself comes up over him (bible 12.292).
+	add_child(TellLayer.make(warning))
 
 
 ## How far up the spike stands now (0..1).
@@ -71,7 +73,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	TellMark.paint(self, cells())
+	if not waiting():
+		TellMark.paint(self, cells())
 
 
 ## How far to the side its tip leans: a few px, its own, so a line of them is no comb.
@@ -93,11 +96,20 @@ static func outline(at: float, x: float, k: float) -> Array:
 	return TellStuff.shard_outline_parts(x, 0.0, HEIGHT, WIDTH - 2.0, lean_at(at), k)
 
 
+func waiting() -> bool:
+	return _t < delay + WARN
+
+
+## Its warning as it stands now; nothing once it stabs.
+func warning() -> Array:
+	return cells() if waiting() else []
+
+
 ## What is drawn of it now, as (rect, colour): cut glass in whole art pixels, with no disc of
 ## light behind it (pass 857, bible 12.282).
 func cells() -> Array:
 	var w := WIDTH * 0.5
-	if _t < delay + WARN:
+	if waiting():
 		if _t < delay and not marked:
 			return []
 		return outline(global_position.x, 0.0, burnt(_t, told, delay))

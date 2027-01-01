@@ -361,12 +361,16 @@ static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean:
 			seams.append([Rect2(cx - half - ART, ry, half * 2.0 + ART * 2.0, ART), TellMark.SEAM_GOLD])
 			lines.append([Rect2(cx - half, ry, half * 2.0, ART), col])
 			continue
+		# Its two faces in shadow, the far one deeper, as the shard itself is lit.
+		if half > ART * 3.0:
+			seams.append([Rect2(cx - half + ART * 3.0, ry, half - ART * 3.0, ART), TellMark.SHADE])
+			seams.append([Rect2(cx, ry, half - ART * 3.0, ART), TellMark.SHADE_FAR])
 		for side: float in [-1.0, 1.0]:
 			var edge := cx + side * half
 			seams.append([Rect2(minf(edge + side * ART, edge - side * ART * 3.0), ry, ART * 4.0, ART), TellMark.SEAM_GOLD])
 			lines.append([Rect2(minf(edge, edge - side * ART * 2.0), ry, ART * 2.0, ART), col])
 		# The ridge between its two faces, thin, down from the point.
-		if s < 0.8 and half >= ART * 5.0:
+		if half >= ART * 5.0:
 			lines.append([Rect2(cx, ry, ART, ART), Color(col, 0.6)])
 	return seams + lines
 

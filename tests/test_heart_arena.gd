@@ -419,7 +419,7 @@ func test_the_bursts_edge_is_closed_and_bright_from_the_first_frame() -> void:
 		check(faces >= 10.0 and short <= 3.0, "%d faces to a ball of %d px, %.1f px short of it at most" % [faces, reach, short])
 	# The rim is the last thing laid, opaque, and asks nothing but how near the edge a pixel is.
 	var rim := tell.get_slice("if (edge < rim) {", 1).get_slice("}", 0)
-	check(tell.count("if (edge < rim) {") == 1 and rim.contains(", 1.0);") and rim.contains("HOT") and rim.contains("BRIGHT"), "the rim is whole and in the two brightest tones")
+	check(tell.count("if (edge < rim) {") == 1 and rim.contains("vec4(gone ? hot : WAITING, 1.0);"), "the rim is whole, and dull only where the time has not run yet")
 	check(tell.contains("\n\t\t\tif (edge > 0.0) {") and tell.contains("\n\t\t\t\tif (edge < rim) {"), "with no gap in it at any point of the tell")
 	check(fire.contains("float front = radius;"), "and the burst stands at that same edge from the frame that harms")
 
@@ -431,7 +431,7 @@ func test_the_bursts_splinters_come_out_of_what_bursts_and_arrive_as_it_goes_off
 	check(tell.contains("float front = mix(body, radius, k);"), "they start at the body and are at the edge as the shell goes off")
 	check(tell.contains("splinter(p, from, front, foot)") and tell.contains("splinter(p, to, front, foot)"), "one to every corner")
 	var last := src.get_slice("const float LAST = ", 1).get_slice(";", 0).to_float()
-	check(last >= 0.7 and last <= 0.9 and tell.contains("bool last = k >= LAST;") and tell.contains("last ? HOT"), "and the last of the tell goes hot, once")
+	check(last >= 0.7 and last <= 0.9 and tell.contains("bool last = k >= LAST;") and tell.contains("last ? GOLD_HOT : GOLD"), "and the last of the tell goes hot, once")
 	var s := await _world()
 	var w: World = s[0]
 	var h: EvilHeart = s[1]
@@ -476,7 +476,29 @@ func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:
 	check(drawn.contains("TellMark.ground("), "the ground it blasts is still marked")
 	check(not drawn.contains("TellStuff.dress(") and not drawn.contains("TellStuff.strew("), "with no glass standing along it")
 	check(EvilHeart.BURST_MARK_TALL <= TellStuff.END_TALL * 0.5, "and low glass at its ends")
-	check(not drawn.contains("CRYSTAL_LIGHT"), "in a deeper tone than the shell's edge")
+	check(drawn.count("TellMark.gold(k)") == 2 and not drawn.contains(", CRYSTAL"), "all of it in the tell's gold")
+
+
+## Pass 867 (design bible 12.292): the grade could not tell the burst's warning from the burst, both pale
+## glass. The warning is gold and empty, and only the burst is glass and light.
+func test_the_bursts_warning_shares_no_color_with_the_burst() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
+	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
+	var fire := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 1)
+	var golds := {"WAITING": TellMark.GOLD_WAITING, "GOLD": TellMark.GOLD, "GOLD_HOT": TellMark.GOLD_HOT}
+	for tone: String in golds:
+		var at := src.get_slice("const vec3 %s = vec3(" % tone, 1).get_slice(")", 0).split_floats(", ")
+		var gold: Color = golds[tone]
+		check(at.size() == 3 and Color(at[0], at[1], at[2]).is_equal_approx(gold), "%s is the tell's own (%s)" % [tone, at])
+	for tone: String in ["NIGHT", "MID", "PALE", "BRIGHT", " HOT"]:
+		check(not tell.contains(tone), "no%s glass in the warning" % tone)
+	for tone: String in ["GOLD", "WAITING", "SEAM"]:
+		check(not fire.contains(tone), "no %s in the burst" % tone)
+	# Empty: a low dark inside, splinters in outline, and gold that climbs from the ground to the crown.
+	var shade := src.get_slice("const float SHADE = ", 1).get_slice(";", 0).to_float()
+	check(shade > 0.2 and shade <= 0.6 and tell.contains("lay(c, SEAM.rgb, SHADE);"), "the room is seen through it, darker (%.2f)" % shade)
+	check(tell.contains("if (best.x > 0.0 && best.x < LINE) {"), "its splinters are lines")
+	check(tell.contains("bool gone = (foot_at - q.y) / (foot_at + radius) <= k;"), "and the time climbs its edge")
 
 
 func test_a_seed_wears_the_same_shell_and_takes_it_along() -> void:
@@ -538,6 +560,8 @@ func test_the_hearts_light_is_painted_on_the_sprites_grain() -> void:
 		var top := 0.0
 		for m in rx.search_all(src):
 			var tone := Color(m.get_string(1).to_float(), m.get_string(2).to_float(), m.get_string(3).to_float())
+			if [TellMark.GOLD_WAITING, TellMark.GOLD, TellMark.GOLD_HOT].any(func(g: Color) -> bool: return g.is_equal_approx(tone)):
+				continue  # the warning's (pass 867)
 			check(EvilCore.LENS.any(func(l: Color) -> bool: return l.to_html(false) == tone.to_html(false)), "#%s is a tone of the lens" % tone.to_html(false))
 			top = maxf(top, tone.get_luminance())
 		brightest[path] = top

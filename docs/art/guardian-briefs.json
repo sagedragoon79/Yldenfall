@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, a bright closed shell of cut glass standing round it, with splinters driving out of the heart to meet it and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, an empty shell of cut glass outlined in gold standing round it, with gold splinters driving out of the heart to meet it and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1177,7 +1177,7 @@
       },
       {
         "name": "Seeds",
-        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in a closed shell of cut glass as wide as its burst, with splinters growing out to meet it as it nears.",
+        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in an empty gold outline of cut glass as wide as its burst, with gold splinters growing out to meet it as it nears.",
         "effect": "Each bursts in a 30 px ring for 10, unparryable.",
         "counter": "Crack a seed with one slash or a pogo, or step clear of all three."
       },

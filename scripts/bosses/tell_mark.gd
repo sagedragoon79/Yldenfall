@@ -37,6 +37,12 @@ const GOLD_WAITING := Color(0.84, 0.62, 0.26)
 const GOLD := Color(1.0, 0.82, 0.38)
 const GOLD_HOT := Color(1.0, 0.92, 0.57)
 const SEAM_GOLD := Color(0.1, 0.05, 0.08, 0.85)
+## What is inside the outline of a blow to come: a low dark, so it reads as one shape and not as lines
+## (pass 867, bible 12.292).
+const SHADE := Color(0.1, 0.05, 0.08, 0.35)
+const SHADE_FAR := Color(0.1, 0.05, 0.08, 0.7)
+## An outline stands with the room's decor, behind the hero and the foes, so it never crosses his legs.
+const BEHIND := -1
 
 
 ## The gold at `k` of the tell.

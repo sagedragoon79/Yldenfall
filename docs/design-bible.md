@@ -5800,7 +5800,7 @@ The rule: a mark for a thing that moves shows that thing, standing still, where 
 
 Judged by eye at 1x and 2x (`shots/pass-863-warden-outlines.png`). `tests/test_warden_arena.gd`, the five tests from `test_the_waves_warning_is_the_waves_own_outline` on.
 
-### 12.289 What is about to burst breaks outward (pass 864)
+### 12.289 What is about to burst breaks outward (pass 864) (in gold, with its splinters in outline, since pass 867, 12.292)
 
 The pass 863 grade: the Heart's ring "could pass for a shield" on it, and nothing shows how soon it fires. The edge of 12.284 was a smooth, closed circle round a glowing middle, which is what a ward looks like in most games. The light that told the time rose as a soft-edged ring of its own, and for the first half of the tell the Heart's body hid most of it.
 
@@ -5853,10 +5853,27 @@ What changed to meet it:
 - **The king who will land is a shadow with a gold edge** (`tools/art/leap_ghost.py`): his own drawing in four dark tones in place of four golds. The hero stands clear in front of it, and the throne's carving goes quiet behind it. Gaps inside him are filled, so the line is his outline alone.
 
 - **Tried and left.** The gold line round him with almost nothing inside: over the throne it was a tangle, as 12.290 found. One flat dark tone with every slit closed: he lost his crown and his axe, and read as a torn blob.
-- **Not yet held to it.** The core's beam and the Heart's burst keep their pale glass until their bodies are painted (12.277). Thane Vorrund's rising shards and Skyrend's stoop keep their own light.
+- **Not yet held to it.** The core's beam keeps its pale glass until its body is painted (12.277). The Heart's burst is held to it since pass 867 (12.292). Thane Vorrund's rising shards and Skyrend's stoop keep their own light.
 - **Not changed.** Damage, reach, tells and timing.
 
 Judged by eye at 1x and 2x (`shots/pass-866-one-gold.png`, before on top). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike` and `test_no_mark_in_the_glass_halls_is_the_color_of_glass`. `tests/test_foe_glow.gd`: `test_the_dwarfs_spikes_light_in_the_order_they_come`.
+
+### 12.292 A warning is never the color of its blow, and stands behind the hero (pass 867)
+
+The pass 866 grade: the Heart's burst was "told and struck in the same pale cyan", so a still could be either, and the gold spikes of 12.291 crossed the hero's legs and looked "like small fence posts".
+
+- **The Heart's burst is told in gold** (`shaders/crystal_blast.gdshader`): the same cut shell at the edge of the blast (12.284, 12.289), dull at first, with bright gold climbing it from the ground to its crown. Its splinters are empty outlines, and inside it is a low dark with no light. The burst itself keeps the pale glass, so glass means that it hurts now. A crystal seed wears the same shell.
+- **The ground it blasts** is the same gold: the line, the split, and the low shards at its ends. So are the splinters that fall from its eye as it gathers its wave.
+- **An outline stands behind the hero** (`TellMark.BEHIND`), with the foes and the blow's own spikes in front of it.
+- **Standing water dulls what is behind it and mirrors it.** In a flooded room only what stands behind the hero's figure is drawn there, and the rest is drawn over the water (`TellLayer`). The gap is as wide as his figure: narrow at rest, and out to his cloak and shield as he guards or moves.
+- **A spike to come has two faces in shadow** (`TellMark.SHADE`, `SHADE_FAR`), the far one deeper, as the shard is lit. It reads as one shape, and not as posts.
+
+The rule adds two lines to 12.291: the color of the blow is kept for the blow, and nothing that warns crosses the hero.
+
+- **Tried and left.** Every outline under the water: the gold washed out. The outline twice, under the water and over it: the water mirrored the one below as specks inside the spike. The spike's small splinter in outline too: a tangle at its foot.
+- **Not changed.** Damage, reach, tells and timing.
+
+Judged by eye at 1x and 2x (`shots/pass-867-gold-burst.png`, before on top). `tests/test_heart_arena.gd`: `test_the_bursts_warning_shares_no_color_with_the_burst`. `tests/test_tell_glint.gd`: `test_a_spike_to_come_stands_behind_the_hero_wet_or_dry`.
 
 ## 13. Asset Production Plan
 
