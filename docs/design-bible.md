@@ -5432,7 +5432,7 @@ This changes 12.71 (the far sky's average and its brightest pixel, now that part
 
 Judged by eye at 1x beside the frames from before (`shots/pass-845-fallen-bridge.png`), at rest and in a stroke, and in the Roost, the Sky Steps, the Storm Ledge, the Broken Shrine and Carillon. `test_the_fallen_bridge_has_its_bearer` (`tests/test_rooms.gd`), `test_a_far_bolt_lights_the_storm_and_nothing_nearer` (`tests/test_storm_backdrop.gd`), `test_the_stoops_tell_is_a_folded_wing` (`tests/test_skyrend_art.gd`), and `test_the_spires_stand_against_a_break_in_the_storm` and `test_the_shipped_bearer_is_fresh_and_stands_under_the_play_plane` in `tools/art/test_tilegen.py`.
 
-### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846) (the far mist has one light in it since pass 847, 12.270; the spark is torn and the kennels' king moved in pass 848, 12.271; the pop's masses are 12.279's since pass 854)
+### 12.269 Vorrhallow stands before its kings, and a hit throws one spark (pass 846) (the far mist has one light in it since pass 847, 12.270; the spark is torn and the kennels' king moved in pass 848, 12.271; the pop's masses are 12.279's since pass 854; the hall is painted again at the canvas's own grain since pass 871, 12.296)
 
 The pass 845 grade named the sword hit in Vorrhallow the weakest frame: the struck hound "becomes a small, cream-colored scribble", flash, sparks and outline in one noise, in a hall of "dim repeated arches".
 
@@ -5924,6 +5924,22 @@ The rule: what stands behind a lane is darkest at the height of whoever walks it
 - **Not done here.** The Drowned Nave has no mere. The Threshold's foes, in the same grade, need the same rule on its backdrop.
 
 Judged by eye at 1x and 2x, at rest, in a tell, and in a hit (`shots/pass-870-deep-water.png`, before on top and at the left). `tests/test_flooded_hall.gd`: `test_the_water_is_deep_behind_whoever_wades`. `tests/test_tide_wake.gd`: `test_the_waterline_does_not_cut_a_wader_in_two`.
+
+### 12.296 The dwarf kings are as fine as what stands before them (pass 871)
+
+Grades since pass 846 have named the dwarf kings behind the throne hall and the Flooded Hall, and the pass 870 grade put them second: "coarse backdrops behind fine sprites". It also called the throne hall's backdrop busy behind the fight. Vorrhallow's ridge and mid layers were pictures of half their canvas, laid in 2 px blocks, with lines on the kings as dark as the play plane's.
+
+- **Both layers are painted at the canvas's own grain** (`tools/art/kings_hall.py`), as the Haar's wood (12.272) and the Evercrown's flower (12.276) are. They are seven PixelLab pictures: each king, two pillars, the lintel, the city in two halves, and the two near pillars with their stillglass. Each was painted over the old picture's own piece, enlarged, so the layout is 12.269's and every room's `SHIFT_SET` stands.
+- **Each plane has its own few tones, and the planes do not cross** (`PILLAR`, `KING`, `CITY`, `FALLEN`). The darkest line on a king is no darker than the city's lit walls, and nothing on the city is as dark as what lies before it. So the lines no longer read through a fight.
+- **The kings are gray stone, and the pillars behind them blue.** Only a king has the lighter tone, on what faces the light: his crown, shoulders, hands and hammer.
+- **The two pillars under the fallen lintel are the other two, turned over.**
+- **The lintel breaks off on a slant.** It ended in a point, like a pencil.
+
+The rule: the farther a plane, the narrower its range of value. Its detail is fine, and never in the play plane's black.
+
+- **Not done here.** The far mist and its square pillars are still laid in 2 px blocks. So are the ridges of the Sunken Spring and the Storm Spires, and the Evercrown's stamens are coarser than the rest of its flower. No layout, foe, tell or number changed.
+
+Judged by eye at 1x beside the frames from before (`shots/pass-871-finer-kings.png`), and in six of the zone's rooms. In `tools/art/test_tilegen.py`: `test_vorrhallows_backdrop_is_at_the_canvass_own_grain`, `test_vorrhallows_planes_narrow_as_they_recede`, `test_vorrhallows_glass_comes_to_a_point` and `test_the_shipped_vorrhallow_backdrops_are_fresh`.
 
 ## 13. Asset Production Plan
 

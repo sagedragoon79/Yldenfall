@@ -3227,30 +3227,9 @@ def vorrhallow_far():
     return img
 
 
-# Vorrhallow's ridge and mid layers (design bible 12.269, pass 846): the hall of the dwarf
-# kings over their drowned city, and two broken pillars near at hand with stillglass through
-# them. They were two rows of round arches and six thin columns. Both are PixelLab pictures,
-# painted over the blockouts in scene_paint.py.
-KINGS = ROOT / "art" / "pixellab" / "scenery" / "dwarf_kings" / "base.png"
-GLASSED = ROOT / "art" / "pixellab" / "scenery" / "glass_pillars" / "base.png"
-KINGS_TOP = 84 * D             # the canvas row the picture starts at
-KINGS_VALUE = np.array((0.42, 0.52, 0.64))   # the pictures' values, a channel each: cold, and under the play plane's
-GLASSED_VALUE = np.array((0.36, 0.42, 0.5))  # the pillars stand a step darker than the kings behind them
-GLASSED_GLASS = 0.8            # and their glass keeps more of its own light
-KINGS_LIGHTEST = 124           # no channel of the ridge reaches this
-GLASSED_LIGHTEST = 215         # nor of the pillars this: the glass is their brightest
-KINGS_NEAR = (290, 34)         # the near plane starts under this picture row, where a patch's value first falls to this
-KINGS_RAMPS = ("sky", "night", "stone")
-# The city's windows with a shard of stillglass grown up in them: boxes in the picture, lit where the paint is under a value.
-KINGS_WINDOWS = ((301, 221, 315, 241), (348, 277, 355, 288), (236, 288, 243, 300))
-KINGS_PANE = 60
-GLASSED_RAMPS = ("sky", "stone", "crystal")
-# Each pillar: its box in the picture, where its top left corner is laid on the canvas, the rows of
-# its shaft that repeat under it to the canvas's foot, and the slant it is broken off on (its row
-# at the left and at the right), or None where its painted top is whole.
-GLASSED_LOST = 168             # what is over this row in the picture is a smear of the key
-GLASSED_TIPS = 126             # and west of this column nothing but the shards' tips reaches it
-GLASSED_AT = (((50, 160, 212, 384), (50, 188), 40, (190, 174)), ((478, 160, 616, 384), (478, 262), 38, None))
+# Vorrhallow's ridge and mid layers (design bible 12.269 and 12.296): the hall of the dwarf kings over their
+# drowned city, and two broken pillars near at hand with stillglass through them. kings_hall.py lays them out.
+KINGS_TOP = 84 * D             # the canvas row the tallest pillar starts near
 
 
 BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
@@ -3443,23 +3422,18 @@ HALLS_RAMPS = ("slate", "sky")  # no violet: it is the zone's cold water light
 PIERS_RAMPS = ("slate", "sky", "umber", "moss")
 
 
-def _keyed_paint(path, value, names, lightest, haze=None, darkest=0, green=False, glass=None):
+def _keyed_paint(path, value, names, lightest, haze=None, darkest=0):
     """A PixelLab layer on the palette: its two ends joined, its key open. Tones over `haze`'s value
     take its color, so mist between planes is never the lightest thing in a sky. No color it is
-    held to has its strongest channel under `darkest`. Its key is magenta, or `green`.
-    Tones of stillglass take the value `glass`, if given."""
+    held to has its strongest channel under `darkest`. Its key is magenta."""
     from great_bud import onto, ramps
     art = seam_cut(np.array(Image.open(path).convert("RGBA")), BG_W // D)
     r, g, b = (art[..., i].astype(int) for i in range(3))
-    solid = (g - np.maximum(r, b) if green else np.minimum(r, b) - g) <= 40
+    solid = np.minimum(r, b) - g <= 40
     tones, back = np.unique(art[solid][:, :3], axis=0, return_inverse=True)
     shades = ramps(names)
     tones = tones.astype(float)
-    lit = tones * value
-    if glass:
-        ours = tones[:, 0] - tones[:, 1] > 34
-        lit[ours] = tones[ours] * glass
-    held = onto(lit, shades[(shades.max(1) < lightest) & (shades.max(1) >= darkest)])
+    held = onto(tones * value, shades[(shades.max(1) < lightest) & (shades.max(1) >= darkest)])
     if haze:
         held[tones.mean(-1) > haze[0]] = c(haze[1])[:3]
     out = np.zeros_like(art)
@@ -3532,54 +3506,15 @@ def _near_plane(art, solid, near):
 
 
 def kings_range():
-    """Vorrhallow's ridge layer: two colossal dwarf kings, one broken, over the drowned city and what fell."""
-    art, out = _keyed_paint(KINGS, KINGS_VALUE, KINGS_RAMPS, KINGS_LIGHTEST)
-    solid = out[..., 3] > 0
-    out[solid, 3] = RIDGE_A
-    out[_near_plane(art, solid, KINGS_NEAR), 3] = 255
-    for x0, y0, x1, y1 in KINGS_WINDOWS:
-        pane = (slice(y0, y1), slice(x0, x1))
-        y, x = np.mgrid[y0:y1, x0:x1]
-        shard = (y - y0) > 1 + 3 * np.abs(x - (x0 + x1) / 2 - 0.5)
-        out[pane][shard & (art[pane][..., :3].mean(-1) < KINGS_PANE), :3] = c(RIDGE_LIGHT["vorrhallow"])[:3]
-    out[366:][solid[366:], 3] = 255
-    px = _on_canvas(out, KINGS_TOP)
-    px[KINGS_TOP + len(out) * D:] = c("night-0")
-    return Image.fromarray(px)
+    """Vorrhallow's ridge layer: two colossal dwarf kings, one broken, over the drowned city and what fell (kings_hall.py)."""
+    import kings_hall
+    return kings_hall.ridge()
 
 
 def vorrhallow_mid():
-    """Nearer: two great broken pillars, stillglass grown through each."""
-    art = _keyed_paint(GLASSED, GLASSED_VALUE, GLASSED_RAMPS, GLASSED_LIGHTEST, green=True, glass=GLASSED_GLASS)[1]
-    wide, tall = BG_W // D, BG_H // D
-    out = np.zeros((tall, wide, 4), np.uint8)
-    for (x0, y0, x1, y1), (at, top), foot, slant in GLASSED_AT:
-        part = art[y0:y1, x0:x1].copy()
-        if slant:
-            # Its painted top was lost to the key: it is broken off under that, on a chipped slant.
-            stone = part[-1, :, 3] > 0
-            left, right = np.flatnonzero(stone)[[0, -1]]
-            part[:GLASSED_LOST - y0] = 0
-            for k in range(12):
-                # Its shards lean west, and their tips were lost too: each is cut to a point again.
-                row = part[GLASSED_LOST - y0 + k]
-                run = 0
-                for x in range(x1 - x0):
-                    run = run + 1 if row[x, 3] else 0
-                    if run > k // 2 + 1 and x < GLASSED_TIPS - x0:
-                        row[x] = 0
-            for x in range(x1 - x0):
-                u = min(1.0, max(0.0, (x - left) / (right - left)))
-                brk = int(slant[0] + (slant[1] - slant[0]) * u + hash2((x - left) // 13, 3, 846) * 13 + ((x - left) % 13) * 0.3) - y0
-                glass = part[:brk + 1, x, 0].astype(int) - part[:brk + 1, x, 1] > 34
-                part[:brk + 1, x][~glass] = 0
-                if left <= x <= right and not glass[-1]:
-                    part[brk, x] = c("sky-3")      # the broken face, catching the light
-        rows = np.arange(top, tall) - top
-        over = rows >= len(part)
-        rows[over] = len(part) - foot + (rows[over] - len(part)) % foot
-        out[top:, at:at + x1 - x0] = part[rows]
-    return Image.fromarray(out.repeat(D, 0).repeat(D, 1))
+    """Nearer: two great broken pillars, stillglass grown through each (kings_hall.py)."""
+    import kings_hall
+    return kings_hall.mid()
 
 
 def storm_range():

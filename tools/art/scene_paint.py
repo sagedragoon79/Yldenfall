@@ -483,6 +483,93 @@ def marsh_leaner():
     return _near_tree((374, 30, 662, 384), 1.6)
 
 
+def _twice(box, size, at, keep=(), name="dwarf_kings", key=KEY, foot=None):
+    """A piece of one of Vorrhallow's old pictures, enlarged to the canvas's own grain and laid at `at` on a key.
+    Only what is in a `keep` box stays; from row `foot` down, the row over it runs on."""
+    old = Image.open(SCENERY / name / "base.png").convert("RGBA")
+    px = old.load()
+    for y in range(old.height):
+        for x in range(old.width):
+            r, g, b, _ = px[x, y]
+            loose = (g - max(r, b) if name == "glass_pillars" else min(r, b) - g) > 40
+            if loose or (keep and not any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in keep)):
+                px[x, y] = key
+    part = old.crop(box)
+    if foot:
+        row = part.crop((0, foot - box[1], part.width, foot - box[1] + 1))
+        for y in range(foot - box[1], part.height):
+            part.paste(row, (0, y))
+    im = Image.new("RGBA", size, key)
+    im.paste(part.resize((part.width * 2, part.height * 2), Image.NEAREST), at)
+    return im
+
+
+def king_whole():
+    """The first king alone, 324 px wide: bible 12.296. His foot runs on under the city."""
+    return _twice((84, 40, 254, 264), (384, 480), (22, 16), ((145, 42, 205, 100), (88, 84, 251, 264)), foot=226)
+
+
+def king_broken():
+    """The king broken off at the breast, alone."""
+    return _twice((426, 124, 570, 282), (320, 336), (16, 10), ((433, 150, 440, 186), (439, 124, 568, 282)), foot=250)
+
+
+def king_pillars():
+    """The two pillars that stand clear of the kings."""
+    west = _twice((240, 0, 320, 204), (336, 424), (0, 16), ((244, 0, 316, 100), (252, 100, 316, 204)))
+    west.paste(_twice((380, 48, 452, 250), (200, 436), (20, 10), ((380, 48, 450, 100), (380, 100, 437, 250)), foot=226).crop((20, 0, 170, 410)), (180, 14))
+    return west
+
+
+def king_lintel():
+    """The fallen lintel alone: it lies across the layer's seam, on two pillars that are the other two turned over."""
+    im = Image.new("RGBA", (480, 112), KEY)
+    im.paste(_twice((600, 14, 640, 60), (80, 92), (0, 0), ((606, 14, 640, 52),)), (10, 20))
+    im.paste(_twice((0, 6, 214, 46), (390, 80), (0, 0), ((0, 6, 90, 38), (90, 6, 214, 41))), (90, 4))
+    return im
+
+
+CITY_SKYLINE = ((0, 247), (60, 247), (60, 228), (115, 228), (115, 259), (228, 259), (228, 238), (260, 238), (260, 205), (331, 205), (331, 224), (366, 224),
+                (366, 247), (390, 247), (390, 259), (411, 259), (411, 251), (452, 251), (452, 259), (475, 259), (475, 279), (533, 279), (541, 268), (551, 249), (557, 261), (557, 251), (599, 251),
+                (599, 237), (639, 237), (639, 247), (640, 247))
+CITY_AT = {"kings_city": 45, "kings_city_b": 365}    # the old picture's column each half starts at: each runs 24 on under the other
+CITY_TOP = 200                                       # and the row both do
+
+
+def _city(name):
+    """Half the way round the drowned city, with what fell before it, and no king or pillar over its roofs."""
+    import numpy as np
+    from tilegen import seam_cut
+    old = Image.fromarray(seam_cut(np.array(Image.open(SCENERY / "dwarf_kings" / "base.png").convert("RGBA")), 640)).convert("RGBA")
+    sky = Image.new("L", old.size, 0)
+    ImageDraw.Draw(sky).polygon([*CITY_SKYLINE, (640, 384), (0, 384)], fill=255)
+    city = Image.new("RGBA", old.size, KEY)
+    city.paste(old, (0, 0), sky)
+    im = Image.new("RGBA", (688, 384), KEY)
+    for off in (0, 640):
+        im.paste(city.crop((0, CITY_TOP, 640, 384)).resize((1280, 368), Image.NEAREST), ((off - CITY_AT[name]) * 2, 8))
+    im.paste(im.crop((0, 375, 688, 376)).resize((688, 8)), (0, 376))
+    return im
+
+
+def kings_city():
+    return _city("kings_city")
+
+
+def kings_city_b():
+    return _city("kings_city_b")
+
+
+def near_pillars():
+    """The two broken pillars near at hand and their stillglass, side by side, as they stood at half the grain."""
+    old = Image.open(SCENERY / "glass_pillars" / "laid.png").convert("RGBA")
+    im = Image.new("RGBA", (576, 448), GREEN)
+    for box, at in (((56, 194, 208, 412), (6, 6)), ((482, 266, 614, 412), (308, 150))):
+        part = old.crop(box).resize(((box[2] - box[0]) * 2, (box[3] - box[1]) * 2), Image.NEAREST)
+        im.paste(part, at, part)
+    return im
+
+
 def _cottage(d, x, foot, wide, tall, pitch, panes):
     """A small house of the root quarter: (`panes` are its lit windows, from its left foot)."""
     d.rectangle((x, foot - tall, x + wide, foot), fill=(122, 106, 90, 255))
@@ -811,6 +898,13 @@ ROOT_WORDS = ("The far side of an old town built on the roots of a world tree, o
 ROOT_USE = ("blockout at final size on a flat magenta key: keep the exact outline of the root (brown), the houses with their red roofs, "
             "and every lit window (yellow) where it is, and paint the finished picture over it")
 
+KING_LOOK = ("Far off in cold mist, part of a side-scroller parallax layer, painted exactly over the blockout. Worn smooth by old water, with fine hairline cracks, chipped edges, faint stains and small pits in the stone. Cold pale blue-grey stone. "
+             "Depth by value: one broad lit side, one broad shadow side, soft and calm between, no black lines inside the shape. Finest one-pixel detail, never blocky. It runs on down past its foot. No plants, no crystals, no lights." + KEYED + STYLE)
+KING_USE = ("the same {what} painted too small and enlarged, on a flat magenta key: keep the exact outline, size, place and light of every shape, and paint it again with much finer one-pixel detail, with no 2-pixel blocks left")
+CITY_WORDS = ("Half of a drowned dwarven city far off inside a mountain, a wide side-scroller parallax layer, painted exactly over the blockout. Heavy square stepped stone houses with flat roofs and small dark tapered doorways and windows, in mid slate blue; "
+              "before them a low line of tumbled stone blocks, very dark blue; {what}. Fine masonry joints, chipped corners, hairline cracks and faint water stains on calm flat walls. Finest one-pixel detail, never blocky. "
+              "Everything runs on past the left, right and bottom edges. No round arches, no water, no plants, no crystals, no lights, nobody." + KEYED + STYLE)
+CITY_USE = ("the same city painted too small and enlarged, on a flat magenta key: keep the exact outline, size, place and value of every house, stair and block, and paint it again with much finer one-pixel detail, with no 2-pixel blocks left")
 SPECS = {
     "marsh_chapel": (marsh_chapel, MARSH_WORDS.format(middle="In the middle plane stands a small old stone chapel, sunk to its eaves and leaning, with one tall pointed slate steeple and one narrow open window, beside it "
         "one long sagging shingle roof half under the mud, and at the right one massive old dead bog oak with a thick twisted trunk, heavy crooked limbs, long beards of hanging moss and wide roots."),
@@ -887,6 +981,16 @@ SPECS = {
         "The planes run on past the left and the right edge and fill everything down to the bottom edge. "
         "Everything above and between the statues and pillars is one perfectly flat pure magenta (#ff00ff) background." + STYLE,
         "blockout at final size on a flat magenta key: keep the two statues and the square pillars (palest), the stepped city (middle) and the rubble with the fallen head (darkest) where they are and their three value steps, and paint the finished city over it"),
+    "king_whole": (king_whole, "One gigantic ancient stone statue of a dwarf king, alone: a broad squat dwarf in a tall plain pointed crown, with heavy brows, closed eyes, a long braided beard, heavy square shoulders, a long robe in straight folds, and both hands resting one over the other on the head of a great upright stone hammer. " + KING_LOOK, KING_USE.format(what="statue")),
+    "king_broken": (king_broken, "One gigantic ancient stone statue of a dwarf king, alone, broken off on a slant across the chest: he has no head, only the torn stump of the breast. His robe hangs in straight folds and both hands rest one over the other on the head of a great upright stone hammer. " + KING_LOOK, KING_USE.format(what="headless statue")),
+    "king_pillars": (king_pillars, "Two massive angular stone pillars of a drowned dwarven city, standing far apart, each with a chipped square capital and one carved band of dwarven knotwork. " + KING_LOOK, KING_USE.format(what="two pillars")),
+    "king_lintel": (king_lintel, "One huge long fallen stone lintel of a drowned dwarven city, lying level, cracked across in three pieces, its right end broken to a blunt jagged point. It fills the picture from edge to edge. " + KING_LOOK, KING_USE.format(what="stone lintel")),
+    "kings_city": (kings_city, CITY_WORDS.format(what="one long broad stair climbs between the houses"), CITY_USE),
+    "kings_city_b": (kings_city_b, CITY_WORDS.format(what="among the blocks lies the huge stone head of a dwarf king on its side, crowned, bearded, its eyes closed"), CITY_USE),
+    "near_pillars": (near_pillars, "Two tall narrow broken square stone pillars of a drowned dwarven city, each split by one cluster of a few long sharp magenta crystals, a side-scroller parallax layer, painted exactly over the blockout. "
+        "Each pillar is built of large worn blocks of dark slate-blue stone with chipped uneven edges and one broad carved dwarven knotwork band, snapped off with a jagged top; its west face is lit and its other face lies in shadow. "
+        "Every crystal is a long straight faceted shard that narrows to one sharp point, with dark plum shadowed facets, magenta faces and one thin pale pink lit edge. "
+        "Finest one-pixel detail, never blocky. Dim and low in contrast. Both pillars run on down past the bottom edge. No water, no plants, no glow." + GREENED + STYLE, KING_USE.format(what="two pillars and their crystals").replace("magenta key", "green key")),
     "glass_pillars": (pillars,
         "Two tall narrow broken square stone pillars of a drowned dwarven city, standing far apart in a wide empty picture, each split open by one cluster of huge magenta crystal, a side-scroller parallax layer, painted exactly over the blockout. "
         "Each pillar is only a tenth of the picture wide, two blocks across; at least two thirds of the picture is empty background. "
