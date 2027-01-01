@@ -29,9 +29,6 @@ const CRYSTAL_LIGHT := Color("f0a0f0")
 ## runs along the floor from his fist over `LANE_RUN` of the windup, and every spike stands over it in
 ## outline, as tall as it will come, from the first frame. Gold, since the hall grows pink crystal.
 const LANE_RUN := 0.4
-## The lane draws on its own layer over the tide (`Tide`, z 1), so it reads under water,
-## and under the struck foe (`Enemy.STRUCK_Z`, 3).
-const LANE_Z := 2
 ## The crystal on his back (world px from his feet, facing right): where his glow sits
 ## (`FoeGlow`, bible 12.52), and its half extents.
 const CRYSTAL_AT := Vector2(-3, -20)
@@ -49,16 +46,8 @@ var _cool := 0.0
 var _died_at := -1.0
 ## The light his crystal throws on the dark behind him.
 var glow: FoeGlow
-## The layer the lit lane is drawn on (LANE_Z).
-var lane_fx: Node2D
-
-
-## Draws the dwarf's lit lane on its own layer.
-class LaneFx extends Node2D:
-	var dwarf: CrystalDwarf
-
-	func _draw() -> void:
-		dwarf.draw_lane(self)
+## What the lit lane is drawn on: behind the hero, and again over the tide (bible 12.292).
+var lane_fx: TellLayer
 
 
 func _init() -> void:
@@ -80,10 +69,7 @@ func _ready() -> void:
 	glow.reach = GLOW_REACH
 	glow.at = CRYSTAL_AT
 	add_child(glow)
-	lane_fx = LaneFx.new()
-	lane_fx.dwarf = self
-	lane_fx.z_as_relative = false
-	lane_fx.z_index = LANE_Z
+	lane_fx = TellLayer.make(lane_cells)
 	add_child(lane_fx)
 
 
@@ -233,8 +219,6 @@ func die() -> void:
 func _process(_delta: float) -> void:
 	if glow != null:
 		glow.strength = glow_strength()
-	if lane_fx != null:
-		lane_fx.queue_redraw()
 	# The dissolve runs after death, when the body no longer redraws itself: keep
 	# the collapse playing under it.
 	if dead and dissolving():
@@ -266,11 +250,7 @@ func _draw() -> void:
 
 ## The crack along the floor to where the spikes will rise, a jagged gold line on the floor's top with a
 ## hot running tip, and the spikes' own outlines over it. The nearest comes first, so its light climbs first.
-func draw_lane(on: CanvasItem) -> void:
-	TellMark.paint(on, lane_cells())
-
-
-## What is drawn of the lane now, as (rect, colour).
+## As (rect, color).
 func lane_cells() -> Array:
 	var out: Array = []
 	var lane := lane_now()

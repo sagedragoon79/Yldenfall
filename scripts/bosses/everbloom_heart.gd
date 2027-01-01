@@ -579,7 +579,7 @@ func _draw() -> void:
 	if state == "gather":
 		var k := state_time / tell()
 		# Splinters stream from its eye to the floor under it, where the first spike stands.
-		TellStuff.flight(self, TellStuff.CRYSTAL, e, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), CRYSTAL_LIGHT, k)
+		TellStuff.flight(self, TellStuff.CRYSTAL, e, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), TellMark.gold(k), k)
 	if bursting():
 		_draw_burst_mark()
 
@@ -605,7 +605,7 @@ static func crack_cells(x: float, y: float, w: float, k: float) -> Array:
 			var open := clampf((gone - at) / 12.0, 0.0, 1.0)
 			var px := from + (at if side > 0.0 else -at - art)
 			out.append([Rect2(px, y + deep - art, art, art * 2.0 + snappedf(2.0 * open, art)), OUTLINE])
-			out.append([Rect2(px, y + deep, art, art + snappedf(open, art)), CRYSTAL.lerp(CRYSTAL_LIGHT, k)])
+			out.append([Rect2(px, y + deep, art, art + snappedf(open, art)), TellMark.gold(k)])
 			at += art
 	return out
 
@@ -615,15 +615,14 @@ static func _crack_deep(i: int, side: float) -> float:
 	return CRACK_DEEP * (n + (0.4 if i % 2 == 0 else 0.1))
 
 
-## The ground the burst blasts: a line of the heart's own crystal light with a flare
-## standing at each end, from the tell's first frame, brightening as the root lets go
-## (drawn through `TellMark` since pass 760; a bar and posts in black boxes before).
+## The ground the burst blasts: a line in the tell's gold with a low shard at each end, from the
+## tell's first frame, brightening as the root lets go (pass 867, bible 12.292; glass before).
 func _draw_burst_mark() -> void:
 	if burst_mark.size.x <= 0.0:
 		return
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
 	TellMark.paint(self, crack_cells(o.x, o.y, burst_mark.size.x, k))
-	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL, k)
+	TellMark.ground(self, o.x, o.y, burst_mark.size.x, TellMark.gold(k), k)
 	for side: float in [1.0, -1.0]:
-		TellStuff.end(self, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, CRYSTAL, k)
+		TellStuff.end(self, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, TellMark.gold(k), k)

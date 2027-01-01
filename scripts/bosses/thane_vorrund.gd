@@ -677,12 +677,19 @@ func _draw_burst_mark() -> void:
 	var k := clampf(state_time / tell(BURST_TELL), 0.0, 1.0)
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, TellMark.gold(k), k)
-	# Every spike stands in outline where it will come, and the nearest lights first (12.291).
+
+
+## Every spike stands in outline where it will come, behind the hero, and the nearest lights first (12.291, 12.292).
+func _draw_burst_spikes() -> void:
+	if burst_line().size.x <= 0.0:
+		return
+	var cv := _landing
+	var floor_at := burst_line().position.y - global_position.y
 	var spots := burst_spots()
 	for i in spots.size():
 		var parts := CrystalSpike.outline(spots[i].x, roundf(spots[i].x - global_position.x), CrystalSpike.burnt(state_time, 0.0, tell(BURST_TELL) + i * SPIKE_STEP))
 		for part: Array in parts:
-			cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, o.y), (part[0] as Rect2).size), part[1])
+			cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, floor_at), (part[0] as Rect2).size), part[1])
 
 
 ## The mark of the slam to come: a gold line on the ground with shards at each end (`TellStuff`), exactly as wide as the slam. His outline over it says what comes down (`_draw_landing`).
@@ -723,6 +730,9 @@ func landing_step() -> int:
 ## The king in outline where he will come down, and the curve that takes him there, which lights from him
 ## to it as the time runs out (12.290).
 func _draw_landing() -> void:
+	if state == "burst_tell":
+		_draw_burst_spikes()
+		return
 	var at := landing_at()
 	if at.x == INF:
 		return

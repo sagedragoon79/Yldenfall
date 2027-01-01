@@ -1,8 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 // A ball of stillglass about to burst, and bursting (CrystalBlast, design bible 12.282), painted in
-// whole art pixels on the world's own grid, in the tones of the core's lens. Nothing is painted
-// past `radius`: what is lit is what hurts.
+// whole art pixels on the world's own grid. Nothing is painted past `radius`: what is lit is what
+// hurts. The warning is an empty shape in the tell's gold (TellMark), and only the burst is glass,
+// in the tones of the core's lens (pass 867, 12.292).
 
 const float ART = 0.5;
 // How thick its edge is as a tell begins, and how much it thickens as it nears.
@@ -16,6 +17,10 @@ const float FACES_LEAST = 10.0;
 const float SPLINTER = 0.15;
 // The last of the tell, when every splinter has all but arrived and the shell goes hot.
 const float LAST = 0.8;
+
+// How dark it is inside, and how thick a splinter's outline is.
+const float SHADE = 0.45;
+const float LINE = 0.75;
 
 uniform float radius = 56.0;
 // How far through the tell, 0 to 1.
@@ -33,6 +38,12 @@ const vec3 MID = vec3(0.318, 0.647, 0.804);    // sky-4
 const vec3 PALE = vec3(0.518, 0.796, 0.839);   // sky-5
 const vec3 BRIGHT = vec3(0.710, 0.890, 0.882);  // sky-6
 const vec3 HOT = vec3(0.886, 0.953, 0.937);    // sky-7
+
+// The tell's gold, as TellMark has it: time left, time gone, the last of it, and the dark under it.
+const vec3 WAITING = vec3(0.84, 0.62, 0.26);
+const vec3 GOLD = vec3(1.0, 0.82, 0.38);
+const vec3 GOLD_HOT = vec3(1.0, 0.92, 0.57);
+const vec4 SEAM = vec4(0.1, 0.05, 0.08, 0.85);
 
 varying vec2 at;
 varying flat vec2 middle;
@@ -116,22 +127,24 @@ void fragment() {
 			if (other.x > best.x) {
 				best = other;
 			}
+			// The bright gold climbs the shell from the ground to its crown, and is there as it goes off.
+			float foot_at = min(ground, radius);
+			bool gone = (foot_at - q.y) / (foot_at + radius) <= k;
+			vec3 hot = last ? GOLD_HOT : GOLD;
 			if (edge > 0.0) {
-				// The glass they have broken through is lit, and no more than that.
-				if (r < front) {
-					lay(c, MID, 0.12 + 0.16 * k + (last ? 0.12 : 0.0));
-				}
+				// Inside it is a low dark, and no light: what is filled and bright is what hurts.
+				lay(c, SEAM.rgb, SHADE);
 				if (best.x > -1.0) {
-					lay(c, NIGHT, 0.9);
+					lay(c, SEAM.rgb, SEAM.a);
 				}
-				if (best.x > 0.0) {
-					c = vec4(best.y > 0.0 ? (last ? HOT : BRIGHT) : (last ? PALE : MID), 1.0);
+				if (best.x > 0.0 && best.x < LINE) {
+					c = vec4(hot, 1.0);
 				}
 				if (edge < rim + 1.0) {
-					lay(c, NIGHT, 0.9);
+					lay(c, SEAM.rgb, SEAM.a);
 				}
 				if (edge < rim) {
-					c = vec4(last ? HOT : (chance(mod(i, n_faces) + 70.0) > 0.5 ? BRIGHT : PALE), 1.0);
+					c = vec4(gone ? hot : WAITING, 1.0);
 				}
 			}
 		} else {

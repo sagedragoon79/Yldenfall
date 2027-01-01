@@ -292,7 +292,7 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 				var r: Rect2 = part[0]
 				var c: Color = part[1]
 				box = r if box.size == Vector2.ZERO else box.merge(r)
-				if c == TellMark.SEAM_GOLD:
+				if c in [TellMark.SEAM_GOLD, TellMark.SHADE, TellMark.SHADE_FAR]:
 					continue
 				check(c.r > c.g and c.g > c.b + 0.2, "every line of it is gold (%s)" % c)
 				# What is inked well inside it, under its point and off its sides.
@@ -304,6 +304,46 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 			check(box.position.x >= -CrystalSpike.WIDTH * 0.5 - 0.6 and box.end.x <= CrystalSpike.WIDTH * 0.5 + 0.6, "and no wider than it stabs (%s)" % box)
 			check(inked < 5.0 * CrystalSpike.HEIGHT * 0.5 * 0.15, "and it is empty: what is filled is what hurts (%.1f px inked)" % inked)
 			check_near(hot, CrystalSpike.HEIGHT * k, 0.6, "the light has climbed as far as the time has run")
+
+
+## Pass 867 (bible 12.292): the pass 866 grade saw the gold spikes cross the hero's legs, "like small fence
+## posts". A warning stands behind him, and in standing water the rest of it is over the water.
+func test_a_spike_to_come_stands_behind_the_hero_wet_or_dry() -> void:
+	for wet: bool in [false, true]:
+		var w := make_world({}, "vorrhallow/flooded_hall", Vector2(19 * 16 + 8, 28 * 16))
+		await frames(3)
+		if not wet:
+			GameState.set_flag(Tide.DRAIN_FLAG)
+		check(w.room.tide != null and w.room.tide.drained() != wet, "the hall is %s" % ("flooded" if wet else "dry"))
+		var p := w.player
+		var sp := CrystalSpike.new()
+		sp.marked = true
+		sp.delay = 60.0
+		w.room.add_child(sp)
+		sp.global_position = p.global_position
+		await frames(2)
+		var layer: TellLayer = sp.get_children().filter(func(c: Node) -> bool: return c is TellLayer)[0]
+		check(layer.z_index < p.z_index and not layer.z_as_relative, "it is drawn behind him (%d)" % layer.z_index)
+		check(layer.over.z_index > 1 and layer.over.z_index < Enemy.STRUCK_Z, "and the rest over the water, under a struck foe (%d)" % layer.over.z_index)
+		var whole := sp.warning().size()
+		check(whole > 0, "its warning is drawn")
+		var two := layer.split()
+		check(two[0].size() + two[1].size() == whole, "each part of it once")
+		var body := p.body_rect()
+		for part: Array in two[1]:
+			var r: Rect2 = part[0]
+			check(not body.intersects(Rect2(r.position + sp.global_position, r.size)), "nothing over the water crosses him (%s)" % r)
+		if not wet:
+			check(two[1].is_empty(), "with no water, all of it is behind")
+		# Clear of him, in water, all of it is bright.
+		sp.global_position.x += 60.0
+		two = layer.split()
+		check(two[1].size() == (whole if wet else 0), "away from him it is all %s" % ("over the water" if wet else "behind"))
+		# As it stabs, the spike is over him and its warning is gone.
+		sp._t = sp.delay + CrystalSpike.WARN + CrystalSpike.UP * 0.5
+		check(sp.warning().is_empty() and not sp.cells().is_empty() and sp.z_index > p.z_index, "the spike itself comes up in front")
+	var src := FileAccess.get_file_as_string("res://scripts/bosses/thane_vorrund.gd")
+	check(ThaneVorrund.LANDING_Z < 0 and src.contains("\n\tvar cv := _landing\n"), "the cracked king's spikes stand behind him too")
 
 
 ## Stillglass is what Vorrhallow and the Evercrown are made of, so no mark there wears its colors.

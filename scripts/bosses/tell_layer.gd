@@ -1,0 +1,56 @@
+class_name TellLayer
+extends Node2D
+## Draws the outline of a blow to come behind the hero and the foes, so it never crosses his legs
+## (pass 867, design bible 12.292). Standing water is drawn in front of them all and would dull the
+## gold and mirror it, so in a flooded room only what stands behind the hero's own figure is drawn there,
+## and the rest is drawn over the water. A child of whatever owns the blow, drawn in its space.
+
+## Over the tide (`Tide`, z 1), and under a struck foe (`Enemy.STRUCK_Z`, 3).
+const OVER_WATER_Z := 2
+## How far past the hero's body his cloak and boots reach: left and right, over his head, under his feet.
+const CLEAR := Vector3(7.0, 6.0, 2.0)
+
+## What is drawn now, as (rect, color), in the owner's space.
+var parts := Callable()
+## What is drawn over the water.
+var over: Node2D
+
+
+static func make(what: Callable) -> TellLayer:
+	var l := TellLayer.new()
+	l.parts = what
+	return l
+
+
+func _ready() -> void:
+	z_as_relative = false
+	z_index = TellMark.BEHIND
+	over = Node2D.new()
+	over.z_as_relative = false
+	over.z_index = OVER_WATER_Z
+	over.draw.connect(func() -> void: TellMark.paint(over, split()[1]))
+	add_child(over)
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+	over.queue_redraw()
+
+
+func _draw() -> void:
+	TellMark.paint(self, split()[0])
+
+
+## What is drawn behind the hero, and what over the water. Each part is in one of the two, once.
+func split() -> Array:
+	var all: Array = parts.call()
+	var room := get_parent().get_parent() as Room
+	if room == null or room.tide == null or room.tide.drained():
+		return [all, []]
+	var hero := get_tree().get_first_node_in_group("player") as Player
+	if hero == null:
+		return [[], all]
+	var box := hero.body_rect().grow_individual(CLEAR.x, CLEAR.y, CLEAR.x, CLEAR.z)
+	box.position -= global_position
+	var behind := all.filter(func(p: Array) -> bool: return box.intersects(p[0]))
+	return [behind, all.filter(func(p: Array) -> bool: return not box.intersects(p[0]))]
