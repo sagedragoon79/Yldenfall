@@ -116,8 +116,8 @@ const PATH_CHEST := 34.0
 const PATH_DASH := 7.0
 const PATH_GAP := 6.0
 const PATH_CLEAR := Vector2(44.0, 40.0)
-const PATH_AHEAD := Color(0.84, 0.62, 0.26, 0.85)
-const PATH_FLOWN := Color(1.0, 0.92, 0.57)
+const PATH_AHEAD := Color(TellMark.GOLD_WAITING, 0.85)
+const PATH_FLOWN := TellMark.GOLD_HOT
 const PATH_SEAM := Color(0.44, 0.26, 0.1, 0.7)
 const ARMOR := 0.5
 ## How strongly the stopped flood lights his edge (StillFlood, 12.252).
@@ -549,6 +549,8 @@ func _burst() -> void:
 	for i in spots.size():
 		var sp := CrystalSpike.new()
 		sp.delay = i * SPIKE_STEP
+		sp.marked = true
+		sp.told = tell(BURST_TELL)
 		room.add_child(sp)
 		sp.global_position = spots[i]
 
@@ -673,18 +675,17 @@ func _draw_burst_mark() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(BURST_TELL), 0.0, 1.0)
-	var c := CRYSTAL_LIGHT if telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
-	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
-	# Crystal breaks the floor at both ends, and a shard where each spike will stand.
-	for at: Vector2 in burst_spots():
-		TellMark.paint(cv, TellStuff.shard_parts(roundf(at.x - global_position.x), o.y, 9.0, 4.0, facing * 2.0, c, TellStuff.grown(k)))
-	TellStuff.end(cv, TellStuff.CRYSTAL, o.x, o.y, TellStuff.END_TALL, 1.0, c, k)
-	TellStuff.end(cv, TellStuff.CRYSTAL, o.x + m.size.x, o.y, TellStuff.END_TALL, -1.0, c, k)
+	TellMark.ground(cv, o.x, o.y, m.size.x, TellMark.gold(k), k)
+	# Every spike stands in outline where it will come, and the nearest lights first (12.291).
+	var spots := burst_spots()
+	for i in spots.size():
+		var parts := CrystalSpike.outline(spots[i].x, roundf(spots[i].x - global_position.x), CrystalSpike.burnt(state_time, 0.0, tell(BURST_TELL) + i * SPIKE_STEP))
+		for part: Array in parts:
+			cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, o.y), (part[0] as Rect2).size), part[1])
 
 
-## The mark of the slam to come: a line of crystal light on the ground with shards at each end
-## (`TellStuff`), exactly as wide as the slam. His outline over it says what comes down (`_draw_landing`).
+## The mark of the slam to come: a gold line on the ground with shards at each end (`TellStuff`), exactly as wide as the slam. His outline over it says what comes down (`_draw_landing`).
 func _draw_marks() -> void:
 	if state == "burst_tell":
 		_draw_burst_mark()
@@ -694,8 +695,7 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(LEAP_TELL), 0.0, 1.0) if state == "leap_tell" else 1.0
-	var hot := CRYSTAL_LIGHT if state == "leap" or telegraph_pulse() else CRYSTAL
-	var c := hot
+	var c := TellMark.gold(k)
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
 	TellStuff.dress(cv, TellStuff.CRYSTAL, o.x, o.y, m.size.x, c, k, state_time)

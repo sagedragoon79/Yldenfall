@@ -343,6 +343,34 @@ static func shard_parts(x: float, y: float, h: float, wide: float, lean: float, 
 	return out
 
 
+## The same shard before it comes, as an empty line in the tell's gold (bible 12.291): all of it from the
+## first frame, standing still, and brighter from its foot to its point as `k` of the time runs out.
+static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean: float, k: float) -> Array:
+	var seams: Array = []
+	var lines: Array = []
+	var rows := maxi(3, int(roundf(h / ART)))
+	var burnt := TellMark.gold(k)
+	for r in rows:
+		var s := float(r) / rows
+		var half := maxf(ART, snappedf(wide * 0.5 * minf(1.0, s * 1.5), ART))
+		var cx := snappedf(x + lean * (1.0 - s), ART)
+		var ry := y - (rows - r) * ART
+		var col := burnt if 1.0 - s <= k else TellMark.GOLD_WAITING
+		# Closed at its point, and a world pixel of line down each side.
+		if half <= ART * 2.0:
+			seams.append([Rect2(cx - half - ART, ry, half * 2.0 + ART * 2.0, ART), TellMark.SEAM_GOLD])
+			lines.append([Rect2(cx - half, ry, half * 2.0, ART), col])
+			continue
+		for side: float in [-1.0, 1.0]:
+			var edge := cx + side * half
+			seams.append([Rect2(minf(edge + side * ART, edge - side * ART * 3.0), ry, ART * 4.0, ART), TellMark.SEAM_GOLD])
+			lines.append([Rect2(minf(edge, edge - side * ART * 2.0), ry, ART * 2.0, ART), col])
+		# The ridge between its two faces, thin, down from the point.
+		if s < 0.8 and half >= ART * 5.0:
+			lines.append([Rect2(cx, ry, ART, ART), Color(col, 0.6)])
+	return seams + lines
+
+
 ## A thread from `a` to `b`, sagging `sag` at its middle, a dot of it at each half pixel.
 static func thread_parts(a: Vector2, b: Vector2, sag: float, col: Color) -> Array:
 	var out: Array = []

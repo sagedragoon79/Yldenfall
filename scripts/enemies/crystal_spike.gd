@@ -1,8 +1,8 @@
 class_name CrystalSpike
 extends Node2D
-## One spike of a Crystal Dwarf's eruption: the floor glows where it will burst
-## for WARN seconds, then a shard of stillglass stabs up for UP seconds and
-## sinks again. It hurts anything standing over it while it is up, so a jump
+## One spike of a Crystal Dwarf's eruption: its own outline stands in the tell's gold
+## where it will burst (bible 12.291), then a shard of stillglass stabs up for UP seconds
+## and sinks again. It hurts anything standing over it while it is up, so a jump
 ## clears it. Unparryable. The origin is on the floor.
 
 const WARN := 0.18
@@ -13,9 +13,6 @@ const DAMAGE := 12
 const LIGHT := Color("f0a0f0")
 const MID := Color("c050c8")
 const OUTLINE := Color("13101f")
-## A marked spike's sliver of light before it comes (pass 717).
-const MARK := Color("fff0ff")
-const MARK_HEIGHT := 6.0
 ## Each spike cracks up through the floor with a glassy ping (pass 246), so an
 ## eruption ticks along the floor toward you as the spikes rise.
 ## Two spikes that rise on the same frame (the Evil Heart's wave runs both ways)
@@ -25,9 +22,11 @@ const STAB_SOUND := "crystal_stab"
 static var _stab_frame := -1
 
 var delay := 0.0
-## Marked on the ground from the moment it is cast, before its own warning (the
-## Everbloom avatar's rain, pass 717), so a long line shows where it ends.
+## Marked from the moment it is cast, before its own warning (the Everbloom avatar's rain,
+## pass 717), so a long line shows where it ends.
 var marked := false
+## How long its caster has shown it already (s), so its light climbs on from where it was.
+var told := 0.0
 var _t := 0.0
 var _hit := false
 
@@ -76,29 +75,32 @@ func _draw() -> void:
 
 
 ## How far to the side its tip leans: a few px, its own, so a line of them is no comb.
+static func lean_at(at: float) -> float:
+	return snappedf((TellStuff.chance(int(at)) - 0.5) * 5.0, TellStuff.ART)
+
+
 func lean() -> float:
-	return snappedf((TellStuff.chance(int(global_position.x)) - 0.5) * 5.0, TellStuff.ART)
+	return lean_at(global_position.x)
+
+
+## How much of its warning has gone, `t` seconds after it was cast.
+static func burnt(t: float, told_for: float, wait: float) -> float:
+	return clampf((told_for + t) / (told_for + wait + WARN), 0.0, 1.0)
+
+
+## The outline of the spike that will stand at world x `at`, drawn at `x`, `k` of its warning gone.
+static func outline(at: float, x: float, k: float) -> Array:
+	return TellStuff.shard_outline_parts(x, 0.0, HEIGHT, WIDTH - 2.0, lean_at(at), k)
 
 
 ## What is drawn of it now, as (rect, colour): cut glass in whole art pixels, with no disc of
 ## light behind it (pass 857, bible 12.282).
 func cells() -> Array:
 	var w := WIDTH * 0.5
-	if _t < delay:
-		if not marked:
-			return []
-		# A sliver of pale light standing out of the ground where it will come,
-		# over a dark seam, so it reads on the Evercrown's own magenta floor.
-		var k := 0.5 + 0.5 * sin(_t * 18.0 + delay * 9.0)
-		var out: Array = [
-			[Rect2(-w - 1.0, -2.0, WIDTH + 2.0, 3.0), Color(OUTLINE, 0.85)],
-			[Rect2(-w, -1.0, WIDTH, 1.0), Color(MARK, 0.7 + 0.3 * k)]]
-		out.append_array(TellStuff.shard_parts(0.0, -1.0, MARK_HEIGHT + 2.0 * k, 4.0, 0.0, Color(MARK, 0.75 + 0.25 * k)))
-		return out
 	if _t < delay + WARN:
-		# The warning: the floor glows and cracks where it will burst.
-		var k := (_t - delay) / WARN
-		return [[Rect2(-w, -1.5, WIDTH, 1.5), Color(LIGHT, 0.4 + 0.5 * k)], [Rect2(-1.0, -3.0, 2.0, 3.0), Color(LIGHT, k)]]
+		if _t < delay and not marked:
+			return []
+		return outline(global_position.x, 0.0, burnt(_t, told, delay))
 	if rise() * HEIGHT <= 0.5:
 		return []
 	# It comes up whole out of the ground, with a smaller splinter at its foot.

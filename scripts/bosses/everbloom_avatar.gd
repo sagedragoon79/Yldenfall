@@ -396,7 +396,7 @@ func lunge_mark() -> Rect2:
 	return _lunge_bar if state in ["lunge_tell", "lunge"] else Rect2()
 
 
-## That mark: a bar of its own crystal light on a dark bed, shards standing where the
+## That mark: a bar of the tell's gold on a dark bed, shards standing where the
 ## point stops, and while it crouches splinters flying from the drawn-back blade
 ## out to that post, so the floor says how far the drive carries before it comes.
 func _draw_marks() -> void:
@@ -405,7 +405,7 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(LUNGE_TELL), 0.0, 1.0) if state == "lunge_tell" else 1.0
-	var c := CRYSTAL_LIGHT if state == "lunge" or telegraph_pulse() else CRYSTAL
+	var c := TellMark.gold(k)
 	var o := m.position - global_position
 	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
 	var post := o.x + m.size.x - 2.0 if facing > 0 else o.x + 1.0

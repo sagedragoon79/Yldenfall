@@ -366,7 +366,7 @@ func _measure_heavy() -> void:
 	_heavy_bar = Rect2(x0, g, HEAVY_REACH - HEAVY_NEAR, 4.0)
 
 
-## That mark: a bar of its blade's own crystal light with glass at each end, and while it
+## That mark: a bar of the tell's gold with its mirror's glass at each end, and while it
 ## gathers slivers from the blade down to the far end, so the bar says what comes
 ## along it (the king's landing, pass 732).
 func _draw_marks() -> void:
@@ -375,11 +375,10 @@ func _draw_marks() -> void:
 		return
 	var cv := _marks
 	var k := clampf(state_time / HEAVY_TELL, 0.0, 1.0) if state == "heavy_tell" else 1.0
-	var c := CRYSTAL_LIGHT if state == "heavy" or telegraph_pulse() else CRYSTAL
 	var o := m.position - global_position
-	TellMark.ground(cv, o.x, o.y, m.size.x, c, k)
+	TellMark.ground(cv, o.x, o.y, m.size.x, TellMark.gold(k), k)
 	# Silvered, so it is mirror glass and not the king's crystal.
-	var glass := c.lerp(Color("dfe8f4"), 0.65)
+	var glass := CRYSTAL_LIGHT.lerp(Color("dfe8f4"), 0.65)
 	TellStuff.dress(cv, TellStuff.MIRROR, o.x, o.y, m.size.x, glass, k, state_time)
 	if state != "heavy_tell":
 		return

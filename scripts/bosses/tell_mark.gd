@@ -31,6 +31,19 @@ const HOT := 0.55
 const FLARE: Array[Vector3] = [Vector3(0.3, 3.0, 1.0), Vector3(0.25, 3.0, 0.8), Vector3(0.25, 1.0, 0.6), Vector3(0.2, 1.0, 0.32)]
 
 
+## The one gold of what is about to hurt (bible 12.291): dull where the time has not run yet, the tell's
+## own where it has, and hotter as it runs out. `SEAM_GOLD` keys it off pale stone and lit water.
+const GOLD_WAITING := Color(0.84, 0.62, 0.26)
+const GOLD := Color(1.0, 0.82, 0.38)
+const GOLD_HOT := Color(1.0, 0.92, 0.57)
+const SEAM_GOLD := Color(0.1, 0.05, 0.08, 0.85)
+
+
+## The gold at `k` of the tell.
+static func gold(k: float) -> Color:
+	return GOLD.lerp(GOLD_HOT, clampf(k, 0.0, 1.0))
+
+
 ## The light a mark is drawn in at `k` of its tell (0 to 1): it comes up as the blow nears.
 static func strength(k: float) -> float:
 	return 0.7 + 0.3 * clampf(k, 0.0, 1.0)

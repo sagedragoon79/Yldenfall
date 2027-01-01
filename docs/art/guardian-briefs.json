@@ -730,7 +730,7 @@
       },
       {
         "name": "Leap slam",
-        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he coils into a deep crouch and hauls the axe back behind him at his hip, light growing on its blade, 0.6 s. From that first frame he also stands in see-through gold where he will land, axe and all, over a line of crystal light on the ground as wide as the slam, with shards at each end. Gold dashes trace the curve he will fly. They light from him to the figure, and the figure's edge lights from foot to axe, as the time runs out. All of it follows you while he gathers and holds still once he is in the air.",
+        "tell": "When you keep 150 px or more away, or stand on other ground than his own (the dais's top), he coils into a deep crouch and hauls the axe back behind him at his hip, light growing on its blade, 0.6 s. From that first frame he also stands where he will land, axe and all, a dark shadow of himself with a gold edge, over a gold line on the ground as wide as the slam, with shards at each end. Gold dashes trace the curve he will fly. They light from him to the figure, and the figure's edge lights from foot to axe, as the time runs out. All of it follows you while he gathers and holds still once he is in the air.",
         "effect": "A 0.7 s leap that lands on the marked ground where you stood, the dais's top as readily as the hall floor, a slam of 22 (unparryable) in a 72 px box, and shockwaves rolling each way along that ground at 170 px/s for 12.",
         "counter": "Step off the mark as he leaves the ground, and hop the shockwaves. There is no standing out of his reach: the dais's top is landed on too."
       },
@@ -754,7 +754,7 @@
       },
       {
         "name": "Crystal spike burst (phase 3)",
-        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a line of crystal light under a rising glow its whole 122 px length, a flare at each end, and a point of crystal where each spike will stand. The aim is set there, not when the axe lands.",
+        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a gold line under a rising glow its whole 122 px length, and every spike standing over it as an empty gold outline at its full height, lit from foot to point, the nearest first. The aim is set there, not when the axe lands.",
         "effect": "The axe driven into the floor: six crystal spikes burst out in a line toward you, 22 px and 0.08 s apart, 12 each, unparryable.",
         "counter": "Jump the line or dash through it, or cross behind him during the tell: he does not turn with you once the axe is down."
       },
@@ -1020,7 +1020,7 @@
       },
       {
         "name": "Lunge",
-        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2). The drive is measured as it crouches and the ground it will cover is marked from that first frame: a line of its own crystal light, under a rising glow, on the floor from its body's edge out to where the point stops, a flare standing at that far end, and sparks skimming the floor out to it.",
+        "tell": "It sinks into a crouch, blade back, 0.5 s (0.375 s in phase 2). The drive is measured as it crouches and the ground it will cover is marked from that first frame: a gold line, under a rising glow, on the floor from its body's edge out to where the point stops, a flare standing at that far end, and sparks skimming the floor out to it.",
         "effect": "A drive across the floor point first at 260 px/s, 18 damage, parryable. It carries 60 to 150 px: as far as it takes the point 20 px past where the hero stood when it crouched, and no further. It is not followed after that, so a hero who leaves mid-tell is driven at where he stood.",
         "counter": "Jump it as it drives, step past the post its mark stands at, or parry it. Standing still is never the answer at any range it lunges from. It drives and recovers low behind its point, so a jump straight up comes down on it for nothing."
       },

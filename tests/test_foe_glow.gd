@@ -197,3 +197,34 @@ func test_the_crystal_dwarf_stands_off_the_evercrown() -> void:
 	check(FoeLight.luma(Enemy.TELL_KEY * foe.self_modulate) < 0.12, "and his keyline is still near black")
 	var glass := CorruptionGrowth.glass_light(foe) * foe.self_modulate
 	check(glass.is_equal_approx(CorruptionGrowth.CYAN * Enemy.CORRUPT_CAST), "his glass is the same cyan as every foe's")
+
+
+## His spikes are told in gold, the nearest first, and keep their outlines until they stab (bible 12.291).
+func test_the_dwarfs_spikes_light_in_the_order_they_come() -> void:
+	var d := await _dwarf()
+	await frames(2)
+	if d.spike_spots().size() < 3:
+		d.facing = -d.facing
+	check(d.spike_spots().size() >= 3, "he has floor ahead of him for a line of them (%d)" % d.spike_spots().size())
+	d.set_state("windup")
+	await frames(6)
+	var lane := d.lane_cells()
+	check(not lane.is_empty(), "the lane is drawn")
+	for part: Array in lane:
+		var c: Color = part[1]
+		check(c == TellMark.SEAM_GOLD or (c.r > c.g and c.g > c.b + 0.2), "nothing in it is the hall's pink (%s)" % c)
+	var last := 2.0
+	for i in CrystalDwarf.SPIKES:
+		var k := CrystalSpike.burnt(0.3, 0.0, CrystalDwarf.WINDUP + i * CrystalDwarf.SPIKE_STEP)
+		check(k > 0.0 and k < last, "spike %d lights after the one before it (%.2f)" % [i, k])
+		last = k
+	while d.state == "windup":
+		await frames(1)
+	await frames(1)
+	var cast := d.get_parent().get_children().filter(func(n: Node) -> bool: return n is CrystalSpike)
+	check(cast.size() == d.spike_spots().size() and not cast.is_empty(), "the fist is down and the spikes are on their way (%d)" % cast.size())
+	for s: CrystalSpike in cast:
+		check(not s.cells().is_empty(), "each keeps its outline until it stabs")
+		var k := CrystalSpike.burnt(s._t, s.told, s.delay)
+		var was := CrystalSpike.burnt(CrystalDwarf.WINDUP, 0.0, CrystalDwarf.WINDUP + s.delay)
+		check(k >= was - 0.01 and k < was + 0.12, "and its light goes on from where it was (%.2f, %.2f)" % [was, k])
