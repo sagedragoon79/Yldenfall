@@ -410,14 +410,64 @@ func test_the_bursts_edge_is_closed_and_bright_from_the_first_frame() -> void:
 	var number := func(what: String) -> float: return src.get_slice("const float %s = " % what, 1).get_slice(";", 0).to_float()
 	check(number.call("RIM") >= 1.0, "the rim is at least two of the sprites' pixels thick from the first frame")
 	check(number.call("RIM_GROWS") > 0.0, "and thickens as the burst nears")
-	check(tell.contains("float edge = min(radius - r, ground - q.y);"), "it runs round the ball and along the ground")
+	check(tell.contains("float edge = min(radius * cos(half_span) - r * cos(angle - mid), ground - q.y);"), "it runs round the ball from corner to corner and along the ground")
+	# A straight face cuts inside the ball: never by more than the eye can tell (pass 864).
+	for reach: float in [EvilHeart.BURST_RADIUS, MeteorSeed.RADIUS]:
+		var faces := maxf(number.call("FACES_LEAST"), floorf(reach * number.call("FACES")))
+		var widest := (1.0 + src.get_slice("return (i + ", 1).get_slice(" * chance", 0).to_float()) / faces * TAU
+		var short := reach * (1.0 - cos(widest * 0.5))
+		check(faces >= 10.0 and short <= 3.0, "%d faces to a ball of %d px, %.1f px short of it at most" % [faces, reach, short])
 	# The rim is the last thing laid, opaque, and asks nothing but how near the edge a pixel is.
 	var rim := tell.get_slice("if (edge < rim) {", 1).get_slice("}", 0)
 	check(tell.count("if (edge < rim) {") == 1 and rim.contains(", 1.0);") and rim.contains("HOT") and rim.contains("BRIGHT"), "the rim is whole and in the two brightest tones")
-	check(tell.contains("\n\t\t\tif (edge < rim) {"), "with no gap in it at any point of the tell")
-	# The light inside starts well short of the edge and meets it as the shell goes off.
-	check(number.call("FILL_FROM") <= 0.5 and tell.contains("radius * mix(FILL_FROM, 1.0, k)"), "the light inside reaches the edge as it bursts")
+	check(tell.contains("\n\t\t\tif (edge > 0.0) {") and tell.contains("\n\t\t\t\tif (edge < rim) {"), "with no gap in it at any point of the tell")
 	check(fire.contains("float front = radius;"), "and the burst stands at that same edge from the frame that harms")
+
+
+## Pass 864 (design bible 12.289): the time left is how far the splinters have to go.
+func test_the_bursts_splinters_come_out_of_what_bursts_and_arrive_as_it_goes_off() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
+	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
+	check(tell.contains("float front = mix(body, radius, k);"), "they start at the body and are at the edge as the shell goes off")
+	check(tell.contains("splinter(p, from, front, foot)") and tell.contains("splinter(p, to, front, foot)"), "one to every corner")
+	var last := src.get_slice("const float LAST = ", 1).get_slice(";", 0).to_float()
+	check(last >= 0.7 and last <= 0.9 and tell.contains("bool last = k >= LAST;") and tell.contains("last ? HOT"), "and the last of the tell goes hot, once")
+	var s := await _world()
+	var w: World = s[0]
+	var h: EvilHeart = s[1]
+	await _at_burst(w, h, 140.0)
+	var b: CrystalBlast = _blasts(w.room)[0]
+	var mat := b.material as ShaderMaterial
+	check(is_equal_approx(mat.get_shader_parameter("body"), EvilHeart.BODY_ROUND), "the heart's start at its bulb")
+	check(EvilHeart.BODY_ROUND >= 26.0 and EvilHeart.BODY_ROUND <= EvilHeart.BURST_RADIUS * 0.6, "outside what hides them, with room left to run")
+	h.phase = 1
+
+
+func test_the_ground_splits_out_to_the_marks_ends_as_the_burst_comes() -> void:
+	# On the floor under it, and on a ledge off to one side.
+	for span: Vector2 in [Vector2(-60.0, 120.0), Vector2(20.0, 47.0)]:
+		var was := -1.0
+		for k: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			var cells := EvilHeart.crack_cells(span.x, 24.0, span.y, k)
+			var left := INF
+			var right := -INF
+			for c: Array in cells:
+				var r: Rect2 = c[0]
+				left = minf(left, r.position.x)
+				right = maxf(right, r.end.x)
+				if r.position.y < 24.0 - TellStuff.ART or r.end.y > 24.0 + 12.0:
+					check(false, "the split is in the ground at k %.2f: %s" % [k, r])
+			var wide := maxf(0.0, right - left)
+			check(wide > was, "it runs farther by k %.2f (%.1f px)" % [k, wide])
+			was = wide
+			if k == 0.0:
+				check(cells.is_empty(), "the ground is whole as the tell begins")
+			else:
+				check(left >= span.x - TellStuff.ART and right <= span.x + span.y + TellStuff.ART, "never past the mark")
+			if k == 1.0:
+				check(absf(left - span.x) <= 1.0 and absf(right - span.x - span.y) <= 1.0, "at both its ends as the burst comes")
+	var src := FileAccess.get_file_as_string("res://scripts/bosses/everbloom_heart.gd")
+	check(src.contains("\n\tTellMark.paint(self, crack_cells(o.x, o.y, burst_mark.size.x, k))"), "and it is drawn along the burst's own mark")
 
 
 func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:

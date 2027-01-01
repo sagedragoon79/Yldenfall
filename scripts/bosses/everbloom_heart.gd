@@ -59,6 +59,12 @@ const BURST_MARK_DROP := 240.0
 const BURST_MARK_TALL := 8.0
 ## How long the burst is seen (CrystalBlast). The harm is its first frame's.
 const BURST_FIRE := 0.3
+## How big round its bulb is as a root holds it: the burst's splinters come out of this (pass 864).
+const BODY_ROUND := 28.0
+## The ground splits from under it out to the mark's ends as the time runs out (pass 864): how deep
+## the split wanders, and how long a step of it is.
+const CRACK_DEEP := 6.0
+const CRACK_STEP := 3.0
 ## How much of the player's health a freed light gives back.
 const LIGHT_HEAL := 0.25
 const DRIFT := 40.0
@@ -268,7 +274,7 @@ func _think(delta: float) -> void:
 			if bursting() and not _burst_marked:
 				_burst_marked = true
 				burst_mark = burst_ground_mark()
-				_blast = CrystalBlast.make(BURST_RADIUS, HOLD - state_time, BURST_FIRE, floor_y() - global_position.y)
+				_blast = CrystalBlast.make(BURST_RADIUS, HOLD - state_time, BURST_FIRE, floor_y() - global_position.y, BODY_ROUND)
 				get_parent().add_child(_blast)
 				_blast.global_position = global_position
 			if state_time >= HOLD:
@@ -578,6 +584,37 @@ func _draw() -> void:
 		_draw_burst_mark()
 
 
+## The split in the ground at `k` of the tell, in whole art pixels: from the point of the mark
+## (`w` wide from `x`, on the surface at `y`) nearest the heart's middle, out to both ends. It is
+## at the ends as the burst comes, and never past them.
+static func crack_cells(x: float, y: float, w: float, k: float) -> Array:
+	var out: Array = []
+	var art := TellStuff.ART
+	var from := snappedf(clampf(0.0, x, x + w), art)
+	for side: float in [-1.0, 1.0]:
+		var whole := (from - x) if side < 0.0 else (x + w - from)
+		var gone := whole * clampf(k, 0.0, 1.0)
+		var at := 0.0
+		while at < gone:
+			# Down and up by turns, never the same depth twice running.
+			var i := int(at / CRACK_STEP)
+			var a := _crack_deep(i, side)
+			var b := _crack_deep(i + 1, side)
+			var deep := snappedf(lerpf(a, b, fmod(at, CRACK_STEP) / CRACK_STEP), art)
+			# It narrows to nothing at its point.
+			var open := clampf((gone - at) / 12.0, 0.0, 1.0)
+			var px := from + (at if side > 0.0 else -at - art)
+			out.append([Rect2(px, y + deep - art, art, art * 2.0 + snappedf(2.0 * open, art)), OUTLINE])
+			out.append([Rect2(px, y + deep, art, art + snappedf(open, art)), CRYSTAL.lerp(CRYSTAL_LIGHT, k)])
+			at += art
+	return out
+
+
+static func _crack_deep(i: int, side: float) -> float:
+	var n := absf(sin(float(i) * 12.9898 + side * 4.1)) * 0.6
+	return CRACK_DEEP * (n + (0.4 if i % 2 == 0 else 0.1))
+
+
 ## The ground the burst blasts: a line of the heart's own crystal light with a flare
 ## standing at each end, from the tell's first frame, brightening as the root lets go
 ## (drawn through `TellMark` since pass 760; a bar and posts in black boxes before).
@@ -586,6 +623,7 @@ func _draw_burst_mark() -> void:
 		return
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
+	TellMark.paint(self, crack_cells(o.x, o.y, burst_mark.size.x, k))
 	TellMark.ground(self, o.x, o.y, burst_mark.size.x, CRYSTAL, k)
 	for side: float in [1.0, -1.0]:
 		TellStuff.end(self, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, CRYSTAL, k)

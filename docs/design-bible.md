@@ -1528,7 +1528,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     of its life cut away frees one of the springs' stolen lights (`HeartLight`, three withered buds hung from the vault): the
     bud opens and the light pours down to the floor (12.282), the player regains a quarter of their health, and the
     roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), its
-    shell filling with light (12.284) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
+    shell that splinters of glass drive out to (12.284, 12.289) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
     stopping time while it is bound is time to cut. Beaten, it dies for good ("The Heart of the Bloom Dies",
     `boss:everbloom`, 1 skill point) and every light goes home. Deviation: the bible had each strike restore a
     spring; as built it is each third, so the restoration lands as a beat rather than a trickle. The ending and
@@ -5718,7 +5718,7 @@ The rule: a hit is told apart from what it hits, and it says what that was made 
 
 Judged by eye at 1x and 2x in the hit frames of all seven zones that have one, and on a slug, a crystal dwarf and a sap spitter (`shots/pass-858-hit-materials.png`). `tests/test_hit_stuff.gd`.
 
-### 12.284 A blast shows its whole edge from the first frame (pass 859)
+### 12.284 A blast shows its whole edge from the first frame (pass 859) (the edge is cut in faces and the time is told by splinters since pass 864, 12.289)
 
 The pass 858 grade: the Heart's burst has a danger radius that is "too faint", and the pale glass along the floor competes with it. The shell of 12.282 froze over in patches, so for most of the tell only a few splinters stood at the edge, and the brightest thing on screen was the ground mark's teeth. When it burst, the front jumped back to 70% of its reach on the very frame that harms, which hit-stop holds.
 
@@ -5799,6 +5799,23 @@ The rule: a mark for a thing that moves shows that thing, standing still, where 
 - **Not changed.** Height, run, damage, reach and timing.
 
 Judged by eye at 1x and 2x (`shots/pass-863-warden-outlines.png`). `tests/test_warden_arena.gd`, the five tests from `test_the_waves_warning_is_the_waves_own_outline` on.
+
+### 12.289 What is about to burst breaks outward (pass 864)
+
+The pass 863 grade: the Heart's ring "could pass for a shield" on it, and nothing shows how soon it fires. The edge of 12.284 was a smooth, closed circle round a glowing middle, which is what a ward looks like in most games. The light that told the time rose as a soft-edged ring of its own, and for the first half of the tell the Heart's body hid most of it.
+
+- **The edge is cut glass** (`shaders/crystal_blast.gdshader`): straight faces of unequal length between corners that stand on the edge of the blast, closed and bright from the first frame. A face cuts inside the true ball by under 3 px, so nothing harmless is ever lit.
+- **The time left is how far the splinters have to go.** Long two-toned splinters drive out of the body to every corner, and one between. They start at the bulb (`EvilHeart.BODY_ROUND`), so they show early, and arrive as it goes off. The glass behind them is lit, and ahead of them it is clear.
+- **The last fifth goes hot**, once (`LAST`): edge, splinters and glass step to the brightest tones together. It never flickers.
+- **The ground splits** (`EvilHeart.crack_cells`) from under the Heart along the burst's own mark, and reaches both its ends as the burst comes.
+- **A crystal seed wears the same shell**, its splinters growing from the shard.
+
+The rule: a blast's warning points outward. A smooth closed ring is for what protects.
+
+- **Tried and left.** Ten faces to the Heart's ball: one of them cut 5 px inside the blast.
+- **Not changed.** Damage, reach, tell and timing. The Heart's body waits for Sean's pick of the core's base (12.277).
+
+Judged by eye at 1x and 2x, through the tell, on the Heart and on a seed (`shots/pass-864-burst-clock.png`, before on top). `tests/test_heart_arena.gd`.
 
 ## 13. Asset Production Plan
 

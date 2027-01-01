@@ -7,11 +7,15 @@ render_mode unshaded;
 const float ART = 0.5;
 // How thick its edge is as a tell begins, and how much it thickens as it nears.
 const float RIM = 1.0;
-const float RIM_GROWS = 1.0;
-// How much deeper its deepest facet is than its shallowest.
-const float FACET = 1.6;
-// The share of the way out its light stands as the tell begins.
-const float FILL_FROM = 0.4;
+const float RIM_GROWS = 0.5;
+// Its edge is cut glass, straight from corner to corner: this many faces to a px of reach, and
+// never under FACES_LEAST. Every corner stands on the edge of what it harms (pass 864).
+const float FACES = 0.25;
+const float FACES_LEAST = 10.0;
+// How wide a splinter is at its foot, as a share of the reach.
+const float SPLINTER = 0.15;
+// The last of the tell, when every splinter has all but arrived and the shell goes hot.
+const float LAST = 0.8;
 
 uniform float radius = 56.0;
 // How far through the tell, 0 to 1.
@@ -20,6 +24,8 @@ uniform float k = 0.0;
 uniform float burn = -1.0;
 // Where the ground cuts it off, down from the middle.
 uniform float ground = 10000.0;
+// How big what bursts is: its splinters come out of it, so all of the tell is seen.
+uniform float body = 0.0;
 uniform float clock = 0.0;
 
 const vec3 NIGHT = vec3(0.169, 0.322, 0.471);   // sky-2
@@ -48,6 +54,19 @@ float around(float turn, float n, float salt) {
 	return mix(chance(mod(i, n) + salt), chance(mod(i + 1.0, n) + salt), f * f * (3.0 - 2.0 * f));
 }
 
+// Where corner `i` of `n` stands, as an angle: no two faces are as long as each other.
+float corner(float i, float n) {
+	return (i + 0.3 * chance(mod(i, n) + 9.0)) / n * TAU;
+}
+
+// How far inside a splinter's side a point is, for one that grows from the middle along `a` to `tip`.
+// The second value is which of its two faces the point is on.
+vec2 splinter(vec2 q, float a, float tip, float foot) {
+	vec2 way = vec2(cos(a), sin(a));
+	float side = q.x * way.y - q.y * way.x;
+	return vec2(foot * (1.0 - dot(q, way) / tip) - abs(side), side);
+}
+
 void lay(inout vec4 to, vec3 c, float a) {
 	if (a > to.a) {
 		to = vec4(c, a);
@@ -68,28 +87,52 @@ void fragment() {
 		float id = mod(floor(tooth), n);
 		float across = abs(fract(tooth) - 0.5) * 2.0;
 		if (burn < 0.0) {
+			// Which of its faces this is, from corner to corner.
+			float n_faces = max(FACES_LEAST, floor(radius * FACES));
+			float angle = turn * TAU;
+			float i = floor(turn * n_faces);
+			if (angle < corner(i, n_faces)) {
+				i -= 1.0;
+			}
+			float from = corner(i, n_faces);
+			float to = corner(i + 1.0, n_faces);
+			vec2 p = vec2(cos(angle), sin(angle)) * r;
+			float half_span = (to - from) * 0.5;
+			float mid = from + half_span;
 			// How far it will reach, closed and bright from the first frame to the last, along the
 			// ground too, on a dark seam so nothing behind swallows it.
-			float edge = min(radius - r, ground - q.y);
-			// It is cut glass: whole at its outer side, and its facets differ in depth on the inner one.
-			float facet = floor(turn * floor(radius * 0.4));
-			float rim = RIM + RIM_GROWS * k + (r > radius - 6.0 ? FACET * chance(facet + 9.0) : 0.0);
-			// Light wells up from the middle to meet it: when it is full, it goes off.
-			float front = radius * mix(FILL_FROM, 1.0, k);
-			// Glass at the front of it, in splinters that point the way it is going.
-			float tall = radius * 0.13 * chance(id + 60.0) * (1.0 - k * 0.5);
-			if (r < front) {
-				float s = r / front;
-				lay(c, MID, 0.14 + 0.12 * k + floor(s * s * 3.0 + dither) * 0.05);
+			float edge = min(radius * cos(half_span) - r * cos(angle - mid), ground - q.y);
+			float rim = RIM + RIM_GROWS * k;
+			bool last = k >= LAST;
+			// Splinters drive out of it to every corner, and one between: they arrive as it goes off.
+			float front = mix(body, radius, k);
+			float foot = radius * SPLINTER;
+			vec2 best = splinter(p, from, front, foot);
+			vec2 other = splinter(p, to, front, foot);
+			if (other.x > best.x) {
+				best = other;
 			}
-			if (r < front + tall * (1.0 - across) && r > front - 1.0) {
-				lay(c, fract(tooth) < 0.5 ? PALE : MID, 0.55 + 0.3 * k);
+			other = splinter(p, mid, mix(body, radius * cos(half_span), k) * mix(0.9, 1.0, k), foot * 0.8);
+			if (other.x > best.x) {
+				best = other;
 			}
-			if (edge < rim + 1.0) {
-				lay(c, NIGHT, 0.9);
-			}
-			if (edge < rim) {
-				c = vec4(k > 0.7 || edge < RIM ? HOT : (chance(facet + 70.0) > 0.4 ? BRIGHT : PALE), 1.0);
+			if (edge > 0.0) {
+				// The glass they have broken through is lit, and no more than that.
+				if (r < front) {
+					lay(c, MID, 0.12 + 0.16 * k + (last ? 0.12 : 0.0));
+				}
+				if (best.x > -1.0) {
+					lay(c, NIGHT, 0.9);
+				}
+				if (best.x > 0.0) {
+					c = vec4(best.y > 0.0 ? (last ? HOT : BRIGHT) : (last ? PALE : MID), 1.0);
+				}
+				if (edge < rim + 1.0) {
+					lay(c, NIGHT, 0.9);
+				}
+				if (edge < rim) {
+					c = vec4(last ? HOT : (chance(mod(i, n_faces) + 70.0) > 0.5 ? BRIGHT : PALE), 1.0);
+				}
 			}
 		} else {
 			// The burst: the full shell goes hard and tears open from the inside. It stands at the
