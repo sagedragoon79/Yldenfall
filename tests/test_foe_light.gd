@@ -139,7 +139,8 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 		if lit_up > 0:
 			check(gain_s / lit_up > 0.08, "%s: the accent is more saturated than the room's light leaves it (%.2f)" % [id, gain_s / lit_up])
 			# A foe lit on its own sheet (12.226) has less left to lift.
-			check(gain_v / lit_up > (0.04 if FoeLight.OWN_LIGHT.has(id) else 0.08), "%s: and lighter (%.2f)" % [id, gain_v / lit_up])
+			# Nor has Thane Vorrund, whose accent is the ends of his glass, painted light (12.293).
+			check(gain_v / lit_up > (0.04 if FoeLight.OWN_LIGHT.has(id) or id == "thane_vorrund" else 0.08), "%s: and lighter (%.2f)" % [id, gain_v / lit_up])
 			check(hue_drift < 0.03, "%s: in the hue it was painted" % id)
 		# What is not the accent is as it was (on the foe's key, 12.149): the
 		# outline, the white, a grey.
@@ -150,7 +151,16 @@ func test_each_foe_keeps_one_colour_of_its_own() -> void:
 		for c: Color in tones:
 			# (A painted guardian has the room's light cast on it as well, 12.217.)
 			var by := FoeLight.cast_for("tower", id)
-			check(FoeLight.lit(c, "tower", id).is_equal_approx(FoeLight.lit(FoeLight.keyed(c, id), "tower") * by), "%s: %s is lit as before" % [id, c.to_html(false)])
+			var k := FoeLight.keyed(c, id)
+			var was := FoeLight.lit(k, "tower")
+			# (One with a share of the sink, 12.240, keeps its darks that much nearer its own paint.)
+			var sinks := FoeLight.sink_share(id)
+			if sinks < 1.0:
+				var g := FoeLight.luma(k)
+				var sunk := (FoeLight.deep_for("tower") - k.lerp(Color(g, g, g), FoeLight.MUTE)) * FoeLight.sink_at(g)
+				was -= sunk * (1.0 - sinks) * (1.0 + FoeLight.FILL_GAIN * FoeLight.fill_at(g))
+			was = Color(was.r * by.r, was.g * by.g, was.b * by.b)
+			check(FoeLight.lit(c, "tower", id).is_equal_approx(was), "%s: %s is lit as before" % [id, c.to_html(false)])
 		var mat := FoeLight.material_for("tower", id)
 		check(mat != FoeLight.material_for("tower"), "%s has a material of its own" % id)
 		check(mat == FoeLight.material_for("tower", id), "%s: one per foe and zone" % id)

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import thane_steps
 import warden_steps
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -175,8 +176,10 @@ ENEMY_SHEETS["clockwork_alpha"] = {f"{c}.png": "bosses/clockwork_alpha/clips/" +
     "front", "turn", "idle", "trot", "crouch", "spring", "land", "brace", "run", "dazed", "howl", "thrown", "spent", "key")}
 NO_SLAB_CLEANING |= {"clockwork_alpha"}
 # What a sheet's frames are painted with as they are packed: paint(image, (clip, frame number)).
-# His breastplate is set a step back from his arms (design bible 12.230).
-PAINT = {"drowned_warden": warden_steps.stepped}
+# The Warden's breastplate is set a step back from his arms (design bible 12.230), and both kings stand
+# on one set of value steps (12.293).
+PAINT = {"drowned_warden": warden_steps.stepped, "thane_vorrund": thane_steps.stepped,
+         "thane_vorrund_cracked": thane_steps.stepped}
 
 # The 128 px hero (one body, design bible 5.6 and 12.1): body-only clips with empty hands, made with
 # skeleton-v3 on the neutral PixelLab state (3a665ec6), 176 px frames. The game draws the sword and

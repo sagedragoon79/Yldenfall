@@ -2,7 +2,7 @@ extends TestSuite
 ## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
 ## gale under Skyrend is wind, not a box.
 
-const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar", "bark_captain": "boughs", "clockwork_alpha": "vorrhallow"}
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar", "bark_captain": "boughs", "thane_vorrund": "vorrhallow", "clockwork_alpha": "vorrhallow"}
 const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
@@ -35,6 +35,42 @@ func test_the_room_lights_the_painted_guardians() -> void:
 	var rose := FoeLight.lit(Color("d0508a"), "boughs", "snapcrown")
 	check(rose.r > rose.g * 1.25, "and the bloom is still rose (%s)" % rose)
 	check(FoeLight.cast_for("spires", "storm_harpy") == Color.WHITE, "no other foe is touched")
+
+
+## Thane Vorrund in his hall, in both looks (bible 12.293): his head is the light mass, his robe sits
+## well under it, his glass is the darkest, and only the ends of the glass burn.
+func test_the_king_is_three_masses_in_his_hall() -> void:
+	var robes: Array[float] = []
+	for sheet: String in [ThaneVorrund.SHEET, ThaneVorrund.CRACKED_SHEET]:
+		var img := (load("res://assets/sprites/%s.png" % sheet) as Texture2D).get_image()
+		var head: Array[float] = []
+		var robe: Array[float] = []
+		var glass: Array[float] = []
+		var burns := 0
+		for y in range(0, img.get_height(), 3):
+			for x in range(0, img.get_width(), 3):
+				var c := img.get_pixel(x, y)
+				if c.a < 0.8:
+					continue
+				var hue := c.h * 360.0
+				var seen := FoeLight.luma(FoeLight.lit(c, "vorrhallow", "thane_vorrund"))
+				if c.s < 0.15 and c.v > 0.6:
+					head.append(seen)
+				elif hue > 160.0 and hue < 225.0 and c.s > 0.35 and c.v > 0.12:
+					robe.append(seen)
+				elif hue > 283.0 and hue < 325.0 and c.s > 0.36:
+					glass.append(seen)
+					burns += 1 if FoeLight.accent_at(c, "thane_vorrund") > 0.5 else 0
+		head.sort()
+		robe.sort()
+		glass.sort()
+		var tones := Vector3(head[head.size() / 2], robe[robe.size() / 2], glass[glass.size() / 2])
+		check(tones.x > tones.y * 3.0, "%s: his head is three times as light as his robe (%s)" % [sheet, tones])
+		check(tones.z < tones.y + 0.02, "%s: and his glass is no lighter than his robe (%s)" % [sheet, tones])
+		var share := float(burns) / glass.size()
+		check(share > 0.04 and share < 0.25, "%s: the ends of his glass burn, and not the rest (%.2f)" % [sheet, share])
+		robes.append(tones.y)
+	check_near(robes[0], robes[1], 0.05, "one set of steps for both")
 
 
 ## A guardian's inner lines are the deep tones of its own paint; ink is kept for the contour.

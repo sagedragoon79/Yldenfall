@@ -3430,6 +3430,30 @@ def test_the_shipped_landing_of_the_thane_is_fresh():
     assert shipped.tobytes() == leap_ghost.sheet().tobytes(), f"{leap_ghost.OUT} is stale: run leap_ghost.py"
 
 
+def test_both_thanes_stand_on_one_set_of_steps():
+    """Thane Vorrund's packed strips are thane_steps.py's (bible 12.293), every pixel he was painted with is still
+    there, and magenta burns in his eye and at the ends of his glass alone."""
+    from PIL import Image
+    import thane_clips
+    import thane_steps
+    strips = Path("art/pixellab/sheets")
+    for sheet, clip, n in (("thane_vorrund", "walk", 3), ("thane_vorrund_cracked", "c_walk", 3)):
+        raw = Image.open(thane_clips.CLIPS / clip / f"{n:02d}.png").convert("RGBA")
+        made = np.array(thane_steps.stepped(raw, (clip, n)))
+        was = np.array(raw)
+        assert (was[..., 3] == made[..., 3]).all(), f"{clip}: a pixel was added or lost"
+        solid, shards, cracks, _, head, _, _ = thane_steps.masses(was)
+        h, s, v = thane_steps.to_hsv(made[..., :3] / 255.0)
+        loud = solid & (h > 283) & (h < 342) & (s > 0.6) & (v > 0.5)
+        far = thane_steps.reach(solid, shards)
+        assert loud[shards].sum() > 100, f"{clip}: no end of his glass burns"
+        assert not (loud & shards & (far <= thane_steps.TIP[0])).any(), f"{clip}: his glass burns at its root"
+        face = loud & ~shards & thane_steps.grow(head, 2)
+        assert 3 <= face.sum() <= 40, f"{clip}: {face.sum()} px of magenta in his face, where his eye is"
+        strip = np.array(Image.open(strips / sheet / f"{clip}.png").convert("RGBA"))[:, n * 256:n * 256 + 256]
+        assert (made[made[..., 3] > 0] == strip[made[..., 3] > 0]).all(), f"{sheet} is stale: run pixellab_sheets.py"
+
+
 def test_the_shipped_platform_supports_are_fresh():
     """What the platforms stand on (bible 12.253) is what its script makes, with no key left on it, and dark under the deck."""
     import json
