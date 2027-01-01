@@ -7,8 +7,13 @@ extends Node2D
 
 ## Over the tide (`Tide`, z 1), and under a struck foe (`Enemy.STRUCK_Z`, 3).
 const OVER_WATER_Z := 2
-## How far past the hero's body his cloak and boots reach: left and right, over his head, under his feet.
-const CLEAR := Vector3(7.0, 6.0, 2.0)
+## How far past the hero's body his figure reaches: at rest, and with his cloak out behind him and his
+## shield before him as he guards or moves. His hair is over him and his boots under him.
+const REST := 7.0
+const BACK := 21.0
+const FRONT := 15.0
+const OVER := 6.0
+const UNDER := 2.0
 
 ## What is drawn now, as (rect, color), in the owner's space.
 var parts := Callable()
@@ -50,7 +55,16 @@ func split() -> Array:
 	var hero := get_tree().get_first_node_in_group("player") as Player
 	if hero == null:
 		return [[], all]
-	var box := hero.body_rect().grow_individual(CLEAR.x, CLEAR.y, CLEAR.x, CLEAR.z)
+	var box := figure(hero)
 	box.position -= global_position
 	var behind := all.filter(func(p: Array) -> bool: return box.intersects(p[0]))
 	return [behind, all.filter(func(p: Array) -> bool: return not box.intersects(p[0]))]
+
+
+## The box the hero's drawn figure stands in now.
+static func figure(hero: Player) -> Rect2:
+	var out := hero.is_blocking or absf(hero.velocity.x) > 10.0
+	var back := BACK if out else REST
+	var front := FRONT if out else REST
+	var right := hero.facing > 0
+	return hero.body_rect().grow_individual(back if right else front, OVER, front if right else back, UNDER)

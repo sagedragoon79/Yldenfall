@@ -335,6 +335,16 @@ func test_a_spike_to_come_stands_behind_the_hero_wet_or_dry() -> void:
 			check(not body.intersects(Rect2(r.position + sp.global_position, r.size)), "nothing over the water crosses him (%s)" % r)
 		if not wet:
 			check(two[1].is_empty(), "with no water, all of it is behind")
+		# His cloak and shield reach past his body as he moves or guards.
+		var still := TellLayer.figure(p)
+		p.velocity.x = 90.0 * p.facing
+		var moving := TellLayer.figure(p)
+		p.velocity.x = 0.0
+		var cloak := (still.position.x - moving.position.x) if p.facing > 0 else (moving.end.x - still.end.x)
+		check(moving.encloses(still) and cloak >= 12.0, "the gap follows his cloak out behind him (%.0f px)" % cloak)
+		p.is_blocking = true
+		check(TellLayer.figure(p) == moving, "and his shield before him")
+		p.is_blocking = false
 		# Clear of him, in water, all of it is bright.
 		sp.global_position.x += 60.0
 		two = layer.split()

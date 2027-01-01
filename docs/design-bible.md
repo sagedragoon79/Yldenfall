@@ -5865,7 +5865,7 @@ The pass 866 grade: the Heart's burst was "told and struck in the same pale cyan
 - **The Heart's burst is told in gold** (`shaders/crystal_blast.gdshader`): the same cut shell at the edge of the blast (12.284, 12.289), dull at first, with bright gold climbing it from the ground to its crown. Its splinters are empty outlines, and inside it is a low dark with no light. The burst itself keeps the pale glass, so glass means that it hurts now. A crystal seed wears the same shell.
 - **The ground it blasts** is the same gold: the line, the split, and the low shards at its ends. So are the splinters that fall from its eye as it gathers its wave.
 - **An outline stands behind the hero** (`TellMark.BEHIND`), with the foes and the blow's own spikes in front of it.
-- **Standing water dulls what is behind it and mirrors it.** In a flooded room only what stands behind the hero's figure is drawn there, and the rest is drawn over the water (`TellLayer`).
+- **Standing water dulls what is behind it and mirrors it.** In a flooded room only what stands behind the hero's figure is drawn there, and the rest is drawn over the water (`TellLayer`). The gap is as wide as his figure: narrow at rest, and out to his cloak and shield as he guards or moves.
 - **A spike to come has two faces in shadow** (`TellMark.SHADE`, `SHADE_FAR`), the far one deeper, as the shard is lit. It reads as one shape, and not as posts.
 
 The rule adds two lines to 12.291: the color of the blow is kept for the blow, and nothing that warns crosses the hero.

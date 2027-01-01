@@ -14,7 +14,7 @@
 ## Fix
 
 - **The warning is empty and gold, and the strike is filled and glass.** Bright gold climbs the shell from the ground to its crown as the time runs out.
-- **Spike outlines stand behind the hero.** In the Flooded Hall, only the part behind him is under the water, and the rest is drawn over it (`TellLayer`).
+- **Spike outlines stand behind the hero.** In the Flooded Hall, only the part behind him is under the water, and the rest is drawn over it (`TellLayer`). The gap follows his pose: the independent grader saw the outlines cross his cloak and shield as he guarded, so it widens as he guards or moves.
 - **Each outline has two faces in shadow**, so it reads as one crystal.
 
 Damage, reach, tells, and timing are the same. Before (top) and after: `shots/pass-867-gold-burst.png`.
