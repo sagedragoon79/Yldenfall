@@ -5140,7 +5140,7 @@ The rule: a ledge in the air belongs to something. Before you add a platform, sa
 
 Judged by eye at 1x and 3x beside the frame from before (`shots/pass-832-sky-steps.png`), and at 1x in the Fallen Bridge, Carillon and the Broken Shrine. `test_the_sky_steps_hang_round_one_great_ruin` and `test_the_great_belfrys_fire_burns_and_can_be_held` (`tests/test_rooms.gd`), `test_thorn_a_cliffs_bramble_is_uneven` and `test_thorn_a_pod_is_baked` (`tests/test_thorn_bulb.gd`), and `test_the_shipped_belfry_and_towers_are_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.252 The Hall of Still Water stands round the flood it stopped (pass 833) (the arcades are gone since pass 846, 12.269)
+### 12.252 The Hall of Still Water stands round the flood it stopped (pass 833) (the arcades are gone since pass 846, 12.269; it is hushed while he fights since pass 872, 12.297)
 
 The pass 832 grade named Thane Vorrund's leap tell the weakest frame, for his hall more than the tell: an empty navy field, "a backdrop of flat cones", a slab of ceiling over a fifth of the picture, and no light on him. The hall was 60x23 in a view of 60x34, and the Throne Hall had no throne.
 
@@ -5817,7 +5817,7 @@ The rule: a blast's warning points outward. A smooth closed ring is for what pro
 
 Judged by eye at 1x and 2x, through the tell, on the Heart and on a seed (`shots/pass-864-burst-clock.png`, before on top). `tests/test_heart_arena.gd`.
 
-### 12.290 A leap shows who comes down, where, and by which way (pass 865) (he is a shadow with a gold edge since pass 866, 12.291)
+### 12.290 A leap shows who comes down, where, and by which way (pass 865) (he is a shadow with a gold edge since pass 866, 12.291, and drawn in a few strokes since pass 872, 12.297)
 
 The pass 862, 863 and 864 grades: Thane Vorrund's leap tell "reads as an axe blow plus pale shards on the ledge, and not which comes first". Three things said so. He stood bent with the axe held high, which is the chop's picture. The rear every wind-up has (12.109) drew him taller as he sank. The splinters flew almost flat, at the height of his chest, when the leap goes 73 px over that line.
 
@@ -5940,6 +5940,24 @@ The rule: the farther a plane, the narrower its range of value. Its detail is fi
 - **Not done here.** The far mist and its square pillars are still laid in 2 px blocks. So are the ridges of the Sunken Spring and the Storm Spires, and the Evercrown's stamens are coarser than the rest of its flower. No layout, foe, tell or number changed.
 
 Judged by eye at 1x beside the frames from before (`shots/pass-871-finer-kings.png`), and in six of the zone's rooms. In `tools/art/test_tilegen.py`: `test_vorrhallows_backdrop_is_at_the_canvass_own_grain`, `test_vorrhallows_planes_narrow_as_they_recede`, `test_vorrhallows_glass_comes_to_a_point` and `test_the_shipped_vorrhallow_backdrops_are_fresh`.
+
+
+### 12.297 The hall goes quiet when he gets up, and he lands as one clean shape (pass 872)
+
+The pass 871 grade, third and fourth: the stopped flood is "the highest contrast" in both of Thane Vorrund's tells, and his landing figure is "a jagged scribble" over the throne and the hero.
+
+- **The window is hushed while he fights** (`StillFlood.hush`, `HUSHED`). Its stone, its water and the light it throws sink by about a third over 1.2 s as he gets up, and stay there. A hero who walks in still sees it whole, and so does one who comes back when it is dry.
+- **Its splash is dark** (`SPLASH` and `FOAM_LIGHT` in `tools/art/still_flood.py`). The water loses value from the middle of the fall down to half at the sill, with its strands kept. White foam no longer stands behind the marks on the floor.
+- **The landing king is drawn, not cut** (`tools/art/leap_ghost.py`): a few long strokes laid over the frame of his leap, for his cape, crown, beard and axe. His edge has no teeth but his crown and, once he is cracked, his glass. Inside he is flat: one dim gold shade, and a step over it for what is pale on him, his axe and his beard.
+- **The line on the ground is the strongest part.** His outline burns to the tell's gold and no further (`GOLD`), and only the ground's line and the curve he flies reach the hottest step.
+
+The rule: a landmark gives up its light to the fight before it. A figure that warns is drawn in as few strokes as still say who it is.
+
+- **Tried and left.** The splash held under one value: its strands went, and it was a slab with a hard top edge. One flat tone inside him, without the beard: he could have been anyone in a crown.
+- **Not changed.** Damage, reach, tells and timing, and the light on the king's own edge (12.252).
+
+Judged by eye at 1x and 2x, on the floor and the dais, in both phases (`shots/pass-872-quiet-hall.png`, before on the left). `tests/test_vorrund_arena.gd`: `test_the_window_is_hushed_while_he_fights`. `tools/art/test_tilegen.py`: `test_the_landing_thane_is_one_clean_shape` and `test_the_stopped_floods_splash_is_dark`.
+
 
 ## 13. Asset Production Plan
 

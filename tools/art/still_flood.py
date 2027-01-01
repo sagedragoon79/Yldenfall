@@ -32,6 +32,9 @@ LIP = (152, 298)                  # where the torrent comes over the rail
 POST_FROM = (330, 428)            # the rows of a post that are laid again under the splash
 WINDOW_DIM = 0.78                 # the wall stands behind the fight: its stone and its water are held down
 WATER_DIM = 0.80
+# Its splash is foam with little light on it: from this row to this one the water sinks to this share of its value
+# (12.297), or its white tips stand behind the king's feet and every mark on the floor.
+SPLASH, FOAM_LIGHT = (380, 520), (1.0, 0.52)
 BEHIND = np.array([0.7, 1.0, 1.15])  # the dark water past the window: blue, a step over black
 UNLIT = 0.5
 THRONE_DIM = 0.86                 # so is the throne, which he stands before when he is warded
@@ -97,7 +100,8 @@ def window():
     pic = laid(solid, dry[solid] * WINDOW_DIM, STONE)
     pic[weed & solid] = laid(weed & solid, dry[weed & solid] * WINDOW_DIM, WEED)[weed & solid]
     pic[behind & solid] = laid(behind & solid, dry[behind & solid] * BEHIND, WEED)[behind & solid]
-    return parted(solid, pic, laid(water & solid, rgb[water & solid] * WATER_DIM, WATER))
+    wet = rgb * np.interp(np.arange(len(rgb)), SPLASH, FOAM_LIGHT)[:, None, None]
+    return parted(solid, pic, laid(water & solid, wet[water & solid] * WATER_DIM, WATER))
 
 
 def throne():

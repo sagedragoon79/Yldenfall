@@ -158,6 +158,8 @@ var _leap_end := Vector2.INF
 var _leap_ground := 0.0
 var _marks: Node2D
 var _landing: Node2D
+## The window he fights before, if his hall has one (12.252). It is hushed from when he gets up (12.297).
+var _flood: StillFlood
 
 
 ## The Shade Knight of his guard now in the hall, if any, and how many he has called.
@@ -184,6 +186,8 @@ func set_state(s: String) -> void:
 	super.set_state(s)
 	if s != was:
 		_after = was
+	if _flood != null:
+		_flood.fought = s != "dormant"
 	if s == "fallen" and was != "fallen":
 		set_body_size(LYING)
 	elif was == "fallen" and s != "fallen":
@@ -211,10 +215,11 @@ func _ready() -> void:
 ## toward the window, and along his crown and shoulders. His material is his own, so nothing
 ## else of the zone takes it.
 func _stand_in_the_flood() -> void:
-	if _rest_material == null:
-		return
 	for c in get_parent().get_children():
 		if c is StillFlood:
+			_flood = c
+			if _rest_material == null:
+				return
 			_rest_material = _rest_material.duplicate()
 			_rest_material.set_shader_parameter("rim", Color(StillFlood.GLOW.lightened(0.25), RIM))
 			_rest_material.set_shader_parameter("rim_from", (c as StillFlood).global_position.x)
