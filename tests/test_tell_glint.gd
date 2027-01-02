@@ -362,6 +362,27 @@ func test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike() -> void:
 	check(edges.size() >= 5, "six of them are not one stamp (%d shapes)" % edges.size())
 
 
+## The avatar lays up to 26 at once, and its fight went over a frame's budget when each was built every frame.
+func test_a_spikes_warning_is_built_only_as_its_light_climbs() -> void:
+	var sp := CrystalSpike.new()
+	sp.marked = true
+	sp.delay = 1.0
+	arena.add_child(sp)
+	sp.set_physics_process(false)
+	var built := 0
+	var last: Array = []
+	for i in 100:
+		sp._t = (sp.delay + CrystalSpike.WARN) * i / 101.0
+		var now := sp.warning()
+		built += 0 if is_same(now, last) else 1
+		last = now
+	check(built >= 12 and built <= CrystalSpike.WARN_STEPS, "a hundred frames of it are built %d times" % built)
+	sp.global_position.x += 40.0
+	check(not is_same(sp.warning(), last), "and again when it is set down somewhere else")
+	check(CrystalSpike.outline(100.0, 0.0, 1.0).size() < 260, "its strands are a few tall pieces each (%d parts)" % CrystalSpike.outline(100.0, 0.0, 1.0).size())
+	sp.queue_free()
+
+
 ## The floor itself breaks under it, in the floor's own tones, low enough to leave the hero's legs clear.
 func test_the_floor_heaves_where_a_blow_comes_up() -> void:
 	for zone: String in TellStuff.GROUND:

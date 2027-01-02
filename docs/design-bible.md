@@ -5984,6 +5984,7 @@ The pass 873 grade, second: every gold warning is "thin line art that reads as i
 - **The floor heaves at its foot** (`TellStuff.heave_parts`, `GROUND`): two slabs in the zone's own tones are pushed up and apart, with the gold under them, and a stone or two is thrown up. It stays under 9 px, below the hero's knee.
 - **The bar is a split** (`TellMark.split_parts`): one jagged line of gold in a dark seam, exactly as wide as the blow. Thane Vorrund's burst and the Heart's burst have it.
 - **The Heart's shell is breaking** (`shaders/crystal_blast.gdshader`). Shards of earth hang along the inside of its edge, its splinters have two faces, and dust runs out to the edge as the time goes. The edge is still closed and bright from the first frame (12.284). A crystal seed wears the same shell.
+- **It is built at a step, not at a frame** (`CrystalSpike.WARN_STEPS`, `TellLayer`). The avatar lays up to 26 spikes at once, and its fight went over the frame budget (22 ms at the 99th percentile) until the warning was kept between steps of its light (11 ms).
 - **The Warden's outline is foam** (`ghost` in `tools/art/wavegen.py`). It hangs in fingers from under the crest, darker than the lit edge over it, with drops thrown off. The two strokes drawn inside it are gone.
 
 The rule: a warning is a thing in the world that is about to break, lit by the one gold. The gold is light on that thing, and never a line by itself. This changes 12.291 in one point: the shape may have a body, if the body is in shadow.
@@ -5992,7 +5993,7 @@ The rule: a warning is a thing in the world that is about to break, lit by the o
 - **Not changed.** Damage, reach, tells, timing, and each mark's height and width. Nothing was generated.
 - **Not yet held to it.** The lines under Thane Vorrund's leap, the avatar's drive and the Likeness's heavy blow are still ruled (`TellMark.ground`).
 
-Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike` and `test_the_floor_heaves_where_a_blow_comes_up`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
+Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
 
 
 ## 13. Asset Production Plan

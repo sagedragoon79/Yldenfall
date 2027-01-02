@@ -414,10 +414,21 @@ static func heave_parts(x: float, y: float, k: float, zone: String, seed_value: 
 ## point as `k` of the time runs out.
 static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean: float, k: float) -> Array:
 	var seams: Array = []
+	var strands: Array = []
 	var lines: Array = []
 	var rows := maxi(3, int(roundf(h / ART)))
 	var burnt := TellMark.gold(k)
 	var salt := int(lean * 8.0)
+	# How high each strand reaches, its tone, and the piece of it being drawn: a strand is a few tall pieces
+	# and not one for every row, since the avatar lays up to 26 of these at once.
+	var across := int(ceilf(wide / (ART * STRAND))) + 2
+	var tall: Array[float] = []
+	var lit: Array[Color] = []
+	var piece: Array = []
+	for i in across * 2:
+		tall.append(chance(i - across + salt, 7) * 1.15)
+		lit.append(TellMark.EARTH_LIT if chance(i - across + salt, 8) > 0.5 else TellMark.EARTH)
+		piece.append(null)
 	for r in rows:
 		var s := float(r) / rows
 		var half := maxf(ART, snappedf(wide * 0.5 * minf(1.0, s * 1.5), ART))
@@ -437,8 +448,15 @@ static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean:
 		# Strands of thrown earth, each from the floor to a height of its own.
 		var i := int(ceilf((left - cx) / (ART * STRAND)))
 		while cx + (i + 1) * ART * STRAND <= right:
-			if chance(i + salt, 7) * 1.15 > 1.0 - s:
-				seams.append([Rect2(cx + i * ART * STRAND, ry, ART * STRAND, ART), TellMark.EARTH_LIT if chance(i + salt, 8) > 0.5 else TellMark.EARTH])
+			if tall[i + across] > 1.0 - s:
+				var px := cx + i * ART * STRAND
+				var last: Variant = piece[i + across]
+				if last != null and (last[0] as Rect2).position.x == px and (last[0] as Rect2).end.y == ry:
+					last[0] = (last[0] as Rect2).grow_side(SIDE_BOTTOM, ART)
+				else:
+					last = [Rect2(px, ry, ART * STRAND, ART), lit[i + across]]
+					piece[i + across] = last
+					strands.append(last)
 			i += 1
 		for side: float in [-1.0, 1.0]:
 			if not done and chance(run + salt, 9 if side < 0.0 else 10) < GRIT_GONE:
@@ -446,7 +464,7 @@ static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean:
 			# A fleck is heavier at its middle than at its ends.
 			var thick := ART * (2.0 if r % GRIT_RUN in [1, 2] or done else 1.0)
 			lines.append([Rect2(left if side < 0.0 else right - thick, ry, thick, ART), col])
-	return seams + lines
+	return seams + strands + lines
 
 
 ## A thread from `a` to `b`, sagging `sag` at its middle, a dot of it at each half pixel.

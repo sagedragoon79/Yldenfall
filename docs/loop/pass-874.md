@@ -18,6 +18,8 @@
 - **The Heart's shell is breaking**: shards of earth along its edge, and dust that runs out to it.
 - **The Warden's outline is foam** that hangs in fingers under the crest, with drops thrown off it.
 
+The first full run found the avatar's fight over its frame budget, 22 ms at the 99th percentile against 16.6: it lays up to 26 spikes at once, each built again every frame. A spike's warning is now built only as its light climbs a step (11 ms).
+
 No damage, reach, tell or timing changed. Before (left) and after: `shots/pass-874-breaking-ground.png`.
 
 ## PixelLab
@@ -26,7 +28,7 @@ Nothing spent.
 
 ## Tests
 
-- New in `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike` and `test_the_floor_heaves_where_a_blow_comes_up`.
+- New in `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`.
 - New in `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`.
 - New in `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
 - Changed to the new rule: eight older tests that read the clear shade, the ruled bar, or a part count that is now different at each place.
