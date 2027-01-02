@@ -1437,7 +1437,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a lidded eye of crystal and petals that watches you (painted since pass 876, 12.301).
     No blade reaches it. It feeds through six **light veins** (legend `x`, `LightVein`) grown above the ledges up
     the shaft; one cut (or a pogo, which also bounces you) severs a vein, and its health bar is the veins still
-    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): a line of gold in darkened air is its tell (12.304)
+    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): a file of gold strokes in darkened air is its tell (12.304, 12.305)
     (0.6 s) and then burns for 0.35 s, 16 damage, unparryable. The core's `zap` marks the line; since pass 244 the lance sears as it fires (`core_beam`: a whoomph of light, a falling whine, a low thrum), so the dodge has a beat to the ear. Until then every other tell-then-strike hazard in the game sounded its strike, and the beam, the final fight's main pressure, was silent (`test_a_cores_beam_sears_as_it_fires`). Below half (three veins left) the tell is 0.45 s,
     volleys come every 1.6 s instead of 2.2 s, and every other volley is a pair of beams fanned to either side of
     you (stand still between them). The Stillstone holds the core and its beams. With the last vein cut the core
@@ -1482,7 +1482,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, the core's eye torn loose (painted since pass 877, 12.302), a crystal
     eye-flower with petals all around it, out of any blade's reach. It drifts after you and attacks every
     2.0 / 1.7 / 1.4 s (by phase):
-    - **Beam** (a `CoreBeam`; 12.277 and 12.304: a line of gold for its 0.6 s tell, 0.45 s in phase 3).
+    - **Beam** (a `CoreBeam`; 12.277, 12.304 and 12.305: a file of gold strokes for its 0.6 s tell, 0.45 s in phase 3).
     - **Seeds**: three Stillglass Seeds around you that swell for 0.7 s and burst. Crack them or step clear.
     - **Wave** (phase 2 on): crystal gathers under it for its tell, then spikes run out along the floor both ways
       (one under the heart, then ten to either side, 24 px and 0.07 s apart; `EvilHeart.wave_cells`).
@@ -1528,7 +1528,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     of its life cut away frees one of the springs' stolen lights (`HeartLight`, three withered buds hung from the vault): the
     bud opens and the light pours down to the floor (12.282), the player regains a quarter of their health, and the
     roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), its
-    shell that splinters of glass drive out to (12.284, 12.289) for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
+    ring of separate earth roots, lit at their points (12.284, 12.305), for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
     stopping time while it is bound is time to cut. Beaten, it dies for good ("The Heart of the Bloom Dies",
     `boss:everbloom`, 1 skill point) and every light goes home. Deviation: the bible had each strike restore a
     spring; as built it is each third, so the restoration lands as a beat rather than a trickle. The ending and
@@ -5587,7 +5587,7 @@ The rule: the thing a fight is about is the largest thing in its room, and shows
 
 Judged by eye at 1x beside the frame from before (`shots/pass-851-veins.png`), and in seven of the zone's eight rooms. `tests/test_bloom_stalk.gd`; `test_no_layer_ends_above_the_foot_of_a_tall_room` and `test_the_veins_have_no_far_light_to_mistake_for_a_vein` in `tests/test_backdrop_room_shift.gd`; and `test_the_evercrown_stands_before_the_inside_of_its_flower`, `test_no_vessel_of_the_evercrown_ends_in_a_level_cut` and `test_the_shipped_evercrown_backdrops_and_stalk_are_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.277 The core's beam is light, and ends where it lands (pass 852) (its tell is a line of gold since pass 879, 12.304)
+### 12.277 The core's beam is light, and ends where it lands (pass 852) (its tell is gold since pass 879, 12.304, in strokes since pass 880, 12.305)
 
 The pass 851 grade named the core's beam tell the weakest frame, for "thin vector lines" on "a painted room". The tell was three straight hairlines, one flickering red, and like the lance it ran on through solid rock.
 
@@ -5718,7 +5718,7 @@ The rule: a hit is told apart from what it hits, and it says what that was made 
 
 Judged by eye at 1x and 2x in the hit frames of all seven zones that have one, and on a slug, a crystal dwarf and a sap spitter (`shots/pass-858-hit-materials.png`). `tests/test_hit_stuff.gd`.
 
-### 12.284 A blast shows its whole edge from the first frame (pass 859) (the edge is cut in faces and the time is told by splinters since pass 864, 12.289)
+### 12.284 A blast shows its whole edge from the first frame (pass 859) (the edge is cut in faces and the time is told by splinters since pass 864, 12.289; its points show it, with no closed rim, since pass 880, 12.305)
 
 The pass 858 grade: the Heart's burst has a danger radius that is "too faint", and the pale glass along the floor competes with it. The shell of 12.282 froze over in patches, so for most of the tell only a few splinters stood at the edge, and the brightest thing on screen was the ground mark's teeth. When it burst, the front jumped back to 70% of its reach on the very frame that harms, which hit-stop holds.
 
@@ -5995,7 +5995,7 @@ The rule: a warning is a thing in the world that is about to break, lit by the o
 
 Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_warnings_run_from_its_swell_to_its_fall` (pass 875).
 
-### 12.300 A warning has a body, and no two are alike (pass 875)
+### 12.300 A warning has a body, and no two are alike (pass 875) (the Heart's thorns stand apart, with no edge between them, since pass 880, 12.305)
 
 The pass 874 grade, second and third: the Heart's shell is "a hard polygon with clip-art teeth", and the Warden's four outlines are one stamp that "reads as hooks or tusks, not water". Both had taken 12.299's stuff and laid it on the old drawing: shards along a ruled edge, foam along a brush's curve.
 
@@ -6067,7 +6067,7 @@ No damage, reach, tell time, width or hitbox changed. PixelLab: none spent.
 
 Judged by eye at 1x and 2x, through the tell, the burst, the beam's tell and the lance (`shots/pass-878-dark-behind.png`, before on the left). `tests/test_everbloom_heart_art.gd` and `tests/test_everbloom_core_art.gd`.
 
-### 12.304 A warning and its blow are two different things (pass 879)
+### 12.304 A warning and its blow are two different things (pass 879) (the beam's line is broken into strokes since pass 880, 12.305)
 
 The pass 878 grade, first and second. The core's beam tell was "translucent teal among other teal lights", so a still could not say whether it was a warning or live. Skyrend's dive had "no clear target": feather flecks, a faint line and pale teeth, lost in rain.
 
@@ -6088,6 +6088,25 @@ The rule: a warning is gold, thin and behind him; a blow is filled, in its own l
 - **Not done here.** Skyrend's wings still bend like jointed arms.
 
 Judged by eye at 1x and 2x, early and late in each tell and in each blow (`shots/pass-879-gold-and-blow.png`, before on the left). `tests/test_everbloom_core_art.gd`, `tests/test_skyrend_arena.gd` and `tests/test_rain_landing.gd`.
+
+### 12.305 A warning is broken, and only a blow is whole (pass 880)
+
+The pass 879 grade, first and second. The beam's tell was read as a warning only 55% of the time: it was "continuous, bright, and ends in an impact burst". The Heart's shell "surrounds the hero like a protective bubble".
+
+Both were closed shapes. An unbroken line already connects the eye to what it will hit, and a closed ring protects whoever stands in it.
+
+- **The beam's tell is a file of gold strokes** (`STROKE`, `DRAWN` in `shaders/core_beam.gdshader`), with air between them. Each is cut to a point the way the lance will go. All of them stand from the first frame, and they light from the eye to the rock.
+- **Nothing breaks at the rock until the lance lands there.** The dark lane ends at the rock, and that says where.
+- **The Heart's warning is roots that stand apart** (`thorn` in `shaders/crystal_blast.gdshader`), with no line between them. Every point is exactly on the edge of the blow, and stands there from the first frame. All that the blow will harm is darkened. The points light one after another, from the ground to the crown.
+- **The burst is glass driven outward**, in the same places the roots pointed. It was a round bubble too. Its points are at the full edge on the frame that harms, and it is hollow in the middle, so the eye and a struck hero show through.
+- **A crystal seed wears the same shell.**
+
+The rule: a warning has gaps, and a blow has none along its path. Never draw a closed ring round something that is about to hurt. This changes 12.284 in one point: the whole reach still shows from the first frame, but its points and its dark show it, not a rim.
+
+- **Tried and left.** Fewer, thinner roots: ornaments on the eye. Blunt ones: cones. A burst filled to the middle: it hid the hero.
+- **Not changed.** Damage, reach, tell times, widths, hitboxes and sounds. PixelLab: none spent.
+
+Judged by eye at 1x and 2x, early and late in each tell and in each blow (`shots/pass-880-broken-and-whole.png`, before on the left). `tests/test_everbloom_core_art.gd`: `test_a_beams_tell_is_broken_and_bursts_nowhere`. `tests/test_heart_arena.gd`: `test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring`.
 
 
 ## 13. Asset Production Plan

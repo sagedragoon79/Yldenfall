@@ -205,13 +205,28 @@ func test_a_beams_tell_is_gold_behind_him_and_its_lance_is_light_before_him() ->
 	b._stand()
 	check(b._light.z_as_relative and b.z_index + b._light.z_index > p.z_index, "the lance burns in front of him")
 	var src := FileAccess.get_file_as_string("res://shaders/core_beam.gdshader")
-	var tell := src.get_slice("		if (telling) {\n			// One crack", 1).get_slice("		} else {\n			// The lance", 0)
+	var tell := src.get_slice("		if (telling) {\n			// Strokes", 1).get_slice("		} else {\n			// The lance", 0)
 	check(tell.length() > 200 and tell.contains("gold"), "the tell's own part of the shader is found")
 	for tone: String in ["NIGHT", "MID", "PALE", "BRIGHT", "HOT"]:
 		check(not tell.contains(tone), "no %s of the lens is in it" % tone)
-	var rx := RegEx.create_from_string("float thick = run_out \\? ([\\d.]+) : ([\\d.]+);")
+	var rx := RegEx.create_from_string("float thick = \\(run_out \\? ([\\d.]+) : ([\\d.]+)\\)")
 	var m := rx.search(tell)
-	check(m != null and m.get_string(1).to_float() <= 1.0 and m.get_string(2).to_float() < m.get_string(1).to_float(), "a line no thicker than 2 px, thinner where the time is still to run")
+	check(m != null and m.get_string(1).to_float() <= 1.0 and m.get_string(2).to_float() < m.get_string(1).to_float(), "strokes no thicker than 2 px, thinner where the time is still to run")
+
+
+## Pass 880 (bible 12.305): an unbroken line that bursts at the wall is still half a blow. The tell is strokes
+## with air between them, pointed the way the lance goes, and nothing breaks at the rock until it lands.
+func test_a_beams_tell_is_broken_and_bursts_nowhere() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/core_beam.gdshader").replace("\r\n", "\n")
+	var tell := src.get_slice("		if (telling) {\n			// Strokes", 1).get_slice("		} else {\n			// The lance", 0)
+	var number := func(what: String) -> float: return src.get_slice("const float %s = " % what, 1).get_slice(";", 0).to_float()
+	check(number.call("STROKE") >= 16.0 and number.call("STROKE") <= 48.0, "a stroke and its gap are shorter than he is tall")
+	check(number.call("DRAWN") + 0.06 <= 0.7 and number.call("DRAWN") >= 0.3, "with a third of it air at least (%.2f drawn)" % number.call("DRAWN"))
+	check(tell.contains("if (whole && t < 1.0) {") and tell.contains("* (1.0 - t)"), "each is cut to a point the way it goes")
+	check(tell.contains("(slot + DRAWN + 0.06) * STROKE < run"), "and none runs into the rock")
+	check(tell.contains("bool run_out = CLEAR + slot * STROKE < run * k;"), "they light from the eye to the rock")
+	check(src.contains("\n\tif (lands > 0.5 && !telling) {"), "the rock breaks only for the lance")
+	check(src.contains("\n\tif (struck >= 0.0 && !telling) {"), "and so does the hero")
 
 
 ## The lance breaks on the hero where it struck him. One that misses, or that he dashes through, breaks on nobody.

@@ -1089,7 +1089,7 @@
     "phases": [
       {
         "name": "Phase 1 (six to four veins)",
-        "text": "A beam every 2.2 s, warned for 0.6 s by a line of gold. The core's health bar is the veins still lit, 10 each."
+        "text": "A beam every 2.2 s, warned for 0.6 s by a file of gold strokes. The core's health bar is the veins still lit, 10 each."
       },
       {
         "name": "Phase 2 (three veins or fewer)",
@@ -1099,7 +1099,7 @@
     "attacks": [
       {
         "name": "Core beam",
-        "tell": "The core's lids narrow on you, and the air between you goes dark with a zap, 0.6 s (0.45 s below half), 22 px to either side of its line and closing as it fires. One thin line of gold runs down the middle of that dark, behind you, and brightens from the eye to the rock behind you, which splits in gold (pass 879). Only the lance itself is filled, and blue. From that first frame a split of gold with stillglass standing at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
+        "tell": "The core's lids narrow on you, and the air between you goes dark with a zap, 0.6 s (0.45 s below half), 22 px to either side of its line and closing as it fires. Thin strokes of gold run down the middle of that dark, behind you, and brighten from the eye to the rock behind you, which splits in gold (pass 879). Only the lance itself is filled, and blue. From that first frame a split of gold with stillglass standing at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
         "effect": "A lance of light burns along the line for 0.35 s with a searing sound, 12 px wide, 16 damage, unparryable.",
         "counter": "Step or dash out of the closing band once it is drawn; the line does not follow you. A jump straight up stays in a steep line. On the top ledge beside the core the line lies flat along the ledge: jump it as the edges close, or dash."
       },
@@ -1110,7 +1110,7 @@
         "counter": "Stand still between them."
       }
     ],
-    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye: move as soon as the line of gold appears, because the beam burns where it lies. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
+    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye: move as soon as the gold strokes appear, because the beam burns where it lies. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
     "prompts": [
       {
         "style": "pixel",
@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, an empty shell of cut glass outlined in gold standing round it, with gold splinters driving out of the heart to meet it and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, separate earth roots with gold points standing out round it as far as the blast, and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1177,7 +1177,7 @@
       },
       {
         "name": "Seeds",
-        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in an empty gold outline of cut glass as wide as its burst, with gold splinters growing out to meet it as it nears.",
+        "tell": "Three stillglass seeds appear around you, 56 px apart, and swell for 0.7 s, each in a ring of separate gold-pointed earth roots as wide as its burst, whose points light in turn as it nears.",
         "effect": "Each bursts in a 30 px ring for 10, unparryable.",
         "counter": "Crack a seed with one slash or a pogo, or step clear of all three."
       },
@@ -1189,9 +1189,9 @@
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, a closed gold-edged shell of earth thorns stands round it as wide as the blast, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
+        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, separate roots of earth with gold points stand out round it as far as the blast, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
-        "counter": "Stop cutting and step back out of the shell as soon as it shows."
+        "counter": "Stop cutting and step back out past the points as soon as it shows."
       },
       {
         "name": "The Tree's root (ally)",
@@ -1200,7 +1200,7 @@
         "counter": "Be under the heart when the green glow shows, then cut with the Severance; the Stillstone holds the bound heart for more time to cut."
       }
     ],
-    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as the shell shows. The mistakes that kill are cutting on under the shell into the release burst and wandering off from under it so the bind is wasted.",
+    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as the gold points show. The mistakes that kill are cutting on under the shell into the release burst and wandering off from under it so the bind is wasted.",
     "prompts": [
       {
         "style": "pixel",

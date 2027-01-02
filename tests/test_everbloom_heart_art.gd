@@ -86,7 +86,7 @@ func test_the_roots_leave_the_crystal_and_the_bursts_edge_clear() -> void:
 				crystal += 1
 				over += int(root)
 			var at := h.art_at() + Vector2(x + 0.5, y + 0.5) / EvilCore.DENSITY
-			if at.y < EvilHeart.SIZE.y * 0.5 and at.length() > EvilHeart.BURST_RADIUS - CrystalBlast.BITE_MOST and (root or body.get_pixel(x, y).a > 0.0):
+			if at.y < EvilHeart.SIZE.y * 0.5 and at.length() > EvilHeart.BURST_RADIUS - CrystalBlast.POINTS_SHOW and (root or body.get_pixel(x, y).a > 0.0):
 				out += 1
 	check(crystal > 5000 and over < crystal * 0.02, "the crystal is clear, flung wide (%d of %d px under a root)" % [over, crystal])
 	check(out < 40, "and the ring of the burst stands outside all of it (%d px over it)" % out)
