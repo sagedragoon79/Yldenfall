@@ -1,9 +1,9 @@
 class_name EvilHeart
 extends Enemy
 ## The Everbloom, phase 3: The Core (design bible 8.9). Starved of its veins,
-## the Everbloom's heart hangs in the dark of its last chamber, a crystal
-## eye-flower too high for any blade, and lashes out: beams, seeds of crystal
-## and waves of spikes. But the Tree has reached it. On a rhythm the floor
+## the Everbloom's eye has torn itself loose and hangs in the dark of its last chamber,
+## too high for any blade, and lashes out: beams, seeds of crystal
+## and waves of spikes. The eye is its tell, as it was the core's (EvilCore, bible 12.302). But the Tree has reached it. On a rhythm the floor
 ## under it glows green and a root whips up, binds it and drags it down; while
 ## it is held only the Severance cuts it (every other blade, and magic,
 ## glances off). Each third of its life cut away frees a spring's stolen light
@@ -59,8 +59,8 @@ const BURST_MARK_DROP := 240.0
 const BURST_MARK_TALL := 8.0
 ## How long the burst is seen (CrystalBlast). The harm is its first frame's.
 const BURST_FIRE := 0.3
-## How big round its bulb is as a root holds it: the burst's splinters come out of this (pass 864).
-const BODY_ROUND := 28.0
+## How big round it is as a root holds it: the burst's splinters come out of this (pass 864).
+const BODY_ROUND := 33.0
 ## The ground splits from under it out to the mark's ends as the time runs out (pass 864): how deep
 ## the split wanders, and how long a step of it is.
 const CRACK_DEEP := 6.0
@@ -78,13 +78,25 @@ const BODY_Z := -1
 const MARK_LAYER := 1
 
 const OUTLINE := Color("0c0812")
-const FLESH := Color("4a1430")
-const FLESH_LIGHT := Color("7a2448")
-const PETAL := Color("2a1e3a")
-const PETAL_LIGHT := Color("4a3a66")
-const CRYSTAL := Color("4ae0d8")
-const CRYSTAL_LIGHT := Color("b8fff4")
-const IRIS := Color("ff4060")
+
+## It is the core torn loose (pass 877, bible 12.302): the core's own lids and ball (EvilCore), with the
+## vessels torn off to points round them and the Tree's roots wound over. `tools/art/heart_eye.py` packs
+## what is its own.
+const BODY_ART: Texture2D = preload("res://assets/bosses/everbloom_heart/body.png")
+const LIGHT_ART: Texture2D = preload("res://assets/bosses/everbloom_heart/light.png")
+const GRIP_ART: Texture2D = preload("res://assets/bosses/everbloom_heart/grip.png")
+const GROWN := 6
+## Where the parts' top left corner lies from the origin: the painted pupil is then at `eye()`.
+const AT := Vector2(-80, -48.5)
+## A root holds it down with its claws in the floor and its lids clear of it: this much higher than it hangs.
+const HELD_LIFT := 12.0
+## It flinches this long when it is cut.
+const FLINCH := 0.25
+## The roots spring up over it in this long once it is down, and sink back in this long as it tears free.
+const WIND := 0.15
+const LET_GO := 0.12
+## The floor's row in their picture, world px from its top: they stay on the floor whatever it does.
+const GRIP_FLOOR := 88.5
 
 ## The chamber's interior in pixels; its floor is the bottom edge.
 var arena := Rect2(16, 64, 928, 272)
@@ -107,6 +119,14 @@ var _root_node: TreeRoot
 ## The burst's light, from its tell's first frame (pass 857).
 var _blast: CrystalBlast
 var _marks: Node2D
+## Its own clock: the Stillstone holds it.
+var clock := 0.0
+var _flinch := 0.0
+## The crystal behind the lids, the light in the vessels, and the roots over all of it. The first two are
+## light, and the roots are the Tree's: the room's light is cast on the flesh alone (FoeLight).
+var _crystal: Node2D
+var _shine: Node2D
+var _grip: Node2D
 
 
 func _init() -> void:
@@ -133,6 +153,17 @@ func _ready() -> void:
 	_marks.z_index = MARK_LAYER
 	_marks.draw.connect(_draw_burst_mark)
 	add_child(_marks)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_crystal = Node2D.new()
+	_crystal.show_behind_parent = true
+	_crystal.draw.connect(_draw_crystal)
+	add_child(_crystal)
+	_shine = Node2D.new()
+	_shine.draw.connect(_draw_shine)
+	add_child(_shine)
+	_grip = Node2D.new()
+	_grip.draw.connect(_draw_grip)
+	add_child(_grip)
 
 
 ## Puts `n` into the room on the Heart's own layer and under its body: what hangs behind it,
@@ -218,9 +249,12 @@ func launch() -> bool:
 func take_hit(damage: int, dir: Vector2) -> void:
 	if dead or state == "dying":
 		return
+	var was := hp
 	super.take_hit(damage, dir)
 	if dead:
 		return
+	if hp < was:
+		_flinch = FLINCH
 	while phase <= PHASES.size() and health_fraction() <= PHASES[phase - 1]:
 		_free_light(phase - 1)
 		phase += 1
@@ -243,6 +277,8 @@ func _physics_process(delta: float) -> void:
 	if TimeStop.active():
 		queue_redraw()
 		return
+	clock += delta
+	_flinch = maxf(0.0, _flinch - delta)
 	super._physics_process(delta)
 	var winding := winding_up()
 	for l in lights:
@@ -532,6 +568,7 @@ func _process(delta: float) -> void:
 	if state != "dying":
 		return
 	state_time += delta
+	clock += delta
 	queue_redraw()
 	if int(state_time * 10.0) % 2 == 0:
 		var d := Dust.new()
@@ -545,64 +582,117 @@ func _process(delta: float) -> void:
 		queue_free()
 
 
+## How far whatever it is about to do is through its tell (0 to 1), 2 while its beam burns, or -1 at rest.
+func aim() -> float:
+	if bursting():
+		return clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
+	if state == "gather":
+		return clampf(state_time / tell(), 0.0, 1.0)
+	var k := -1.0
+	for b in get_parent().get_children():
+		if b is CoreBeam and not b.is_queued_for_deletion():
+			k = maxf(k, 2.0 if b.firing() else b.tell_fraction())
+	return k
+
+
+## How the lids stand. They narrow for the whole of a beam's or a wave's tell. A root squeezes them half
+## shut too, so its burst is told the other way: from the tell's first frame the eye is forced wide.
+func lids(aimed: float) -> EvilCore.Lid:
+	match state:
+		"dormant":
+			return EvilCore.Lid.SHUT
+		"intro":
+			var k := state_time / INTRO_TIME
+			if k < 0.3:
+				return EvilCore.Lid.SHUT if k < 0.15 else EvilCore.Lid.HALF
+			return EvilCore.Lid.WIDE if k > 0.4 and k < 0.9 else EvilCore.Lid.OPEN
+		"dying", "dead":
+			var k := state_time / DYING_TIME
+			if k < 0.2:
+				return EvilCore.Lid.WIDE
+			return EvilCore.Lid.HALF if k < 0.3 else EvilCore.Lid.SLACK
+	if bursting() or aimed > 1.0:
+		return EvilCore.Lid.WIDE
+	if aimed >= 0.0:
+		return EvilCore.Lid.HALF
+	if _flinch > 0.0:
+		return EvilCore.Lid.SHUT
+	if state == "snared":
+		return EvilCore.Lid.WIDE
+	if bound():
+		return EvilCore.Lid.HALF
+	var at := posmod(_step(), EvilCore.BLINK_EVERY) - (EvilCore.BLINK_EVERY - EvilCore.BLINK.size())
+	return EvilCore.BLINK[at] if at >= 0 else EvilCore.Lid.OPEN
+
+
+## How far the roots have wound over it, 0 to 1.
+func gripped() -> float:
+	if bound():
+		return clampf((state_time - DRAG) / WIND, 0.0, 1.0)
+	return maxf(0.0, 1.0 - state_time / LET_GO) if state == "rise" else 0.0
+
+
+## Where its parts' corner lies now.
+func art_at() -> Vector2:
+	var k := 0.0
+	if bound():
+		k = minf(1.0, state_time / DRAG)
+	elif state == "rise":
+		k = 1.0 - minf(1.0, state_time / RISE)
+	return (AT - Vector2(0, HELD_LIFT * k)).snapped(Vector2.ONE / EvilCore.DENSITY)
+
+
+func _step() -> int:
+	return int(clock * EvilCore.STEP_FPS)
+
+
+func _drawn_in() -> bool:
+	return bound() or gripped() > 0.0
+
+
 func _draw() -> void:
 	_marks.queue_redraw()
-	var t := state_time
-	var white := flashing()
-	# Its tell shows in the body too: the light in it comes up through every crack, and never
-	# blanks it white (pass 857, bible 12.282).
-	var near := clampf((t - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0) if bursting() else 0.0
-	var dim := 1.0
+	wash(flashing() or (state == "dying" and int(state_time * 12.0) % 2 == 0 and state_time < 0.8))
 	if state == "dying":
-		dim = maxf(0.0, 1.0 - t / DYING_TIME)
-		white = int(t * 12.0) % 2 == 0 and t < 0.8
-	var beat := maxf(0.0, 1.0 - fmod(Time.get_ticks_msec() / 1000.0 * 1.25, 1.0) * 4.0)
-	var held := bound() or state == "rise"
-	# Petals of black crystal all round it: splayed while it floats, crushed in while a root holds it.
-	var reach := 0.7 if held else 1.0
-	for i in 9:
-		var dir := Vector2.from_angle(TAU * i / 9.0 + 0.2 * sin(t * 0.8))
-		var base := dir * 22.0
-		var tip := dir * (58.0 + (8.0 if i % 2 else 0.0) + beat * 2.0) * reach
-		var side := dir.orthogonal() * 9.0
-		draw_colored_polygon(PackedVector2Array([base + side * 1.2, tip, base - side * 1.2]), OUTLINE)
-		draw_colored_polygon(PackedVector2Array([base + side, tip * 0.97, base - side]), PETAL.lerp(CRYSTAL, near * 0.45) if not white else Color.WHITE)
-		draw_line(base, tip * 0.9, PETAL_LIGHT.lerp(CRYSTAL_LIGHT, near) if not white else Color.WHITE, 1.0)
-	# The bulb, swelling with the heartbeat, cracked with cyan when it is cut.
-	var r := 26.0 + beat * 2.0
-	draw_circle(Vector2.ZERO, r + 2.0, OUTLINE)
-	draw_circle(Vector2.ZERO, r, FLESH.lerp(FLESH_LIGHT, beat * 0.5) if not white else Color.WHITE)
-	var cracks := 1.0 - health_fraction()
-	for i in (8 if bursting() else int(cracks * 8.0)):
-		var a := i * 2.4
-		draw_line(Vector2.from_angle(a) * 8.0, Vector2.from_angle(a + 0.3) * r, Color(CRYSTAL.lerp(CRYSTAL_LIGHT, near), dim), 1.0 + 2.0 * near)
-	# While held, the Tree's roots are wound over it from the floor.
-	if bound():
-		var grip := minf(1.0, state_time / DRAG)
-		for side in [-1.0, 1.0]:
-			var a := Vector2(side * 30.0, SIZE.y * 0.5 + 4.0)
-			var c := Vector2(side * 44.0, -r * 1.2)
-			var b := Vector2(-side * 14.0, -r - 2.0)
-			var prev := a
-			for i in range(1, 11):
-				var k := float(i) / 10.0 * grip
-				var pt := a.lerp(c, k).lerp(c.lerp(b, k), k)
-				var w := lerpf(9.0, 4.0, k)
-				draw_line(prev, pt, OUTLINE, w + 2.0)
-				draw_line(prev, pt, TreeRoot.BARK, w)
-				draw_line(prev, pt, TreeRoot.BARK_LIGHT, 1.0)
-				prev = pt
-	# The eye, following you.
-	var e := eye() - global_position
-	draw_circle(e, 14.0, OUTLINE)
-	draw_circle(e, 13.0, Color(CRYSTAL_LIGHT, dim))
-	var pupil := e + _look * 5.0
-	draw_circle(pupil, 7.0, Color(CRYSTAL, dim))
-	draw_circle(pupil, 3.5, Color(IRIS, dim) if state != "dying" else OUTLINE)
+		modulate.a = clampf((1.0 - state_time / DYING_TIME) * 2.0, 0.0, 1.0)
+	for part: Node2D in [_crystal, _shine, _grip]:
+		part.material = material if washed() and part != _grip else null
+		part.queue_redraw()
+	var all := Rect2(art_at(), Vector2(EvilCore.CELL) / EvilCore.DENSITY)
+	var breath := posmod(_step() / EvilCore.FRILL_EVERY, EvilCore.FRILL_FRAMES)
+	draw_texture_rect_region(EvilCore.LIDS_ART, all, EvilCore.cell(lids(aim()), 5))
+	draw_texture_rect_region(BODY_ART, all, EvilCore.cell(breath + (EvilCore.FRILL_FRAMES if _drawn_in() else 0), 4))
 	if state == "gather":
-		var k := state_time / tell()
+		var k := aim()
 		# Splinters stream from its eye to the floor under it, where the first spike stands.
-		TellStuff.flight(self, TellStuff.CRYSTAL, e, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), TellMark.gold(k), k)
+		TellStuff.flight(self, TellStuff.CRYSTAL, eye() - global_position, Vector2(0, floor_y() - global_position.y), fmod(state_time * 3.0, 1.0), TellMark.gold(k), k)
+
+
+func _draw_crystal() -> void:
+	var aimed := aim()
+	var lid := lids(aimed)
+	if lid == EvilCore.Lid.SHUT:
+		return
+	var side := Vector2.ONE * EvilCore.BALL / EvilCore.DENSITY
+	var on := art_at() + EvilCore.PUPIL_AT - side * 0.5 + EvilCore.turned(_look, lid)
+	_crystal.draw_texture_rect_region(EvilCore.BALL_ART, Rect2(on, side), EvilCore.cell(EvilCore.ball_for(lid, aimed), 4, Vector2i(EvilCore.BALL, EvilCore.BALL)))
+
+
+## The light left in it: it gutters as it is cut, and all that is left runs in to the eye before a blow.
+func _draw_shine() -> void:
+	var aimed := aim()
+	if lids(aimed) == EvilCore.Lid.SLACK:
+		return
+	var from := EvilCore.RINGS if _drawn_in() else 0
+	for i in EvilCore.RINGS:
+		_shine.draw_texture_rect_region(LIGHT_ART, Rect2(art_at(), Vector2(EvilCore.CELL) / EvilCore.DENSITY), EvilCore.cell(from + i, 4), Color(1, 1, 1, EvilCore.ring_light(i, health_fraction(), aimed, _step())))
+
+
+## The Tree's roots, wound over it from the floor. They leave the crystal clear.
+func _draw_grip() -> void:
+	var shown := ceili(gripped() * GROWN)
+	if shown > 0:
+		_grip.draw_texture_rect_region(GRIP_ART, Rect2(Vector2(AT.x, floor_y() - global_position.y - GRIP_FLOOR), Vector2(EvilCore.CELL) / EvilCore.DENSITY), EvilCore.cell(shown - 1, 3))
 
 
 ## The split in the ground at `k` of the tell, in whole art pixels: from the point of the mark

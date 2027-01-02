@@ -1919,6 +1919,14 @@ def test_the_shipped_core_eye_is_fresh():
         assert shipped.tobytes() == want.tobytes(), f"assets/bosses/everbloom_core/{name}.png is stale: run core_eye.py"
 
 
+def test_the_shipped_heart_is_fresh():
+    from PIL import Image
+    import heart_eye
+    for name, want in heart_eye.build().items():
+        shipped = Image.open(heart_eye.OUT / f"{name}.png").convert("RGBA")
+        assert shipped.tobytes() == want.tobytes(), f"assets/bosses/everbloom_heart/{name}.png is stale: run heart_eye.py"
+
+
 def _solid_body_warmth(zone):
     """Mean (R - B) of a fully-solid interior tile for `zone`: positive is warm,
     negative cool. Covers the whole tile (body, sides, outline, cap)."""

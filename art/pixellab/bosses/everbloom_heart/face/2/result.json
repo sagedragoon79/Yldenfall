@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "b3021170-47c5-4cfe-9ac5-dc9e53c00d78",
+ "status": "completed",
+ "created_at": "2027-01-02T08:14:42.548098+00:00",
+ "last_response": {
+  "seed": 2,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Correcting pixels",
+  "height": 256,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "This is the giant heart of a monstrous flower, seen straight from the front. Keep the cyan crystal eye with its purple eyelids as it is. Under the eye the wrinkled purple flesh splits in one wide crooked downturned maw, half open and pitch black inside, with long uneven fangs of dark brown bark thorn above and below. The teeth are brown wood, not crystal, and do not glow. Two heavy slanted ridges of dark bark thorns make an angry brow over the eye. Ruffled violet petals frame the whole head. Only the eye glows. The flat bright green background stays flat bright green. Crisp clean pixel art, dark one-pixel outline, light from the upper left, no glow, no leaves, no moss. No text.",
+  "status": "completed",
+  "asset_id": "d811ff82-af53-5642-8f90-745871dd4670",
+  "image_id": "d811ff82-af53-5642-8f90-745871dd4670",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/d811ff82-af53-5642-8f90-745871dd4670/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270102%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T081506Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=5dedb2d223eca2566d72bda841fef48e1b13804afcc00207e221e344a3f61772",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "a4e31254-ad39-447d-8423-a3523aab505a",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "d811ff82-af53-5642-8f90-745871dd4670",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-02T08:14:42.591174+00:00"
+ }
+}

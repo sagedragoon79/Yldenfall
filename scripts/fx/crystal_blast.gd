@@ -8,6 +8,10 @@ extends Node2D
 ## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the
 ## middle of the ball. shaders/crystal_blast.gdshader paints it.
 
+## Every one of them, so that what would lie over its warning can stand back (Afterimage).
+const GROUP := "crystal_blast"
+## How far its torn edge bites in from `radius` at most (the shader's BITE).
+const BITE_MOST := 2.5
 const SHADER := preload("res://shaders/crystal_blast.gdshader")
 ## Its light is stepped like the core's own.
 const STEP_FPS := 20.0
@@ -36,6 +40,7 @@ static func make(reach: float, tell_time: float, fire_time: float, ground_at := 
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	z_as_relative = false
 	z_index = TELL_Z
 	var mat := ShaderMaterial.new()

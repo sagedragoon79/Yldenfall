@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "57985382-1296-4a2f-84c1-0d26fa95c9c0",
+ "status": "completed",
+ "created_at": "2027-01-02T08:13:57.439605+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Correcting pixels",
+  "height": 240,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Repaint every brown shape as a gnarled ancient tree root of weathered reddish brown bark: deep dark cracks along its length, twisted fibers, knots, a few thin rootlets peeling off, torn pointed ends. Each root stays exactly where it is, with the same bends and the same thickness. The flat bright green background stays flat bright green. Crisp clean pixel art, dark one-pixel outline, light from the upper left, no glow, no leaves, no moss. No text.",
+  "status": "completed",
+  "asset_id": "984689cc-5cef-5520-9c89-359762565c28",
+  "image_id": "984689cc-5cef-5520-9c89-359762565c28",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/984689cc-5cef-5520-9c89-359762565c28/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270102%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T081421Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=8a23d53e0227a1baee1241951abd80d0736e6367863fc539ce62b6142b328190",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "294af0e1-9833-49f4-8aad-a1a5e29dec84",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "984689cc-5cef-5520-9c89-359762565c28",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-02T08:13:57.474085+00:00"
+ }
+}
