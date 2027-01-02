@@ -286,24 +286,31 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 	for at: float in [100.0, 217.0, 480.0]:
 		for k: float in [0.0, 0.5, 1.0]:
 			var box := Rect2()
-			var inked := 0.0
+			var shape := 0.0
+			var gold := 0.0
 			var hot := 0.0
 			for part: Array in CrystalSpike.outline(at, 0.0, k):
 				var r: Rect2 = part[0]
 				var c: Color = part[1]
 				box = r if box.size == Vector2.ZERO else box.merge(r)
-				if c in [TellMark.SEAM_GOLD, TellMark.EARTH_DARK, TellMark.EARTH, TellMark.EARTH_LIT]:
+				if c == Color(TellMark.SEAM_GOLD, TellStuff.RISE_SHADE):
+					shape += r.get_area()
 					continue
-				check(c.r > c.g and c.g > c.b + 0.2, "every line of it is gold (%s)" % c)
-				# What is inked well inside it, under its point and off its sides.
-				if r.position.y > -CrystalSpike.HEIGHT * 0.5 and absf(r.get_center().x) < 2.5:
-					inked += r.get_area()
+				if c == TellMark.SEAM_GOLD:
+					continue
+				check(c.r > c.g and c.g > c.b + 0.2, "every stroke of it is gold (%s)" % c)
+				gold += r.get_area()
 				if Color(c, 1.0) == TellMark.gold(k):
 					hot = maxf(hot, -r.position.y)
 			check_near(-box.position.y, CrystalSpike.HEIGHT, 0.6, "it stands as tall as the spike from the first frame")
 			check(box.position.x >= -CrystalSpike.WIDTH * 0.5 - 0.6 and box.end.x <= CrystalSpike.WIDTH * 0.5 + 0.6, "and no wider than it stabs (%s)" % box)
-			check(inked < 5.0 * CrystalSpike.HEIGHT * 0.5 * 0.15, "and it holds no light: what is bright all through is what hurts (%.1f px inked)" % inked)
-			check_near(hot, CrystalSpike.HEIGHT * k, 0.6, "the light has climbed as far as the time has run")
+			check(gold > 0.0 and gold < shape * 0.25, "and it is mostly air: what is bright all through is what hurts (%.0f of %.0f px)" % [gold, shape])
+			if k == 0.0:
+				check(hot == 0.0, "nothing is lit as it begins")
+			elif k == 1.0:
+				check_near(hot, CrystalSpike.HEIGHT, 0.6, "all of it as it comes")
+			else:
+				check(hot > CrystalSpike.HEIGHT * 0.3 and hot < CrystalSpike.HEIGHT * 0.8, "and it lights from the floor up (%.1f px)" % hot)
 
 
 ## Pass 873 (bible 12.298): "the spikes' marks are the slowest read". The gold throws light on the dark behind it.
@@ -334,32 +341,34 @@ func test_a_spike_to_comes_gold_lights_the_dark_behind_it() -> void:
 	var cells := sp.cells()
 	var light := CrystalSpike.halo(0.0, 0.0, 0.0).size()
 	check(cells.size() == light + CrystalSpike.outline(0.0, 0.0, 0.0).size() + CrystalSpike.heave(0.0, 0.0, 0.0, "").size(), "a spike on its way is its halo, its outline and the floor it breaks")
-	check(Color(cells[light - 1][1], 1.0) == TellMark.GOLD and cells[light][1] in [TellMark.SEAM_GOLD, TellMark.EARTH_DARK], "the halo under the line")
+	check(Color(cells[light - 1][1], 1.0) == TellMark.GOLD and cells[light][1] == Color(TellMark.SEAM_GOLD, TellStuff.RISE_SHADE), "the halo under the line")
 	sp._t = 60.0 + CrystalSpike.WARN + 0.1
 	check(sp.cells().all(func(p: Array) -> bool: return Color(p[1], 1.0) != TellMark.GOLD), "and once it stabs the gold is gone")
 	sp.free()
 
 
-## Pass 874 (bible 12.299): the pass 873 grade called every gold warning "thin line art that reads as interface".
-## A spike to come is a plume of dark earth, torn at its edge, and no two of a line are alike.
-func test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike() -> void:
-	for dark: Color in [TellMark.EARTH_DARK, TellMark.EARTH, TellMark.EARTH_LIT]:
-		check(dark.get_luminance() < TellMark.GOLD_WAITING.get_luminance() * 0.5, "the earth is in shadow beside the dullest gold (%.2f)" % dark.get_luminance())
-	var edges := {}
+## Pass 882 (bible 12.307): "solid thorns and spikes look already harmful". A spike to come is strokes with air
+## between them, pointed the way it will go, and no two of a line are alike. It was a plume of earth (12.299).
+func test_a_spike_to_come_is_broken_strokes_that_rise() -> void:
+	for i in TellStuff.RISES.size():
+		var rise := TellStuff.RISES[i]
+		check(rise.z - rise.y < 0.4, "no stroke is most of a spike (%s)" % rise)
+		for j in i:
+			var other := TellStuff.RISES[j]
+			check(absf(other.x - rise.x) * (CrystalSpike.WIDTH - 2.0) * 0.5 > 2.0 or other.z + TellStuff.RISE_SHIFT < rise.y, "air parts strokes %d and %d" % [i, j])
+	var shapes := {}
 	for at: float in [100.0, 120.0, 140.0, 160.0, 180.0, 200.0]:
-		var gold := [0.0, 0.0]
-		var earth := 0.0
-		for i in 2:
-			for part: Array in CrystalSpike.outline(at, 0.0, float(i)):
-				if part[1] in [TellMark.EARTH, TellMark.EARTH_LIT]:
-					earth += (part[0] as Rect2).get_area() * 0.5
-				elif part[1] in [TellMark.GOLD_WAITING, TellMark.GOLD_HOT]:
-					gold[i] += (part[0] as Rect2).get_area()
-		check(earth > CrystalSpike.HEIGHT * 1.5, "x %d: it has a body (%.0f px of earth)" % [at, earth])
-		check(gold[0] < gold[1] * 0.75, "x %d: its edge is flecks at first, and closes as the time runs out (%.0f to %.0f px)" % [at, gold[0], gold[1]])
-		edges[str(CrystalSpike.outline(at, 0.0, 0.5))] = true
+		var rows := {}
+		for part: Array in CrystalSpike.outline(at, 0.0, 1.0):
+			if part[1] == TellMark.GOLD_HOT:
+				var r: Rect2 = part[0]
+				rows[r.position.y] = rows.get(r.position.y, 0.0) + r.size.x
+		for y: float in rows:
+			check(rows[y] <= 2.5, "x %d: no row of it is filled (%.1f px at %.1f)" % [at, rows[y], y])
+		check(rows[-CrystalSpike.HEIGHT] <= TellStuff.ART, "x %d: and it ends in a point" % at)
+		shapes[str(CrystalSpike.outline(at, 0.0, 0.5))] = true
 		check(str(CrystalSpike.outline(at, 0.0, 0.5)) == str(CrystalSpike.outline(at, 0.0, 0.5)), "x %d: and it stands still" % at)
-	check(edges.size() >= 5, "six of them are not one stamp (%d shapes)" % edges.size())
+	check(shapes.size() >= 5, "six of them are not one stamp (%d shapes)" % shapes.size())
 
 
 ## The avatar lays up to 26 at once, and its fight went over a frame's budget when each was built every frame.
@@ -379,7 +388,7 @@ func test_a_spikes_warning_is_built_only_as_its_light_climbs() -> void:
 	check(built >= 12 and built <= CrystalSpike.WARN_STEPS, "a hundred frames of it are built %d times" % built)
 	sp.global_position.x += 40.0
 	check(not is_same(sp.warning(), last), "and again when it is set down somewhere else")
-	check(CrystalSpike.outline(100.0, 0.0, 1.0).size() < 260, "its strands are a few tall pieces each (%d parts)" % CrystalSpike.outline(100.0, 0.0, 1.0).size())
+	check(CrystalSpike.outline(100.0, 0.0, 1.0).size() < 260, "and it is few enough pieces to lay 26 of (%d parts)" % CrystalSpike.outline(100.0, 0.0, 1.0).size())
 	sp.queue_free()
 
 

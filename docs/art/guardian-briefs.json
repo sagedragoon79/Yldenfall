@@ -754,7 +754,7 @@
       },
       {
         "name": "Crystal spike burst (phase 3)",
-        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a gold line under a rising glow its whole 122 px length, and every spike standing over it as an empty gold outline at its full height, lit from foot to point, the nearest first. The aim is set there, not when the axe lands.",
+        "tell": "After every sweep he reverses the axe, head down at his feet (not the chop's raised edge), 0.45 s base (0.35 s frantic). From that first frame the ground the line will take is marked: a gold line under a rising glow its whole 122 px length, and every spike standing over it as broken strokes of gold at its full height, lit from foot to point, the nearest first. The aim is set there, not when the axe lands.",
         "effect": "The axe driven into the floor: six crystal spikes burst out in a line toward you, 22 px and 0.08 s apart, 12 each, unparryable.",
         "counter": "Jump the line or dash through it, or cross behind him during the tell: he does not turn with you once the axe is down."
       },
@@ -1033,7 +1033,7 @@
       {
         "name": "Rain",
         "tell": "It lifts the blade to the vault, 0.6 s (0.45 s in phase 2).",
-        "effect": "Crystal spikes erupt in a line from 36 px before it to two spikes past you (never fewer than six), 26 px and 0.09 s apart, 12 each, unparryable. The line follows the ground: it rises from the plank you stand on, climbs the dais and ends at a wall. Every spike is marked by a sliver of pale light from the moment of the cast, and glows 0.18 s before it stabs.",
+        "effect": "Crystal spikes erupt in a line from 36 px before it to two spikes past you (never fewer than six), 26 px and 0.09 s apart, 12 each, unparryable. The line follows the ground: it rises from the plank you stand on, climbs the dais and ends at a wall. Every spike is marked by broken strokes of gold at its full height from the moment of the cast, lighting from the floor up until it stabs.",
         "counter": "Jump as the stab reaches you (a held jump from 3 to 15 frames before it), or run out past the line's last mark."
       },
       {
@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, separate earth roots with gold points standing out round it as far as the blast, and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, broken strokes of gold pointing out round it as far as the blast, and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1183,13 +1183,13 @@
       },
       {
         "name": "Spike wave (phase 2+)",
-        "tell": "Its lids narrow and splinters stream from its eye to the floor under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
+        "tell": "Its lids narrow and splinters stream from its eye to the floor under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: broken strokes of gold at its full height over heaving ground, lighting from the floor up.",
         "effect": "One crystal spike rises under the heart, then ten more run out along the floor each way, 24 px and 0.07 s apart (240 px), 12 each, unparryable. They stand too close to stand between.",
         "counter": "Jump the wave as it reaches you (under the heart, jump as it is loosed), stand past the last mark, or stand on a low ledge."
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, separate roots of earth with gold points stand out round it as far as the blast, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
+        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, broken strokes of gold point out round it as far as the blast and light from the eye outward, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
         "counter": "Stop cutting and step back out past the points as soon as it shows."
       },
@@ -1200,7 +1200,7 @@
         "counter": "Be under the heart when the green glow shows, then cut with the Severance; the Stillstone holds the bound heart for more time to cut."
       }
     ],
-    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as the gold points show. The mistakes that kill are cutting on under the shell into the release burst and wandering off from under it so the bind is wasted.",
+    "strategy": "Nothing hurts the heart while it floats, so the fight is survival between roots. Read the beam's line, crack or dodge the seeds, and jump the spike waves, and stay under the heart as it drifts so you are close when the floor glows green. When the root binds it, cut with the Severance (no other blade, thrown dagger or spell lands) for the whole 2.4 s; turning the Stillstone while it is bound gives more time. Each third freed heals a quarter of your health. In phase 3 back off as soon as the gold strokes show. The mistakes that kill are cutting on under the shell into the release burst and wandering off from under it so the bind is wasted.",
     "prompts": [
       {
         "style": "pixel",

@@ -2,8 +2,8 @@ class_name CrystalBlast
 extends Node2D
 ## The light of a ball of stillglass that swells and bursts (design bible 12.282 and 12.284): the Heart's
 ## burst as a root lets it go (EvilHeart) and a crystal seed's (MeteorSeed). For `tell` seconds
-## roots of breaking earth stand out to `radius` from its middle, with air between them, while light runs
-## out of what bursts to their points (12.284, 12.300 and 12.305); then glass bursts out to that same edge over `fire`
+## strokes of gold point out to `radius` from its middle, with air between them, and light from what
+## bursts to its edge (12.284, 12.305 and 12.307); then glass bursts out to that same edge over `fire`
 ## seconds and is gone. Neither is ever a closed ring, which would read as a shield (pass 880).
 ##
 ## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the

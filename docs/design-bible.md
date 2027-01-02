@@ -1528,7 +1528,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     of its life cut away frees one of the springs' stolen lights (`HeartLight`, three withered buds hung from the vault): the
     bud opens and the light pours down to the floor (12.282), the player regains a quarter of their health, and the
     roots come quicker. In phase 3 the heart bursts as the root lets go (56 px, 14 damage, unparryable), its
-    ring of separate earth roots, lit at their points (12.284, 12.305), for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
+    ring of broken gold strokes, pointed outward (12.284, 12.305, 12.307), for the last 0.5 s it is held, so step back before the release. The Stillstone holds the heart and its roots:
     stopping time while it is bound is time to cut. Beaten, it dies for good ("The Heart of the Bloom Dies",
     `boss:everbloom`, 1 skill point) and every light goes home. Deviation: the bible had each strike restore a
     spring; as built it is each third, so the restoration lands as a beat rather than a trickle. The ending and
@@ -5976,7 +5976,7 @@ The rule: value parts a figure from its hall, and hue parts it again. No foe wea
 
 Judged by eye at 1x and 2x, at rest, in a tell and in a hit, and in the Drift Well (`shots/pass-873-rust-dwarf.png`, before on top). `tests/test_flooded_hall.gd`: `test_the_fight_stands_warm_before_deep_water_in_a_pool_of_light`. `tests/test_tell_glint.gd`: `test_a_spike_to_comes_gold_lights_the_dark_behind_it`. `tools/art/test_tilegen.py`: `test_the_crystal_dwarf_wears_rust_and_bronze`.
 
-### 12.299 A warning is made of what the blow will break (pass 874) (the Heart's shell and the Warden's wave were drawn again in pass 875, 12.300)
+### 12.299 A warning is made of what the blow will break (pass 874) (the Heart's shell and the Warden's wave were drawn again in pass 875, 12.300) (a spike to come is strokes with no body of earth since pass 882, 12.307)
 
 The pass 873 grade, second: every gold warning is "thin line art that reads as interface": the Heart's ring, the floor spikes, the Warden's waves. Each was true to 12.291 in color, size and place, and each was drawn as a diagram: one even line, and the same shape stamped along a ruled bar.
 
@@ -5995,7 +5995,7 @@ The rule: a warning is a thing in the world that is about to break, lit by the o
 
 Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_warnings_run_from_its_swell_to_its_fall` (pass 875).
 
-### 12.300 A warning has a body, and no two are alike (pass 875) (the Heart's thorns stand apart, with no edge between them, since pass 880, 12.305) (the wave is strokes with no body of water since pass 881, 12.306)
+### 12.300 A warning has a body, and no two are alike (pass 875) (the Heart's thorns stand apart, with no edge between them, since pass 880, 12.305) (the wave is strokes with no body of water since pass 881, 12.306) (and the Heart's thorns are strokes with no body since pass 882, 12.307)
 
 The pass 874 grade, second and third: the Heart's shell is "a hard polygon with clip-art teeth", and the Warden's four outlines are one stamp that "reads as hooks or tusks, not water". Both had taken 12.299's stuff and laid it on the old drawing: shards along a ruled edge, foam along a brush's curve.
 
@@ -6089,7 +6089,7 @@ The rule: a warning is gold, thin and behind him; a blow is filled, in its own l
 
 Judged by eye at 1x and 2x, early and late in each tell and in each blow (`shots/pass-879-gold-and-blow.png`, before on the left). `tests/test_everbloom_core_art.gd`, `tests/test_skyrend_arena.gd` and `tests/test_rain_landing.gd`.
 
-### 12.305 A warning is broken, and only a blow is whole (pass 880)
+### 12.305 A warning is broken, and only a blow is whole (pass 880) (the Heart's roots are gold strokes since pass 882, 12.307)
 
 The pass 879 grade, first and second. The beam's tell was read as a warning only 55% of the time: it was "continuous, bright, and ends in an impact burst". The Heart's shell "surrounds the hero like a protective bubble".
 
@@ -6126,6 +6126,25 @@ The rule: a warning never shows the stuff of the blow where the blow has not bee
 - **Not changed.** Damage, reach, tell times, hitboxes, sounds, and where each wave stands. PixelLab: none spent.
 
 Judged by eye at 1x and 2x, early and late in the tell and in the blow (`shots/pass-881-strokes-and-water.png`, before on the left). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_broken_and_the_wave_is_whole`, `test_the_waves_mark_is_broken_gold_that_brightens` and `test_the_waves_warning_is_gold_and_water_is_not`.
+
+### 12.307 A warning has no body (pass 882)
+
+The pass 881 grade, first, and its weakest frame: round the Heart, "solid thorns and spikes look already harmful" (read as a warning at 62%). 12.305 had parted the Heart's roots, but each was still solid earth with a gold point, which is a spike. The floor's spikes were told by plumes of dark earth in the spike's own shape (12.299), which is a spike too.
+
+- **The Heart's warning is files of gold strokes** (`stroke`, `FIRST_TO`, `NEXT_FROM` in `shaders/crystal_blast.gdshader`). Each file is a light stroke and a heavier one ahead of it, with air between them, pointed out from the eye. The last one ends exactly on the edge of the blow, from the first frame.
+- **They lie over its torn flesh, and behind the hero.** They stood behind its body, which hid all but their points, and points alone are thorns. They start outside the crystal, so the eye still tells the blow too (12.301).
+- **The light goes out along them, stroke by stroke**, and gets to the edge as it goes off. The climb from the ground to the crown is gone, because one clock is enough. The dust went with it.
+- **No glass stands at the ends of the ground's mark.** The split in the floor is as wide as the blow, to the pixel, and that says where it ends.
+- **A spike to come is four strokes** (`RISES` in `scripts/bosses/tell_stuff.gd`), from side to side up its height, with the last ending at its point. Behind them the air is a little darker in the spike's shape. They light from the floor up. This is every spike that comes out of a floor: the Heart's wave, the avatar's rain, Thane Vorrund's burst and the Crystal Dwarf's line.
+- **The floor still heaves under each of them**, in its own tones, with its stones and its light (12.298, 12.299).
+- **A crystal seed wears the same strokes**, as it wore the same shell.
+
+The rule: a warning has no body of its own. What is solid is what hurts, and the ground that is already there. This changes 12.299 and 12.300, where the warning's shape had a body in shadow, and 12.305, whose roots were earth. All three guardians' large warnings are now one kind of thing: strokes of gold over darker air, pointed the way the blow will go.
+
+- **Tried and left.** Strokes of one length counted in from the edge: a ring of darts, since the eye hid the inner ones. Strokes along a spike's two sides with a dark middle: a row of candle flames.
+- **Not changed.** Damage, reach, tell times, hitboxes, sounds, the burst, and where each spike stands. PixelLab: none spent.
+
+Judged by eye at 1x and 2x, early and late in the tell, in the burst, and in the three rooms (`shots/pass-882-strokes-not-thorns.png`, before on the left). `tests/test_heart_arena.gd`: `test_the_bursts_warning_has_no_body` and `test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring`. `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_broken_strokes_that_rise`.
 
 
 ## 13. Asset Production Plan
