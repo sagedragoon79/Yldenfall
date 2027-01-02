@@ -21,6 +21,14 @@ const float LAST = 0.8;
 // How dark it is inside, and how thick a splinter's outline is.
 const float SHADE = 0.45;
 const float LINE = 0.75;
+// Its edge is breaking: shards of earth and root are wedged along it, each this long and up to this deep,
+// and dust is driven out through it, in this many streams (pass 874, 12.299).
+const float WEDGE = 9.0;
+const float WEDGE_DEEP = 11.0;
+const float DUST = 30.0;
+const vec3 EARTH_DARK = vec3(0.12, 0.07, 0.1);
+const vec3 EARTH = vec3(0.25, 0.15, 0.15);
+const vec3 EARTH_LIT = vec3(0.4, 0.25, 0.17);
 
 uniform float radius = 56.0;
 // How far through the tell, 0 to 1.
@@ -134,8 +142,30 @@ void fragment() {
 			if (edge > 0.0) {
 				// Inside it is a low dark, and no light: what is filled and bright is what hurts.
 				lay(c, SEAM.rgb, SHADE);
+				// The dust it drives ahead of it, thrown from the body to the edge.
+				float stream = turn * DUST;
+				float grain = mod(floor(stream), DUST);
+				float out_at = mix(body, radius, fract(chance(grain + 70.0) + k * 1.5));
+				if (abs(r - out_at) < 0.75 && abs(fract(stream) - 0.5) * r * TAU / DUST < 0.75) {
+					lay(c, WAITING, 0.9);
+				}
+				// The wedges: torn earth, pointing in, lit along the edge they hang from.
+				float walk = edge < ground - q.y ? r * sin(angle - mid) + i * 17.0 : q.x;
+				float wedge = floor(walk / WEDGE);
+				float w = fract(walk / WEDGE);
+				float tip = 0.25 + 0.5 * chance(wedge + 41.0);
+				float deep = WEDGE_DEEP * (0.3 + 0.7 * chance(wedge + 57.0)) * (w < tip ? w / tip : (1.0 - w) / (1.0 - tip));
+				if (edge < rim + deep + 1.0) {
+					c = vec4(EARTH_DARK, 1.0);
+				}
+				if (edge < rim + deep) {
+					c = vec4(w < tip ? EARTH_LIT : EARTH, 1.0);
+				}
 				if (best.x > -1.0) {
-					lay(c, SEAM.rgb, SEAM.a);
+					c = vec4(EARTH_DARK, 1.0);
+				}
+				if (best.x > 0.0) {
+					c = vec4(best.y > 0.0 ? EARTH_LIT : EARTH, 1.0);
 				}
 				if (best.x > 0.0 && best.x < LINE) {
 					c = vec4(hot, 1.0);

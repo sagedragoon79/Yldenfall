@@ -272,6 +272,8 @@ GHOST_BACK = GHOST_FOOT / D
 GOLD, HOT, GOLD_DARK = (np.array(c) for c in ((255, 209, 97), (255, 234, 146), (112, 66, 26)))
 # The gold of the part the time has not come up to yet.
 WAITING = np.array((214, 158, 66))
+# How much of its light is left on the foam that hangs under the edge.
+UNDER = np.array((0.8, 0.64, 0.5))
 
 
 def ghost(g):
@@ -298,17 +300,34 @@ def ghost(g):
     rim = solid & (deep <= 2 + np.round(2.4 * heavy))
     rgb = np.zeros(solid.shape + (3,))
     alpha = np.zeros(solid.shape)
-    # Two strokes inside follow its back over, as a woodcut's wave is drawn, and break off.
-    for at, lo, hi in ((9, -19, 3), (16, -13, 0)):
-        stroke = solid & (deep >= at) & (deep < at + 2) & (X > lo) & (X < hi) & (Y > 14) & (Y < 38)
-        rgb[stroke] = WAITING
-        alpha[stroke] = 150
+    # It is spray, not a line (pass 874, bible 12.299): foam falls in fingers from under the crest, each of its
+    # own length, and drops are thrown off it. The edge the wave will have stays whole.
+    rng = np.random.default_rng(874)
+    finger = rng.random(GHOST_WIDE + GHOST_TALL)[(xs + ys // 3) // 2]
+    hang = 2 + np.round(15 * np.clip(heavy * 1.3, 0, 1) * finger ** 2)
+    rim |= solid & (deep <= hang) & (Y > 15)
     seam = near(rim) & ~rim
     rgb[seam] = GOLD_DARK
     alpha[seam] = 170
     rgb[rim] = WAITING
     rgb[rim & burnt] = GOLD + (HOT - GOLD) * k
+    # Lit along its edge, and darker under it, where the foam hangs.
+    under = rim & (deep > 3)
+    rgb[under] = rgb[under] * UNDER
+    rgb[rim & (deep > 8)] *= UNDER
     alpha[rim] = 255
+    for n in range(64):
+        # A drop: thrown up and back off the crest, or falling inside the curl.
+        at = rng.integers(0, 10 ** 6)
+        edge = np.argwhere(rim & (Y > 16))
+        y, x = edge[at % len(edge)]
+        off = rng.integers(2, 11)
+        y, x = y + (off if n % 3 == 0 else -off), x - rng.integers(-2, 8)
+        big = 2 if n % 4 == 0 else 1
+        if y < 1 or x < 1 or y + big >= GHOST_TALL - 4 or x + big >= GHOST_WIDE - 1 or rim[y - 1:y + big + 1, x - 1:x + big + 1].any():
+            continue
+        rgb[y:y + big, x:x + big] = GOLD if burnt[y, x] else WAITING
+        alpha[y:y + big, x:x + big] = 235 if big > 1 else 190
     # Its back trails off, so the line has an end and not a cut.
     alpha *= np.clip((X + GHOST_BACK) / 14, 0, 1)
     return np.dstack([rgb, alpha]).astype(np.uint8)

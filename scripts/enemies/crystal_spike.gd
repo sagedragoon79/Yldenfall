@@ -101,6 +101,18 @@ static func outline(at: float, x: float, k: float) -> Array:
 	return TellStuff.shard_outline_parts(x, 0.0, HEIGHT, WIDTH - 2.0, lean_at(at), k)
 
 
+## The floor it will burst from, heaving at its foot (pass 874, bible 12.299), and the stones it throws up into
+## the spike's own shape.
+static func heave(at: float, x: float, k: float, zone: String) -> Array:
+	return TellStuff.heave_parts(x, 0.0, k, zone, int(at), HEIGHT * 0.7)
+
+
+## The zone whose floor a node of a room stands on.
+static func zone_of(n: Node) -> String:
+	var room := n.get_parent() as Room
+	return room.zone if room != null else ""
+
+
 ## The light its gold throws on the dark behind it (bible 12.298): HALO soft steps past the outline's own shape,
 ## drawn first, so the outline stays empty and no wider than the spike. It climbs as the gold does.
 static func halo(at: float, x: float, k: float) -> Array:
@@ -136,7 +148,7 @@ func cells() -> Array:
 		if _t < delay and not marked:
 			return []
 		var k := burnt(_t, told, delay)
-		return halo(global_position.x, 0.0, k) + outline(global_position.x, 0.0, k)
+		return halo(global_position.x, 0.0, k) + outline(global_position.x, 0.0, k) + heave(global_position.x, 0.0, k, zone_of(self))
 	if rise() * HEIGHT <= 0.5:
 		return []
 	# It comes up whole out of the ground, with a smaller splinter at its foot.

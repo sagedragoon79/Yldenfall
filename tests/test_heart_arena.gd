@@ -496,10 +496,27 @@ func test_the_heart_never_hides_the_hero() -> void:
 func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/bosses/everbloom_heart.gd").replace("\r\n", "\n")
 	var drawn := src.get_slice("\nfunc _draw_burst_mark() -> void:", 1).get_slice("\n\n\n", 0)
-	check(drawn.contains("TellMark.ground("), "the ground it blasts is still marked")
+	check(drawn.contains("TellMark.split_parts("), "the ground it blasts is still marked")
 	check(not drawn.contains("TellStuff.dress(") and not drawn.contains("TellStuff.strew("), "with no glass standing along it")
 	check(EvilHeart.BURST_MARK_TALL <= TellStuff.END_TALL * 0.5, "and low glass at its ends")
-	check(drawn.count("TellMark.gold(k)") == 2 and not drawn.contains(", CRYSTAL"), "all of it in the tell's gold")
+	check(drawn.count("TellMark.gold(k)") == 1 and not drawn.contains(", CRYSTAL"), "all of it in the tell's gold")
+
+
+## Pass 874 (design bible 12.299): the shell was a clean gold line, "a flat, vector-like wheel". Shards of earth
+## hang along its edge and dust is driven out to it. None of it is light, and none of it lies past the edge.
+func test_the_bursts_shell_is_breaking_earth() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
+	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
+	var inside := tell.get_slice("\n\t\t\tif (edge > 0.0) {", 1)
+	check(inside.contains("if (edge < rim + deep) {") and inside.contains("w < tip ? EARTH_LIT : EARTH"), "shards hang inside its edge, lit on one face")
+	check(inside.contains("lay(c, WAITING, 0.9);") and tell.contains("fract(chance(grain + 70.0) + k * 1.5)"), "dust runs out to it as the time goes")
+	check(inside.contains("best.y > 0.0 ? EARTH_LIT : EARTH"), "and its splinters have two faces")
+	check(inside.find("if (edge < rim) {") > inside.find("EARTH"), "the edge itself is laid over all of it")
+	var earths := {"EARTH_DARK": TellMark.EARTH_DARK, "EARTH": TellMark.EARTH, "EARTH_LIT": TellMark.EARTH_LIT}
+	for tone: String in earths:
+		var at := src.get_slice("const vec3 %s = vec3(" % tone, 1).get_slice(")", 0).split_floats(", ")
+		check(at.size() == 3 and Color(at[0], at[1], at[2]).is_equal_approx(Color(earths[tone], 1.0)), "%s is the spikes' own (%s)" % [tone, at])
+	check(not src.get_slice("} else {", 1).contains("EARTH"), "and the burst has none of it")
 
 
 ## Pass 867 (design bible 12.292): the grade could not tell the burst's warning from the burst, both pale
@@ -583,8 +600,8 @@ func test_the_hearts_light_is_painted_on_the_sprites_grain() -> void:
 		var top := 0.0
 		for m in rx.search_all(src):
 			var tone := Color(m.get_string(1).to_float(), m.get_string(2).to_float(), m.get_string(3).to_float())
-			if [TellMark.GOLD_WAITING, TellMark.GOLD, TellMark.GOLD_HOT].any(func(g: Color) -> bool: return g.is_equal_approx(tone)):
-				continue  # the warning's (pass 867)
+			if [TellMark.GOLD_WAITING, TellMark.GOLD, TellMark.GOLD_HOT, Color(TellMark.EARTH_DARK, 1.0), TellMark.EARTH, TellMark.EARTH_LIT].any(func(g: Color) -> bool: return g.is_equal_approx(tone)):
+				continue  # the warning's (passes 867 and 874)
 			check(EvilCore.LENS.any(func(l: Color) -> bool: return l.to_html(false) == tone.to_html(false)), "#%s is a tone of the lens" % tone.to_html(false))
 			top = maxf(top, tone.get_luminance())
 		brightest[path] = top

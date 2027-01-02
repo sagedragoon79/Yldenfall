@@ -681,7 +681,7 @@ func _draw_burst_mark() -> void:
 	var cv := _marks
 	var k := clampf(state_time / tell(BURST_TELL), 0.0, 1.0)
 	var o := m.position - global_position
-	TellMark.ground(cv, o.x, o.y, m.size.x, TellMark.gold(k), k)
+	TellMark.paint(cv, TellMark.split_parts(o.x, o.y, m.size.x, k))
 
 
 ## Every spike stands in outline where it will come, behind the hero, and the nearest lights first (12.291, 12.292).
@@ -698,6 +698,7 @@ func _draw_burst_spikes() -> void:
 		var x := roundf(spots[i].x - global_position.x)
 		light.append_array(CrystalSpike.halo(spots[i].x, x, k))
 		lines.append_array(CrystalSpike.outline(spots[i].x, x, k))
+		lines.append_array(CrystalSpike.heave(spots[i].x, x, k, CrystalSpike.zone_of(self)))
 	for part: Array in light + lines:
 		cv.draw_rect(Rect2((part[0] as Rect2).position + Vector2(0.0, floor_at), (part[0] as Rect2).size), part[1])
 

@@ -6822,7 +6822,7 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 		var src := FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who)
 		check(src.contains(rest[who]), "%s still has the function its mark is drawn in" % who)
 		var marks := src.get_slice(rest[who], 1).get_slice("\n\n\n", 0)
-		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
+		check((marks.contains("TellMark.ground(") or marks.contains("TellMark.split_parts(")) and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
 	# The core's lance has a source: its own light, from the eye to where it lands (pass 852,
 	# test_the_beam_ends_on_the_rock_it_lands_on), and glass low enough to leave the hero clear.

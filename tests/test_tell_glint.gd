@@ -292,7 +292,7 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 				var r: Rect2 = part[0]
 				var c: Color = part[1]
 				box = r if box.size == Vector2.ZERO else box.merge(r)
-				if c in [TellMark.SEAM_GOLD, TellMark.SHADE, TellMark.SHADE_FAR]:
+				if c in [TellMark.SEAM_GOLD, TellMark.EARTH_DARK, TellMark.EARTH, TellMark.EARTH_LIT]:
 					continue
 				check(c.r > c.g and c.g > c.b + 0.2, "every line of it is gold (%s)" % c)
 				# What is inked well inside it, under its point and off its sides.
@@ -302,7 +302,7 @@ func test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike() -> void:
 					hot = maxf(hot, -r.position.y)
 			check_near(-box.position.y, CrystalSpike.HEIGHT, 0.6, "it stands as tall as the spike from the first frame")
 			check(box.position.x >= -CrystalSpike.WIDTH * 0.5 - 0.6 and box.end.x <= CrystalSpike.WIDTH * 0.5 + 0.6, "and no wider than it stabs (%s)" % box)
-			check(inked < 5.0 * CrystalSpike.HEIGHT * 0.5 * 0.15, "and it is empty: what is filled is what hurts (%.1f px inked)" % inked)
+			check(inked < 5.0 * CrystalSpike.HEIGHT * 0.5 * 0.15, "and it holds no light: what is bright all through is what hurts (%.1f px inked)" % inked)
 			check_near(hot, CrystalSpike.HEIGHT * k, 0.6, "the light has climbed as far as the time has run")
 
 
@@ -333,11 +333,67 @@ func test_a_spike_to_comes_gold_lights_the_dark_behind_it() -> void:
 	sp.delay = 60.0
 	var cells := sp.cells()
 	var light := CrystalSpike.halo(0.0, 0.0, 0.0).size()
-	check(cells.size() == light + CrystalSpike.outline(0.0, 0.0, 0.0).size(), "a spike on its way is its halo and its outline")
-	check(Color(cells[light - 1][1], 1.0) == TellMark.GOLD and cells[light][1] == TellMark.SEAM_GOLD, "the halo under the line")
+	check(cells.size() == light + CrystalSpike.outline(0.0, 0.0, 0.0).size() + CrystalSpike.heave(0.0, 0.0, 0.0, "").size(), "a spike on its way is its halo, its outline and the floor it breaks")
+	check(Color(cells[light - 1][1], 1.0) == TellMark.GOLD and cells[light][1] in [TellMark.SEAM_GOLD, TellMark.EARTH_DARK], "the halo under the line")
 	sp._t = 60.0 + CrystalSpike.WARN + 0.1
 	check(sp.cells().all(func(p: Array) -> bool: return Color(p[1], 1.0) != TellMark.GOLD), "and once it stabs the gold is gone")
 	sp.free()
+
+
+## Pass 874 (bible 12.299): the pass 873 grade called every gold warning "thin line art that reads as interface".
+## A spike to come is a plume of dark earth, torn at its edge, and no two of a line are alike.
+func test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike() -> void:
+	for dark: Color in [TellMark.EARTH_DARK, TellMark.EARTH, TellMark.EARTH_LIT]:
+		check(dark.get_luminance() < TellMark.GOLD_WAITING.get_luminance() * 0.5, "the earth is in shadow beside the dullest gold (%.2f)" % dark.get_luminance())
+	var edges := {}
+	for at: float in [100.0, 120.0, 140.0, 160.0, 180.0, 200.0]:
+		var gold := [0.0, 0.0]
+		var earth := 0.0
+		for i in 2:
+			for part: Array in CrystalSpike.outline(at, 0.0, float(i)):
+				if part[1] in [TellMark.EARTH, TellMark.EARTH_LIT]:
+					earth += (part[0] as Rect2).get_area() * 0.5
+				elif part[1] in [TellMark.GOLD_WAITING, TellMark.GOLD_HOT]:
+					gold[i] += (part[0] as Rect2).get_area()
+		check(earth > CrystalSpike.HEIGHT * 1.5, "x %d: it has a body (%.0f px of earth)" % [at, earth])
+		check(gold[0] < gold[1] * 0.75, "x %d: its edge is flecks at first, and closes as the time runs out (%.0f to %.0f px)" % [at, gold[0], gold[1]])
+		edges[str(CrystalSpike.outline(at, 0.0, 0.5))] = true
+		check(str(CrystalSpike.outline(at, 0.0, 0.5)) == str(CrystalSpike.outline(at, 0.0, 0.5)), "x %d: and it stands still" % at)
+	check(edges.size() >= 5, "six of them are not one stamp (%d shapes)" % edges.size())
+
+
+## The floor itself breaks under it, in the floor's own tones, low enough to leave the hero's legs clear.
+func test_the_floor_heaves_where_a_blow_comes_up() -> void:
+	for zone: String in TellStuff.GROUND:
+		var tone := TellStuff.ground_tones(zone)
+		check(tone.size() == 3 and tone[0].get_luminance() > tone[1].get_luminance() and tone[1].get_luminance() > tone[2].get_luminance(), "%s has a light, a middle and a dark" % zone)
+		for at in [100, 217, 480]:
+			var last := 0.0
+			for k: float in [0.0, 0.5, 1.0]:
+				var slabs := 0.0
+				var lit := false
+				for part: Array in TellStuff.heave_parts(0.0, 0.0, k, zone, at, 18.0):
+					var r: Rect2 = part[0]
+					check(absf(r.get_center().x) <= TellStuff.HEAVE_HALF + 1.0 and r.end.y <= 0.01, "it lies at the spike's foot, on the floor (%s)" % r)
+					check(-r.position.y <= CrystalSpike.HEIGHT, "no stone flies over the spike's own height")
+					slabs = maxf(slabs, -r.position.y) if part[1] == tone[0] else slabs
+					lit = lit or Color(part[1], 1.0) == TellMark.gold(k)
+				check(slabs > last and slabs <= TellStuff.HEAVE_TALL + 1.5, "%s, k %.1f: the slabs rise, under the knee (%.1f px)" % [zone, k, slabs])
+				check(lit, "with the gold under them")
+				last = slabs
+	check(TellStuff.ground_tones("vorrhallow") != TellStuff.ground_tones("evercrown"), "stone is not flesh")
+	# The split along the whole mark is as wide as what comes, to the pixel, and unbroken.
+	for w: float in [47.0, 122.0]:
+		var to := 30.0
+		for part: Array in TellMark.split_parts(30.0, 0.0, w, 0.5):
+			if part[1] != TellMark.gold(0.5):
+				continue
+			check_near(part[0].position.x, to, 0.01, "each stretch starts where the last ended")
+			to = part[0].end.x
+			check(part[0].position.y >= -4.0 and part[0].end.y <= 0.0, "it lies on the floor")
+		check_near(to, 30.0 + w, 0.01, "and it ends where the blow does")
+	for who: String in ["enemies/crystal_spike", "enemies/crystal_dwarf", "bosses/thane_vorrund", "bosses/everbloom_heart"]:
+		check(FileAccess.get_file_as_string("res://scripts/%s.gd" % who).contains("zone_of(self)"), "%s breaks its own room's floor" % who)
 
 
 ## Pass 867 (bible 12.292): the pass 866 grade saw the gold spikes cross the hero's legs, "like small fence
@@ -381,6 +437,7 @@ func test_a_spike_to_come_stands_behind_the_hero_wet_or_dry() -> void:
 		p.is_blocking = false
 		# Clear of him, in water, all of it is bright.
 		sp.global_position.x += 60.0
+		whole = sp.warning().size()  # each place has a shape of its own (pass 874)
 		two = layer.split()
 		check(two[1].size() == (whole if wet else 0), "away from him it is all %s" % ("over the water" if wet else "behind"))
 		# As it stabs, the spike is over him and its warning is gone.
@@ -395,10 +452,10 @@ func test_no_mark_in_the_glass_halls_is_the_color_of_glass() -> void:
 	for who: String in ["thane_vorrund", "everbloom_avatar", "likeness"]:
 		var drawn := 0
 		for body in FileAccess.get_file_as_string("res://scripts/bosses/%s.gd" % who).split("\nfunc "):
-			if not body.contains("TellMark.ground("):
+			if not body.contains("TellMark.ground(") and not body.contains("TellMark.split_parts("):
 				continue
 			drawn += 1
-			check(body.contains("TellMark.gold(k)"), "%s's line on the ground is the tell's gold (%s)" % [who, body.get_slice("(", 0)])
+			check(body.contains("TellMark.gold(k)") or body.contains("TellMark.split_parts("), "%s's line on the ground is the tell's gold (%s)" % [who, body.get_slice("(", 0)])
 			check(not body.contains("else CRYSTAL"), "and does not pulse in glass")
 		check(drawn > 0, "%s has a mark on the ground" % who)
 	check(FileAccess.get_file_as_string("res://docs/design-bible.md").contains("### 12.291"), "the bible has the rule")

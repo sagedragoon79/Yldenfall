@@ -65,6 +65,9 @@ const BODY_ROUND := 28.0
 ## the split wanders, and how long a step of it is.
 const CRACK_DEEP := 6.0
 const CRACK_STEP := 3.0
+## How many places the floor heaves along the burst's mark, and how high the stones go (px).
+const HEAVES := 5
+const HEAVE_THROW := 12.0
 ## How much of the player's health a freed light gives back.
 const LIGHT_HEAL := 0.25
 const DRIFT := 40.0
@@ -641,6 +644,10 @@ func _draw_burst_mark() -> void:
 	var k := clampf((state_time - (HOLD - BURST_TELL)) / BURST_TELL, 0.0, 1.0)
 	var o := Vector2(burst_mark.position.x, burst_mark.end.y) - global_position
 	TellMark.paint(_marks, crack_cells(o.x, o.y, burst_mark.size.x, k))
-	TellMark.ground(_marks, o.x, o.y, burst_mark.size.x, TellMark.gold(k), k)
+	# The floor heaves along it, and splits from end to end (pass 874, bible 12.299).
+	for i in HEAVES:
+		var x := roundf(o.x + burst_mark.size.x * (i + 0.5) / HEAVES)
+		TellMark.paint(_marks, TellStuff.heave_parts(x, o.y, k, CrystalSpike.zone_of(self), int(x + global_position.x), HEAVE_THROW))
+	TellMark.paint(_marks, TellMark.split_parts(o.x, o.y, burst_mark.size.x, k))
 	for side: float in [1.0, -1.0]:
 		TellStuff.end(_marks, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, TellMark.gold(k), k)
