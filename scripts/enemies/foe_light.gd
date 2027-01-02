@@ -120,6 +120,7 @@ const GUARDIANS := {
 	"bark_captain": [1.15, 1.25, 0.4, 0.12],  # on a sheet: his dark bark sank to the leaves' own green (bible 8)
 	"thane_vorrund": [1.35, 1.3, 0.25, 0.4],  # on two sheets: the fill took his robe and his glass to the grey of his beard (12.293)
 	"clockwork_alpha": [1.4, 1.0, 0.45, 0.3],  # on a sheet: the haze took his brass to one flat tan, his own paint was loud orange (12.240)
+	"everbloom_core": [1.2, 1.3, 0.2, 0.2],  # in parts: the fill took its wine to milk and its crystal to grey (12.301)
 }
 
 ## The small foes whose sheets carry a light of their own (design bible 12.226): a lit back

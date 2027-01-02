@@ -1434,7 +1434,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     costs him. Out in the hall, where the step back has floor, the blade comes out as it always did.
   - **Phase 2, as built (pass 82):** the throne's door 2, high on its east wall, opens on **The Veins**
     (`evercrown/veins`, 71,-13 since pass 170, 40x68, `boss: everbloom_veins`), a tall shaft of stillglass flesh climbed on zigzag one-way
-    ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a crystal eye-flower that watches you.
+    ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a lidded eye of crystal and petals that watches you (painted since pass 876, 12.301).
     No blade reaches it. It feeds through six **light veins** (legend `x`, `LightVein`) grown above the ledges up
     the shaft; one cut (or a pogo, which also bounces you) severs a vein, and its health bar is the veins still
     lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): its light gathers for its tell
@@ -4148,7 +4148,7 @@ The pass 738 grade's second defect, named by three gradings running: "the backdr
 Judged by eye at 1x and 2x in `boughs/canopy_bridge` and `boughs/sunlit_bough` against a shot of each before: the woods read as they did, with no banding and no visible grain at either scale — the band spans 0.3 of fade, so its five steps are 0.06 apart. `test_the_mist_band_is_dithered_steps_not_a_smooth_ramp` holds it: every pixel of the band is on a step, all six steps are used, two steps meet side by side down the band, the top still takes the fade and the foot the mist at any pixel, and a row averages within three quarters of a step of the smooth ideal. Mutation-checked: dropping the dither fails the mixed rows; keeping the smoothstep fails the step grid and the mixed rows.
 
 
-### 12.185 The Everbloom's core is painted, not drawn with a compass (pass 753)
+### 12.185 The Everbloom's core is painted, not drawn with a compass (pass 753) (an eye since pass 876, 12.301)
 
 The pass 738 grade called the Everbloom's core "a horned box with a straight-line beam". It was the last smooth thing in the shaft: `EvilCore` (`scripts/bosses/everbloom_core.gd`) drew itself with two `draw_circle` calls and seven flat polygons, in eight colours of its own, hanging over a room whose ledges, stalk and veins are all painted in whole world pixels on master palette ramps (12.37). It is painted now, on the veins' own pattern:
 
@@ -5602,7 +5602,7 @@ The Heart fires the same beam. Tell times, damage and widths are unchanged.
 
 The rule: an attack made of light starts at the thing that casts it, ends on the thing it hits, and is brightest when it can hurt.
 
-- **Waiting for Sean.** The core is still the ball of pass 753. Two bases for its new body, an eye and a seed, are in `shots/everbloom-core-base-for-approval.png`.
+- **The core's new body** was two bases, an eye and a seed (`shots/everbloom-core-base-for-approval.png`). Sean picked the eye, and it is in the game since pass 876 (12.301).
 
 `test_the_beam_ends_on_the_rock_it_lands_on` and `test_the_beams_light_is_the_lens_own_and_told_what_burns` in `tests/test_veins_arena.gd`.
 
@@ -6011,6 +6011,26 @@ The rule: draw the thing first, in shadow, and then light it. Where several warn
 - **Not changed.** Damage, reach, tells, timing, the burst, and where each wave stands. Nothing was generated.
 
 Judged by eye at 1x and 2x, early and late in the tell, and on a seed (`shots/pass-875-thorns-and-water.png`, before on the left). `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth` and `test_the_bursts_light_comes_out_of_what_bursts_and_arrives_as_it_goes_off`. `tests/test_warden_arena.gd`: `test_the_waves_warning_is_the_wave_to_come`, `test_the_waves_warnings_run_from_its_swell_to_its_fall` and `test_the_waves_warning_is_never_taken_for_the_wave`.
+
+### 12.301 The core is an eye, and the eye is its tell (pass 876)
+
+Sean picked base A, the eye, for the Everbloom's core (January 1, 2027). Until then it was the painted ball of 12.185, which the grades never named as a creature.
+
+- **It is a lidded eye** of petals round cracked crystal, 90 world px across its frill, between the stalk's two limbs. Its vessels run behind them (`BODY_Z`), so it grows out of the thing that feeds it.
+- **It is laid together from parts** (`tools/art/core_eye.py`): a frill that breathes in eight frames, five sets of lids, a ball with its pupil in three widths and one starved, and the light in the vessels apart. The ball turns behind the lids to look at the hero. PixelLab painted the lids over the approved base (`core_paint.py`), so all of it lies in register.
+- **The eye is the tell.** The lids narrow on the line and the pupil draws to a thread for the whole of a beam's tell. Both fly wide as the lance burns. No blink and no flinch ever comes between.
+- **The charge runs in.** The light in the vessels goes to the eye ring by ring, and all of it burns by the last quarter of the tell.
+- **Its light is its health.** The vessels dim with each vein cut, as the stalk's wounds do (12.276). A cut makes it flinch. Starved, its lids hang and the crystal is out.
+- **The crystal is light.** The flesh takes the room's light (`FoeLight.GUARDIANS`); the ball and the vessels' light don't, so the eye is the color of its beam.
+- **The lids keep to six tones.** With the whole palette to choose from, each set came out another mix of violet and magenta, and a blink changed its color.
+- **The Stillstone holds all of it.** The old core's heartbeat ran on through stopped time.
+
+The rule: a guardian that attacks with a part of its body warns with that part.
+
+- **Not changed.** Its place, its hitbox, where the beam leaves it, and every tell, width, damage and gap.
+- **Not done here.** The Heart (`EvilHeart`) is still the flat ball with spikes, and the Tree's root (`TreeRoot`) plain strokes. They come next, from this eye.
+
+Judged by eye at 1x and 2x, shut, waking, at rest, aiming and firing (`shots/pass-876-the-eye.png`). `tests/test_everbloom_core_art.gd`, and `test_the_shipped_core_eye_is_fresh` in `tools/art/test_tilegen.py`.
 
 
 ## 13. Asset Production Plan

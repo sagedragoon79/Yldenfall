@@ -1,161 +1,167 @@
 extends TestSuite
-## The Everbloom's core (pass 753, bible 12.37, as the veins in pass 545): the core
-## was two smooth `draw_circle`s and seven flat polygons in eight colours of its own,
-## where the shaft around it is painted in whole world pixels on master palette ramps.
-## The pass 738 grade called it "a horned box with a straight-line beam". It is painted
-## now: seven faceted petals of black stillglass, a fleshy bulb lit as a ball from the
-## upper left, and a crystal lens set in a socket, with the pupil, the heartbeat and
-## the light gathering for a beam stepped over the baked body.
+## The Everbloom's core is the eye Sean picked (pass 876, bible 12.301): painted parts that lie in
+## register, lids that say when its beam comes, and light that runs in to the eye as it aims.
+
+const PARTS: Array[Texture2D] = [EvilCore.BODY_ART, EvilCore.LIGHT_ART, EvilCore.LIDS_ART, EvilCore.BALL_ART]
 
 
-func _palette() -> Dictionary:
+## A core outside any arena, held still, with no clock of its own but what the test gives it.
+func _core() -> EvilCore:
+	var room := make_room(grid_rows(30, 12))
+	var c := EvilCore.new()
+	room.add_child(c)
+	c.global_position = Vector2(240, 60)
+	c.set_physics_process(false)
+	c.state = "watch"
+	return c
+
+
+func _beam(c: EvilCore) -> CoreBeam:
+	var b := CoreBeam.new()
+	b.direction = Vector2(0.6, 0.8)
+	b.tell = 0.6
+	c.get_parent().add_child(b)
+	b.global_position = c.eye()
+	b.set_physics_process(false)
+	return b
+
+
+func _shown(tex: Texture2D, i: int, columns: int) -> Image:
+	return tex.get_image().get_region(Rect2i(EvilCore.cell(i, columns)))
+
+
+func test_core_parts_are_master_palette_pixels() -> void:
 	var palette := {}
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/palette/master.json"))
 	for c: String in data.colors:
-		palette[c.trim_prefix("#").to_lower()] = true
-	return palette
-
-
-func _tones() -> Dictionary:
-	var tones := {}
-	for tone: Color in EvilCore.TONES:
-		tones[tone.to_html(false)] = true
-	return tones
-
-
-## Every tone the core uses is a master palette value.
-func test_core_tones_are_master_palette() -> void:
-	var palette := _palette()
-	for tone: Color in EvilCore.TONES:
-		check(palette.has(tone.to_html(false)), "#%s is a master palette tone" % tone.to_html(false))
-	check(EvilCore.TONES.size() <= 20, "and it keeps to a handful of them (%d)" % EvilCore.TONES.size())
-
-
-## The baked body is pixel art: every pixel clear or one of its own opaque tones,
-## with the outline closing every shape.
-func test_core_image_is_closed_pixel_art() -> void:
-	var tones := _tones()
-	var img := EvilCore.build_image()
-	var stray := 0
-	var open := 0
-	var filled := 0
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.a == 0.0:
-				continue
-			filled += 1
-			if c.a < 1.0 or not tones.has(c.to_html(false)):
+		palette[Color(c).to_rgba32()] = true
+	for tone: Color in EvilCore.LENS:
+		check(palette.has(tone.to_rgba32()), "#%s of the lens is a master palette tone" % tone.to_html(false))
+	for tex in PARTS:
+		var img := tex.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var px := img.get_data().to_int32_array()
+		var seen := {}
+		for v in px:
+			seen[v] = true
+		var stray := 0
+		for v: int in seen:
+			var c := Color8(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255)
+			if c.a8 != 0 and not palette.has(c.to_rgba32()):
 				stray += 1
-			if c.to_html(false) == EvilCore.OUTLINE.to_html(false):
-				continue
-			for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-				var e := Vector2i(x, y) + d
-				if e.x < 0 or e.y < 0 or e.x >= img.get_width() or e.y >= img.get_height() or img.get_pixelv(e).a == 0.0:
-					open += 1
-	check(filled > 2000, "the core is drawn (%d px)" % filled)
-	check(stray == 0, "no blended or off-palette pixels (%d)" % stray)
-	check(open == 0, "the outline closes every shape (%d gaps)" % open)
-	check(img.get_width() == EvilCore.IMG.size.x and img.get_height() == EvilCore.IMG.size.y, "it fills its own rectangle")
+		check(stray == 0, "%s holds no blended or off-palette pixel (%d of %d tones)" % [tex.resource_path.get_file(), stray, seen.size()])
 
 
-## The bulb is lit as a ball, not as a fan of wedges out of its centre: two cells
-## the same way out from the middle on the same ray are not forced to one tone, and
-## the lit shoulder is lighter than the shaded one. The hottest tone is specular
-## only: a handful of pixels, not a cap.
-func test_core_bulb_is_lit_as_a_ball() -> void:
-	var lit := EvilCore.bulb_tone(Vector2(-11, -14))
-	var shade := EvilCore.bulb_tone(Vector2(11, 14))
-	check(lit > shade, "the upper left shoulder is lit and the lower right shaded (%d, %d)" % [lit, shade])
-	var near := EvilCore.bulb_tone(Vector2(2, 3))
-	var far := EvilCore.bulb_tone(Vector2(10, 15))
-	check(near > far, "and the tone turns along a ray out of the middle, as a ball does (%d near the middle, %d out at the rim)" % [near, far])
-	var seen := {}
-	var hottest := 0
-	for y in range(-22, 23):
-		for x in range(-22, 23):
-			var q := Vector2(x + 0.5, y + 0.5)
-			if q.length() > 22.0:
-				continue
-			var t := EvilCore.bulb_tone(q)
-			seen[t] = int(seen.get(t, 0)) + 1
-			if t == EvilCore.FLESH_TONES.size() - 1:
-				hottest += 1
-	check(seen.size() >= 4, "the bulb carries at least four tones of its ramp (%d)" % seen.size())
-	var area := 0
-	for t: int in seen:
-		area += int(seen[t])
-	check(hottest > 0 and hottest < area / 20, "and its hottest is a specular, not a cap (%d of %d px)" % [hottest, area])
+## The parts close on one another: whichever way the ball turns, the gap between the lids is all ball,
+## and nothing of it shows outside them.
+func test_core_ball_fills_the_lids_wherever_it_looks() -> void:
+	var gaps := {}
+	for lid: EvilCore.Lid in [EvilCore.Lid.HALF, EvilCore.Lid.OPEN, EvilCore.Lid.WIDE, EvilCore.Lid.SLACK]:
+		var lids := _shown(EvilCore.LIDS_ART, lid, 5)
+		var around := _shown(EvilCore.BODY_ART, 0, 4)
+		var ball := EvilCore.BALL_ART.get_image().get_region(Rect2i(EvilCore.cell(0, 4, Vector2i(EvilCore.BALL, EvilCore.BALL))))
+		for look: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP, Vector2(0.7, 0.7), Vector2(-0.7, 0.7)]:
+			var at := Vector2i((EvilCore.PUPIL_AT + EvilCore.turned(look, lid)) * EvilCore.DENSITY) - Vector2i.ONE * EvilCore.BALL / 2
+			var bare := 0
+			var gap := 0
+			for y in range(40, 190):
+				for x in range(70, 250):
+					var open := lids.get_pixel(x, y).a == 0.0 and around.get_pixel(x, y).a == 0.0
+					var q := Vector2i(x, y) - at
+					var on := Rect2i(0, 0, EvilCore.BALL, EvilCore.BALL).has_point(q) and ball.get_pixelv(q).a > 0.0
+					# The lids' oval is where the gap lies; past the frill is open air.
+					var inside := Vector2((x - 160) / 72.0, (y - 113) / 62.0).length() < 1.0
+					if open and inside:
+						gap += 1
+						bare += 0 if on else 1
+					elif open and on:
+						bare += 1
+			check(bare == 0, "lids %d, looking %s: no gap and no spill (%d px)" % [lid, look, bare])
+			gaps[lid] = gap
+	check(gaps[EvilCore.Lid.HALF] * 2 < gaps[EvilCore.Lid.OPEN] and gaps[EvilCore.Lid.OPEN] < gaps[EvilCore.Lid.WIDE], "half shut, open and wide are three sizes of eye (%s)" % [gaps])
+	var shut := _shown(EvilCore.LIDS_ART, EvilCore.Lid.SHUT, 5)
+	check(shut.get_pixel(160, 114).a == 1.0 and shut.get_pixel(160, 90).a == 1.0, "and shut shows no crystal")
 
 
-## The petals are black glass: most of each stays in the deep end of its ramp, and
-## the ridge and the lit edge catch the light, brightest out at the tip.
-func test_core_petals_are_faceted_black_glass() -> void:
-	var ps := EvilCore.petals()
-	check(ps.size() == 7, "seven petals splay from the vault (%d)" % ps.size())
-	var deep := 0
-	var all := 0
-	for petal: Array in ps:
-		var poly: PackedVector2Array = petal[0]
-		var base: Vector2 = petal[1]
-		var tip: Vector2 = petal[2]
-		check(tip.length() > base.length() + 10.0, "a petal reaches past the bulb (%.0f from %.0f)" % [tip.length(), base.length()])
-		for y in range(EvilCore.IMG.position.y, EvilCore.IMG.end.y):
-			for x in range(EvilCore.IMG.position.x, EvilCore.IMG.end.x):
-				var q := Vector2(x + 0.5, y + 0.5)
-				if not EvilCore._inside(poly, q):
-					continue
-				all += 1
-				if EvilCore.petal_tone(petal, q) == 0:
-					deep += 1
-		var ridge_tip := EvilCore.petal_tone(petal, base.lerp(tip, 0.95))
-		var ridge_root := EvilCore.petal_tone(petal, base.lerp(tip, 0.2))
-		check(ridge_tip > ridge_root, "its ridge brightens toward the tip (%d from %d)" % [ridge_tip, ridge_root])
-	check(all > 400, "the petals are drawn (%d px)" % all)
-	check(float(deep) / all > 0.4, "and most of the glass stays black (%.2f)" % (float(deep) / all))
+## Its beam leaves the painted pupil.
+func test_the_beam_leaves_the_painted_pupil() -> void:
+	var c := _core()
+	var pupil := c.global_position + EvilCore.AT + EvilCore.PUPIL_AT
+	check(pupil.distance_to(c.eye()) < 1.0, "the pupil lies at the eye (%s, %s)" % [pupil, c.eye()])
+	check(EvilCore.turned(Vector2.LEFT, EvilCore.Lid.OPEN).length() < CoreBeam.WIDTH, "and never turns out from under its own lance")
+	check(EvilCore.BODY_Z < -2, "and its vessels run behind the stalk's limbs")
 
 
-## The living light is drawn over the baked body in the body's own tones: the pupil
-## goes where it looks, the heartbeat runs out over the bulb and dies at its rim, and
-## the light gathering for a beam only ever rings the pupil.
-func test_core_light_is_stepped_over_the_body() -> void:
-	var tones := _tones()
-	var stray := 0
-	for p: Array in EvilCore.pupil_cells(Vector2.DOWN):
-		if not tones.has((p[1] as Color).to_html(false)):
-			stray += 1
-	var down: Array = EvilCore.pupil_cells(Vector2.DOWN)
-	var up: Array = EvilCore.pupil_cells(Vector2.UP)
-	var dy := 0.0
-	for p: Array in down:
-		dy += (p[0] as Vector2i).y
-	var uy := 0.0
-	for p: Array in up:
-		uy += (p[0] as Vector2i).y
-	check(dy / down.size() > uy / up.size() + 4.0, "the pupil follows the eye (%.1f looking down, %.1f up)" % [dy / down.size(), uy / up.size()])
-	var rings: Array[float] = []
-	for step in 14:
-		var beat := EvilCore.beat_cells(step)
+## The eye is a tell: narrowed for the whole of it, wide as the lance burns, and no blink or flinch
+## comes between.
+func test_the_lids_tell_the_beam() -> void:
+	var c := _core()
+	await frames(1)
+	var b := _beam(c)
+	for k: float in [0.0, 0.3, 0.6, 0.99]:
+		b._t = b.tell * k
+		for step in EvilCore.BLINK_EVERY:
+			c.clock = (step + 0.5) / EvilCore.STEP_FPS
+			c._flinch = EvilCore.FLINCH if step % 2 else 0.0
+			if c.lids(c.aim()) != EvilCore.Lid.HALF:
+				check(false, "the lids are narrowed at %.2f of the tell, step %d" % [k, step])
+				return
+	check(EvilCore.ball_for(EvilCore.Lid.HALF, 0.5) == EvilCore.Ball.THREAD, "its pupil is a thread as it aims")
+	b._t = b.tell + 0.05
+	check(c.aim() == 2.0 and c.lids(c.aim()) == EvilCore.Lid.WIDE, "and it is flung wide as the lance burns")
+	b.queue_free()
+	await frames(2)
+	c._flinch = 0.0
+	var shut := 0
+	for step in EvilCore.BLINK_EVERY:
+		c.clock = (step + 0.5) / EvilCore.STEP_FPS
+		if c.lids(c.aim()) != EvilCore.Lid.OPEN:
+			shut += 1
+	check(shut == EvilCore.BLINK.size(), "at rest it is open, and blinks (%d of %d steps)" % [shut, EvilCore.BLINK_EVERY])
+	c._flinch = EvilCore.FLINCH
+	check(c.lids(c.aim()) == EvilCore.Lid.SHUT, "a cut vein makes it flinch")
+
+
+## The vessels' light is its health and its charge: dimmer with each vein cut, and drawn in to the eye
+## ring by ring as it aims, all of it burning before the lance does.
+func test_the_vessels_light_runs_in_as_it_aims() -> void:
+	for i in EvilCore.RINGS:
+		check(EvilCore.ring_light(i, 1.0, -1.0, 9) > EvilCore.ring_light(i, 0.2, -1.0, 9) + 0.2, "ring %d dims as its veins are cut" % i)
+		check(EvilCore.ring_light(i, 0.2, 0.75, 0) == EvilCore.LIGHT_FULL, "ring %d burns by the last quarter of the tell" % i)
+	for k: float in [0.0, 0.3, 0.6]:
+		var lit := range(EvilCore.RINGS).filter(func(i: int) -> bool: return EvilCore.ring_light(i, 1.0, k, 0) == EvilCore.LIGHT_FULL)
+		check(lit == range(int(k * EvilCore.RINGS) + 1), "at %.1f of it the light has come in to ring %d (%s)" % [k, int(k * EvilCore.RINGS), lit])
+	# The rings are what they say: each picture lies nearer the eye than the one before.
+	var last := INF
+	for i in EvilCore.RINGS:
+		var img := _shown(EvilCore.LIGHT_ART, i, 4)
 		var far := 0.0
-		for p: Array in beat:
-			var c: Vector2i = p[0]
-			far = maxf(far, Vector2(c).length())
-			if not tones.has((p[1] as Color).to_html(false)):
-				stray += 1
-			check(Vector2(c).length() <= 23.0, "the heartbeat keeps to the bulb")
-			check((Vector2(c) - Vector2(EvilCore.EYE)).length() > float(EvilCore.LENS_R), "and runs in the flesh, not across the lens")
-		if not beat.is_empty():
-			rings.append(far)
-	check(rings.size() >= 8, "the heartbeat runs on most steps (%d of 14)" % rings.size())
-	var growing := 0
-	for i in range(1, rings.size()):
-		if rings[i] > rings[i - 1]:
-			growing += 1
-	check(growing >= rings.size() - 2, "and runs outward (%d of %d steps)" % [growing, rings.size() - 1])
-	for step in 6:
-		for p: Array in EvilCore.gather_cells(step, Vector2.DOWN):
-			if not tones.has((p[1] as Color).to_html(false)):
-				stray += 1
-			var d: Vector2i = (p[0] as Vector2i) - EvilCore.EYE - Vector2i(0, 4)
-			check(Vector2(d).length() >= 2.0, "the gathering light rings the pupil and never fills it")
-	check(stray == 0, "every tone of the living light is one of the core's own (%d stray)" % stray)
+		var n := 0
+		for y in range(0, EvilCore.CELL.y):
+			for x in range(0, EvilCore.CELL.x):
+				if img.get_pixel(x, y).a > 0.0:
+					far += Vector2(x - 160, y - 114).length()
+					n += 1
+		check(n > 20 and far / maxi(n, 1) < last, "ring %d has light, and lies nearer the eye (%d px at %.0f)" % [i, n, far / maxi(n, 1)])
+		last = far / maxi(n, 1)
+
+
+## The Stillstone holds the eye with its beams, and a starved eye is dark.
+func test_the_stillstone_holds_the_eye_and_starving_darkens_it() -> void:
+	var c := _core()
+	c.set_physics_process(true)
+	await frames(4)
+	var ran := c.clock
+	check(ran > 0.0, "it runs on its own clock")
+	TimeStop.start()
+	await frames(6)
+	check(is_equal_approx(c.clock, ran) or c.clock - ran < 0.02, "the Stillstone holds it (%.3f, %.3f)" % [ran, c.clock])
+	TimeStop.reset()
+	c.state = "dying"
+	c.state_time = EvilCore.DYING_TIME * 0.6
+	var lid := c.lids(-1.0)
+	check(lid == EvilCore.Lid.SLACK and EvilCore.ball_for(lid, -1.0) == EvilCore.Ball.DEAD, "starved, its lids hang and its crystal is out")
+	var dead := EvilCore.BALL_ART.get_image().get_region(Rect2i(EvilCore.cell(EvilCore.Ball.DEAD, 4, Vector2i(EvilCore.BALL, EvilCore.BALL))))
+	var live := EvilCore.BALL_ART.get_image().get_region(Rect2i(EvilCore.cell(EvilCore.Ball.REST, 4, Vector2i(EvilCore.BALL, EvilCore.BALL))))
+	var at := Vector2i(EvilCore.BALL / 2 + 20, EvilCore.BALL / 2)
+	check(FoeLight.luma(dead.get_pixelv(at)) < FoeLight.luma(live.get_pixelv(at)) * 0.65, "and far darker than a fed one")

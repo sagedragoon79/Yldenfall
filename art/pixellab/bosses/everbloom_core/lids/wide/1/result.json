@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "f1b15ec9-84bd-40c9-99d0-a01d44888205",
+ "status": "completed",
+ "created_at": "2027-01-02T06:10:35.293613+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Removing background",
+  "height": 232,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Open the eye as wide as it goes, in rage. The purple eyelids are pulled back to thin tight folds, so the cyan crystal is taller and rounder and more of it shows. Everything else stays exactly as it is, pixel for pixel: the ruffled petals round it, the thorn claws under it, the vines at the sides, the size, the place and the colors. Crisp clean pixel art, dark one-pixel outline, light from the upper left. No text.",
+  "status": "completed",
+  "asset_id": "7858ea91-5e0c-5db4-95ca-96b3bd6beba1",
+  "image_id": "7858ea91-5e0c-5db4-95ca-96b3bd6beba1",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/7858ea91-5e0c-5db4-95ca-96b3bd6beba1/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270102%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T061116Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fa2a2165f1cbe5818815b150d65fae90723ffc72783f08d6d858a23b28dc11b9",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "dd9127b3-3d00-42ee-88ce-523c1c9f8c0f",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "7858ea91-5e0c-5db4-95ca-96b3bd6beba1",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-02T06:10:35.335528+00:00"
+ }
+}
