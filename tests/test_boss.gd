@@ -6801,12 +6801,12 @@ func test_a_guardians_mark_is_light_with_a_falloff_not_a_box() -> void:
 		var marks := src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0)
 		check(marks.contains("TellMark.ground(") and (marks.contains("TellMark.flare(") or marks.contains("TellStuff.")), "%s lays its mark with TellMark and its ends with that or TellStuff (pass 796)" % who)
 		check(not marks.contains("Color(0, 0, 0"), "%s draws no black bed of its own" % who)
-	# The Warden's wave is marked with its own painted foam (pass 809, bible 12.231), which
+	# The Warden's wave is marked with its own painted strokes (pass 881, bible 12.306), which
 	# test_warden_arena reads: no line, and no box of any color either.
 	var warden := FileAccess.get_file_as_string("res://scripts/bosses/drowned_warden.gd")
 	for part: String in ["_draw_marks() -> void:", "_mark_along(at: Vector2", "_mark_climb(at: Vector2"]:
 		var drawn := warden.get_slice("\nfunc " + part, 1).get_slice("\n\n\n", 0)
-		check(warden.contains("\nfunc " + part) and not drawn.contains("draw_rect(") and not drawn.contains("draw_line("), "the Warden's %s lays foam, not a bar" % part)
+		check(warden.contains("\nfunc " + part) and not drawn.contains("draw_rect(") and not drawn.contains("draw_line("), "the Warden's %s lays strokes, not a bar" % part)
 	# Pass 760: the six marks pass 759 left boxed (the core's lance, the heart's burst,
 	# Durgan's stomp, the Foreman's pound, a falling rock, Gnarlmaw's plunge), each in
 	# the function that draws it.

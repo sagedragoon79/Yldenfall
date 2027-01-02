@@ -814,48 +814,52 @@ func test_the_waves_mark_is_one_run_on_what_it_will_climb() -> void:
 				x += dir
 
 
-## Its foam is unbroken, no two of its swells are alike, and it swells through the tell but stays
-## low enough to see the hero's feet over.
-func test_the_waves_mark_is_unbroken_foam_that_grows() -> void:
-	var img := DrownedWarden.MARK_ALONG.get_image()
-	if img.is_compressed():
-		img.decompress()
-	var tall := img.get_height() / DrownedWarden.MARK_GROWS
-	var surface := int(DrownedWarden.MARK_FOOT * 2.0)
-	var last := 0.0
-	for g in DrownedWarden.MARK_GROWS:
-		var tops: Array[int] = []
-		var bare := 0
-		var sum := 0.0
-		for x in img.get_width():
-			var h := 0
-			while h < surface and img.get_pixel(x, g * tall + surface - 1 - h).a > 0.9:
-				h += 1
-			tops.append(h)
-			sum += h
-			bare += 1 if h < 2 else 0
-		check(bare == 0, "row %d: water in every column (%d bare)" % [g, bare])
-		check(sum / tops.size() > last, "row %d stands higher than the last (%.2f, %.2f)" % [g, sum / tops.size(), last])
-		check(tops.max() <= 20, "row %d stays under 10 px (%d)" % [g, tops.max()])
-		last = sum / tops.size()
-		if g == DrownedWarden.MARK_GROWS - 1:
-			# No stretch is a stamp of another: laid over itself at any other place it differs.
-			var least := INF
-			for by in range(12, tops.size() - 11):
-				var off := 0.0
-				for x in tops.size():
-					off += absf(tops[x] - tops[(x + by) % tops.size()])
-				least = minf(least, off / tops.size())
-			check(least > 1.0, "its swells are not one curl repeated (%.2f)" % least)
-	var climb := DrownedWarden.MARK_CLIMB.get_image()
-	if climb.is_compressed():
-		climb.decompress()
-	var wide := climb.get_width() / DrownedWarden.MARK_GROWS
-	for g in DrownedWarden.MARK_GROWS:
-		var bare := 0
-		for y in climb.get_height():
-			bare += 0 if climb.get_pixel((g + 1) * wide - 1, y).a > 0.9 else 1
-		check(bare == 0, "row %d: it holds to the stone's face all the way up (%d bare)" % [g, bare])
+## It is strokes with air between them, no two alike, that brighten through the tell and stay low enough to see the
+## hero's feet over (pass 881, design bible 12.306). An unbroken run of foam looked like the wave already come.
+func test_the_waves_mark_is_broken_gold_that_brightens() -> void:
+	for strip: Array in [[DrownedWarden.MARK_ALONG, true], [DrownedWarden.MARK_CLIMB, false]]:
+		var img := _read(strip[0])
+		var ground: bool = strip[1]
+		var long := img.get_width() if ground else img.get_height()
+		var deep := img.get_height() / DrownedWarden.MARK_GROWS if ground else img.get_width() / DrownedWarden.MARK_GROWS
+		var last := 0.0
+		for g in DrownedWarden.MARK_GROWS:
+			var on: Array[bool] = []
+			var high := 0
+			var sum := 0.0
+			var n := 0
+			for a in long:
+				var any := false
+				for d in deep:
+					var px := img.get_pixel(a, g * deep + d) if ground else img.get_pixel(g * deep + d, a)
+					if px.a > 0.95:
+						any = true
+						sum += px.get_luminance()
+						n += 1
+						high = maxi(high, int(DrownedWarden.MARK_FOOT / TellStuff.ART) - d if ground else deep - d)
+				on.append(any)
+			var runs: Array[int] = []
+			var gaps: Array[int] = []
+			# Counted from the start of a stroke, so nothing is cut in two where the strip meets itself.
+			var start := 0
+			while start < long - 1 and not (on[start] and not on[start - 1]):
+				start += 1
+			var count := 0
+			for i in long:
+				var here := on[(start + i) % long]
+				count += 1
+				if here != on[(start + i + 1) % long]:
+					(runs if here else gaps).append(count)
+					count = 0
+			var at := "%s, step %d: " % ["ground" if ground else "climb", g]
+			check(runs.size() >= 4 and gaps.min() >= 6, at + "strokes with air between them (%s, %s)" % [runs, gaps])
+			var sizes := {}
+			for r in runs:
+				sizes[r] = true
+			check(sizes.size() == runs.size(), at + "no two as long (%s)" % [runs])
+			check(high <= 20, at + "under 10 px (%d)" % high)
+			check(n > 0 and sum / n > last, at + "brighter than the last (%.3f, %.3f)" % [sum / maxi(n, 1), last])
+			last = sum / maxi(n, 1)
 
 
 ## Raising the wave his face stays clear, with his eye lit in every frame, and the fist with the
@@ -905,11 +909,61 @@ func test_the_spring_gathers_round_the_wardens_tells() -> void:
 	check(DrownedWarden.LAP_HALF + DrownedWarden.CHURN_WIDE < 60.0 and DrownedWarden.CHURN_HIGH < 8.0, "the heave stays under a hero's knee, so it is never taken for the wave")
 
 
-func _ghost_image() -> Image:
-	var img := DrownedWarden.GHOST.get_image()
+func _read(tex: Texture2D) -> Image:
+	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
 	return img
+
+
+func _ghost_image() -> Image:
+	return _read(DrownedWarden.GHOST)
+
+
+## How large each separate stroke in a cell of a sheet is, in pixels.
+func _strokes(img: Image, cell: Rect2i) -> Array[int]:
+	var seen := {}
+	var out: Array[int] = []
+	for y in range(cell.position.y, cell.end.y):
+		for x in range(cell.position.x, cell.end.x):
+			var from := Vector2i(x, y)
+			if seen.has(from) or img.get_pixelv(from).a < 0.95:
+				continue
+			var n := 0
+			var open: Array[Vector2i] = [from]
+			seen[from] = true
+			while not open.is_empty():
+				var at: Vector2i = open.pop_back()
+				n += 1
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var to := at + Vector2i(dx, dy)
+						if cell.has_point(to) and not seen.has(to) and img.get_pixelv(to).a >= 0.95:
+							seen[to] = true
+							open.append(to)
+			out.append(n)
+	return out
+
+
+## The pass 880 grade: a filled wave with a foaming crest was read as a warning by only 60%. It is strokes with air
+## between them now, and the wave that hits is one whole body (pass 881, design bible 12.306).
+func test_the_waves_warning_is_broken_and_the_wave_is_whole() -> void:
+	var img := _ghost_image()
+	var size := Vector2i(img.get_width() / DrownedWarden.MARK_GROWS, img.get_height() / DrownedWarden.GHOST_STAGES)
+	for row in DrownedWarden.GHOST_STAGES:
+		var parts := _strokes(img, Rect2i(Vector2i(0, row * size.y), size))
+		var all := 0
+		var long := 0
+		for n in parts:
+			all += n
+			long += 1 if n >= 20 else 0
+		check(long >= 6, "stage %d is strokes that stand apart (%s)" % [row, parts])
+		check(parts.max() < all * 0.6, "stage %d: no one of them is the wave's whole outline (%s)" % [row, parts])
+		check(all < size.x * size.y * 0.12, "stage %d is not filled (%d px)" % [row, all])
+	var wave := _wave_sheet()
+	var cell := Vector2i(TidalWave.CELL)
+	var body := _strokes(wave, Rect2i(Vector2i.ZERO, cell))
+	check(body.max() > 4000, "and the wave is one body (%d px)" % body.max())
 
 
 ## The warning is the wave to come (pass 863, design bible 12.288), drawn at each stage of its run (pass 875, 12.300):
@@ -935,7 +989,7 @@ func test_the_waves_warning_is_the_wave_to_come() -> void:
 					high = maxf(high, (tall - y) * TellStuff.ART)
 					ahead = maxi(ahead, x - foot)
 			var at := "stage %d, step %d: " % [row, g]
-			check(lit > 200, at + "foam that is seen (%d px)" % lit)
+			check(lit > 200, at + "gold that is seen (%d px)" % lit)
 			check(absf(high - TidalWave.HEIGHT) <= 1.0, at + "as high as the wave (%.1f)" % high)
 			check(moved == 0, at + "the shape of the first step (%d px moved)" % moved)
 			check(ahead * TellStuff.ART > TidalWave.WIDTH * 0.5, at + "its lip is ahead of its foot (%.1f)" % (ahead * TellStuff.ART))
@@ -943,7 +997,7 @@ func test_the_waves_warning_is_the_wave_to_come() -> void:
 
 
 ## Pass 875 (design bible 12.300): four copies of one outline "read as hooks or tusks, not water". Along a run the
-## wave swells, rears and falls: every drawing is its own, with more foam than the one before the swell ends.
+## wave swells, rears and falls: every drawing is its own, and the strokes grow heavier toward the fall.
 func test_the_waves_warnings_run_from_its_swell_to_its_fall() -> void:
 	check(DrownedWarden.ghost_stage(0, 4) == 0 and DrownedWarden.ghost_stage(3, 4) == DrownedWarden.GHOST_STAGES - 1, "the first is the swell and the last the fall")
 	check(DrownedWarden.ghost_stage(0, 1) == DrownedWarden.GHOST_STAGES - 1, "one alone is the wave about to fall")
@@ -965,7 +1019,7 @@ func test_the_waves_warnings_run_from_its_swell_to_its_fall() -> void:
 					unlike += 1 if on != (img.get_pixel(x, (row - 1) * tall + y).a > 0.95) else 0
 		check(row == 0 or unlike > 150, "stage %d is a drawing of its own (%d px)" % [row, unlike])
 		foam.append(lit)
-	check(foam[-1] > foam[0] * 1.5, "and the fall throws up more foam than the swell (%s)" % [foam])
+	check(foam[-1] > foam[0] * 1.25, "and the fall is drawn heavier than the swell (%s)" % [foam])
 
 
 ## One stands on every stretch the wave will climb, where the wave's own foot will pass, and none of them
@@ -1064,16 +1118,25 @@ func test_the_waves_warning_is_gold_and_water_is_not() -> void:
 		check(cool == 0, "step %d: no light in it is the color of water (%d px)" % [g, cool])
 		check(lit / n > last, "step %d burns brighter than the last (%.3f, %.3f)" % [g, lit / n, last])
 		last = lit / n
-	var foam := DrownedWarden.MARK_ALONG.get_image()
-	if foam.is_compressed():
-		foam.decompress()
-	for water: Image in [_wave_sheet(), foam]:
-		var warm := 0
-		for y in water.get_height():
-			for x in water.get_width():
-				var c := water.get_pixel(x, y)
-				warm += 1 if c.a > 0.9 and c.r > c.b else 0
-		check(warm == 0, "and water has none of the gold (%d px)" % warm)
+	# Nor is there water in the strokes along its run (pass 881): the cyan foam there looked like the wave come early.
+	for tex: Texture2D in [DrownedWarden.MARK_ALONG, DrownedWarden.MARK_CLIMB]:
+		var mark := _read(tex)
+		var wet := 0
+		for y in mark.get_height():
+			for x in mark.get_width():
+				var c := mark.get_pixel(x, y)
+				wet += 1 if c.a > 0.05 and c.get_luminance() > 0.15 and not (c.r > c.g and c.g > c.b) else 0
+		check(wet == 0, "no water lies where the wave has not been (%d px)" % wet)
+	check(Enemy.TELL_TINT.r > Enemy.TELL_TINT.b and DrownedWarden.MARK_WAIT.r > DrownedWarden.MARK_WAIT.b, "nor does any break on the stone at its end")
+	var src := FileAccess.get_file_as_string("res://scripts/bosses/drowned_warden.gd").replace("\r\n", "\n")
+	check(not src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0).contains("LAMP"), "the spray to come is gold, not his lamp's blue")
+	var wave := _wave_sheet()
+	var warm := 0
+	for y in wave.get_height():
+		for x in wave.get_width():
+			var c := wave.get_pixel(x, y)
+			warm += 1 if c.a > 0.9 and c.r > c.b else 0
+	check(warm == 0, "and water has none of the gold (%d px)" % warm)
 
 
 ## The third phase's second wave is told too (pass 861): its run is set and marked as the first is
