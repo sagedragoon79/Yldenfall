@@ -410,26 +410,22 @@ func test_the_bursts_edge_is_closed_and_bright_from_the_first_frame() -> void:
 	var number := func(what: String) -> float: return src.get_slice("const float %s = " % what, 1).get_slice(";", 0).to_float()
 	check(number.call("RIM") >= 1.0, "the rim is at least two of the sprites' pixels thick from the first frame")
 	check(number.call("RIM_GROWS") > 0.0, "and thickens as the burst nears")
-	check(tell.contains("float edge = min(radius * cos(half_span) - r * cos(angle - mid), ground - q.y);"), "it runs round the ball from corner to corner and along the ground")
-	# A straight face cuts inside the ball: never by more than the eye can tell (pass 864).
-	for reach: float in [EvilHeart.BURST_RADIUS, MeteorSeed.RADIUS]:
-		var faces := maxf(number.call("FACES_LEAST"), floorf(reach * number.call("FACES")))
-		var widest := (1.0 + src.get_slice("return (i + ", 1).get_slice(" * chance", 0).to_float()) / faces * TAU
-		var short := reach * (1.0 - cos(widest * 0.5))
-		check(faces >= 10.0 and short <= 3.0, "%d faces to a ball of %d px, %.1f px short of it at most" % [faces, reach, short])
+	check(tell.contains("float edge = min(radius - BITE * around(turn, steps, 3.0) - r, ground - q.y);"), "it runs round the ball and along the ground")
+	# Torn, it bites inside the ball: never by more than the eye can tell (passes 864 and 875).
+	check(number.call("BITE") > 1.0 and number.call("BITE") <= 3.0, "%.1f px short of it at most" % number.call("BITE"))
 	# The rim is the last thing laid, opaque, and asks nothing but how near the edge a pixel is.
-	var rim := tell.get_slice("if (edge < rim) {", 1).get_slice("}", 0)
-	check(tell.count("if (edge < rim) {") == 1 and rim.contains("vec4(gone ? hot : WAITING, 1.0);"), "the rim is whole, and dull only where the time has not run yet")
-	check(tell.contains("\n\t\t\tif (edge > 0.0) {") and tell.contains("\n\t\t\t\tif (edge < rim) {"), "with no gap in it at any point of the tell")
+	var rim := tell.get_slice("if (edge < (best.x > 0.0 ? rim : min(rim, 1.0))) {", 1).get_slice("}", 0)
+	check(tell.count("if (edge < (best.x > 0.0 ? rim : min(rim, 1.0))) {") == 1 and rim.contains("vec4(gone ? hot : WAITING, 1.0);"), "the rim is whole, and dull only where the time has not run yet")
+	check(tell.contains("\n\t\t\tif (edge > 0.0) {") and tell.contains("\n\t\t\t\tif (edge < (best.x > 0.0 ? rim : min(rim, 1.0))) {"), "with no gap in it at any point of the tell")
 	check(fire.contains("float front = radius;"), "and the burst stands at that same edge from the frame that harms")
 
 
-## Pass 864 (design bible 12.289): the time left is how far the splinters have to go.
-func test_the_bursts_splinters_come_out_of_what_bursts_and_arrive_as_it_goes_off() -> void:
+## Pass 864 (design bible 12.289): the time left is how far the light has to go along the thorns (pass 875, 12.300).
+func test_the_bursts_light_comes_out_of_what_bursts_and_arrives_as_it_goes_off() -> void:
 	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
 	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
-	check(tell.contains("float front = mix(body, radius, k);"), "they start at the body and are at the edge as the shell goes off")
-	check(tell.contains("splinter(p, from, front, foot)") and tell.contains("splinter(p, to, front, foot)"), "one to every corner")
+	check(tell.contains("float front = mix(body, radius, k);"), "it starts at the body and is at the edge as the shell goes off")
+	check(tell.contains("best.x < 0.8 && best.y < 0.0 && r < front"), "along every thorn")
 	var last := src.get_slice("const float LAST = ", 1).get_slice(";", 0).to_float()
 	check(last >= 0.7 and last <= 0.9 and tell.contains("bool last = k >= LAST;") and tell.contains("last ? GOLD_HOT : GOLD"), "and the last of the tell goes hot, once")
 	var s := await _world()
@@ -502,16 +498,21 @@ func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:
 	check(drawn.count("TellMark.gold(k)") == 1 and not drawn.contains(", CRYSTAL"), "all of it in the tell's gold")
 
 
-## Pass 874 (design bible 12.299): the shell was a clean gold line, "a flat, vector-like wheel". Shards of earth
-## hang along its edge and dust is driven out to it. None of it is light, and none of it lies past the edge.
+## Passes 874 and 875 (design bible 12.299 and 12.300): the shell was a clean gold line, then "a hard polygon with
+## clip-art teeth". Thorns of earth stand out to its edge, no two alike, and dust is driven out to it.
 func test_the_bursts_shell_is_breaking_earth() -> void:
 	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
 	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {", 0)
 	var inside := tell.get_slice("\n\t\t\tif (edge > 0.0) {", 1)
-	check(inside.contains("if (edge < rim + deep) {") and inside.contains("w < tip ? EARTH_LIT : EARTH"), "shards hang inside its edge, lit on one face")
+	var thorn := src.get_slice("\nvec2 thorn(", 1).get_slice("\n}", 0)
+	for odd: String in ["float root = radius * (chance(id + 21.0)", "float lean = (chance(id + 63.0)", "mix(0.22, 0.62, chance(id + 5.0))"]:
+		check(thorn.contains(odd), "no two thorns are as long, as bent or as thick (%s)" % odd)
+	check(thorn.contains("(r - root) / (radius - root)"), "and every point stands on the edge of what it harms")
+	check(src.contains("return (i + 0.55 * chance(mod(i, n) + 9.0)) / n * TAU;"), "at no even spacing")
+	check(inside.contains("if (edge < rim + crust) {"), "over a crust of earth under the edge")
 	check(inside.contains("lay(c, WAITING, 0.9);") and tell.contains("fract(chance(grain + 70.0) + k * 1.5)"), "dust runs out to it as the time goes")
-	check(inside.contains("best.y > 0.0 ? EARTH_LIT : EARTH"), "and its splinters have two faces")
-	check(inside.find("if (edge < rim) {") > inside.find("EARTH"), "the edge itself is laid over all of it")
+	check(inside.contains("best.y < -0.1 ? EARTH_LIT : EARTH"), "and its thorns have two faces")
+	check(inside.find("if (edge < (best.x") > inside.rfind("EARTH"), "the edge itself is laid over all of it")
 	var earths := {"EARTH_DARK": TellMark.EARTH_DARK, "EARTH": TellMark.EARTH, "EARTH_LIT": TellMark.EARTH_LIT}
 	for tone: String in earths:
 		var at := src.get_slice("const vec3 %s = vec3(" % tone, 1).get_slice(")", 0).split_floats(", ")
@@ -534,10 +535,9 @@ func test_the_bursts_warning_shares_no_color_with_the_burst() -> void:
 		check(not tell.contains(tone), "no%s glass in the warning" % tone)
 	for tone: String in ["GOLD", "WAITING", "SEAM"]:
 		check(not fire.contains(tone), "no %s in the burst" % tone)
-	# Empty: a low dark inside, splinters in outline, and gold that climbs from the ground to the crown.
+	# Empty: a low dark inside, thorns lit on one side, and gold that climbs from the ground to the crown.
 	var shade := src.get_slice("const float SHADE = ", 1).get_slice(";", 0).to_float()
 	check(shade > 0.2 and shade <= 0.6 and tell.contains("lay(c, SEAM.rgb, SHADE);"), "the room is seen through it, darker (%.2f)" % shade)
-	check(tell.contains("if (best.x > 0.0 && best.x < LINE) {"), "its splinters are lines")
 	check(tell.contains("bool gone = (foot_at - q.y) / (foot_at + radius) <= k;"), "and the time climbs its edge")
 
 

@@ -67,11 +67,13 @@ const SECOND_WAVE := 0.6
 ## streams (px/s), and its tint between the tell's pulses.
 const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
 const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
-## The wave's own outline, which stands still at each of `ghosts()` behind the mark (pass 863, design bible
-## 12.288): as high as the wave, open inside, in the tell's gold, leaning the way the wave will go. A cell
-## for each step of the time gone, its foot GHOST_FOOT world px along it.
+## The wave to come, which stands still at each of `ghosts()` behind the mark (pass 863, design bible 12.288):
+## as high as the wave, its water in shadow and its foam in the tell's gold, leaning the way the wave will go. A
+## cell for each step of the time gone, its foot GHOST_FOOT world px along it, and a row for each of GHOST_STAGES
+## of the wave's run, from its swell to its fall (pass 875, 12.300).
 const GHOST: Texture2D = preload("res://assets/vfx/wave_ghost.png")
 const GHOST_FOOT := 34.0
+const GHOST_STAGES := 6
 ## About how far apart they stand, how far the first is from where the wave is raised, and the shortest
 ## stretch that holds one (world px).
 const GHOST_APART := 84.0
@@ -1038,19 +1040,26 @@ func ghosts() -> PackedVector2Array:
 	return out
 
 
+## Which drawing the outline `i` of `n` is: the first is the wave as it swells, and the last as it falls, so a row
+## of them runs one way and no two beside each other are alike (pass 875, design bible 12.300).
+static func ghost_stage(i: int, n: int) -> int:
+	return GHOST_STAGES - 1 if n <= 1 else roundi(float(i) / (n - 1) * (GHOST_STAGES - 1))
+
+
 ## The shape of what is coming (pass 863, design bible 12.288). They never move, so nobody jumps the mark.
 func _draw_ghosts() -> void:
 	if wave_run().is_empty() or _wave_runs.is_empty():
 		return
-	var cell := Vector2(GHOST.get_width() / float(MARK_GROWS), GHOST.get_height())
+	var cell := Vector2(GHOST.get_width() / float(MARK_GROWS), GHOST.get_height() / float(GHOST_STAGES))
 	var step := mini(int(wave_told() * MARK_GROWS), MARK_GROWS - 1)
 	var size := cell * TellStuff.ART
 	var at := TellStuff.on_grid(_ghosts, -global_position)
-	for g in ghosts():
-		var foot := (at + g).snapped(Vector2(TellStuff.ART, TellStuff.ART))
+	var stand := ghosts()
+	for i in stand.size():
+		var foot := (at + stand[i]).snapped(Vector2(TellStuff.ART, TellStuff.ART))
 		# Mirrored by its width, as the wave is.
 		_ghosts.draw_texture_rect_region(GHOST, Rect2(foot.x - (GHOST_FOOT if _wave_dir > 0.0 else size.x - GHOST_FOOT), foot.y - size.y, size.x * _wave_dir, size.y),
-			Rect2(Vector2(step * cell.x, 0.0), cell))
+			Rect2(Vector2(step * cell.x, ghost_stage(i, stand.size()) * cell.y), cell))
 
 
 ## The line under open water that a dive must pass (TidalWave.DEPTH): still, even dashes, over the water

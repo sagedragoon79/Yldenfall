@@ -912,63 +912,60 @@ func _ghost_image() -> Image:
 	return img
 
 
-## The warning is the wave's own outline (pass 863, design bible 12.288): as high as the box that hits from
-## the first step, the same line at every step, and every part of it lies on the wave's picture, so it leans
-## the way the wave goes.
-func test_the_waves_warning_is_the_waves_own_outline() -> void:
+## The warning is the wave to come (pass 863, design bible 12.288), drawn at each stage of its run (pass 875, 12.300):
+## as high as the box that hits from the first step, the same shape at every step, and leaning the way the wave goes.
+func test_the_waves_warning_is_the_wave_to_come() -> void:
 	var img := _ghost_image()
-	var wave := _wave_sheet()
 	var wide := img.get_width() / DrownedWarden.MARK_GROWS
-	var tall := img.get_height()
+	var tall := img.get_height() / DrownedWarden.GHOST_STAGES
 	var foot := int(DrownedWarden.GHOST_FOOT / TellStuff.ART)
-	for g in DrownedWarden.MARK_GROWS:
-		var high := 0.0
-		var off := 0
-		var line := 0
-		var moved := 0
-		var ahead := 0
+	for row in DrownedWarden.GHOST_STAGES:
+		for g: int in [0, 3, DrownedWarden.MARK_GROWS - 1]:
+			var high := 0.0
+			var moved := 0
+			var ahead := 0
+			var lit := 0
+			for y in tall:
+				for x in wide:
+					var c := img.get_pixel(g * wide + x, row * tall + y)
+					moved += 1 if (c.a > 0.7) != (img.get_pixel(x, row * tall + y).a > 0.7) else 0
+					if c.a < 0.95:
+						continue
+					lit += 1
+					high = maxf(high, (tall - y) * TellStuff.ART)
+					ahead = maxi(ahead, x - foot)
+			var at := "stage %d, step %d: " % [row, g]
+			check(lit > 200, at + "foam that is seen (%d px)" % lit)
+			check(absf(high - TidalWave.HEIGHT) <= 1.0, at + "as high as the wave (%.1f)" % high)
+			check(moved == 0, at + "the shape of the first step (%d px moved)" % moved)
+			check(ahead * TellStuff.ART > TidalWave.WIDTH * 0.5, at + "its lip is ahead of its foot (%.1f)" % (ahead * TellStuff.ART))
+			check(ahead * TellStuff.ART < TidalWave.WIDTH * 0.5 + 12.0, at + "and no farther than spray is thrown (%.1f)" % (ahead * TellStuff.ART))
+
+
+## Pass 875 (design bible 12.300): four copies of one outline "read as hooks or tusks, not water". Along a run the
+## wave swells, rears and falls: every drawing is its own, with more foam than the one before the swell ends.
+func test_the_waves_warnings_run_from_its_swell_to_its_fall() -> void:
+	check(DrownedWarden.ghost_stage(0, 4) == 0 and DrownedWarden.ghost_stage(3, 4) == DrownedWarden.GHOST_STAGES - 1, "the first is the swell and the last the fall")
+	check(DrownedWarden.ghost_stage(0, 1) == DrownedWarden.GHOST_STAGES - 1, "one alone is the wave about to fall")
+	for n in range(2, DrownedWarden.GHOST_STAGES + 1):
+		for i in range(1, n):
+			check(DrownedWarden.ghost_stage(i, n) > DrownedWarden.ghost_stage(i - 1, n), "of %d, no two are alike" % n)
+	var img := _ghost_image()
+	var wide := img.get_width() / DrownedWarden.MARK_GROWS
+	var tall := img.get_height() / DrownedWarden.GHOST_STAGES
+	var foam: Array[int] = []
+	for row in DrownedWarden.GHOST_STAGES:
+		var lit := 0
+		var unlike := 0
 		for y in tall:
 			for x in wide:
-				var on := img.get_pixel(g * wide + x, y).a > 0.95
-				moved += 1 if on != (img.get_pixel(x, y).a > 0.95) else 0
-				if not on:
-					continue
-				line += 1
-				high = maxf(high, (tall - y) * TellStuff.ART)
-				ahead = maxi(ahead, x - foot)
-				off += 0 if wave.get_pixel(int(TidalWave.FOOT.x) + x - foot, int(TidalWave.FOOT.y) - tall + y).a > 0.5 else 1
-		check(line > 300, "step %d: a line that is seen (%d px)" % [g, line])
-		check(absf(high - TidalWave.HEIGHT) <= 1.0, "step %d: as high as the wave (%.1f)" % [g, high])
-		check(off == 0, "step %d: it lies on the wave's own picture (%d px off)" % [g, off])
-		check(moved == 0, "step %d: and it is the line of the first step (%d px moved)" % [g, moved])
-		check(ahead * TellStuff.ART > TidalWave.WIDTH * 0.5, "step %d: its lip is thrown ahead of it (%.1f)" % [g, ahead * TellStuff.ART])
-
-
-## Pass 874 (design bible 12.299): the outline is foam, and not a line. It hangs in fingers from under the crest,
-## darker than the edge over it, and drops are thrown off it.
-func test_the_waves_outline_is_torn_foam() -> void:
-	var img := _ghost_image()
-	var wide := img.get_width() / DrownedWarden.MARK_GROWS
-	for g in DrownedWarden.MARK_GROWS:
-		var runs := {}
-		var drops := 0
-		var tones := {}
-		for x in wide:
-			var run := 0
-			var longest := 0
-			for y in img.get_height() / 2:
-				var c := img.get_pixel(g * wide + x, y)
-				run = run + 1 if c.a > 0.95 else 0
-				longest = maxi(longest, run)
-				if c.a > 0.95:
-					tones[c.to_html(false)] = true
-				elif c.a > 0.5 and c.r > 0.7:
-					drops += 1
-			if longest > 0:
-				runs[longest] = true
-		check(runs.size() >= 8, "step %d: its foam hangs to many lengths (%d)" % [g, runs.size()])
-		check(tones.size() >= 3, "step %d: lit at the edge and darker under it (%d tones)" % [g, tones.size()])
-		check(drops >= 12, "step %d: with drops thrown off it (%d px)" % [g, drops])
+				var on := img.get_pixel(x, row * tall + y).a > 0.95
+				lit += 1 if on else 0
+				if row > 0:
+					unlike += 1 if on != (img.get_pixel(x, (row - 1) * tall + y).a > 0.95) else 0
+		check(row == 0 or unlike > 150, "stage %d is a drawing of its own (%d px)" % [row, unlike])
+		foam.append(lit)
+	check(foam[-1] > foam[0] * 1.5, "and the fall throws up more foam than the swell (%s)" % [foam])
 
 
 ## One stands on every stretch the wave will climb, where the wave's own foot will pass, and none of them
@@ -1017,28 +1014,36 @@ func test_the_waves_outlines_stand_behind_the_hero() -> void:
 	check(not b.dives_at(cell_feet(11, 17).x) and not b.dives_at(cell_feet(50, 14).x), "nor a step or a ledge")
 
 
-## The outline is open (pass 861, design bible 12.286): what stands behind it shows through, so the warning
-## is not taken for the wave. The wave itself is filled.
+## Its water is in shadow (pass 875, design bible 12.300), so the warning is not taken for the wave, which is lit;
+## and it is seen through a little.
 func test_the_waves_warning_is_never_taken_for_the_wave() -> void:
 	var img := _ghost_image()
+	var dark := 0.0
+	var n := 0
+	var clear := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.b > c.r and c.a > 0.3:
+				dark = maxf(dark, c.get_luminance())
+				n += 1
+				clear += 1 if c.a < 0.95 else 0
+	check(n > 10000 and dark < 0.25, "its water is never brighter than a shadow (%.2f)" % dark)
+	check(clear == n, "and what stands behind it shows through")
 	var wave := _wave_sheet()
-	var wide := img.get_width() / DrownedWarden.MARK_GROWS
-	var tall := img.get_height()
-	var foot := int(DrownedWarden.GHOST_FOOT / TellStuff.ART)
-	for g in DrownedWarden.MARK_GROWS:
-		var inked := 0
-		var water := 0
-		for y in tall:
-			for x in wide:
-				if wave.get_pixel(int(TidalWave.FOOT.x) + x - foot, int(TidalWave.FOOT.y) - tall + y).a > 0.9:
-					water += 1
-					inked += 1 if img.get_pixel(g * wide + x, y).a > 0.05 else 0
-		var share := float(inked) / water
-		check(share < 0.35, "step %d: most of it is open air (%.0f%% inked)" % [g, share * 100.0])
+	var lit := 0
+	var all := 0
+	for y in wave.get_height():
+		for x in wave.get_width():
+			var c := wave.get_pixel(x, y)
+			if c.a > 0.9:
+				all += 1
+				lit += 1 if c.get_luminance() > 0.25 else 0
+	check(lit > all * 0.6, "the wave itself is light (%.0f%%)" % (100.0 * lit / all))
 
 
-## The warning wears the tell's gold and only water is cyan (pass 862, design bible 12.287): every pixel of
-## it is warm, it burns brighter with each step from the foot up, and the wave and its foam are cool.
+## The warning's light is the tell's gold (pass 862, design bible 12.287): every lit pixel of it is warm, it burns
+## brighter with each step from the foot up, and the wave and its foam are cool.
 func test_the_waves_warning_is_gold_and_water_is_not() -> void:
 	var img := _ghost_image()
 	var wide := img.get_width() / DrownedWarden.MARK_GROWS
@@ -1050,13 +1055,13 @@ func test_the_waves_warning_is_gold_and_water_is_not() -> void:
 		for y in img.get_height():
 			for x in wide:
 				var c := img.get_pixel(g * wide + x, y)
-				if c.a < 0.05:
+				if c.a < 0.05 or c.get_luminance() < 0.25:
 					continue
 				cool += 0 if c.r > c.g and c.g > c.b and c.r - c.b > 0.25 else 1
 				if c.a > 0.95:
 					lit += c.get_luminance()
 					n += 1
-		check(cool == 0, "step %d: nothing in it is the color of water (%d px)" % [g, cool])
+		check(cool == 0, "step %d: no light in it is the color of water (%d px)" % [g, cool])
 		check(lit / n > last, "step %d burns brighter than the last (%.3f, %.3f)" % [g, lit / n, last])
 		last = lit / n
 	var foam := DrownedWarden.MARK_ALONG.get_image()
