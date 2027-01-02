@@ -2,29 +2,30 @@ shader_type canvas_item;
 render_mode unshaded;
 // A ball of stillglass about to burst, and bursting (CrystalBlast, design bible 12.282), painted in
 // whole art pixels on the world's own grid. Nothing is painted past `radius`: what is lit is what
-// hurts. The warning is an empty shape in the tell's gold (TellMark), and only the burst is glass,
-// in the tones of the core's lens (pass 867, 12.292).
+// hurts. The warning is breaking earth lit by the tell's gold (TellMark; pass 875, 12.300), and only the
+// burst is glass, in the tones of the core's lens (pass 867, 12.292).
 
 const float ART = 0.5;
 // How thick its edge is as a tell begins, and how much it thickens as it nears.
 const float RIM = 1.0;
 const float RIM_GROWS = 0.5;
-// Its edge is cut glass, straight from corner to corner: this many faces to a px of reach, and
-// never under FACES_LEAST. Every corner stands on the edge of what it harms (pass 864).
-const float FACES = 0.25;
-const float FACES_LEAST = 10.0;
-// How wide a splinter is at its foot, as a share of the reach.
-const float SPLINTER = 0.15;
-// The last of the tell, when every splinter has all but arrived and the shell goes hot.
+// The last of the tell, when the light has all but arrived and the shell goes hot.
 const float LAST = 0.8;
-
-// How dark it is inside, and how thick a splinter's outline is.
+// How dark it is inside.
 const float SHADE = 0.45;
-const float LINE = 0.75;
-// Its edge is breaking: shards of earth and root are wedged along it, each this long and up to this deep,
-// and dust is driven out through it, in this many streams (pass 874, 12.299).
-const float WEDGE = 9.0;
-const float WEDGE_DEEP = 11.0;
+// Its edge is what is breaking: thorns of earth and root stand out to it, no two alike, and their points make it
+// (pass 875, 12.300). One to this many px of reach and never under THORNS_LEAST; the shortest starts this far
+// out from the middle, as a share of the reach, and the longest at THORN_LONG.
+const float THORNS = 0.55;
+const float THORNS_LEAST = 17.0;
+const float THORN_SHORT = 0.78;
+const float THORN_LONG = 0.5;
+// Between two points the edge is torn: it bites in by up to this much, less than the eye can tell from the blow's
+// own, over a crust of earth up to CRUST thick, in steps about this long.
+const float BITE = 2.5;
+const float CRUST = 3.0;
+const float TORN = 3.0;
+// Dust is driven out through it, in this many streams (pass 874, 12.299).
 const float DUST = 30.0;
 const vec3 EARTH_DARK = vec3(0.12, 0.07, 0.1);
 const vec3 EARTH = vec3(0.25, 0.15, 0.15);
@@ -37,7 +38,7 @@ uniform float k = 0.0;
 uniform float burn = -1.0;
 // Where the ground cuts it off, down from the middle.
 uniform float ground = 10000.0;
-// How big what bursts is: its splinters come out of it, so all of the tell is seen.
+// How big what bursts is: its light comes out of it, so all of the tell is seen.
 uniform float body = 0.0;
 uniform float clock = 0.0;
 
@@ -73,17 +74,26 @@ float around(float turn, float n, float salt) {
 	return mix(chance(mod(i, n) + salt), chance(mod(i + 1.0, n) + salt), f * f * (3.0 - 2.0 * f));
 }
 
-// Where corner `i` of `n` stands, as an angle: no two faces are as long as each other.
-float corner(float i, float n) {
-	return (i + 0.3 * chance(mod(i, n) + 9.0)) / n * TAU;
+// Where the point of thorn `i` of `n` stands, as an angle: no two gaps are as wide as each other.
+float point(float i, float n) {
+	return (i + 0.55 * chance(mod(i, n) + 9.0)) / n * TAU;
 }
 
-// How far inside a splinter's side a point is, for one that grows from the middle along `a` to `tip`.
-// The second value is which of its two faces the point is on.
-vec2 splinter(vec2 q, float a, float tip, float foot) {
-	vec2 way = vec2(cos(a), sin(a));
-	float side = q.x * way.y - q.y * way.x;
-	return vec2(foot * (1.0 - dot(q, way) / tip) - abs(side), side);
+// Thorn `i` of `n` at a point `r` out and `angle` round: how far inside its side that is (px), and how far across
+// it, from -1 to 1. It leans as it comes out, and its point stands on the edge of what it harms.
+vec2 thorn(float i, float n, float r, float angle) {
+	float id = mod(i, n);
+	float root = radius * (chance(id + 21.0) > 0.45 ? THORN_LONG : THORN_SHORT) * mix(0.9, 1.08, chance(id + 47.0));
+	float t = (r - root) / (radius - root);
+	if (t < 0.0) {
+		return vec2(-1.0, 0.0);
+	}
+	float lean = (chance(id + 63.0) - 0.5) * 0.7 * (1.0 - t) * (1.0 - t);
+	float off = (angle - point(i, n) - lean) * r;
+	// Thick at a third of its length and torn at its root, then drawn out to its point.
+	float wide = TAU / n * radius * mix(0.22, 0.62, chance(id + 5.0));
+	float half_wide = wide * pow(1.0 - t, 1.15) * smoothstep(-0.05, 0.3, t) + 0.6;
+	return vec2(half_wide - abs(off), off / half_wide);
 }
 
 void lay(inout vec4 to, vec3 c, float a) {
@@ -106,36 +116,31 @@ void fragment() {
 		float id = mod(floor(tooth), n);
 		float across = abs(fract(tooth) - 0.5) * 2.0;
 		if (burn < 0.0) {
-			// Which of its faces this is, from corner to corner.
-			float n_faces = max(FACES_LEAST, floor(radius * FACES));
+			// Which thorn this is nearest.
+			float n_thorns = max(THORNS_LEAST, floor(radius * THORNS));
 			float angle = turn * TAU;
-			float i = floor(turn * n_faces);
-			if (angle < corner(i, n_faces)) {
+			float i = floor(turn * n_thorns);
+			if (angle < point(i, n_thorns)) {
 				i -= 1.0;
 			}
-			float from = corner(i, n_faces);
-			float to = corner(i + 1.0, n_faces);
-			vec2 p = vec2(cos(angle), sin(angle)) * r;
-			float half_span = (to - from) * 0.5;
-			float mid = from + half_span;
-			// How far it will reach, closed and bright from the first frame to the last, along the
-			// ground too, on a dark seam so nothing behind swallows it.
-			float edge = min(radius * cos(half_span) - r * cos(angle - mid), ground - q.y);
+			// How far it will reach, closed from the first frame to the last, along the ground too, on a dark
+			// seam so nothing behind swallows it.
+			float steps = floor(radius * TAU / TORN);
+			float edge = min(radius - BITE * around(turn, steps, 3.0) - r, ground - q.y);
+			float crust = CRUST * around(turn, floor(steps * 0.6), 77.0);
 			float rim = RIM + RIM_GROWS * k;
 			bool last = k >= LAST;
-			// Splinters drive out of it to every corner, and one between: they arrive as it goes off.
+			// The thorns. All of them stand from the first frame, and light runs out along them from what bursts
+			// to their points: it arrives as it goes off.
 			float front = mix(body, radius, k);
-			float foot = radius * SPLINTER;
-			vec2 best = splinter(p, from, front, foot);
-			vec2 other = splinter(p, to, front, foot);
-			if (other.x > best.x) {
-				best = other;
+			vec2 best = vec2(-9.0, 0.0);
+			for (float near = -1.0; near < 3.0; near += 1.0) {
+				vec2 other = thorn(i + near, n_thorns, r, angle);
+				if (other.x > best.x) {
+					best = other;
+				}
 			}
-			other = splinter(p, mid, mix(body, radius * cos(half_span), k) * mix(0.9, 1.0, k), foot * 0.8);
-			if (other.x > best.x) {
-				best = other;
-			}
-			// The bright gold climbs the shell from the ground to its crown, and is there as it goes off.
+			// The bright gold climbs the edge from the ground to its crown, and is there as it goes off.
 			float foot_at = min(ground, radius);
 			bool gone = (foot_at - q.y) / (foot_at + radius) <= k;
 			vec3 hot = last ? GOLD_HOT : GOLD;
@@ -149,31 +154,26 @@ void fragment() {
 				if (abs(r - out_at) < 0.75 && abs(fract(stream) - 0.5) * r * TAU / DUST < 0.75) {
 					lay(c, WAITING, 0.9);
 				}
-				// The wedges: torn earth, pointing in, lit along the edge they hang from.
-				float walk = edge < ground - q.y ? r * sin(angle - mid) + i * 17.0 : q.x;
-				float wedge = floor(walk / WEDGE);
-				float w = fract(walk / WEDGE);
-				float tip = 0.25 + 0.5 * chance(wedge + 41.0);
-				float deep = WEDGE_DEEP * (0.3 + 0.7 * chance(wedge + 57.0)) * (w < tip ? w / tip : (1.0 - w) / (1.0 - tip));
-				if (edge < rim + deep + 1.0) {
-					c = vec4(EARTH_DARK, 1.0);
-				}
-				if (edge < rim + deep) {
-					c = vec4(w < tip ? EARTH_LIT : EARTH, 1.0);
+				if (edge < rim + crust) {
+					c = vec4(mix(EARTH_DARK, EARTH, 0.5), 1.0);
 				}
 				if (best.x > -1.0) {
 					c = vec4(EARTH_DARK, 1.0);
 				}
 				if (best.x > 0.0) {
-					c = vec4(best.y > 0.0 ? EARTH_LIT : EARTH, 1.0);
+					c = vec4(best.y < -0.1 ? EARTH_LIT : EARTH, 1.0);
 				}
-				if (best.x > 0.0 && best.x < LINE) {
+				// The light that runs out along its side, and lies on its point.
+				if (best.x > 0.0 && best.x < 0.8 && best.y < 0.0 && r < front) {
 					c = vec4(hot, 1.0);
+				}
+				if (best.x > 0.0 && best.y < 0.4 && radius - r < 5.0 + 3.0 * k) {
+					c = vec4(gone ? hot : WAITING, 1.0);
 				}
 				if (edge < rim + 1.0) {
 					lay(c, SEAM.rgb, SEAM.a);
 				}
-				if (edge < rim) {
+				if (edge < (best.x > 0.0 ? rim : min(rim, 1.0))) {
 					c = vec4(gone ? hot : WAITING, 1.0);
 				}
 			}

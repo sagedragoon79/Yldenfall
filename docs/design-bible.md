@@ -5782,7 +5782,7 @@ The rule: a mark takes the color of tells, not of the matter the blow is made of
 
 Judged by eye at 1x and 2x (`shots/pass-862-warden-gold.png`). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_gold_and_water_is_not`.
 
-### 12.288 A warning takes the shape of the blow (pass 863) (its outline is torn foam since pass 874, 12.299)
+### 12.288 A warning takes the shape of the blow (pass 863) (it is dark water with gold foam, in six stages, since pass 875, 12.300)
 
 The pass 862 grade: the Warden's gold crest "looks like lightning" running through the hero, its barbs don't say which way at 1x, and the gold line underwater reads as a second one. Four passes had tuned one long torn line (12.285 to 12.287). A line says where; it can't say what.
 
@@ -5800,7 +5800,7 @@ The rule: a mark for a thing that moves shows that thing, standing still, where 
 
 Judged by eye at 1x and 2x (`shots/pass-863-warden-outlines.png`). `tests/test_warden_arena.gd`, the five tests from `test_the_waves_warning_is_the_waves_own_outline` on.
 
-### 12.289 What is about to burst breaks outward (pass 864) (in gold, with its splinters in outline, since pass 867, 12.292)
+### 12.289 What is about to burst breaks outward (pass 864) (its edge is torn and made by thorns since pass 875, 12.300)
 
 The pass 863 grade: the Heart's ring "could pass for a shield" on it, and nothing shows how soon it fires. The edge of 12.284 was a smooth, closed circle round a glowing middle, which is what a ward looks like in most games. The light that told the time rose as a soft-edged ring of its own, and for the first half of the tell the Heart's body hid most of it.
 
@@ -5976,7 +5976,7 @@ The rule: value parts a figure from its hall, and hue parts it again. No foe wea
 
 Judged by eye at 1x and 2x, at rest, in a tell and in a hit, and in the Drift Well (`shots/pass-873-rust-dwarf.png`, before on top). `tests/test_flooded_hall.gd`: `test_the_fight_stands_warm_before_deep_water_in_a_pool_of_light`. `tests/test_tell_glint.gd`: `test_a_spike_to_comes_gold_lights_the_dark_behind_it`. `tools/art/test_tilegen.py`: `test_the_crystal_dwarf_wears_rust_and_bronze`.
 
-### 12.299 A warning is made of what the blow will break (pass 874)
+### 12.299 A warning is made of what the blow will break (pass 874) (the Heart's shell and the Warden's wave were drawn again in pass 875, 12.300)
 
 The pass 873 grade, second: every gold warning is "thin line art that reads as interface": the Heart's ring, the floor spikes, the Warden's waves. Each was true to 12.291 in color, size and place, and each was drawn as a diagram: one even line, and the same shape stamped along a ruled bar.
 
@@ -5993,7 +5993,24 @@ The rule: a warning is a thing in the world that is about to break, lit by the o
 - **Not changed.** Damage, reach, tells, timing, and each mark's height and width. Nothing was generated.
 - **Not yet held to it.** The lines under Thane Vorrund's leap, the avatar's drive and the Likeness's heavy blow are still ruled (`TellMark.ground`).
 
-Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
+Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_warnings_run_from_its_swell_to_its_fall` (pass 875).
+
+### 12.300 A warning has a body, and no two are alike (pass 875)
+
+The pass 874 grade, second and third: the Heart's shell is "a hard polygon with clip-art teeth", and the Warden's four outlines are one stamp that "reads as hooks or tusks, not water". Both had taken 12.299's stuff and laid it on the old drawing: shards along a ruled edge, foam along a brush's curve.
+
+- **Thorns make the Heart's edge** (`thorn` in `shaders/crystal_blast.gdshader`). They stand out from the body to the edge from the first frame, in dark earth, lit on one face. Each has its own length, lean and thickness, at uneven gaps, and every point is exactly on the edge of the blow.
+- **The edge between them is torn** (`BITE`, `CRUST`). It is still closed (12.284), over a crust of earth. It bites in by up to 2.5 px and never stands past the blow.
+- **One light tells the time.** It runs along the thorns from the body to their points, and gets there as the shell goes off, in place of splinters that grew (12.289). The gold still climbs the edge, and the last fifth still goes hot. A crystal seed wears the same shell.
+- **The Warden's wave has a body of water** (`ghost` in `tools/art/wavegen.py`). The water is night blue, in streaks that run up the back and over, with ribs down the hollow face. What stands behind shows through a little. The gold is only on what foams: the crest, the lip, the spray and the boil at its foot.
+- **A run of them is one wave at six stages** (`DrownedWarden.ghost_stage`, `GHOST_STAGES`). Nearest him it swells, in the middle it rears, and the last is about to fall with the most foam. So the row says which way it goes, and no two side by side are alike. Every stage is as high as the wave that hits.
+
+The rule: draw the thing first, in shadow, and then light it. Where several warnings stand together, each is its own drawing, and their order says which way the blow runs. This changes 12.286 and 12.288 in one point: the wave's warning is no longer open air. It can't be taken for the wave, because the wave is bright and its warning is dark.
+
+- **Tried and left.** An edge that sags evenly between the points: an umbrella. Round clots at the wave's foot: popcorn.
+- **Not changed.** Damage, reach, tells, timing, the burst, and where each wave stands. Nothing was generated.
+
+Judged by eye at 1x and 2x, early and late in the tell, and on a seed (`shots/pass-875-thorns-and-water.png`, before on the left). `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth` and `test_the_bursts_light_comes_out_of_what_bursts_and_arrives_as_it_goes_off`. `tests/test_warden_arena.gd`: `test_the_waves_warning_is_the_wave_to_come`, `test_the_waves_warnings_run_from_its_swell_to_its_fall` and `test_the_waves_warning_is_never_taken_for_the_wave`.
 
 
 ## 13. Asset Production Plan

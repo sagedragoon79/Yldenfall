@@ -9,8 +9,8 @@ back trails behind it, and only the lip and loose spray reach past its front.
 
 It also paints the wave's mark (bible 12.231), the low run of foam that shows where the wave will go:
 wave_mark.png lies along the water and the stone, wave_mark_climb.png goes up the face of a step.
-wave_ghost.png is the wave's own outline, which stands still along the run behind it (bible 12.288): as high as
-the wave (12.285), open air inside (12.286), in the tell's gold (12.287), burning up from the foot as the time goes.
+wave_ghost.png is the wave to come, which stands still along the run behind it (bible 12.288): as high as the wave
+(12.285), its water in shadow and its foam in the tell's gold (12.300), burning up from the foot as the time goes.
 
 Run from the repository's root: python3 tools/art/wavegen.py [--sheet OUT.png]   (3x, to look at)"""
 import sys
@@ -65,12 +65,12 @@ def near(mask):
     return out
 
 
-def body(i):
-    """The wave's own outline at frame `i`: which pixels of its cell it fills."""
+def body(i, line=None):
+    """The wave's own outline at frame `i`: which pixels of its cell it fills. `line` is another outline to fill."""
     turn = 2 * np.pi * i / FRAMES
     w, h = CELL
     # The crest heaves a little and the lip reaches and falls back, so it is never one stamp slid along.
-    pts = smooth(FACE + LIP + BACK)
+    pts = smooth(line or FACE + LIP + BACK)
     bob = np.clip((pts[:, 1] - 14) / 26, 0, 1)
     pts[:, 1] += bob * 0.9 * np.sin(turn)
     pts[:, 0] += bob * np.clip((pts[:, 0] + 6) / 20, 0, 1) * 1.6 * np.sin(turn + 1.2)
@@ -264,73 +264,97 @@ def climb(g):
     return np.dstack([rgb, np.where(solid, 255, 0)]).astype(np.uint8)
 
 
-# The warning's shape: the wave's own outline, standing still, a cell for each step the time has gone by.
+# The warning's shape: the wave as it will be at each place along its run, standing still, a cell for each step
+# the time has gone by and a row for each of STAGES from the swell to the plunge (pass 875, bible 12.300).
 # A cell runs from GHOST_BACK world pixels behind the wave's foot to its lip, with the ground at its bottom.
-GHOST_TALL, GHOST_FOOT, GHOST_WIDE = 88, 68, 110
+GHOST_TALL, GHOST_FOOT, GHOST_WIDE, STAGES = 88, 68, 126, 6
 GHOST_BACK = GHOST_FOOT / D
+# Its face and its lip as it rises, and as it falls. Every stage is as high as the wave that hits.
+SWELL = [(15, -3), (14.5, 1), (12, 6), (10, 13), (9, 21), (9.5, 27), (11, 31), (13, 32.5),
+         (15.5, 33), (15, 36.5), (11, 39.5), (5, 40.5)]
+PLUNGE = [(15, -3), (11.5, 1), (5, 6), (1.5, 13), (1, 21), (4, 27.5), (10, 30.5), (16.5, 26),
+          (20, 19), (23, 27), (17.5, 36), (6, 40.5)]
 # The tell's gold (Enemy.TELL_TINT, the rim his trident wears), what it burns up to, and its dark seam.
 GOLD, HOT, GOLD_DARK = (np.array(c) for c in ((255, 209, 97), (255, 234, 146), (112, 66, 26)))
-# The gold of the part the time has not come up to yet.
-WAITING = np.array((214, 158, 66))
-# How much of its light is left on the foam that hangs under the edge.
-UNDER = np.array((0.8, 0.64, 0.5))
+# The gold of the part the time has not come up to yet, and of foam in its own shade.
+WAITING, LACE = np.array((214, 158, 66)), np.array((150, 98, 50))
+# The water of it, in shadow: nothing of the wave itself is as dark.
+GLOOM = [np.array(c) for c in ((12, 20, 38), (20, 36, 58), (34, 58, 82))]
 
 
-def ghost(g):
-    """The wave's outline, `g` steps into its warning. All of it stands from the first step, and it never
-    moves: the time gone burns up it from the foot to the lip. Inside it is open air."""
-    k = g / (GROWS - 1)
-    solid = body(0)
+def ghost(g, stage):
+    """The wave at `stage` of its run, `g` steps into its warning. All of it stands from the first step, and it
+    never moves: the time gone burns up its foam from the foot to the lip."""
+    k, s = g / (GROWS - 1), stage / (STAGES - 1)
+    mid = FACE + LIP
+    to, t = (SWELL, 1 - s * 2) if s < 0.5 else (PLUNGE, s * 2 - 1)
+    solid = body(0, [tuple(np.array(a) * (1 - t) + np.array(b) * t) for a, b in zip(mid, to)] + BACK)
     left, up = FOOT[0] - GHOST_FOOT, FOOT[1] - GHOST_TALL
     solid = solid[up:FOOT[1], left:left + GHOST_WIDE]
     solid = np.pad(solid, ((0, 0), (0, GHOST_WIDE - solid.shape[1])))
     ys, xs = np.mgrid[0:GHOST_TALL, 0:GHOST_WIDE]
     X, Y = (xs + 0.5 - GHOST_FOOT) / D, (GHOST_TALL - ys - 0.5) / D
-    # How deep each pixel lies inside the outline. The ground and the cut back are not its edge.
-    inner = np.pad(solid, 24, mode="edge")
-    inner[:24] = False
-    deep = np.zeros(inner.shape, int)
-    for _ in range(24):
-        deep += inner
-        inner = ~near(~inner)
-    deep = deep[24:-24, 24:-24]
+    top = np.where(solid.any(0), solid.argmax(0), GHOST_TALL)
+    under = (ys - top[None, :]) / D
+    front = np.where(solid.any(1), GHOST_WIDE - 1 - solid[:, ::-1].argmax(1), 0)
+    behind = (front[:, None] - xs) / D
     burnt = Y < 3 + k * 40
-    # A brush's line: heavy round the crest and the lip, where the wave will break, and thin to its ends.
-    heavy = np.clip((Y - 12) / 18, 0, 1) * np.clip((X + 24) / 22, 0, 1)
-    rim = solid & (deep <= 2 + np.round(2.4 * heavy))
+    salt = 30 + stage * 7
     rgb = np.zeros(solid.shape + (3,))
     alpha = np.zeros(solid.shape)
-    # It is spray, not a line (pass 874, bible 12.299): foam falls in fingers from under the crest, each of its
-    # own length, and drops are thrown off it. The edge the wave will have stays whole.
-    rng = np.random.default_rng(874)
-    finger = rng.random(GHOST_WIDE + GHOST_TALL)[(xs + ys // 3) // 2]
-    hang = 2 + np.round(15 * np.clip(heavy * 1.3, 0, 1) * finger ** 2)
-    rim |= solid & (deep <= hang) & (Y > 15)
-    seam = near(rim) & ~rim
-    rgb[seam] = GOLD_DARK
-    alpha[seam] = 170
-    rgb[rim] = WAITING
-    rgb[rim & burnt] = GOLD + (HOT - GOLD) * k
-    # Lit along its edge, and darker under it, where the foam hangs.
-    under = rim & (deep > 3)
-    rgb[under] = rgb[under] * UNDER
-    rgb[rim & (deep > 8)] *= UNDER
-    alpha[rim] = 255
-    for n in range(64):
-        # A drop: thrown up and back off the crest, or falling inside the curl.
-        at = rng.integers(0, 10 ** 6)
-        edge = np.argwhere(rim & (Y > 16))
-        y, x = edge[at % len(edge)]
-        off = rng.integers(2, 11)
-        y, x = y + (off if n % 3 == 0 else -off), x - rng.integers(-2, 8)
+    # The water: dark, and drawn up its back and over in long streaks, with ribs down its hollow face.
+    streak = noise(X / 11.0 + salt, under / 1.9, 16, salt)
+    rib = noise(behind / 1.4, Y / 10.0 + salt, 8, salt + 1)
+    rgb[:] = GLOOM[0]
+    rgb[streak > 0.5] = GLOOM[1]
+    rgb[(streak > 0.68) & (under > 1)] = GLOOM[2]
+    hollow = solid & (behind < 6) & (Y < 31) & (X > -8)
+    rgb[hollow] = GLOOM[0]
+    rgb[hollow & (rib > 0.5)] = GLOOM[1]
+    rgb[hollow & (rib > 0.72)] = GLOOM[2]
+    alpha[solid] = 200
+    edge = solid & near(~solid) & (Y > 0.5)
+    rgb[edge] = GLOOM[2]
+    alpha[edge] = 235
+    # The foam is what is lit: lace along the crest that thins down the back, and a lip torn into clots. It
+    # spreads as the wave comes to its fall.
+    torn = noise(X / 3.0 + salt, np.zeros_like(X), 16, salt + 2) * 0.6 + noise(X / 1.2 + salt, np.zeros_like(X), 16, salt + 3) * 0.4
+    reach = np.clip((X + 26) / 24, 0, 1) * (0.5 + (2.0 + 4.5 * s) * torn)
+    holes = noise(X / 1.6 + salt, Y / 1.3, 16, salt + 4)
+    foam = solid & (under < reach) & (Y > 8)
+    lip = solid & (Y > 17) & (X + (Y - 32) * 0.5 + (torn - 0.5) * 9 > 13 - 3 * s)
+    foam |= lip
+    shade = foam & ((under > reach * 0.55) | lip) & (holes > 0.5) & ~edge
+    foam &= ~((holes > 0.74) & ~edge)
+    rgb[foam] = WAITING
+    rgb[foam & burnt] = GOLD + (HOT - GOLD) * k
+    rgb[foam & shade] = LACE + (WAITING - LACE) * 0.5 * k
+    alpha[foam] = 255
+    # The boil at its foot, and spray off the lip: little of either on a swell, and much on a fall.
+    rng = np.random.default_rng(875 + stage)
+    heap = (0.8 + 1.2 * s) * (0.5 + 2.2 * noise(X / 2.6 + salt, np.zeros_like(X), 16, salt + 5) * noise(X / 0.9, np.zeros_like(X), 64, salt + 6) * 1.6)
+    heap *= np.clip((X + 16 + 8 * s) / 12, 0, 1) * np.clip((18 - X) / 3, 0, 1)
+    boil = Y < heap
+    rgb[boil] = LACE
+    rgb[boil & (Y > heap - 1.1)] = WAITING
+    rgb[boil & (Y > heap - 0.6)] = GOLD + (HOT - GOLD) * k
+    alpha[boil] = 255
+    crest = np.argwhere(foam & (Y > 20) & (X > -12))
+    for n in range(16 + int(34 * s)):
+        y, x = crest[rng.integers(0, len(crest))]
+        y, x = y + rng.integers(-5, 9), x + rng.integers(-3, 7 + int(7 * s))
         big = 2 if n % 4 == 0 else 1
-        if y < 1 or x < 1 or y + big >= GHOST_TALL - 4 or x + big >= GHOST_WIDE - 1 or rim[y - 1:y + big + 1, x - 1:x + big + 1].any():
+        if y < GHOST_TALL - 2 * 41 or y + big >= GHOST_TALL - 2 or x + big >= GHOST_WIDE - 1 or solid[y - 1:y + big + 1, x - 1:x + big + 1].any():
             continue
         rgb[y:y + big, x:x + big] = GOLD if burnt[y, x] else WAITING
         alpha[y:y + big, x:x + big] = 235 if big > 1 else 190
-    # Its back trails off, so the line has an end and not a cut.
+    # Its back trails off, so it has an end and not a cut.
     alpha *= np.clip((X + GHOST_BACK) / 14, 0, 1)
     return np.dstack([rgb, alpha]).astype(np.uint8)
+
+
+def ghosts():
+    return Image.fromarray(np.vstack([np.hstack([ghost(g, n) for g in range(GROWS)]) for n in range(STAGES)]))
 
 
 def marks():
@@ -344,7 +368,7 @@ if __name__ == "__main__":
     along.save(MARK)
     up.save(CLIMB)
     s.save(OUT)
-    Image.fromarray(np.hstack([ghost(g) for g in range(GROWS)])).save(GHOST)
+    ghosts().save(GHOST)
     if "--sheet" in sys.argv:
         look = Image.new("RGBA", (CELL[0] * 2, CELL[1] * 4), (40, 42, 62, 255))
         for i in range(FRAMES):
