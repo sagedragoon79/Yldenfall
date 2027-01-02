@@ -212,7 +212,7 @@ func test_the_dwarfs_spikes_light_in_the_order_they_come() -> void:
 	check(not lane.is_empty(), "the lane is drawn")
 	for part: Array in lane:
 		var c: Color = part[1]
-		check(c in [TellMark.SEAM_GOLD, TellMark.SHADE, TellMark.SHADE_FAR] or (c.r > c.g and c.g > c.b + 0.2), "nothing in it is the hall's pink (%s)" % c)
+		check(c in [TellMark.SEAM_GOLD, TellMark.EARTH_DARK, TellMark.EARTH, TellMark.EARTH_LIT] or c in TellStuff.ground_tones("vorrhallow") or (c.r > c.g and c.g > c.b + 0.2), "nothing in it is the hall's pink (%s)" % c)
 	var last := 2.0
 	for i in CrystalDwarf.SPIKES:
 		var k := CrystalSpike.burnt(0.3, 0.0, CrystalDwarf.WINDUP + i * CrystalDwarf.SPIKE_STEP)

@@ -5782,7 +5782,7 @@ The rule: a mark takes the color of tells, not of the matter the blow is made of
 
 Judged by eye at 1x and 2x (`shots/pass-862-warden-gold.png`). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_gold_and_water_is_not`.
 
-### 12.288 A warning takes the shape of the blow (pass 863)
+### 12.288 A warning takes the shape of the blow (pass 863) (its outline is torn foam since pass 874, 12.299)
 
 The pass 862 grade: the Warden's gold crest "looks like lightning" running through the hero, its barbs don't say which way at 1x, and the gold line underwater reads as a second one. Four passes had tuned one long torn line (12.285 to 12.287). A line says where; it can't say what.
 
@@ -5834,7 +5834,7 @@ The rule: a guardian who leaves the ground to strike is shown where he comes dow
 
 Judged by eye at 1x and 2x, on the floor and the dais, in both phases (`shots/pass-865-thane-leap.png`). `tests/test_vorrund_arena.gd`: `test_the_leaps_axe_stands_clear_of_him_and_kindles` and `test_the_leap_shows_him_where_he_lands_and_the_way_he_flies`. `tools/art/test_tilegen.py`: `test_the_shipped_landing_of_the_thane_is_fresh`.
 
-### 12.291 What is about to hurt is one gold, in outline, as large as the blow (pass 866) (it throws a faint light since pass 873, 12.298)
+### 12.291 What is about to hurt is one gold, in outline, as large as the blow (pass 866) (it throws a faint light since pass 873, 12.298, and is made of the ground or the water since pass 874, 12.299)
 
 The pass 864 and 865 grades: danger "has no shared language". The Flooded Hall's caster marked the floor with 10 px of solid pink crystal, which looked like the room's own spikes. Thane Vorrund's landing figure (12.290) covered the hero and sank into the throne.
 
@@ -5858,7 +5858,7 @@ What changed to meet it:
 
 Judged by eye at 1x and 2x (`shots/pass-866-one-gold.png`, before on top). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike` and `test_no_mark_in_the_glass_halls_is_the_color_of_glass`. `tests/test_foe_glow.gd`: `test_the_dwarfs_spikes_light_in_the_order_they_come`.
 
-### 12.292 A warning is never the color of its blow, and stands behind the hero (pass 867)
+### 12.292 A warning is never the color of its blow, and stands behind the hero (pass 867) (its shell and its spikes are breaking earth since pass 874, 12.299)
 
 The pass 866 grade: the Heart's burst was "told and struck in the same pale cyan", so a still could be either, and the gold spikes of 12.291 crossed the hero's legs and looked "like small fence posts".
 
@@ -5975,6 +5975,25 @@ The rule: value parts a figure from its hall, and hue parts it again. No foe wea
 - **Not done here.** The hall still shows the fight small, under a vault 28 rows high: that is its picture (12.270). Other foes that wear their hall's color have not been measured.
 
 Judged by eye at 1x and 2x, at rest, in a tell and in a hit, and in the Drift Well (`shots/pass-873-rust-dwarf.png`, before on top). `tests/test_flooded_hall.gd`: `test_the_fight_stands_warm_before_deep_water_in_a_pool_of_light`. `tests/test_tell_glint.gd`: `test_a_spike_to_comes_gold_lights_the_dark_behind_it`. `tools/art/test_tilegen.py`: `test_the_crystal_dwarf_wears_rust_and_bronze`.
+
+### 12.299 A warning is made of what the blow will break (pass 874)
+
+The pass 873 grade, second: every gold warning is "thin line art that reads as interface": the Heart's ring, the floor spikes, the Warden's waves. Each was true to 12.291 in color, size and place, and each was drawn as a diagram: one even line, and the same shape stamped along a ruled bar.
+
+- **A spike to come is a plume of earth** (`TellStuff.shard_outline_parts`). It has the spike's height, lean and point, as before. Inside it are strands of dark earth (`TellMark.EARTH_DARK`, `EARTH`, `EARTH_LIT`), each of its own height, in place of a clear shade. Its edge is torn, and catches the gold in flecks. The flecks close to a whole edge from the foot up as the time runs out. Each place in a room has a shape of its own, so a line of them is no fence.
+- **The floor heaves at its foot** (`TellStuff.heave_parts`, `GROUND`): two slabs in the zone's own tones are pushed up and apart, with the gold under them, and a stone or two is thrown up. It stays under 9 px, below the hero's knee.
+- **The bar is a split** (`TellMark.split_parts`): one jagged line of gold in a dark seam, exactly as wide as the blow. Thane Vorrund's burst and the Heart's burst have it.
+- **The Heart's shell is breaking** (`shaders/crystal_blast.gdshader`). Shards of earth hang along the inside of its edge, its splinters have two faces, and dust runs out to the edge as the time goes. The edge is still closed and bright from the first frame (12.284). A crystal seed wears the same shell.
+- **It is built at a step, not at a frame** (`CrystalSpike.WARN_STEPS`, `TellLayer`). The avatar lays up to 26 spikes at once, and its fight went over the frame budget (22 ms at the 99th percentile) until the warning was kept between steps of its light (11 ms).
+- **The Warden's outline is foam** (`ghost` in `tools/art/wavegen.py`). It hangs in fingers from under the crest, darker than the lit edge over it, with drops thrown off. The two strokes drawn inside it are gone.
+
+The rule: a warning is a thing in the world that is about to break, lit by the one gold. The gold is light on that thing, and never a line by itself. This changes 12.291 in one point: the shape may have a body, if the body is in shadow.
+
+- **Tried and left.** The old outline with half its line missing, and pale stones: the same fence posts, with confetti. Foam torn along the crest: a brush stroke, flat. A split with square steps: a Greek key.
+- **Not changed.** Damage, reach, tells, timing, and each mark's height and width. Nothing was generated.
+- **Not yet held to it.** The lines under Thane Vorrund's leap, the avatar's drive and the Likeness's heavy blow are still ruled (`TellMark.ground`).
+
+Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
 
 
 ## 13. Asset Production Plan

@@ -15,6 +15,9 @@ const DAMAGE := 12
 const HALO: Array[Vector2] = [Vector2(14, 0.045), Vector2(11, 0.06), Vector2(8, 0.075), Vector2(5, 0.09), Vector2(2, 0.11)]
 const HALO_ROW := 2.0
 const HALO_FIRST := 0.35
+## Its warning's light climbs in this many steps, and the warning is built again only at a step: the avatar lays
+## up to 26 at once (pass 874).
+const WARN_STEPS := 24
 const LIGHT := Color("f0a0f0")
 const MID := Color("c050c8")
 const OUTLINE := Color("13101f")
@@ -34,6 +37,8 @@ var marked := false
 var told := 0.0
 var _t := 0.0
 var _hit := false
+var _told_cells: Array = []
+var _told_key := Vector2(-1.0, 0.0)
 
 
 func _ready() -> void:
@@ -74,7 +79,8 @@ func _physics_process(delta: float) -> void:
 		var p := get_tree().get_first_node_in_group("player") as Player
 		if p != null and not p.dead and hit_rect().intersects(p.body_rect()):
 			_hit = p.receive_attack(DAMAGE, self, false) != ""
-	queue_redraw()
+	if not waiting():
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -99,6 +105,18 @@ static func burnt(t: float, told_for: float, wait: float) -> float:
 ## The outline of the spike that will stand at world x `at`, drawn at `x`, `k` of its warning gone.
 static func outline(at: float, x: float, k: float) -> Array:
 	return TellStuff.shard_outline_parts(x, 0.0, HEIGHT, WIDTH - 2.0, lean_at(at), k)
+
+
+## The floor it will burst from, heaving at its foot (pass 874, bible 12.299), and the stones it throws up into
+## the spike's own shape.
+static func heave(at: float, x: float, k: float, zone: String) -> Array:
+	return TellStuff.heave_parts(x, 0.0, k, zone, int(at), HEIGHT * 0.7)
+
+
+## The zone whose floor a node of a room stands on.
+static func zone_of(n: Node) -> String:
+	var room := n.get_parent() as Room
+	return room.zone if room != null else ""
 
 
 ## The light its gold throws on the dark behind it (bible 12.298): HALO soft steps past the outline's own shape,
@@ -136,7 +154,12 @@ func cells() -> Array:
 		if _t < delay and not marked:
 			return []
 		var k := burnt(_t, told, delay)
-		return halo(global_position.x, 0.0, k) + outline(global_position.x, 0.0, k)
+		var key := Vector2(floorf(k * WARN_STEPS), global_position.x)
+		if key != _told_key:
+			_told_key = key
+			k = key.x / WARN_STEPS
+			_told_cells = halo(global_position.x, 0.0, k) + outline(global_position.x, 0.0, k) + heave(global_position.x, 0.0, k, zone_of(self))
+		return _told_cells
 	if rise() * HEIGHT <= 0.5:
 		return []
 	# It comes up whole out of the ground, with a smaller splinter at its foot.

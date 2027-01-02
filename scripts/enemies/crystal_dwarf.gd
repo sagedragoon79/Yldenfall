@@ -272,5 +272,6 @@ func lane_cells() -> Array:
 		var k := CrystalSpike.burnt(state_time, 0.0, WINDUP + i * SPIKE_STEP)
 		light.append_array(CrystalSpike.halo(global_position.x + float(seams[i]), seams[i], k))
 		out.append_array(CrystalSpike.outline(global_position.x + float(seams[i]), seams[i], k))
+		out.append_array(CrystalSpike.heave(global_position.x + float(seams[i]), seams[i], k, CrystalSpike.zone_of(self)))
 	# All the light first, so no spike's halo lies over the next one's outline.
 	return light + out

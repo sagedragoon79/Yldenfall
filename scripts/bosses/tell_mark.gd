@@ -41,6 +41,10 @@ const SEAM_GOLD := Color(0.1, 0.05, 0.08, 0.85)
 ## (pass 867, bible 12.292).
 const SHADE := Color(0.1, 0.05, 0.08, 0.35)
 const SHADE_FAR := Color(0.1, 0.05, 0.08, 0.7)
+## The earth a blow from under is about to throw, in its own shadow and by the gold beneath it (pass 874, bible 12.299).
+const EARTH_DARK := Color(0.12, 0.07, 0.1, 0.9)
+const EARTH := Color(0.25, 0.15, 0.15)
+const EARTH_LIT := Color(0.4, 0.25, 0.17)
 ## An outline stands with the room's decor, behind the hero and the foes, so it never crosses his legs.
 const BEHIND := -1
 
@@ -70,6 +74,24 @@ static func ground_parts(x: float, y: float, w: float, col: Color, k: float) -> 
 		if w - inset * 2.0 < 2.0:
 			break
 		out.append([Rect2(x + inset, y - CORE - 2.0 - i, w - inset * 2.0, 1.0), Color(col, GLOW[i] * s)])
+	return out
+
+
+## The floor split open along `w` from `x`, for a blow that comes up out of it (pass 874, bible 12.299): a
+## jagged line of gold as wide as what comes, to the pixel, and no two stretches of it alike.
+static func split_parts(x: float, y: float, w: float, k: float) -> Array:
+	var out: Array = []
+	var at := 0.0
+	var i := 0
+	var high := 0.0
+	while at < w:
+		var n := minf(w - at, 1.0 + floorf(TellStuff.chance(i, 50) * 5.0))
+		var next := clampf(high + (0.5 if TellStuff.chance(i, 51) > 0.5 else -0.5), 0.0, 1.5)
+		out.append([Rect2(x + at, y - 2.5 - maxf(high, next), n, 2.5 + maxf(high, next)), SEAM_GOLD])
+		out.append([Rect2(x + at, y - 1.5 - next, n, 1.0 if n > 2.0 else 0.5), gold(k)])
+		high = next
+		at += n
+		i += 1
 	return out
 
 

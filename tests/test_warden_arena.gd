@@ -944,6 +944,33 @@ func test_the_waves_warning_is_the_waves_own_outline() -> void:
 		check(ahead * TellStuff.ART > TidalWave.WIDTH * 0.5, "step %d: its lip is thrown ahead of it (%.1f)" % [g, ahead * TellStuff.ART])
 
 
+## Pass 874 (design bible 12.299): the outline is foam, and not a line. It hangs in fingers from under the crest,
+## darker than the edge over it, and drops are thrown off it.
+func test_the_waves_outline_is_torn_foam() -> void:
+	var img := _ghost_image()
+	var wide := img.get_width() / DrownedWarden.MARK_GROWS
+	for g in DrownedWarden.MARK_GROWS:
+		var runs := {}
+		var drops := 0
+		var tones := {}
+		for x in wide:
+			var run := 0
+			var longest := 0
+			for y in img.get_height() / 2:
+				var c := img.get_pixel(g * wide + x, y)
+				run = run + 1 if c.a > 0.95 else 0
+				longest = maxi(longest, run)
+				if c.a > 0.95:
+					tones[c.to_html(false)] = true
+				elif c.a > 0.5 and c.r > 0.7:
+					drops += 1
+			if longest > 0:
+				runs[longest] = true
+		check(runs.size() >= 8, "step %d: its foam hangs to many lengths (%d)" % [g, runs.size()])
+		check(tones.size() >= 3, "step %d: lit at the edge and darker under it (%d tones)" % [g, tones.size()])
+		check(drops >= 12, "step %d: with drops thrown off it (%d px)" % [g, drops])
+
+
 ## One stands on every stretch the wave will climb, where the wave's own foot will pass, and none of them
 ## moves while the time goes: a mark that ran would be jumped in the wave's place.
 func test_the_waves_outlines_stand_still_where_it_will_run() -> void:

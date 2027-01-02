@@ -343,36 +343,128 @@ static func shard_parts(x: float, y: float, h: float, wide: float, lean: float, 
 	return out
 
 
-## The same shard before it comes, as an empty line in the tell's gold (bible 12.291): all of it from the
-## first frame, standing still, and brighter from its foot to its point as `k` of the time runs out.
+## Ground that is about to be burst from under (pass 874, design bible 12.299): each zone's own floor, as
+## [light, middle, dark]. A zone with none breaks in Vorrhallow's stone.
+const GROUND := {
+	"vorrhallow": [Color("9a94c4"), Color("645e8c"), Color("2a2540")],
+	"evercrown": [Color("7e58ac"), Color("4c3a7a"), Color("1d1530")],
+}
+## A heave's reach to each side and height (px), and how far from its middle its slabs part.
+const HEAVE_HALF := 10.0
+const HEAVE_TALL := 7.0
+const HEAVE_GAP := 2.0
+## How much of it stands in the first frame, and the stones it throws up.
+const HEAVE_FIRST := 0.7
+const HEAVE_STONES := 2
+## A plume of earth about to go up: how wide one strand of it is, in art pixels, and how far its edge is torn in.
+const STRAND := 2
+const TORN := 1.5
+## Of its edge the time has not come up to yet, this share is missing.
+const GRIT_GONE := 0.5
+const GRIT_RUN := 4
+
+
+static func ground_tones(zone: String) -> Array:
+	return GROUND.get(zone, GROUND["vorrhallow"])
+
+
+## Two slabs of the floor at `x`, pushed up and apart from under, with the tell's gold in the gap and along
+## their undersides, and stones thrown up over them, higher as `k` of the time runs out. `seed_value` is the
+## place in the room, so no two are alike. It stays under the knee: the ground is breaking, and the shape
+## over it says how high the blow comes.
+static func heave_parts(x: float, y: float, k: float, zone: String, seed_value: int, stone_top: float) -> Array:
+	var out: Array = []
+	var tone := ground_tones(zone)
+	var hot := TellMark.gold(k)
+	var up := lerpf(HEAVE_FIRST, 1.0, clampf(k, 0.0, 1.0))
+	out.append([Rect2(x - HEAVE_GAP, y - 1.5, HEAVE_GAP * 2.0, 1.5), hot])
+	for side: float in [-1.0, 1.0]:
+		var salt := 11 if side < 0.0 else 12
+		var tall := HEAVE_TALL * up * lerpf(0.7, 1.0, chance(seed_value, salt))
+		var reach := HEAVE_HALF * lerpf(0.75, 1.0, chance(seed_value, salt + 2))
+		var d := HEAVE_GAP
+		while d < reach:
+			var along := (d - HEAVE_GAP) / (reach - HEAVE_GAP)
+			# Broken off square at the gap, and down to the floor it still lies on at the other end.
+			var top := maxf(ART * 2.0, snappedf(tall * (1.0 - along) + (chance(seed_value + int(d * 2.0) / 3, salt + 4) - 0.5) * 1.5, ART))
+			var cx := x + (d if side > 0.0 else -d - ART)
+			var thick := minf(top, 2.5)
+			out.append([Rect2(cx, y - top - ART, ART, ART), tone[2]])
+			out.append([Rect2(cx, y - top, ART, ART), tone[0]])
+			out.append([Rect2(cx, y - top + ART, ART, thick - ART), tone[2] if d < HEAVE_GAP + ART else tone[1]])
+			# The light under it, brightest near the gap.
+			if top > thick:
+				out.append([Rect2(cx, y - top + thick, ART, ART), Color(hot, 1.0 - along * 0.7)])
+				out.append([Rect2(cx, y - top + thick + ART, ART, top - thick - ART), TellMark.SEAM_GOLD])
+			d += ART
+	for i in HEAVE_STONES:
+		var s := chance(seed_value, 30 + i)
+		var at := Vector2(x + snappedf((chance(seed_value, 40 + i) - 0.5) * HEAVE_HALF * 1.6, ART), y - 4.0 - snappedf(stone_top * s * clampf(k, 0.0, 1.0), ART))
+		var big := 1.0 if s > 0.5 else ART
+		out.append([Rect2(at.x - big - ART, at.y - big, (big + ART) * 2.0, big * 2.0), tone[2]])
+		out.append([Rect2(at.x - big, at.y - big - ART, big * 2.0, big * 2.0 + ART * 2.0), tone[2]])
+		out.append([Rect2(at.x - big, at.y - big, big * 2.0, big), TellMark.EARTH_LIT])
+		out.append([Rect2(at.x - big, at.y, big * 2.0, big), hot])
+	return out
+
+
+## The same shard before it comes: a plume of dark earth in its shape, lit from under in the tell's gold
+## (bible 12.291, and 12.299 since pass 874). Its shape is whole from the first frame and stands still. Inside
+## it is in shadow. Its torn edge catches the gold in flecks, and closes to a lit edge from its foot to its
+## point as `k` of the time runs out.
 static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean: float, k: float) -> Array:
 	var seams: Array = []
+	var strands: Array = []
 	var lines: Array = []
 	var rows := maxi(3, int(roundf(h / ART)))
 	var burnt := TellMark.gold(k)
+	var salt := int(lean * 8.0)
+	# How high each strand reaches, its tone, and the piece of it being drawn: a strand is a few tall pieces
+	# and not one for every row, since the avatar lays up to 26 of these at once.
+	var across := int(ceilf(wide / (ART * STRAND))) + 2
+	var tall: Array[float] = []
+	var lit: Array[Color] = []
+	var piece: Array = []
+	for i in across * 2:
+		tall.append(chance(i - across + salt, 7) * 1.15)
+		lit.append(TellMark.EARTH_LIT if chance(i - across + salt, 8) > 0.5 else TellMark.EARTH)
+		piece.append(null)
 	for r in rows:
 		var s := float(r) / rows
 		var half := maxf(ART, snappedf(wide * 0.5 * minf(1.0, s * 1.5), ART))
 		var cx := snappedf(x + lean * (1.0 - s), ART)
 		var ry := y - (rows - r) * ART
-		var col := burnt if 1.0 - s <= k else TellMark.GOLD_WAITING
-		# Closed at its point, and a world pixel of line down each side.
+		var done := 1.0 - s <= k
+		var col := burnt if done else TellMark.GOLD_WAITING
+		# Closed at its point.
 		if half <= ART * 2.0:
 			seams.append([Rect2(cx - half - ART, ry, half * 2.0 + ART * 2.0, ART), TellMark.SEAM_GOLD])
 			lines.append([Rect2(cx - half, ry, half * 2.0, ART), col])
 			continue
-		# Its two faces in shadow, the far one deeper, as the shard itself is lit.
-		if half > ART * 3.0:
-			seams.append([Rect2(cx - half + ART * 3.0, ry, half - ART * 3.0, ART), TellMark.SHADE])
-			seams.append([Rect2(cx, ry, half - ART * 3.0, ART), TellMark.SHADE_FAR])
+		var run := r / GRIT_RUN
+		var left := cx - half + snappedf(chance(run + salt, 5) * TORN, ART)
+		var right := cx + half - snappedf(chance(run + salt, 6) * TORN, ART)
+		seams.append([Rect2(left - ART, ry, right - left + ART * 2.0, ART), TellMark.EARTH_DARK])
+		# Strands of thrown earth, each from the floor to a height of its own.
+		var i := int(ceilf((left - cx) / (ART * STRAND)))
+		while cx + (i + 1) * ART * STRAND <= right:
+			if tall[i + across] > 1.0 - s:
+				var px := cx + i * ART * STRAND
+				var last: Variant = piece[i + across]
+				if last != null and (last[0] as Rect2).position.x == px and (last[0] as Rect2).end.y == ry:
+					last[0] = (last[0] as Rect2).grow_side(SIDE_BOTTOM, ART)
+				else:
+					last = [Rect2(px, ry, ART * STRAND, ART), lit[i + across]]
+					piece[i + across] = last
+					strands.append(last)
+			i += 1
 		for side: float in [-1.0, 1.0]:
-			var edge := cx + side * half
-			seams.append([Rect2(minf(edge + side * ART, edge - side * ART * 3.0), ry, ART * 4.0, ART), TellMark.SEAM_GOLD])
-			lines.append([Rect2(minf(edge, edge - side * ART * 2.0), ry, ART * 2.0, ART), col])
-		# The ridge between its two faces, thin, down from the point.
-		if half >= ART * 5.0:
-			lines.append([Rect2(cx, ry, ART, ART), Color(col, 0.6)])
-	return seams + lines
+			if not done and chance(run + salt, 9 if side < 0.0 else 10) < GRIT_GONE:
+				continue
+			# A fleck is heavier at its middle than at its ends.
+			var thick := ART * (2.0 if r % GRIT_RUN in [1, 2] or done else 1.0)
+			lines.append([Rect2(left if side < 0.0 else right - thick, ry, thick, ART), col])
+	return seams + strands + lines
 
 
 ## A thread from `a` to `b`, sagging `sag` at its middle, a dot of it at each half pixel.

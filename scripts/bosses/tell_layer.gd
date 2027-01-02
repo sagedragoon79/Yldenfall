@@ -23,6 +23,8 @@ var over: Node2D
 ## thousands (pass 873).
 var _now: Array = [[], []]
 var _now_at := -1
+## The parts last handed to each layer: the same array again is the same picture, and is not drawn again.
+var _shown: Array = [null, null]
 
 
 static func make(what: Callable) -> TellLayer:
@@ -42,8 +44,12 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
-	over.queue_redraw()
+	var two := now()
+	if not is_same(two[0], _shown[0]):
+		queue_redraw()
+	if not is_same(two[1], _shown[1]) and not (two[1].is_empty() and _shown[1] != null and _shown[1].is_empty()):
+		over.queue_redraw()
+	_shown = [two[0], two[1]]
 
 
 func _draw() -> void:
