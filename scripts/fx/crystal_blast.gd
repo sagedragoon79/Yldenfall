@@ -2,9 +2,9 @@ class_name CrystalBlast
 extends Node2D
 ## The light of a ball of stillglass that swells and bursts (design bible 12.282 and 12.284): the Heart's
 ## burst as a root lets it go (EvilHeart) and a crystal seed's (MeteorSeed). For `tell` seconds
-## strokes of gold point out to `radius` from its middle, with air between them, and light from what
-## bursts to its edge (12.284, 12.305 and 12.307); then glass bursts out to that same edge over `fire`
-## seconds and is gone. Neither is ever a closed ring, which would read as a shield (pass 880).
+## strokes of gold stand at `radius` from its middle, bent and pointed in at it, with air between them,
+## and light from that edge to what bursts as it draws breath (12.284, 12.305, 12.307 and 12.308); then
+## glass bursts out to that same edge over `fire` seconds and is gone. Neither is ever a closed ring, which would read as a shield (pass 880).
 ##
 ## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the
 ## middle of the ball. shaders/crystal_blast.gdshader paints it.
@@ -25,7 +25,7 @@ var tell := 0.7
 var fire := 0.3
 ## How far under its middle the ground cuts it off.
 var ground := 10000.0
-## How big what bursts is, where its light starts (pass 864, 12.289).
+## How big what bursts is, where its light ends (passes 864 and 883, 12.308).
 var body := 0.0
 var _t := 0.0
 

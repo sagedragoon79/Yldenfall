@@ -867,9 +867,47 @@ def bloom_rising():
     return im
 
 
+def heart_stem():
+    """One of the two stems the Heart's vault stands on (12.308): out of the floor on spread roots, leaning,
+    and up into the vault in three limbs."""
+    im = Image.new("RGBA", (464, 576), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((214, 330), (176, 180), (92, 74), (6, 20)), (70, 46)), (((240, 320), (268, 170), (352, 76), (456, 30)), (74, 44)), (((228, 300), (236, 150), (206, 0)), (66, 52)),
+                         (((214, 420), (176, 500), (104, 548), (24, 570)), (58, 16)), (((262, 420), (302, 506), (362, 548), (440, 570)), (60, 16)), (((238, 430), (222, 510), (196, 575)), (70, 40)), (((246, 430), (262, 510), (292, 575)), (70, 40))):
+        _strand(d, points, wide, FLESH)
+    _strand(d, ((226, 250), (246, 350), (232, 450)), (104, 118), FLESH)
+    return im
+
+
+def heart_stem_b():
+    """The other: two trunks that part low down and cross once on their way up."""
+    im = Image.new("RGBA", (464, 576), GREEN)
+    d = ImageDraw.Draw(im)
+    for points, wide in ((((250, 470), (176, 330), (262, 190), (330, 90), (452, 24)), (84, 46)), (((214, 470), (284, 330), (196, 190), (116, 90), (8, 34)), (80, 44)), (((236, 190), (250, 90), (262, 0)), (40, 50)),
+                         (((196, 470), (150, 530), (70, 556), (12, 572)), (62, 14)), (((262, 470), (322, 528), (392, 556), (452, 572)), (62, 14))):
+        _strand(d, points, wide, FLESH)
+    d.polygon([(170, 450), (298, 450), (326, 575), (146, 575)], fill=FLESH)
+    return im
+
+
+def heart_vault():
+    """Two lengths of the roots that run along the Heart's vault, one over the other, each from edge to edge."""
+    im = Image.new("RGBA", (688, 384), GREEN)
+    d = ImageDraw.Draw(im)
+    for y, ends, seed in ((60, 62, 0), (252, 254, 3)):
+        for k, (off, wide, sway) in enumerate(((-26, 46, 10), (4, 52, 16), (30, 40, 12))):
+            _strand(d, tuple((x, y + off + (sway * math.sin(x / 74.0 + k * 2.1 + seed) if 0 < x < 688 else 0)) for x in range(-86, 775, 86)), (wide, wide), FLESH)
+        for i, x in enumerate((70, 168, 262, 384, 470, 590)):
+            long = (34, 62, 26, 50, 72, 30)[(i + seed) % 6]
+            _strand(d, ((x, y + 34), (x + 8, y + 40 + long * 0.5), (x + (-6, 10)[i % 2], y + 44 + long)), (16, 4), FLESH)
+    return im
+
+
 BLOOM_USE = ("blockout at final size on a flat green key: keep the exact outline, size and place of every shape{what}, and paint the finished picture over it")
 STALK_LOOK = ("It is braided of three thick twisting strands of dark wine-purple plant flesh, like old muscle and vine together, with fine fibres along every strand, deep near-black creases between them and thin pale violet light along each strand's left edge. "
     "Exactly two long torn vertical wounds are open in it, where the blockout is cyan; inside each wound burns bright icy cyan crystal, with thin cracks of the same cyan running a little way into the flesh round it. No eyes, no face, no red, no flowers, no leaves.")
+HEART_LOOK = ("It is made of thick twisting strands of dark wine-purple plant flesh, like old muscle and vine together, with fine fibres along every strand, deep near-black creases between them and pale violet light along the strands' upper left edges, so each strand is round and clearly parted from the next. "
+    "Large clear forms, never a tangle. No eyes, no face, no wounds, no crystal, no red, no flowers, no leaves.")
 BLOOM_NEAR = ("Fine fibres run along the strands, never rings across them: not a worm, not a tentacle. Finest one-pixel detail, never blocky. Very dark wine purple, near-black creases, thin violet light on the left edge. "
     "Every tip is as solid and as dark as the rest. No eyes, no red, no crystal, no leaves.")
 BLOOM_FAR = ("Dusky wine purple and dull violet, dark, soft and quiet, few small marks, with fine fibres and thin veins, lit dimly from the upper left. No eyes, no face, no red, no leaves, no ground.")
@@ -1026,6 +1064,15 @@ SPECS = {
     "stalk_crown": (stalk_crown, "The head of the colossal stalk of an alien flower, seen strictly from the side, painted exactly over the blockout. " + STALK_LOOK
         + " Over the wounds it parts into two great limbs that curve away left and right and leave by the top edge, with empty background between them. It leaves by the bottom edge at its full width." + GREENED + STYLE,
         BLOOM_USE.format(what=", the empty gap between the two limbs, and the two wounds (cyan)")),
+    "heart_stem": (heart_stem, "One great living stem that holds up the vault of a chamber inside a colossal alien flower, seen strictly from the side, painted exactly over the blockout. " + HEART_LOOK
+        + " At the bottom it spreads in gnarled roots that lie along the floor line. At the top it parts into three limbs, which leave by the left edge, the top edge and the right edge, with empty background between them." + GREENED + STYLE,
+        BLOOM_USE.format(what=", the three limbs, the roots and the empty gaps between them")),
+    "heart_stem_b": (heart_stem_b, "Two living stems that cross each other once and hold up the vault of a chamber inside a colossal alien flower, seen strictly from the side, painted exactly over the blockout. " + HEART_LOOK
+        + " At the bottom they join and spread in gnarled roots that lie along the floor line. At the top they part into limbs, which leave by the left edge, the top edge and the right edge, with empty background between them." + GREENED + STYLE,
+        BLOOM_USE.format(what=", the crossing, the limbs, the roots and the empty gaps between them")),
+    "heart_vault": (heart_vault, "Two separate long bundles of living roots, one above the other with empty background between them, each running level from the left edge to the right edge, seen strictly from the side, painted exactly over the blockout. " + HEART_LOOK
+        + " From the underside of each hang six short thin rootlets that taper to points. Each bundle leaves by both side edges at its full width. The two differ." + GREENED + STYLE,
+        BLOOM_USE.format(what=", the empty band between the two bundles, and the hanging rootlets")),
     "stalk_collars": (stalk_collars, "Two separate clumps of living roots, side by side with a wide gap between them, each grown sideways round the front of a tree trunk that is not shown, painted exactly over the blockout. "
         "Each is a wide band of five or six thick smooth dark wine-purple woody vessels of uneven width that lie across one another in one slanting sweep, tapering to pointed ends, with fine fibres along them, near-black creases between them and thin pale violet light on their upper edges. "
         "Grown, never woven: no rope, no braid, no knot, no loops, no tassels. The two differ. No eyes, no red, no crystal." + GREENED + STYLE,

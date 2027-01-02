@@ -2,9 +2,9 @@ shader_type canvas_item;
 render_mode unshaded;
 // A ball of stillglass about to burst, and bursting (CrystalBlast, design bible 12.282), painted in
 // whole art pixels on the world's own grid. Nothing is painted past `radius`: what is lit is what
-// hurts. The warning is thin strokes of the tell's gold (TellMark) over darkened air, each pointed the way the
-// glass will fly and with air between them (pass 882, 12.307), and only the burst has a body, in the tones of the
-// core's lens (12.292). Neither is ever a closed ring: that is what protects (pass 880, 12.305).
+// hurts. The warning is thin strokes of the tell's gold (TellMark) over darkened air, with air between them
+// (pass 882, 12.307), bent and pointed in at what bursts: it draws breath (pass 883, 12.308). Only the burst has a
+// body, in the tones of the core's lens, and it flies outward (12.292). Neither is ever a closed ring: that is what protects (pass 880, 12.305).
 
 const float ART = 0.5;
 // The last of the tell, when the light has all but arrived and the strokes go hot.
@@ -18,12 +18,16 @@ const float THORNS = 0.33;
 const float THORNS_LEAST = 9.0;
 const float THORN_SHORT = 0.62;
 const float THORN_LONG = 0.4;
-// Each file is two strokes, a light one and a heavier one ahead of it: where the first ends and the second starts,
-// as shares of the way from what bursts to the edge, and how thick each is at its thickest, to each side (px).
-const float FIRST_TO = 0.34;
-const float NEXT_FROM = 0.5;
+// Each file is two strokes. The one at the edge never moves: it says how far the blow goes, from HELD_FROM of the way
+// out. The other is drawn in through the tell, from under the first to what bursts, and is DRAWN long, as shares of the
+// way from what bursts to the edge. How thick each is at its thickest, to each side (px).
+const float HELD_FROM = 0.62;
+const float DRAWN = 0.22;
+const float GAP = 0.12;
 const float THIN = 0.5;
 const float THICK = 0.9;
+// How far round a file bends from the edge to what bursts (radians): all of them the one way, as water goes down.
+const float SWIRL = 0.5;
 // How far the burst's glass fills between its points, as a share of the reach, as it goes off.
 const float FILLED = 0.8;
 
@@ -93,18 +97,20 @@ vec2 thorn(float i, float n, float r, float angle) {
 }
 
 // How thick the file of strokes of thorn `i` of `n` is, `r` out from the middle, to each side (px); under 0 where
-// there is air. The last of each file ends exactly on the edge. `tail` is how far out the stroke starts.
-float stroke(float i, float n, float r, out float tail) {
-	float shift = (chance(mod(i, n) + 21.0) - 0.5) * 0.2;
+// there is air. Each is widest at its outer end and drawn to a point inward. The held one ends exactly on the edge.
+// `tip` is how far out the stroke's point is.
+float stroke(float i, float n, float r, out float tip) {
+	float shift = (chance(mod(i, n) + 21.0) - 0.5) * 0.12;
 	float way = (r - body) / (radius - body);
-	bool first = way < NEXT_FROM + shift;
-	float from = first ? max(0.0, shift) : NEXT_FROM + shift;
-	float t = (way - from) / ((first ? FIRST_TO + shift : 1.0) - from);
-	tail = mix(body, radius, from);
+	bool held = way > HELD_FROM + shift - GAP * 0.5;
+	float drawn = (HELD_FROM - GAP - DRAWN) * (1.0 - k) + shift * (1.0 - k);
+	float from = held ? HELD_FROM + shift : max(0.0, drawn);
+	float t = (way - from) / ((held ? 1.0 : from + DRAWN) - from);
+	tip = mix(body, radius, from);
 	if (t < 0.0 || t >= 1.0) {
 		return -1.0;
 	}
-	return (first ? THIN : THICK) * smoothstep(0.0, 0.3, t) * pow(1.0 - t, 0.7) + 0.25;
+	return (held ? THICK : THIN) * pow(t, 0.7) * smoothstep(0.0, 0.12, 1.0 - t) + 0.25;
 }
 
 void lay(inout vec4 to, vec3 c, float a) {
@@ -129,20 +135,22 @@ void fragment() {
 			i -= 1.0;
 		}
 		if (burn < 0.0) {
-			// All of them stand at their full reach from the first frame to the last, and light runs out along
-			// them from what bursts to its edge: it arrives as it goes off.
-			float front = mix(body, radius, k);
+			// The edge's strokes stand at their full reach from the first frame to the last. Light runs in from
+			// there to what bursts, and the breath is full as it goes off.
+			float front = mix(radius, body, k);
+			float bent = angle - SWIRL * (1.0 - (r - body) / (radius - body));
+			float at_file = floor(fract(bent / TAU) * n_thorns);
 			vec3 hot = k >= LAST ? GOLD_HOT : GOLD;
 			// What bursts is seen through the middle, and round it is a low dark with no body and no edge.
 			if (r > body) {
 				lay(c, SEAM.rgb, SHADE);
 			}
-			for (float near = 0.0; near < 2.0; near += 1.0) {
-				float off = abs(angle - point(i + near, n_thorns)) * r;
-				float tail;
-				float thick = stroke(i + near, n_thorns, r, tail);
+			for (float near = -1.0; near < 2.0; near += 1.0) {
+				float off = abs(fract(bent / TAU) * TAU - point(at_file + near, n_thorns)) * r;
+				float tip;
+				float thick = stroke(at_file + near, n_thorns, r, tip);
 				if (thick > 0.0 && off < thick) {
-					c = vec4(tail < front ? hot : WAITING, 1.0);
+					c = vec4(r > front ? hot : WAITING, 1.0);
 				} else if (thick > 0.0 && off < thick + ART && c.a < 1.0) {
 					c = SEAM;
 				}

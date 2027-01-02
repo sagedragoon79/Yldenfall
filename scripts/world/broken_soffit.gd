@@ -50,6 +50,8 @@ const ROOT := Vector2i(4, 11)
 const NARROW := 7
 ## The least run of edge that takes a piece, world px.
 const LEAST_RUN := 40
+## How fast a ragged piece deepens away from a place nothing hangs in: world px down for each px along.
+const CLEAR_SLOPE := 0.9
 
 const LINE := Color(0.07, 0.06, 0.08)
 const LIT := 0.86
@@ -292,6 +294,7 @@ static func broken(zone: String, first: int, bases: PackedInt32Array, caps: Pack
 	var out := PackedInt32Array()
 	out.resize(share.size())
 	var laid: Array = COURSES.get(zone, [])
+	var clear := BrokenSoffit.from_bare(caps) if laid.is_empty() else PackedInt32Array()
 	for i in share.size():
 		if share[i] <= 0.0:
 			continue
@@ -300,10 +303,26 @@ static func broken(zone: String, first: int, bases: PackedInt32Array, caps: Pack
 			# Ragged: two or three columns to a splinter, and the odd one longer.
 			var splinter := _hash(x / 3, bases[i], 21)
 			var d := share[i] * caps[i] * (0.72 + 0.28 * splinter) + (3.0 if splinter > 0.86 else 0.0)
-			out[i] = mini(int(d), caps[i])
+			# It thins out toward a place nothing hangs in, where it was cut off square (12.308).
+			out[i] = mini(mini(int(d), caps[i]), int(clear[i] * (CLEAR_SLOPE + 0.5 * splinter)))
 			continue
 		out[i] = _courses(laid, x, i, bases[i], caps, share)
 	return out if laid.is_empty() else _settled(out, first)
+
+
+## How far each column is from the nearest one nothing hangs in, world px.
+static func from_bare(caps: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(caps.size())
+	var far := 9999
+	for i in caps.size():
+		far = 0 if caps[i] <= 0 else far + 1
+		out[i] = far
+	far = 9999
+	for i in range(caps.size() - 1, -1, -1):
+		far = 0 if caps[i] <= 0 else far + 1
+		out[i] = mini(out[i], far)
+	return out
 
 
 ## No splinter of a block hangs alone: a tooth narrower than `NARROW` falls to its

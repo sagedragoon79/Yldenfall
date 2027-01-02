@@ -9,6 +9,8 @@ extends Node2D
 ## The buds are painted (`tools/art/bloom_sockets.py`), shut and open; shaders/spring_fall.gdshader
 ## paints the light.
 
+## Every one of them, for what they light (HeartVault).
+const GROUP := "heart_light"
 const ART: Texture2D = preload("res://assets/scenery/bloom_sockets.png")
 const SHADER := preload("res://shaders/spring_fall.gdshader")
 ## Canvas pixels to a world pixel, and one bud's cell in the picture (`bloom_sockets.CELL`).
@@ -49,6 +51,7 @@ func light() -> void:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	z_index = -1
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
@@ -71,6 +74,11 @@ func _process(delta: float) -> void:
 ## How far it has poured, 0 to 1.
 func poured() -> float:
 	return minf(1.0, _since / POUR_TIME) if lit else 0.0
+
+
+## How far it stands back from a blow on its way, 0 to 1.
+func hushed() -> float:
+	return _hushed
 
 
 func _tell_light() -> void:

@@ -1863,6 +1863,21 @@ def test_the_shipped_evercrown_shelves_are_fresh():
     assert tg.Image.open(sp.OUT / "supports_evercrown.png").convert("RGBA").tobytes() == stands.tobytes(), "supports_evercrown.png is stale: run support_paint.py"
 
 
+def test_the_hearts_vault_is_whole_and_fresh():
+    # Bible 12.308 (pass 883): two stems on the floor, and roots that cross the whole chamber with no cut in them.
+    import heart_vault as hv
+    picture = hv.sheet()
+    assert tg.Image.open(hv.OUT).convert("RGBA").tobytes() == picture.tobytes(), "heart_vault.png is stale: run heart_vault.py"
+    solid = np.array(picture)[..., 3] > 0
+    stems, light = solid[:hv.STEMS_TALL], solid[hv.STEMS_TALL:hv.STEMS_TALL * 2]
+    for _, middle in hv.STEMS:
+        assert stems[-2, middle - 232:middle + 232].sum() > 40, "a stem stands on the floor"
+    assert not (light & ~stems).any(), "light lies on the flesh alone"
+    roots = solid[hv.STEMS_TALL * 2:hv.STEMS_TALL * 2 + hv.VAULT_TALL]
+    inside = roots[:, hv.END_FADE:-hv.END_FADE]
+    assert (inside.sum(0) > 40).all(), "no gap in the vault's roots"
+
+
 def test_the_springs_buds_are_whole_and_fresh():
     # Bible 12.282 (pass 857): three buds, shut over open, hung by their stems from the top of their cells.
     import bloom_sockets as bk
