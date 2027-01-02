@@ -4796,7 +4796,7 @@ The rule: a body that wades is lost before its feet are seen, unless the bed it 
 
 No timing, reach or damage changed. Judged by eye at 1x and 2x in the Wellspring. `tests/test_warden_arena.gd`, the five tests from `test_the_waves_picture_is_the_box_that_hits` on.
 
-### 12.231 The mark for the wave is one run of foam, and the Warden shows his face as he raises it (pass 809) (outlines of the wave stand behind the mark since pass 863, 12.288, and its foam rises less)
+### 12.231 The mark for the wave is one run of foam, and the Warden shows his face as he raises it (pass 809) (outlines of the wave stand behind the mark since pass 863, 12.288, and its foam rises less) (the mark is broken gold, with no water in it, since pass 881, 12.306)
 
 The first defects of the pass 808 grade: the mark for his wave was "a row of identical small curls on flat strips, one of them floating over the ledge's step", and his wind-up "piles arms, shoulder and helm into one lump with his face hidden".
 
@@ -5782,7 +5782,7 @@ The rule: a mark takes the color of tells, not of the matter the blow is made of
 
 Judged by eye at 1x and 2x (`shots/pass-862-warden-gold.png`). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_gold_and_water_is_not`.
 
-### 12.288 A warning takes the shape of the blow (pass 863) (it is dark water with gold foam, in six stages, since pass 875, 12.300)
+### 12.288 A warning takes the shape of the blow (pass 863) (it is dark water with gold foam, in six stages, since pass 875, 12.300) (strokes over dark air since pass 881, 12.306)
 
 The pass 862 grade: the Warden's gold crest "looks like lightning" running through the hero, its barbs don't say which way at 1x, and the gold line underwater reads as a second one. Four passes had tuned one long torn line (12.285 to 12.287). A line says where; it can't say what.
 
@@ -5995,7 +5995,7 @@ The rule: a warning is a thing in the world that is about to break, lit by the o
 
 Judged by eye at 1x and 2x, early and late in the tell (`shots/pass-874-breaking-ground.png`, before on the left). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike`, `test_the_floor_heaves_where_a_blow_comes_up` and `test_a_spikes_warning_is_built_only_as_its_light_climbs`. `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`. `tests/test_warden_arena.gd`: `test_the_waves_warnings_run_from_its_swell_to_its_fall` (pass 875).
 
-### 12.300 A warning has a body, and no two are alike (pass 875) (the Heart's thorns stand apart, with no edge between them, since pass 880, 12.305)
+### 12.300 A warning has a body, and no two are alike (pass 875) (the Heart's thorns stand apart, with no edge between them, since pass 880, 12.305) (the wave is strokes with no body of water since pass 881, 12.306)
 
 The pass 874 grade, second and third: the Heart's shell is "a hard polygon with clip-art teeth", and the Warden's four outlines are one stamp that "reads as hooks or tusks, not water". Both had taken 12.299's stuff and laid it on the old drawing: shards along a ruled edge, foam along a brush's curve.
 
@@ -6107,6 +6107,25 @@ The rule: a warning has gaps, and a blow has none along its path. Never draw a c
 - **Not changed.** Damage, reach, tell times, widths, hitboxes and sounds. PixelLab: none spent.
 
 Judged by eye at 1x and 2x, early and late in each tell and in each blow (`shots/pass-880-broken-and-whole.png`, before on the left). `tests/test_everbloom_core_art.gd`: `test_a_beams_tell_is_broken_and_bursts_nowhere`. `tests/test_heart_arena.gd`: `test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring`.
+
+### 12.306 No water before the wave (pass 881)
+
+The pass 880 grade, first: the Warden's waves "read as both warning and live" (60%). Two things in the warning were the blow's own. The waves to come were filled, with ribs of water and a crest of foam (12.300). And a run of bright, moving, unbroken cyan foam lay over every step the wave would climb (12.231), which is what a live wave looks like.
+
+- **The waves to come are strokes** (`ghost`, `FILES`, `RISE` in `tools/art/wavegen.py`): three along the outline from the tail of the back to the lip, two inside them, and two up the hollow face. Each is thin behind and cut to a point in front, the way the water will go, with air between them.
+- **Behind them the air is dark** (12.303). It fills all that the wave will fill, and it has no edge, no ribs and no foam.
+- **The light goes along them**, from the tail to the lip. It climbed from the foot before, which said nothing of which way the wave goes.
+- **They are still one wave at six stages**, from its swell to its fall, each as high as the wave that hits (12.285), and they never move (12.288). The last stroke of the lip grows heavier with each stage.
+- **The run along the ground is the same strokes** (`DASHES`, `CLIMBS`), low, no two as long, streaming and pointed the way the wave will go, and up each step's face. Down a face, they point down.
+- **The spray marked at the end of the run is gold**, and so is the one where a second wave will rise.
+- **The wave is unchanged**, and is the only water over the pool.
+
+The rule: a warning never shows the stuff of the blow where the blow has not been yet. This changes 12.231, whose mark was one unbroken run, and 12.300, whose wave had a body of water.
+
+- **Tried and left.** Fainter air behind the strokes: at 1x they were feathers and not a wave. Thicker strokes on the ground: a row of arrows from an interface.
+- **Not changed.** Damage, reach, tell times, hitboxes, sounds, and where each wave stands. PixelLab: none spent.
+
+Judged by eye at 1x and 2x, early and late in the tell and in the blow (`shots/pass-881-strokes-and-water.png`, before on the left). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_broken_and_the_wave_is_whole`, `test_the_waves_mark_is_broken_gold_that_brightens` and `test_the_waves_warning_is_gold_and_water_is_not`.
 
 
 ## 13. Asset Production Plan

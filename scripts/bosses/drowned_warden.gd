@@ -62,13 +62,14 @@ const WAVE_TELL := 0.7
 ## How long after the first wave the third phase's second one comes, from the far side of the pool. Its
 ## mark is up all that while (pass 861, design bible 12.286).
 const SECOND_WAVE := 0.6
-## The wave's mark (tools/art/wavegen.py): a strip along the ground, its surface MARK_FOOT world
-## px down a row, and one up a step's face, each in MARK_GROWS steps of growth; how fast the foam
-## streams (px/s), and its tint between the tell's pulses.
+## The wave's mark (tools/art/wavegen.py): strokes of the tell's gold with air between them, pointed the way the
+## wave will go (pass 881, design bible 12.306). A strip along the ground, its surface MARK_FOOT world px down a
+## row, and one up a step's face, each in MARK_GROWS steps of light; how fast the strokes stream (px/s), and their
+## tint between the tell's pulses.
 const MARK_ALONG: Texture2D = preload("res://assets/vfx/wave_mark.png")
 const MARK_CLIMB: Texture2D = preload("res://assets/vfx/wave_mark_climb.png")
 ## The wave to come, which stands still at each of `ghosts()` behind the mark (pass 863, design bible 12.288):
-## as high as the wave, its water in shadow and its foam in the tell's gold, leaning the way the wave will go. A
+## as high as the wave, in broken strokes of the tell's gold over darkened air, leaning the way the wave will go. A
 ## cell for each step of the time gone, its foot GHOST_FOOT world px along it, and a row for each of GHOST_STAGES
 ## of the wave's run, from its swell to its fall (pass 875, 12.300).
 const GHOST: Texture2D = preload("res://assets/vfx/wave_ghost.png")
@@ -91,7 +92,9 @@ const MARK_FLOW := 90.0
 ## The run's first px, over which it comes up, and how far a climb laps over a step's edge.
 const MARK_FADE := 14.0
 const MARK_LAP := 2.0
-const MARK_DIM := Color(0.78, 0.94, 0.96)
+const MARK_DIM := Color(0.86, 0.8, 0.72)
+## The gold of the spray to come between the pulses.
+const MARK_WAIT := Color("d69e42")
 ## The layer it is drawn on: over the water (TidalWave is 2) and over the islands, under the
 ## UI (pass 734).
 const MARK_LAYER := 5
@@ -997,10 +1000,10 @@ func _redraw_marks() -> void:
 	_ghosts.queue_redraw()
 
 
-## The run the wave will take, drawn from the tell's first frame (pass 734): one low run of
-## the wave's own foam (tools/art/wavegen.py, design bible 12.231), streaming along the water
+## The run the wave will take, drawn from the tell's first frame (pass 734): one low file
+## of gold strokes (tools/art/wavegen.py, design bible 12.306), streaming along the water
 ## from his feet to the stone the wave breaks on. It lies on the top of every step it will
-## climb and goes up the face between, unbroken, and swells as the wave gathers. The node is
+## climb and goes up the face between, and brightens as the wave gathers. None of it is water. The node is
 ## not mirrored by facing, so this draws in room pixels.
 func _draw_marks() -> void:
 	if wave_run().is_empty() or _wave_runs.is_empty():
@@ -1009,6 +1012,7 @@ func _draw_marks() -> void:
 	var row := mini(int(k * MARK_GROWS), MARK_GROWS - 1)
 	var lit := Color.WHITE if telegraph_pulse() else MARK_DIM
 	var flow := snappedf(state_time * MARK_FLOW, TellStuff.ART)
+	var gold := Enemy.TELL_TINT if telegraph_pulse() else MARK_WAIT
 	var at := TellStuff.on_grid(_marks, -global_position)
 	for i in _wave_runs.size():
 		var r := _wave_runs[i]
@@ -1017,11 +1021,11 @@ func _draw_marks() -> void:
 			_mark_climb(at, r.x, _wave_runs[i - 1].z, r.z, row, flow, lit)
 	_draw_deep_line(at)
 	if second_told():
-		# Nobody stands where the second one rises, so the water heaves up there.
-		TellStuff.end(_marks, TellStuff.WATER, at.x + _wave_from, at.y + _wave_runs[0].z, TidalWave.HEIGHT, _wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
-	# The water thrown up on the stone it breaks on.
+		# Nobody stands where the second one rises, so its spray is marked there.
+		TellStuff.end(_marks, TellStuff.WATER, at.x + _wave_from, at.y + _wave_runs[0].z, TidalWave.HEIGHT, _wave_dir, gold, k)
+	# The spray to come on the stone it breaks on.
 	var last := _wave_runs[-1]
-	TellStuff.end(_marks, TellStuff.WATER, at.x + last.y, at.y + last.z, TidalWave.HEIGHT, -_wave_dir, LAMP_CORE if telegraph_pulse() else LAMP, k)
+	TellStuff.end(_marks, TellStuff.WATER, at.x + last.y, at.y + last.z, TidalWave.HEIGHT, -_wave_dir, gold, k)
 
 
 ## Where the wave's outline stands along its run, as (x, the top of what it stands on): spread evenly along
@@ -1080,7 +1084,7 @@ func dives_at(x: float) -> bool:
 	return room != null and not room.is_solid_at(Vector2(x, surface_y + 2.0)) and not room.is_solid_at(Vector2(x, surface_y + TidalWave.DEPTH))
 
 
-## One stretch of the foam, `r` its (start, end, top), cut from a strip that repeats every
+## One stretch of the strokes, `r` its (start, end, top), cut from a strip that repeats every
 ## 128 px of the run and is counted from where the wave is raised, so stretches join.
 func _mark_along(at: Vector2, r: Vector3, row: int, flow: float, lit: Color) -> void:
 	var size := Vector2(MARK_ALONG.get_width(), MARK_ALONG.get_height() / float(MARK_GROWS)) * TellStuff.ART
@@ -1100,8 +1104,8 @@ func _mark_along(at: Vector2, r: Vector3, row: int, flow: float, lit: Color) -> 
 		s += n
 
 
-## The foam on a step's face at `x`, from the top it leaves to the one it comes to: on the
-## face's open side, streaming the way the water goes.
+## The strokes on a step's face at `x`, from the top it leaves to the one it comes to: on the
+## face's open side, streaming and pointing the way the water will go.
 func _mark_climb(at: Vector2, x: float, from: float, to: float, row: int, flow: float, lit: Color) -> void:
 	var size := Vector2(MARK_CLIMB.get_width() / float(MARK_GROWS), MARK_CLIMB.get_height()) * TellStuff.ART
 	var up := to < from
@@ -1114,5 +1118,9 @@ func _mark_climb(at: Vector2, x: float, from: float, to: float, row: int, flow: 
 		var v := fposmod(y + (flow if up else -flow), size.y)
 		var n := minf(foot - y, size.y - v)
 		var dest := Rect2(at.x + (x - size.x if stone > 0.0 else x), at.y + y, size.x * stone, n)
+		if not up:
+			# The strip points up, so a fall is the strip turned over.
+			dest.size.y = -n
+			v = size.y - v - n
 		_marks.draw_texture_rect_region(MARK_CLIMB, dest, Rect2(Vector2(row * size.x, v) / TellStuff.ART, Vector2(size.x, n) / TellStuff.ART), lit)
 		y += n
