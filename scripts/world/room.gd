@@ -687,6 +687,8 @@ func _add_prop(kind: String, pos: Vector2) -> void:
 			_spawn(BrokenTower.new(kind), BrokenTower.place(kind, Vector2i(((pos - Vector2(0, 1)) / TILE).floor())).position)
 		"bloom_stalk":
 			_spawn(BloomStalk.new(), pos)
+		"heart_vault":
+			_spawn(HeartVault.new(), pos)
 		"winch":
 			_spawn(Winch.new(), pos)
 		"forge":

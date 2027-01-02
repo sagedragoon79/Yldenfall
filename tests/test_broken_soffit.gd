@@ -114,6 +114,25 @@ func test_a_laid_wall_breaks_by_blocks_and_leaves_no_drips() -> void:
 		room.free()
 
 
+## Pass 883 (12.308): a lamp in a roof keeps its cell bare, and a ragged piece beside it was cut off upright,
+## so it left a square notch. The piece thins out toward it.
+func test_a_ragged_piece_is_never_cut_square_beside_a_lamp() -> void:
+	var caps := PackedInt32Array()
+	var bases := PackedInt32Array()
+	var share := PackedFloat32Array()
+	for x in 160:
+		caps.append(0 if x >= 72 and x < 88 else BrokenSoffit.VAST)
+		bases.append(64)
+		share.append(1.0)
+	for zone: String in BrokenSoffit.ZONES:
+		if BrokenSoffit.COURSES.has(zone):
+			continue
+		var depths := BrokenSoffit.broken(zone, 0, bases, caps, share)
+		check(depths[71] <= 3 and depths[88] <= 3, "%s: it has thinned out at the lamp's cell (%d, %d)" % [zone, depths[71], depths[88]])
+		check(depths[60] <= 18 and depths[99] <= 18, "%s: on a slope (%d, %d)" % [zone, depths[60], depths[99]])
+		check(depths[10] >= BrokenSoffit.DEEP and depths[150] >= BrokenSoffit.DEEP, "%s: and hangs whole farther off (%d, %d)" % [zone, depths[10], depths[150]])
+
+
 func test_the_broken_edge_is_dressing_under_every_actor() -> void:
 	var foe := {Vector2i(30, 3): "B"}
 	var room := _hall("tower", 16, foe)

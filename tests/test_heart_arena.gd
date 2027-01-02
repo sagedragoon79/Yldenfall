@@ -412,10 +412,10 @@ func test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring() -> v
 	check(tell.contains("if (r > body) {\n\t\t\t\tlay(c, SEAM.rgb, SHADE);"), "all it will harm is darkened round what bursts, whatever the time")
 	# Strokes: every file ends on the edge from the first frame, and there is air along it and between files.
 	var file := src.get_slice("\nfloat stroke(", 1).get_slice("\n}", 0)
-	check(file.contains("float way = (r - body) / (radius - body);") and file.contains("(first ? FIRST_TO + shift : 1.0)"), "each file of strokes runs from what bursts to the edge")
-	check(RegEx.create_from_string("\\bk\\b").search(file) == null, "and stands at its full reach from the first frame")
+	check(file.contains("float way = (r - body) / (radius - body);") and file.contains("((held ? 1.0 : from + DRAWN) - from)"), "each file of strokes runs from the edge to what bursts")
+	check(file.contains("float from = held ? HELD_FROM + shift : max(0.0, drawn);"), "and the one at the edge stands there from the first frame, whatever the time")
 	var value := func(tone: String) -> float: return src.get_slice("const float %s = " % tone, 1).get_slice(";", 0).to_float()
-	check(value.call("NEXT_FROM") - value.call("FIRST_TO") >= 0.12, "with air between its two strokes")
+	check(value.call("GAP") >= 0.1 and value.call("HELD_FROM") - value.call("GAP") - value.call("DRAWN") > 0.1, "with air between its two strokes, and a way for the inner one to go")
 	var gap: float = TAU * EvilHeart.BURST_RADIUS / maxf(value.call("THORNS_LEAST"), floorf(EvilHeart.BURST_RADIUS * value.call("THORNS")))
 	check(value.call("THICK") * 2.0 + 0.5 < gap * 0.25, "and three quarters of the edge open (%.1f of %.1f px)" % [value.call("THICK") * 2.0 + 0.5, gap])
 	for part: String in [tell, fire]:
@@ -426,12 +426,12 @@ func test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring() -> v
 	check(filled > 0.5 and filled <= 0.85, "with its glass short of them (%.2f)" % filled)
 
 
-## Pass 864 (design bible 12.289): the time left is how far the light has to go along the thorns (pass 875, 12.300).
-func test_the_bursts_light_comes_out_of_what_bursts_and_arrives_as_it_goes_off() -> void:
+## Passes 864 and 883 (design bible 12.289 and 12.308): the time left is how far the light has to go along the strokes.
+func test_the_bursts_light_is_drawn_in_and_arrives_as_it_goes_off() -> void:
 	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
 	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("\n\t\t} else {", 0)
-	check(tell.contains("float front = mix(body, radius, k);"), "it starts at the body and is at the edge as the shell goes off")
-	check(tell.contains("if (thick > 0.0 && off < thick) {\n\t\t\t\t\tc = vec4(tail < front ? hot : WAITING, 1.0);"), "stroke by stroke")
+	check(tell.contains("float front = mix(radius, body, k);"), "it starts at the edge and is at the body as the burst goes off")
+	check(tell.contains("if (thick > 0.0 && off < thick) {\n\t\t\t\t\tc = vec4(r > front ? hot : WAITING, 1.0);"), "along the strokes")
 	var last := src.get_slice("const float LAST = ", 1).get_slice(";", 0).to_float()
 	check(last >= 0.7 and last <= 0.9 and tell.contains("k >= LAST ? GOLD_HOT : GOLD"), "and the last of the tell goes hot, once")
 	var s := await _world()
@@ -440,8 +440,8 @@ func test_the_bursts_light_comes_out_of_what_bursts_and_arrives_as_it_goes_off()
 	await _at_burst(w, h, 140.0)
 	var b: CrystalBlast = _blasts(w.room)[0]
 	var mat := b.material as ShaderMaterial
-	check(is_equal_approx(mat.get_shader_parameter("body"), EvilHeart.BODY_ROUND), "the heart's start at its bulb")
-	check(EvilHeart.BODY_ROUND >= 26.0 and EvilHeart.BODY_ROUND <= EvilHeart.BURST_RADIUS * 0.6, "outside what hides them, with room left to run")
+	check(is_equal_approx(mat.get_shader_parameter("body"), EvilHeart.BODY_ROUND), "the heart's end at its bulb")
+	check(EvilHeart.BODY_ROUND >= 26.0 and EvilHeart.BODY_ROUND <= EvilHeart.BURST_RADIUS * 0.6, "outside what hides them, with room to run")
 	h.phase = 1
 
 
@@ -509,13 +509,28 @@ func test_the_ground_mark_leaves_the_eye_to_the_shell() -> void:
 func test_the_bursts_warning_has_no_body() -> void:
 	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
 	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {\n\t\t\tvec2 best", 0)
-	check(tell.contains("stroke(i + near"), "it is told in strokes")
+	check(tell.contains("stroke(at_file + near"), "it is told in strokes")
 	for solid: String in ["thorn(", "EARTH", "best"]:
 		check(not tell.contains(solid), "no %s in it" % solid)
 	check(src.contains("return (i + 0.55 * chance(mod(i, n) + 9.0)) / n * TAU;"), "at no even spacing")
-	check(src.count("point(i") >= 2 and src.get_slice("\nvec2 thorn(", 1).contains("angle - point(i, n)"), "and the glass flies where they pointed")
+	check(src.count("point(i") >= 2 and src.get_slice("\nvec2 thorn(", 1).contains("angle - point(i, n)"), "and the glass flies between them")
 	# They keep clear of the eye, which is the body's own tell.
-	check(EvilHeart.BODY_ROUND >= 31.0, "and they start outside the crystal")
+	check(EvilHeart.BODY_ROUND >= 31.0, "and they end outside the crystal")
+
+
+## Pass 883 (design bible 12.308): strokes that pointed out "look like an explosion". The warning draws
+## breath: its strokes bend and narrow toward the eye, and the inner ones are drawn to it as the tell runs.
+func test_the_bursts_warning_draws_in_and_only_the_burst_flies_out() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/crystal_blast.gdshader").replace("\r\n", "\n")
+	var file := src.get_slice("\nfloat stroke(", 1).get_slice("\n}", 0)
+	check(file.contains("pow(t, 0.7) * smoothstep(0.0, 0.12, 1.0 - t)"), "each stroke is widest at its outer end and comes to a point inward")
+	check(file.contains("float drawn = (HELD_FROM - GAP - DRAWN) * (1.0 - k)"), "the inner ones reach what bursts as the tell ends")
+	var tell := src.get_slice("if (burn < 0.0) {", 1).get_slice("} else {\n\t\t\tvec2 best", 0)
+	check(tell.contains("float bent = angle - SWIRL * (1.0 - (r - body) / (radius - body));"), "every one bends the one way on its way in")
+	var swirl := src.get_slice("const float SWIRL = ", 1).get_slice(";", 0).to_float()
+	check(swirl >= 0.35 and swirl <= 0.9, "enough to see, and not enough to close into a ring (%.2f)" % swirl)
+	var thorn := src.get_slice("\nvec2 thorn(", 1).get_slice("\n}", 0)
+	check(thorn.contains("pow(1.0 - t, 1.15)"), "the burst's glass comes to its points outward")
 
 
 ## Pass 867 (design bible 12.292): the grade could not tell the burst's warning from the burst, both pale

@@ -1165,7 +1165,7 @@
       },
       {
         "name": "Phase 3 (below 33%)",
-        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, broken strokes of gold pointing out round it as far as the blast, and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
+        "text": "The second light goes home. It attacks every 1.4 s with tells of 0.45 s, roots come every 5 s, and it bursts as each root lets go: 56 px of crystal for 14, broken strokes of gold drawing in to it from as far out as the blast, and the ground splitting under it, for the last half second it is held, with the stretch of floor or ledge that blast takes a standing body on marked from that first frame (pass 737)."
       }
     ],
     "attacks": [
@@ -1189,7 +1189,7 @@
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, broken strokes of gold point out round it as far as the blast and light from the eye outward, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
+        "tell": "For the last 0.5 s the root holds it, its eye is forced open and its crystal goes dark, broken strokes of gold stand as far out as the blast, bend in toward the eye and are drawn to it, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
         "counter": "Stop cutting and step back out past the points as soon as it shows."
       },

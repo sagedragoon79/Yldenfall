@@ -3,6 +3,7 @@ zone: evercrown
 map: 72, -13
 boss: everbloom
 sign: 3, 20, The Tree has followed you here. When its roots hold the heart down, cut with the Severance.
+prop: 29, 20, heart_vault
 door: 1, evercrown/veins, 2
 ---
 ############################################################

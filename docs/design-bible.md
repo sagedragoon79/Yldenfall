@@ -5800,7 +5800,7 @@ The rule: a mark for a thing that moves shows that thing, standing still, where 
 
 Judged by eye at 1x and 2x (`shots/pass-863-warden-outlines.png`). `tests/test_warden_arena.gd`, the five tests from `test_the_waves_warning_is_the_waves_own_outline` on.
 
-### 12.289 What is about to burst breaks outward (pass 864) (its edge is torn and made by thorns since pass 875, 12.300)
+### 12.289 What is about to burst breaks outward (pass 864) (its warning draws in, and only the burst goes outward, since pass 883, 12.308) (its edge is torn and made by thorns since pass 875, 12.300)
 
 The pass 863 grade: the Heart's ring "could pass for a shield" on it, and nothing shows how soon it fires. The edge of 12.284 was a smooth, closed circle round a glowing middle, which is what a ward looks like in most games. The light that told the time rose as a soft-edged ring of its own, and for the first half of the tell the Heart's body hid most of it.
 
@@ -6127,7 +6127,7 @@ The rule: a warning never shows the stuff of the blow where the blow has not bee
 
 Judged by eye at 1x and 2x, early and late in the tell and in the blow (`shots/pass-881-strokes-and-water.png`, before on the left). `tests/test_warden_arena.gd`: `test_the_waves_warning_is_broken_and_the_wave_is_whole`, `test_the_waves_mark_is_broken_gold_that_brightens` and `test_the_waves_warning_is_gold_and_water_is_not`.
 
-### 12.307 A warning has no body (pass 882)
+### 12.307 A warning has no body (pass 882) (the Heart's strokes point in, and draw in, since pass 883, 12.308)
 
 The pass 881 grade, first, and its weakest frame: round the Heart, "solid thorns and spikes look already harmful" (read as a warning at 62%). 12.305 had parted the Heart's roots, but each was still solid earth with a gold point, which is a spike. The floor's spikes were told by plumes of dark earth in the spike's own shape (12.299), which is a spike too.
 
@@ -6145,6 +6145,26 @@ The rule: a warning has no body of its own. What is solid is what hurts, and the
 - **Not changed.** Damage, reach, tell times, hitboxes, sounds, the burst, and where each spike stands. PixelLab: none spent.
 
 Judged by eye at 1x and 2x, early and late in the tell, in the burst, and in the three rooms (`shots/pass-882-strokes-not-thorns.png`, before on the left). `tests/test_heart_arena.gd`: `test_the_bursts_warning_has_no_body` and `test_the_bursts_reach_shows_from_the_first_frame_and_is_never_a_ring`. `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_broken_strokes_that_rise`.
+
+
+### 12.308 What is about to burst draws breath, and its chamber is lit by its flowers (pass 883)
+
+The pass 882 grade, first, and its weakest frame: round the Heart, "radiating spikes look like an explosion" (read as a warning at 70%), in an arena that is "flat, empty, and blurry", under a ceiling with a straight seam and square notches.
+
+- **The Heart's strokes point in** (`stroke`, `SWIRL` in `shaders/crystal_blast.gdshader`). Each is widest at its outer end, comes to a point toward the eye, and bends the one way on its way in, as water goes down. The outer one of each file never moves, and ends exactly on the edge of the blow from the first frame. The inner one is drawn in to the eye as the tell runs, and the light goes in with it. A crystal seed wears the same strokes.
+- **Only the burst goes outward.** So the warning and the blow are opposite movements, as well as gold and glass.
+- **The chamber has three bays** (`HeartVault`, prop `heart_vault`). Two stems stand on spread roots and part into the roots that run along the vault. One of the three buds hangs in each bay.
+- **The flowers light it.** A shut bud lets out a quarter of its light, and an open one floods its own bay: the air, the sides of the stems toward it, and the roots over it. So the chamber grows lighter as the fight goes the hero's way. All of it stands back with the bud while a blow is coming (12.282).
+- **The far vessels fall back** into a haze between them and the stems, so the stems are the one clear thing behind the fight.
+- **The vault's roots cover the ceiling's ruled edge.** Their upper edge and their ends wear away into the ceiling and the walls, creases first.
+- **A ragged roof thins out toward a lamp** (`from_bare` in `scripts/world/broken_soffit.gd`). A piece beside a lamp's bare cell was cut off upright, which left the square notch. This is every roof of bark, earth or crystal (12.223).
+
+The rule: a warning that something will burst gathers, and the blow lets go. This changes 12.307 in one point. A warning still points the way the blow will go when it goes one way (a beam, a wave, a spike). A burst goes every way, and strokes that point every way are a burst.
+
+- **Not changed.** Damage, reach, tell times, hitboxes, sounds, the burst, the room's floor and ledges, and the Heart itself (a larger one waits for Sean's OK on its base).
+- **PixelLab: 75 generations**, three pictures at 25 each (two stems, the vault's roots), each kept at its first take.
+
+Judged by eye at 1x and 2x, early and late in the tell, in the burst, in the wave, and with every bud shut (`shots/pass-883-drawn-in.png`, before on the left). `tests/test_heart_arena.gd`: `test_the_bursts_warning_draws_in_and_only_the_burst_flies_out`. `tests/test_heart_vault.gd`. `tests/test_broken_soffit.gd`: `test_a_ragged_piece_is_never_cut_square_beside_a_lamp`.
 
 
 ## 13. Asset Production Plan
