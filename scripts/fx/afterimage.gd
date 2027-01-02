@@ -15,6 +15,8 @@ var _frame := 0
 var _life := LIFE
 var _sword: Array = []
 var _reach := 0.0
+## How far up him his middle is, and about how far he reaches from it.
+const MIDDLE := 24.0
 
 
 func setup(p: Player) -> void:
@@ -25,6 +27,7 @@ func setup(p: Player) -> void:
 	_frame = p.visual.frame
 	material = p.visual.material
 	modulate = tint()
+	visible = not in_warning()
 	if _sheet == PlayerVisual.HERO_SHEET:
 		_sword = p.visual.sword_place()
 		_reach = p.reach_bonus * 0.75
@@ -42,6 +45,18 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0:
 		queue_free()
 	modulate = tint()
+	visible = not in_warning()
+
+
+## Whether it would lie over the warning of a blast. Then it is not drawn: hero, ghost and shell in one
+## place were one knot (pass 877, bible 12.302).
+func in_warning() -> bool:
+	if not is_inside_tree():
+		return false
+	for b: CrystalBlast in get_tree().get_nodes_in_group(CrystalBlast.GROUP):
+		if not b.bursting() and b.global_position.distance_to(global_position - Vector2(0, MIDDLE)) < b.radius + MIDDLE:
+			return true
+	return false
 
 
 func _draw() -> void:

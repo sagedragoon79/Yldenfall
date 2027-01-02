@@ -1152,7 +1152,7 @@
     "reward": "A skill point (The Heart of the Bloom Dies), then the ending",
     "kind": "final",
     "lore": "Starved of its veins, the Everbloom's heart hangs in the dark of its last chamber, holding the stolen light of the Tree's springs. But the Tree has followed the hero here: its roots break the floor to bind the heart, and only the Severance, the blade that cut the blossom, can part it from the Ylden. Each third of it cut away sends a spring's light home.",
-    "look": "A crystal eye-flower slightly smaller than the core, about five tiles wide, hanging high over the floor with petals all around it: black-violet petals with lighter violet edges, a wine-red fleshy centre and a cyan crystal eye with a blood-red iris that follows the hero. It drifts slowly after you and bobs in the air. When the Tree answers, the floor under it cracks and glows green, and a brown bark root with lime-green sap light whips up, wraps it and drags it to the floor, where it strains. In phase 3 it flashes white in its last half second held before it bursts free. Three sockets in the vault hold the springs' stolen light; freed, each fills with blue water light and pours a shaft down. Colours: black-violet, alien cyan, blood red, bark brown, sap green, spring blue.",
+    "look": "The core's own eye torn loose (pass 877), about six tiles wide across its frill, hanging high over the floor: a ball of cracked cyan crystal with a slit pupil that follows the hero, heavy wrinkled wine-dark lids, a ruffled frill of violet petals, four bark thorns under it, and vessels torn off to points all round. The cyan light left in them gutters as it is cut. It drifts slowly after you and bobs in the air. When the Tree answers, the floor under it splits and glows green, and a gnarled red-brown root slides up and drags it to the floor, where more roots spring up over it and squeeze its lids half shut. In phase 3 the eye is forced wide for its last half second held, before it bursts free. Three sockets in the vault hold the springs' stolen light; freed, each fills with blue water light and pours a shaft down. Colours: black-violet, alien cyan, blood red, bark brown, sap green, spring blue.",
     "arena_text": "The Heart of the Bloom (72,-13, 60x23 tiles), through a door high on the Veins' east wall. A long chamber of the Evercrown's black-violet flesh with two low ledges. The heart hangs far above the floor, out of any blade's reach. Three empty sockets sit in the vault; each lights with spring water and pours a shaft of blue light down as a third of the heart falls. Where the root breaks the floor, green light glows. A sign: 'The Tree has followed you here. When its roots hold the heart down, cut with the Severance.'",
     "phases": [
       {
@@ -1171,7 +1171,7 @@
     "attacks": [
       {
         "name": "Beam",
-        "tell": "A shaft of soft cyan light from its eye to you between two closing threads, 0.6 s (0.45 s in phase 3).",
+        "tell": "Its lids narrow on you, and a shaft of soft cyan light runs from its eye to you between two closing threads, 0.6 s (0.45 s in phase 3).",
         "effect": "A lance of light burns along the line for 0.35 s, 16 damage, unparryable.",
         "counter": "Step out of the line once it is drawn."
       },
@@ -1183,13 +1183,13 @@
       },
       {
         "name": "Spike wave (phase 2+)",
-        "tell": "Splinters stream from its eye to the floor under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
+        "tell": "Its lids narrow and splinters stream from its eye to the floor under it with a crackle, 0.6 s (0.45 s in phase 3), and every spike of the wave is marked on the floor for the whole tell: a sliver of pale light over a dark seam where each will rise. Each spike then glows 0.18 s.",
         "effect": "One crystal spike rises under the heart, then ten more run out along the floor each way, 24 px and 0.07 s apart (240 px), 12 each, unparryable. They stand too close to stand between.",
         "counter": "Jump the wave as it reaches you (under the heart, jump as it is loosed), stand past the last mark, or stand on a low ledge."
       },
       {
         "name": "Release burst (phase 3)",
-        "tell": "For the last 0.5 s the root holds it, a closed shell of cut glass stands as wide as the blast, splinters of glass drive out of the heart to meet it, its cracks fill with light, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
+        "tell": "For the last 0.5 s the root holds it, its eye is forced wide, a closed gold-edged shell of earth thorns stands round it as wide as the blast, light runs in along its vessels, and the ground splits out to the ends of the mark. In the last tenth of a second all of it goes hot.",
         "effect": "As the root lets go it bursts in a 56 px ring, 14 damage, unparryable.",
         "counter": "Stop cutting and step back out of the shell as soon as it shows."
       },
@@ -1210,7 +1210,7 @@
       {
         "style": "pixel",
         "tool": "PixelLab",
-        "text": "floating crystal eye-flower boss, black violet petals all around, wine red fleshy centre, cyan crystal eye with red iris, faint cyan glow, pixel art sprite, strict orthographic side view, no perspective, flat ground line, limited palette, crisp pixels, transparent background"
+        "text": "floating giant lidded eye of cracked cyan crystal with a black slit pupil, heavy wrinkled purple eyelids, a ruffled frill of violet petals round it, four bark thorns under it, torn purple vines ending in points all round, pixel art sprite, strict orthographic side view, no perspective, flat ground line, limited palette, crisp pixels, transparent background"
       },
       {
         "style": "painterly",

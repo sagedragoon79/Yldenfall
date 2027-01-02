@@ -1479,7 +1479,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     tell on the top ledge. `tests/test_veins_arena.gd`.
   - **Phase 3, as built (pass 83):** a door high on the Veins' east wall, reached from a ledge under the vault,
     opens on **The Heart of the Bloom** (`evercrown/heart`, 72,-13 since pass 170, 60x23, `boss: everbloom`), a long chamber with two
-    low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, a crystal
+    low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, the core's eye torn loose (painted since pass 877, 12.302), a crystal
     eye-flower with petals all around it, out of any blade's reach. It drifts after you and attacks every
     2.0 / 1.7 / 1.4 s (by phase):
     - **Beam** (a `CoreBeam`; 12.277: its light gathers for its 0.6 s tell, 0.45 s in phase 3).
@@ -6028,9 +6028,28 @@ Sean picked base A, the eye, for the Everbloom's core (January 1, 2027). Until t
 The rule: a guardian that attacks with a part of its body warns with that part.
 
 - **Not changed.** Its place, its hitbox, where the beam leaves it, and every tell, width, damage and gap.
-- **Not done here.** The Heart (`EvilHeart`) is still the flat ball with spikes, and the Tree's root (`TreeRoot`) plain strokes. They come next, from this eye.
+- **Not done here.** The Heart (`EvilHeart`) and the Tree's root (`TreeRoot`), which followed in pass 877 (12.302).
 
 Judged by eye at 1x and 2x, shut, waking, at rest, aiming and firing (`shots/pass-876-the-eye.png`). `tests/test_everbloom_core_art.gd`, and `test_the_shipped_core_eye_is_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.302 The heart is the eye torn loose, and the Tree's root is a root (pass 877)
+
+Sean's note on the core's base (January 1, 2027) let the Heart and the Tree's root follow from the eye. Every grade since pass 871 had called the Heart's wheel the weakest frame, one that "belongs to another game". It was a flat ball with nine spikes, and the roots on it were brown tubes that made its rim.
+
+- **It is the same creature.** The core starves and waits at the heart (8.9), so the Heart wears the core's own lids and ball (`EvilCore`), 90 world px across its frill. Its vessels are torn off to points, no two at one length, because nothing feeds it now (`tools/art/heart_eye.py`).
+- **The eye is its tell** (12.301). It narrows for a beam and for the gather of a wave. A root squeezes it half shut, so the burst is told by the change: from the tell's first frame the eye is forced wide. No blink and no flinch comes between.
+- **Its light is what is left of its health.** It gutters as the Heart is cut, and runs in to the eye before a blow. The cracks of cyan line went with the ball.
+- **The Tree's root is painted bark.** One tall root slides up out of a green split in the floor, by as much as it reaches, pixel for pixel. Once the Heart is down, others spring up over it. They stay on the floor: none winds over it in the air, and it leaves them behind as it tears free.
+- **Nothing covers what has to be read.** No root crosses the crystal, the one thing to cut. Held, its vessels are drawn in and the whole of it stands inside the burst's ring, so the ring is whole (`CLEAR`).
+- **The dash's ghost stands back from a blast's warning** (`Afterimage.in_warning`). Hero, ghost and shell in one place were "one knot".
+
+The rule: a second form of a guardian is the first one changed by what was done to it, not a new drawing.
+
+- **PixelLab.** 36 generations. The roots were painted over blockouts that `heart_eye.py` draws from curves, so how each one grows is known from its curve.
+- **Not changed.** Its place, its hitbox, where its beams leave it, and every damage, reach, tell and gap.
+- **Waiting for Sean.** A larger body with a face, a maw of bark fangs under the eye (`shots/everbloom-heart-base-for-approval.png`). Nothing is animated from it until he approves it.
+
+Judged by eye at 1x and 2x: gathering, aiming, lashed, dragged, held and about to burst (`shots/pass-877-the-heart.png`, before on the left). `tests/test_everbloom_heart_art.gd`, and `test_the_shipped_heart_is_fresh` in `tools/art/test_tilegen.py`.
 
 
 ## 13. Asset Production Plan

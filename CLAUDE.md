@@ -30,6 +30,7 @@ same way (`ids` in that file; `GameState.migrate_ids` brings older saves over). 
 - The High Boughs' wood, one large drawing, and the map of its plates that the deep shade reads (bible 12.243): `python3 tools/art/barkgen.py` (`--sheet OUT.png`).
 - The Evercrown's flesh, one large drawing of petals, and its map for the deep shade (bible 12.250): `python3 tools/art/fleshgen.py` (`--sheet OUT.png`).
 - The Everbloom's core, the eye (bible 12.301), from its PixelLab pictures: `python3 tools/art/core_eye.py` (`--sheet OUT.png` to look at it). `core_paint.py` asks for its lids; `core_review.py` made the base's review picture.
+- The Everbloom's heart, the same eye torn loose, and the Tree's roots that hold it (bible 12.302): `python3 tools/art/heart_eye.py` (`--sheet OUT.png`), after `core_eye.py`. `heart_paint.py` asks for the bark; `heart_review.py` made the picture of the base with a face.
 - The Veins' stalk with its six wounds, from its four PixelLab pictures (bible 12.276): `python3 tools/art/bloom_stalk.py` (`--sheet OUT.png`). The Evercrown's ridge and near layer, the inside of the flower:
   `bloom_inside.py --sheet OUT.png` to look at them; `tilegen.py` packs them.
 - The Heartwood's wood, one large drawing of roots, and its map for the deep shade (bible 12.259): `python3 tools/art/heartgen.py` (`--sheet OUT.png`).

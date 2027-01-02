@@ -2,7 +2,7 @@ extends TestSuite
 ## The painted guardians stand in their rooms' light (pass 795, design bible 12.217), and the
 ## gale under Skyrend is wind, not a box.
 
-const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar", "bark_captain": "boughs", "thane_vorrund": "vorrhallow", "clockwork_alpha": "vorrhallow", "everbloom_core": "evercrown"}
+const ROOMS := {"skyrend": "spires", "snapcrown": "boughs", "drowned_warden": "sunken", "gloamweaver": "haar", "bark_captain": "boughs", "thane_vorrund": "vorrhallow", "clockwork_alpha": "vorrhallow", "everbloom_core": "evercrown", "everbloom_heart": "evercrown"}
 const SHEETS := {
 	"skyrend": ["res://assets/bosses/skyrend/body.png", "res://assets/bosses/skyrend/wings.png"],
 	"snapcrown": ["res://assets/bosses/snapcrown/jaws.png", "res://assets/bosses/snapcrown/petals.png", "res://assets/bosses/snapcrown/leaf.png"],
