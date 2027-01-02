@@ -29,7 +29,7 @@ Nothing spent.
 - New in `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_earth_and_not_a_drawing_of_a_spike` and `test_the_floor_heaves_where_a_blow_comes_up`.
 - New in `tests/test_heart_arena.gd`: `test_the_bursts_shell_is_breaking_earth`.
 - New in `tests/test_warden_arena.gd`: `test_the_waves_outline_is_torn_foam`.
-- Changed to the new rule: six older tests that read the clear shade, the ruled bar, or a part count that is now different at each place.
+- Changed to the new rule: eight older tests that read the clear shade, the ruled bar, or a part count that is now different at each place.
 - Mutation checks: an edge with no gaps, slabs that never rise, a shell with no shards, and the old wave outline. Each fails its test.
 
 The result of the local suite is in the pull request.
