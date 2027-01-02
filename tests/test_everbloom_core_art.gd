@@ -186,6 +186,34 @@ func test_a_beams_tell_darkens_what_is_behind_the_hero() -> void:
 	check(src.contains("float wide = telling ? edge : reach;"), "and never past what the tell says")
 
 
+## A still must say whether a beam is coming or burning (pass 879, bible 12.304): the tell is gold, a
+## line, and behind the hero; the lance is filled, in the lens's blue, and in front of him.
+func test_a_beams_tell_is_gold_behind_him_and_its_lance_is_light_before_him() -> void:
+	var c := _core()
+	var p := make_player(c.get_parent(), Vector2i(4, 8))
+	await frames(1)
+	var b := _beam(c)
+	b._measured = true
+	b._t = b.tell * 0.5
+	b._stand()
+	b._tell_light()
+	var mat := b._light.material as ShaderMaterial
+	check(mat.get_shader_parameter("gold_waiting") == TellMark.GOLD_WAITING and mat.get_shader_parameter("gold") == TellMark.gold(0.5) and mat.get_shader_parameter("gold_seam") == TellMark.SEAM_GOLD, "its tell is told the tells' own gold")
+	check(not b._light.z_as_relative and b._light.z_index < p.z_index and b._light.z_index > EvilCore.BODY_Z, "it stands behind him, before the core")
+	check(b._light.z_index == b._shade.z_index and b._light.get_index() > b._shade.get_index(), "and over its own dark")
+	b._t = b.tell
+	b._stand()
+	check(b._light.z_as_relative and b.z_index + b._light.z_index > p.z_index, "the lance burns in front of him")
+	var src := FileAccess.get_file_as_string("res://shaders/core_beam.gdshader")
+	var tell := src.get_slice("		if (telling) {\n			// One crack", 1).get_slice("		} else {\n			// The lance", 0)
+	check(tell.length() > 200 and tell.contains("gold"), "the tell's own part of the shader is found")
+	for tone: String in ["NIGHT", "MID", "PALE", "BRIGHT", "HOT"]:
+		check(not tell.contains(tone), "no %s of the lens is in it" % tone)
+	var rx := RegEx.create_from_string("float thick = run_out \\? ([\\d.]+) : ([\\d.]+);")
+	var m := rx.search(tell)
+	check(m != null and m.get_string(1).to_float() <= 1.0 and m.get_string(2).to_float() < m.get_string(1).to_float(), "a line no thicker than 2 px, thinner where the time is still to run")
+
+
 ## The lance breaks on the hero where it struck him. One that misses, or that he dashes through, breaks on nobody.
 func test_a_lance_breaks_on_whom_it_strikes() -> void:
 	for how: String in ["struck", "missed", "dodged"]:

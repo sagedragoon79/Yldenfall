@@ -168,6 +168,8 @@ var _charged := {}
 ## The ground the stoop ends on, set as it starts (pass 731).
 var _ground := 0.0
 var _marks: Node2D
+## The way it will come down, dark and edged in the tell's gold, behind the hero (pass 879, bible 12.304).
+var _lane: Node2D
 var _wind: Node2D
 ## Where its claws last came down, cooling (stoop_mark's strip), and how long ago.
 var _scar := Rect2()
@@ -209,6 +211,14 @@ func _ready() -> void:
 	_wind.show_behind_parent = true
 	_wind.draw.connect(_draw_wind)
 	_marks.add_child(_wind)
+	_lane = Node2D.new()
+	_lane.name = "Lane"
+	_lane.material = mat.duplicate()
+	(_lane.material as ShaderMaterial).set_shader_parameter("lane_only", 1.0)
+	_lane.z_as_relative = false
+	_lane.z_index = TellMark.BEHIND
+	_lane.draw.connect(_draw_lane)
+	_marks.add_child(_lane)
 
 
 ## Starts the fight (called by the arena once the player is inside).
@@ -790,6 +800,10 @@ func _process(delta: float) -> void:
 	if _marks != null:
 		_marks.queue_redraw()
 		_wind.queue_redraw()
+		_lane.queue_redraw()
+	if state == "dive_tell":
+		# The storm draws breath: the rain thins while it aims.
+		get_tree().call_group(SheetRain.GROUP, "hush")
 	if _scar_age < SCAR_TIME and not TimeStop.active():
 		_scar_age += delta
 	if state != "dying":
@@ -920,7 +934,17 @@ func _tell_wind() -> Rect2:
 	var room := get_parent() as Room
 	var stone := room == null or room.is_solid_at(Vector2(m.get_center().x, m.position.y + 2.0))
 	var there := scored_ground(m)
-	var mat := _wind.material as ShaderMaterial
+	for on: Node2D in [_wind, _lane]:
+		_tell_wind_to(on.material as ShaderMaterial, from, knee, m, there, stone, left if cooling else -1.0)
+	var box := m.grow_individual(0.0, 2.0, 0.0, CLAW_DEEP)
+	if not cooling:
+		box = box.merge(Rect2(from, Vector2.ZERO).grow(24.0))
+	return box
+
+
+## Tells one of the two strips where the roc will come down and how far on it is.
+func _tell_wind_to(mat: ShaderMaterial, from: Vector2, knee: Vector2, m: Rect2, there: Vector2, stone: bool, cooling: float) -> void:
+	var k := clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0
 	mat.set_shader_parameter("claw", from)
 	mat.set_shader_parameter("knee", knee)
 	mat.set_shader_parameter("ground", m.position.y)
@@ -929,14 +953,18 @@ func _tell_wind() -> Rect2:
 	mat.set_shader_parameter("east", there.y)
 	mat.set_shader_parameter("deep", CLAW_DEEP if stone else CLAW_SHALLOW)
 	mat.set_shader_parameter("rake", float(facing))
-	mat.set_shader_parameter("k", clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0)
+	mat.set_shader_parameter("k", k)
 	mat.set_shader_parameter("falling", 1.0 if state == "dive" else 0.0)
-	mat.set_shader_parameter("cooling", left if cooling else -1.0)
+	mat.set_shader_parameter("cooling", cooling)
 	mat.set_shader_parameter("clock", floorf(state_time * WIND_FPS) / WIND_FPS)
-	var box := m.grow_individual(0.0, 2.0, 0.0, CLAW_DEEP)
-	if not cooling:
-		box = box.merge(Rect2(from, Vector2.ZERO).grow(24.0))
-	return box
+	mat.set_shader_parameter("gold_waiting", TellMark.GOLD_WAITING)
+	mat.set_shader_parameter("gold", TellMark.gold(k))
+	mat.set_shader_parameter("gold_seam", TellMark.SEAM_GOLD)
+
+
+func _draw_lane() -> void:
+	if state == "dive_tell":
+		_lane.draw_rect(_tell_wind(), Color.WHITE)
 
 
 func _draw_wind() -> void:
@@ -945,24 +973,18 @@ func _draw_wind() -> void:
 		_wind.draw_rect(box, Color.WHITE)
 
 
-## The stoop's mark (pass 731), over the fog: a line of storm light as wide as the roc, on the
-## ground the stoop ends on, with the dust it beats up at each end and feathers
-## falling in it from its talons (pass 853). They brighten as the tell runs out. The line stays
-## lit through the stoop until it lands.
+## The stoop's mark (pass 731), over the fog: the ground split in the tell's gold as wide as the
+## roc, where the stoop ends, with the dust it beats up at each end (pass 879, bible 12.304). It is
+## storm light only once the roc stoops, and stays lit until it lands.
 func _draw_marks() -> void:
 	var m := stoop_mark()
 	if m.size.x <= 0.0:
 		return
 	var cv := _marks
 	var k := clampf(state_time / tell(DIVE_TELL), 0.0, 1.0) if state == "dive_tell" else 1.0
-	var hot := BOLT.lerp(Color.WHITE, 0.6) if state == "dive" or telegraph_pulse() else BOLT
 	var o := m.position
-	TellMark.ground(cv, o.x, o.y, m.size.x, hot, k)
-	TellStuff.dress(cv, TellStuff.FEATHER, o.x, o.y, m.size.x, PLUME, k, state_time)
-	if state != "dive_tell":
-		return
-	for side: float in [-1.0, 1.0]:
-		var top := claws()
-		var bottom := Vector2(o.x + m.size.x * 0.5 + side * (m.size.x * 0.5 - 9.0), o.y - 14.0)
-		# Feathers torn loose in the wind, coming down to the mark ahead of it.
-		TellStuff.flight(cv, TellStuff.FEATHER, top, bottom, fposmod(state_time * 2.5, 1.0), PLUME, k)
+	if state == "dive_tell":
+		TellMark.paint(cv, TellMark.split_parts(o.x, o.y, m.size.x, k))
+	else:
+		TellMark.ground(cv, o.x, o.y, m.size.x, BOLT.lerp(Color.WHITE, 0.6), k)
+	TellStuff.dress(cv, TellStuff.FEATHER, o.x, o.y, m.size.x, TellMark.gold(k) if state == "dive_tell" else PLUME, k, state_time)

@@ -457,6 +457,7 @@ func test_the_stoops_wind_falls_on_its_mark_and_its_claws_score_the_ground() -> 
 		var on_it := true
 		var fits := true
 		var falling := false
+		var lane_told := true
 		while b.state in ["dive_tell", "dive"]:
 			var m := b.stoop_mark()
 			var box := b._tell_wind()
@@ -465,6 +466,10 @@ func test_the_stoops_wind_falls_on_its_mark_and_its_claws_score_the_ground() -> 
 			falling = falling or mat.get_shader_parameter("falling") == 1.0
 			var knee: Vector2 = mat.get_shader_parameter("knee")
 			on_it = on_it and is_equal_approx(knee.x, m.get_center().x) and is_equal_approx(mat.get_shader_parameter("ground"), m.position.y) and is_equal_approx(mat.get_shader_parameter("half_width"), b.body_size.x * 0.5) and (mat.get_shader_parameter("claw") as Vector2).is_equal_approx(b.claws()) and mat.get_shader_parameter("cooling") < 0.0
+			var lane := b._lane.material as ShaderMaterial
+			for part: String in ["claw", "knee", "ground", "half_width", "k"]:
+				lane_told = lane_told and lane.get_shader_parameter(part) == mat.get_shader_parameter(part)
+			lane_told = lane_told and lane.get_shader_parameter("gold") == TellMark.gold(mat.get_shader_parameter("k"))
 			var west: float = mat.get_shader_parameter("west")
 			var east: float = mat.get_shader_parameter("east")
 			fits = fits and west >= m.position.x - 1.0 and east <= minf(m.end.x + 1.0, spot[1]) and east > west and box.encloses(Rect2(m.position, Vector2(m.size.x, spot[2])))
@@ -474,6 +479,7 @@ func test_the_stoops_wind_falls_on_its_mark_and_its_claws_score_the_ground() -> 
 		check(is_equal_approx(mat.get_shader_parameter("deep"), spot[2]), "on %s they go %.0f px deep" % [what, spot[2]])
 		check(first < 0.2 and falling and mat.get_shader_parameter("k") == 1.0, "on %s it comes up through the tell and is told when the roc stoops (%.2f)" % [what, first])
 		check(b._marks.global_position == Vector2.ZERO, "the mark lies in the world, not on the roc")
+		check(lane_told, "on %s the lane behind him is told the same way and the tells' gold (12.304)" % what)
 		check(b.state == "climb" and b._tell_wind().has_area() and mat.get_shader_parameter("cooling") > 0.5, "on %s, landed, it leaves its scars" % what)
 		await frames(int(Skyrend.SCAR_TIME * 60.0) + 4)
 		check(not b._tell_wind().has_area(), "on %s they cool away" % what)
@@ -622,3 +628,25 @@ func test_the_storm_never_comes_down_through_the_cloud_stone() -> void:
 		await frames(1)
 	check(is_equal_approx(b.global_position.y, 320.0 - 26.0), "and it lands on the stone, not in it")
 	check(top_hp - p.hp > 0, "a hero who stands on the mark is struck (lost %d)" % (top_hp - p.hp))
+
+
+## Pass 879 (bible 12.304): the way it will come is dark and gold behind the hero, its light in front of
+## him is only the blow's, and the rain thins while it aims and comes back after.
+func test_the_dive_is_warned_in_gold_behind_him_and_the_rain_thins_for_it() -> void:
+	var s := await _world()
+	var w: World = s[0]
+	var b: Skyrend = s[1]
+	var p := w.player
+	check(not b._lane.z_as_relative and b._lane.z_index == TellMark.BEHIND and b._lane.z_index < p.z_index, "the lane lies behind him")
+	check((b._lane.material as ShaderMaterial).get_shader_parameter("lane_only") == 1.0 and (b._wind.material as ShaderMaterial).get_shader_parameter("lane_only") == null, "one strip is the lane and the other is the wind")
+	await _place(b, p, cell_feet(20, 25), Vector2(cell_feet(20, 25).x + 120.0, 120))
+	check(is_equal_approx(w.sheet_rain.hushed(), 1.0), "it rains hard before the tell (%.2f)" % w.sheet_rain.hushed())
+	await _dive(b)
+	await _until(func() -> bool: return b.state == "dive_tell" and b.state_time > SheetRain.HUSH_TIME + 0.05, 120)
+	check(b.state == "dive_tell" and is_equal_approx(w.sheet_rain.hushed(), SheetRain.HUSHED), "while it aims the rain thins (%.2f)" % w.sheet_rain.hushed())
+	await _until(func() -> bool: return b.state == "climb", 200)
+	await frames(5)
+	check(b.state == "climb" and is_equal_approx(w.sheet_rain.hushed(), 1.0), "and it is back once it has landed (%.2f)" % w.sheet_rain.hushed())
+	var src := FileAccess.get_file_as_string("res://scripts/bosses/skyrend.gd")
+	var marks := src.get_slice("\nfunc _draw_marks() -> void:", 1).get_slice("\n\n\n", 0)
+	check(marks.contains("TellMark.split_parts(") and marks.contains("TellMark.gold(k)") and not marks.contains("flight("), "its mark is the ground split in gold, with no feathers over it")

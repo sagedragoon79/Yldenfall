@@ -633,7 +633,7 @@
       },
       {
         "name": "Dive bomb",
-        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. Storm light gathers round its talons. From the tell's first frame a violet wind with feathers in it falls from them onto the ground under your feet (the floor, a landing or an island's top), where a line of storm light as wide as the roc lies, with dust beating up at its ends and the marks of six claws cut down into the stone, deepening as the tell runs out. The scars cool after it lands.",
+        "tell": "From further than 140 px to one side it first comes over you. Then it rises, screaming, and fixes on you for 0.65 s, keeping over you as you run. Gold light gathers round its talons and the rain thins. From the tell's first frame a dark lane with talon strokes of gold in it runs from them, behind you, to the ground under your feet (the floor, a landing or an island's top), and lights from the talons down. There the ground is split in gold as wide as the roc, with dust beating up at its ends and the marks of six claws cut down into the stone, deepening as the tell runs out. As it stoops the gold turns to pale storm light and a violet wind drives ahead of it. The scars cool after it lands.",
         "effect": "A steep stoop, 0.5 s long: it slants down to 64 px over where you stood as the tell ended, then drops straight onto the bar and lands on that ground, 22 damage, unparryable. The bar holds still through the stoop. It never comes down through cloud-stone: a hero under an island is come down on overhead, on the roof, and loses nothing. Planks do not stop it. Then it climbs back to the sky and costs nothing to touch as it climbs.",
         "counter": "Step off the bar, either way, before the stoop begins, or dash through it with the Stride, or get under an island. A jump under it is struck."
       },
@@ -1089,7 +1089,7 @@
     "phases": [
       {
         "name": "Phase 1 (six to four veins)",
-        "text": "A beam every 2.2 s, its line flickering for 0.6 s first. The core's health bar is the veins still lit, 10 each."
+        "text": "A beam every 2.2 s, warned for 0.6 s by a line of gold. The core's health bar is the veins still lit, 10 each."
       },
       {
         "name": "Phase 2 (three veins or fewer)",
@@ -1099,18 +1099,18 @@
     "attacks": [
       {
         "name": "Core beam",
-        "tell": "The core's lids narrow on you, and a shaft of soft cyan light runs from the eye to you with a zap, 0.6 s (0.45 s below half), thick at the eye and thinning away from it, between two frayed threads that start 22 px to either side and close as it fires. It ends on the rock behind you in a star of cracks (pass 852). From that first frame a line of light with stillglass splitting up at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
+        "tell": "The core's lids narrow on you, and the air between you goes dark with a zap, 0.6 s (0.45 s below half), 22 px to either side of its line and closing as it fires. One thin line of gold runs down the middle of that dark, behind you, and brightens from the eye to the rock behind you, which splits in gold (pass 879). Only the lance itself is filled, and blue. From that first frame a split of gold with stillglass standing at each end also lies on the ground he stands on, over the whole stretch of it a standing body burns on: short under a steep line, and three times as long along the top ledge beside the core, where the line lies almost flat (pass 736).",
         "effect": "A lance of light burns along the line for 0.35 s with a searing sound, 12 px wide, 16 damage, unparryable.",
         "counter": "Step or dash out of the closing band once it is drawn; the line does not follow you. A jump straight up stays in a steep line. On the top ledge beside the core the line lies flat along the ledge: jump it as the edges close, or dash."
       },
       {
         "name": "Fanned pair (phase 2)",
-        "tell": "Two shafts of light between their closing threads, 0.18 rad to either side of you, 0.45 s.",
+        "tell": "Two lines of gold in closing dark, 0.18 rad to either side of you, 0.45 s.",
         "effect": "Two beams, 16 each, unparryable.",
         "counter": "Stand still between them."
       }
     ],
-    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye and the light it gathers: move as soon as the shaft of light appears, because the beam burns where it lies. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
+    "strategy": "This is a climb under fire. The core can't be hurt; cut or pogo each of the six veins (one blow each, and a pogo also bounces you higher) as you climb the zigzag ledges. Watch the core's eye: move as soon as the line of gold appears, because the beam burns where it lies. Below half, every other volley is a fanned pair aimed beside you, so stand still for those. The Stillstone holds the core and its beams, which buys time on a hard ledge. The mistakes that kill are dodging into a fanned beam and pausing on a ledge to wait out a beam that is already drawn on you.",
     "prompts": [
       {
         "style": "pixel",
@@ -1171,7 +1171,7 @@
     "attacks": [
       {
         "name": "Beam",
-        "tell": "Its lids narrow on you, and a shaft of soft cyan light runs from its eye to you between two closing threads, 0.6 s (0.45 s in phase 3).",
+        "tell": "Its lids narrow on you, and a thin line of gold runs from its eye to you, behind you, in closing dark, 0.6 s (0.45 s in phase 3).",
         "effect": "A lance of light burns along the line for 0.35 s, 16 damage, unparryable.",
         "counter": "Step out of the line once it is drawn."
       },

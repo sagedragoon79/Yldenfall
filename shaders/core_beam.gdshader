@@ -1,8 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
-// The core's lance and its tell (CoreBeam, design bible 12.277), painted in whole art pixels
-// on the world's own grid however the line slants. Every tone is one of the core's lens
-// (sky-2 to sky-7) at a stepped strength, so nothing in it is a smooth gradient.
+// The core's lance and its tell (CoreBeam, design bible 12.277 and 12.304), painted in whole art
+// pixels on the world's own grid however the line slants. The lance is in the tones of the core's
+// lens (sky-2 to sky-7). Its tell is one crack of the tells' gold and nothing filled.
 
 // World pixels to an art pixel: the sprites' own grain.
 const float ART = 0.5;
@@ -28,7 +28,11 @@ uniform float struck = -1.0;
 // 1 for the strip behind the hero that only darkens the air about to burn (pass 878, 12.303).
 uniform float dark = 0.0;
 // The night it darkens to, and how much at most.
-const vec4 SHADE = vec4(0.071, 0.059, 0.098, 0.72);
+const vec4 SHADE = vec4(0.071, 0.059, 0.098, 0.8);
+// The tell's gold, for time left and time run, and its dark seam (TellMark; pass 879, 12.304).
+uniform vec4 gold_waiting = vec4(0.84, 0.62, 0.26, 1.0);
+uniform vec4 gold = vec4(1.0, 0.82, 0.38, 1.0);
+uniform vec4 gold_seam = vec4(0.1, 0.05, 0.08, 0.85);
 
 const vec3 NIGHT = vec3(0.169, 0.322, 0.471);   // sky-2
 const vec3 MID = vec3(0.318, 0.647, 0.804);    // sky-4
@@ -103,43 +107,35 @@ void fragment() {
 	float halo = telling ? 14.0 + 34.0 * k : 58.0 * sqrt(max(burn, 0.0));
 	if (r < halo) {
 		float ring = floor((1.0 - r / halo) * 4.0 + (check ? 0.5 : 0.0));
-		lay(c, MID, ring * (telling ? 0.05 + 0.05 * k : 0.12));
+		if (telling) {
+			lay(c, gold.rgb, ring * (0.04 + 0.05 * k));
+		} else {
+			lay(c, MID, ring * 0.12);
+		}
 	}
 
 	if (a > 0.0 && a < run) {
 		if (telling) {
-			// The air it will burn, brighter toward the middle and toward the end of the tell.
-			if (off < edge) {
-				float veil = floor((1.0 - off / edge) * 3.0 + (check ? 0.5 : 0.0)) + 1.0;
-				lay(c, MID, veil * (0.035 + 0.075 * k) * (1.0 - 0.35 * far));
+			// One crack down the middle of the dark, whole from the first frame: dull where the time is
+			// still to run, and bright from the eye to the rock as it goes. It is never filled.
+			float bend = (wander(a / 24.0, 23.0) - 0.5) * 3.0 + (chance(floor(a / 9.0) + 7.0) - 0.5) * 1.0;
+			float o = abs(d - bend);
+			bool run_out = a < run * k;
+			float thick = run_out ? 0.7 : 0.4;
+			if (o < thick + 1.0) {
+				c = gold_seam;
 			}
-			// A thread of light down each side, frayed at first and whole as it closes. It
-			// wanders inward only: the tell is never wider than it says.
-			float side = d < 0.0 ? 17.0 : 61.0;
-			float line = edge - (1.0 + 5.0 * (1.0 - k)) * wander(a / 17.0 - clock * 1.5, side);
-			float thick = 1.6 * wander(a / 13.0 - clock * 4.0, side + 5.0);
-			if (off < line && off > line - thick) {
-				float whole = wander(a / 19.0 - clock * 5.0, side + 9.0);
-				if (whole > 0.55 - 0.5 * k) {
-					lay(c, whole > 0.75 ? PALE : MID, 0.45 + 0.4 * k);
-				}
+			if (o < thick) {
+				c = run_out ? gold : vec4(gold_waiting.rgb, 0.9);
 			}
-			// Motes drawn down it, each a short stroke along the line, falling in on the middle.
-			float lane = a / 34.0 - clock * 5.0;
-			float id = floor(lane);
-			float where = fract(lane);
-			float d0 = (chance(id) * 2.0 - 1.0) * edge * 0.65 * (1.0 - 0.5 * where);
-			// A stroke with a fat middle and two thin ends.
-			float along = (where - 0.45) / (0.08 + 0.12 * k);
-			if (abs(along) < 1.0 && abs(d - d0) < 1.1 * (1.0 - along * along)) {
-				lay(c, abs(along) < 0.4 ? HOT : PALE, 0.5 + 0.35 * k);
-			}
-			// The soft core: thick where it leaves the eye, soon drawn out to a thread.
-			float core = mix(1.3, 0.5, far) * (0.3 + 0.7 * k) + 6.0 * k * exp(-a / 11.0);
-			core *= 0.8 + 0.4 * wander(a / 21.0 - clock * 7.0, 90.0);
-			// It stays dim and blue away from the eye: a warning never looks like the lance.
-			if (off < core) {
-				lay(c, a < 26.0 * k ? PALE : MID, 0.3 + 0.3 * k + 0.3 * k * exp(-a / 20.0));
+			// A few splinters run off it, and none past where the lance will burn.
+			float slot = floor(a / 44.0);
+			float from = (slot + 0.2 + 0.6 * chance(slot + 31.0)) * 44.0;
+			float side = chance(slot + 57.0) < 0.5 ? -1.0 : 1.0;
+			float out_to = d * side;
+			float lean = abs(a - from - out_to * 1.6);
+			if (out_to > 0.0 && out_to < reach * (0.3 + 0.4 * chance(slot + 77.0)) && lean < 0.5 && run_out) {
+				c = gold;
 			}
 		} else {
 			// The lance: a hot heart in three hard steps, its skin torn along its run.
@@ -167,12 +163,20 @@ void fragment() {
 	if (lands > 0.5) {
 		vec2 p = q - dir * run;
 		float pr = length(p);
-		float strong = telling ? k : 0.4 + 0.6 * burn;
-		float grown = telling ? 5.0 + 13.0 * k : 26.0;
-		breaks(c, p, grown, strong, 0.0);
-		float glare = telling ? 1.5 + 2.5 * k : 11.0 * sqrt(max(burn, 0.0)) * (0.75 + 0.35 * wander(atan(p.y, p.x) * 3.0 + 9.0, 50.0));
-		if (pr < glare) {
-			c = vec4(pr < glare * 0.55 ? HOT : BRIGHT, 0.5 + 0.5 * strong);
+		if (telling) {
+			// The rock has split there already, in the same gold.
+			vec4 split = vec4(0.0);
+			breaks(split, p, 6.0 + 12.0 * k, 1.0, 0.0);
+			if (split.a > 0.0) {
+				c = vec4(mix(gold_waiting.rgb, gold.rgb, step(0.5, k)), 1.0);
+			}
+		} else {
+			float strong = 0.4 + 0.6 * burn;
+			breaks(c, p, 26.0, strong, 0.0);
+			float glare = 11.0 * sqrt(max(burn, 0.0)) * (0.75 + 0.35 * wander(atan(p.y, p.x) * 3.0 + 9.0, 50.0));
+			if (pr < glare) {
+				c = vec4(pr < glare * 0.55 ? HOT : BRIGHT, 0.5 + 0.5 * strong);
+			}
 		}
 	}
 

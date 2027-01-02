@@ -1,9 +1,9 @@
 class_name CoreBeam
 extends Node2D
 ## A beam the Everbloom's core fires down the Veins at you (the Everbloom, phase 2,
-## design bible 8.9). Light gathers down the line it will strike for `tell` seconds
-## (never under Enemy.MIN_TELEGRAPH) between two threads that close on it (`edge`), then a
-## lance of light burns along it for FIRE seconds. Unparryable: get out of the line. The
+## design bible 8.9). The air it will strike goes dark for `tell` seconds (never under
+## Enemy.MIN_TELEGRAPH), closing on the line (`edge`), with one crack of the tell's gold down it
+## that brightens from the eye to the rock. Then a lance of light burns along it for FIRE seconds. Unparryable: get out of the line. The
 ## Stillstone holds it, line and all. The origin is where it is fired from.
 ##
 ## It ends on the first rock behind the hero it was aimed at (`run`, pass 852, design bible
@@ -32,8 +32,7 @@ const MARK_MAX := 220.0
 const MARK_DROP := 240.0
 ## How tall the glass at the mark's ends stands: under a standing hero's knee.
 const MARK_TALL := 13.0
-## The mark's light, the lens's own (sky-4, and sky-6 as it burns).
-const CYAN := Color("51a5cd")
+## The mark's light as it burns, the lens's own (sky-6). Until then it is the tell's gold (pass 879, bible 12.304).
 const LIGHT := Color("b5e3e1")
 const SHADER := preload("res://shaders/core_beam.gdshader")
 ## How finely the line is walked for the rock it ends on, and how far round the line the
@@ -69,10 +68,18 @@ func _ready() -> void:
 	z_index = 3
 	add_to_group("enemy_projectile")
 	add_to_group(Player.MAGIC)
-	_light = _painted("Light", false)
 	_shade = _painted("Shade", true)
 	_shade.z_as_relative = false
 	_shade.z_index = SHADE_Z
+	_light = _painted("Light", false)
+	_stand()
+
+
+## The warning stands behind the hero, over its own dark, and never crosses his body (bible 12.291).
+## The lance burns in front of him.
+func _stand() -> void:
+	_light.z_as_relative = _t >= tell
+	_light.z_index = 0 if _t >= tell else SHADE_Z
 
 
 ## A strip along the line that the shader paints: the light, or the dark under its tell.
@@ -215,20 +222,24 @@ func _physics_process(delta: float) -> void:
 			# A hero who dashes through it is not struck, and it doesn't break on him.
 			if _hit and met != "ignored":
 				struck = clampf((pl.body_rect().get_center() - global_position).dot(direction), 0.0, run)
+	_stand()
 	queue_redraw()
 	_light.queue_redraw()
 	_shade.queue_redraw()
 
 
-## The mark on the ground: a line of the core's own light from the tell's first frame, exactly
-## as wide as what burns, with the ledge's stillglass splitting up through it at each end and
-## along it (`TellStuff`), brightening into the lance.
+## The mark on the ground: split in the tell's gold from its first frame, exactly as wide as what
+## burns, with the ledge's stillglass splitting up through it at each end and along it
+## (`TellStuff`). It is the core's own light only while the lance burns.
 func _draw_mark(k: float) -> void:
 	if mark.size.x <= 0.0:
 		return
 	var o := Vector2(mark.position.x, mark.end.y) - global_position
-	var c := LIGHT if _t >= tell else CYAN
-	TellMark.ground(self, o.x, o.y, mark.size.x, c, k)
+	var c := LIGHT if _t >= tell else TellMark.gold(k)
+	if _t < tell:
+		TellMark.paint(self, TellMark.split_parts(o.x, o.y, mark.size.x, k))
+	else:
+		TellMark.ground(self, o.x, o.y, mark.size.x, c, k)
 	TellStuff.dress(self, TellStuff.CRYSTAL, o.x, o.y, mark.size.x, c, k, _t, MARK_TALL)
 
 
@@ -249,6 +260,9 @@ func _tell_light(on: Node2D = _light) -> void:
 	mat.set_shader_parameter("burn", burn())
 	mat.set_shader_parameter("half_width", WIDTH * 0.5)
 	mat.set_shader_parameter("reach", REACH)
+	mat.set_shader_parameter("gold_waiting", TellMark.GOLD_WAITING)
+	mat.set_shader_parameter("gold", TellMark.gold(tell_fraction()))
+	mat.set_shader_parameter("gold_seam", TellMark.SEAM_GOLD)
 	mat.set_shader_parameter("clock", floorf(_t * STEP_FPS) / STEP_FPS)
 
 
