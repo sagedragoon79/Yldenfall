@@ -60,7 +60,16 @@ const SHEET_SPEED := 30.0
 ## The width of one column of the sheet drawn at one strength, world px.
 const STRIP := 16
 
+## A guardian that aims calls `hush` on this group every frame (Skyrend's dive, pass 879, bible
+## 12.304): the rain thins to HUSHED of itself over HUSH_TIME, and comes back as it stops asking.
+const GROUP := "sheet_rain"
+const HUSHED := 0.25
+const HUSH_TIME := 0.15
+
 var active := false
+## How far the rain has thinned for a tell, 0 to 1, and whether one asked for it this frame.
+var _hush := 0.0
+var _asked := false
 ## How far each layer's field has slid with the wind, px (the gusts change its speed).
 var _slip: Array[float] = [0.0, 0.0]
 ## How far the curtains have travelled, px.
@@ -70,6 +79,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_slice()
@@ -81,6 +91,16 @@ func set_active(on: bool) -> void:
 	_slip = [0.0, 0.0]
 	_sheet_x = 0.0
 	queue_redraw()
+
+
+## Thins the rain for this frame: a tell is being shown behind it.
+func hush() -> void:
+	_asked = true
+
+
+## What a tell leaves of the rain's strength: 1 with none, HUSHED under one.
+func hushed() -> float:
+	return lerpf(1.0, HUSHED, _hush)
 
 
 ## How hard it rains now: 1.0 in the full storm, thinned to a drizzle once the Sky
@@ -124,6 +144,8 @@ func _process(delta: float) -> void:
 	if not active or _frames.is_empty():
 		return
 	_t += delta
+	_hush = move_toward(_hush, 1.0 if _asked else 0.0, delta / HUSH_TIME)
+	_asked = false
 	var drive := 1.0 + GUST_DRIVE * gust(_t)
 	for i in LAYERS.size():
 		_slip[i] += delta * float(LAYERS[i][4]) * drive
@@ -137,7 +159,7 @@ func _draw() -> void:
 	var origin := _view_origin()
 	var t := get_viewport().get_canvas_transform()
 	var seen := get_viewport().get_visible_rect().size / t.get_scale()
-	var dens := density()
+	var dens := density() * hushed()
 	var g := gust(_t)
 	# The gust leans the whole field along its slant (down and to the left), about
 	# the screen's middle row, so neither edge slides far.

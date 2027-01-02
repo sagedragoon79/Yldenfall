@@ -1195,7 +1195,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
 - **Reward:** Sky Key and a skill point; restores the Sky Spring.
 - **As built (pass 60):** the Roost (58,-12, 60x29 since pass 94), east off the top landing of the Spire Stair. Three stone islands float over a cloud-stone floor, each with a dead conduit on top, with wooden landings stepping up to them. 320 HP. In the air it is mostly cloud and blows land at 30%; it touches for 14 as it flies, but not as it climbs away from a dive or rises from the floor (pass 713).
   - Feather volley: it hangs still and throws its wings wide for 0.6 s (screech), then flings a fan of five storm feathers (8 each). A parried feather flies home and hits it for 12. It alternates the volley and the dive wherever you stand (pass 731: the rule that a player perched high always got the volley never ran, since it swapped only a dive that alternation had already passed over; every perch is reached by the dive, which now ends on the island's top).
-  - Dive bomb: from further than 140 px to one side it comes over you first (340 px/s, no tell yet). Then it rises, screaming, and fixes on you for 0.65 s, keeping over you at 200 px/s (more than a run, less than a stride), and stoops at where you stood as the tell ended for 22, unparryable: it slants down to 64 px over that spot and drops straight onto it, landing on the ground you stood on (`DIVE_KNEE`, pass 731). From the tell's first frame where it will land is marked on that ground (below), under the wind it drives down on it (12.278). The stoop takes 0.5 s and is always steep, so a step off the mark either way begun before it starts is out from under it, and so is a stride; a jump under it is struck. It climbs back into the sky after, and costs nothing to touch as it climbs.
+  - Dive bomb: from further than 140 px to one side it comes over you first (340 px/s, no tell yet). Then it rises, screaming, and fixes on you for 0.65 s, keeping over you at 200 px/s (more than a run, less than a stride), and stoops at where you stood as the tell ended for 22, unparryable: it slants down to 64 px over that spot and drops straight onto it, landing on the ground you stood on (`DIVE_KNEE`, pass 731). From the tell's first frame where it will land is marked on that ground (below), at the end of a dark lane with cuts of gold in it (12.304). The stoop takes 0.5 s and is always steep, so a step off the mark either way begun before it starts is out from under it, and so is a stride; a jump under it is struck. It climbs back into the sky after, and costs nothing to touch as it climbs.
   - Grounding: wake all three conduits with Tempest Lance (the bolt leaps to a dead conduit within 72 px, so cast from the island's top, anywhere on it; a cast from the floor or a landing below passes too far under) and lightning arcs from each to the bird. It falls to the floor and lies stunned for 4.5 s, taking blows in full. Then it shakes the charge off, the conduits go dead and it climbs again, so every grounding means waking all three again. The roost's conduits leave no world flags.
   - Painted in parts (12.216, pass 794), far larger than its body box: a storm-blue roc with a cream breast, a black mask under a hard brow, a gold hooked beak and talons, a pale crest, a violet tail, and wings of violet flight feathers under storm-blue coverts on an arm of pale storm-grey plumes, with rain falling out of them. For the dive's tell it bends to its mark, its wings folded back over it and its talons down (12.267). Its own theme, `skyrend` (E minor at 150). Reward: the Sky Key and a skill point.
   - Phase 2 (pass 61, below half): the storm breaks. Every 3.2 s a bolt marks the tallest point for 0.6 s (a thread of light from the sky and a glow where it lands), then strikes that column for 18, unparryable. The tallest point is you, if you stand three tiles or more above the floor; otherwise it is one of the dead conduits, and the bolt wakes it. So the storm will wake conduits for a player who stays low, and punishes one who climbs. In return, a woken conduit now drains after 6 s unless all three are awake together, so the storm alone is too slow: you still Tempest Lance at least one yourself, in time. The volley throws seven feathers.
@@ -1437,7 +1437,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     ledges three rows apart. At its vault hangs the **core** (`EvilCore`), a lidded eye of crystal and petals that watches you (painted since pass 876, 12.301).
     No blade reaches it. It feeds through six **light veins** (legend `x`, `LightVein`) grown above the ledges up
     the shaft; one cut (or a pogo, which also bounces you) severs a vein, and its health bar is the veins still
-    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): its light gathers for its tell
+    lit (10 each). While you climb it fires **core beams** (`CoreBeam`) at you (painted, and ending on the rock it lands on, since pass 852, 12.277): a line of gold in darkened air is its tell (12.304)
     (0.6 s) and then burns for 0.35 s, 16 damage, unparryable. The core's `zap` marks the line; since pass 244 the lance sears as it fires (`core_beam`: a whoomph of light, a falling whine, a low thrum), so the dodge has a beat to the ear. Until then every other tell-then-strike hazard in the game sounded its strike, and the beam, the final fight's main pressure, was silent (`test_a_cores_beam_sears_as_it_fires`). Below half (three veins left) the tell is 0.45 s,
     volleys come every 1.6 s instead of 2.2 s, and every other volley is a pair of beams fanned to either side of
     you (stand still between them). The Stillstone holds the core and its beams. With the last vein cut the core
@@ -1482,7 +1482,7 @@ The core (phase 2) has none: no blade reaches it, only the veins.
     low ledges. The **heart** (`EvilHeart`, 300 HP, `PHASES [0.66, 0.33]`) hangs far above the floor, the core's eye torn loose (painted since pass 877, 12.302), a crystal
     eye-flower with petals all around it, out of any blade's reach. It drifts after you and attacks every
     2.0 / 1.7 / 1.4 s (by phase):
-    - **Beam** (a `CoreBeam`; 12.277: its light gathers for its 0.6 s tell, 0.45 s in phase 3).
+    - **Beam** (a `CoreBeam`; 12.277 and 12.304: a line of gold for its 0.6 s tell, 0.45 s in phase 3).
     - **Seeds**: three Stillglass Seeds around you that swell for 0.7 s and burst. Crack them or step clear.
     - **Wave** (phase 2 on): crystal gathers under it for its tell, then spikes run out along the floor both ways
       (one under the heart, then ten to either side, 24 px and 0.07 s apart; `EvilHeart.wave_cells`).
@@ -5587,7 +5587,7 @@ The rule: the thing a fight is about is the largest thing in its room, and shows
 
 Judged by eye at 1x beside the frame from before (`shots/pass-851-veins.png`), and in seven of the zone's eight rooms. `tests/test_bloom_stalk.gd`; `test_no_layer_ends_above_the_foot_of_a_tall_room` and `test_the_veins_have_no_far_light_to_mistake_for_a_vein` in `tests/test_backdrop_room_shift.gd`; and `test_the_evercrown_stands_before_the_inside_of_its_flower`, `test_no_vessel_of_the_evercrown_ends_in_a_level_cut` and `test_the_shipped_evercrown_backdrops_and_stalk_are_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.277 The core's beam is light, and ends where it lands (pass 852)
+### 12.277 The core's beam is light, and ends where it lands (pass 852) (its tell is a line of gold since pass 879, 12.304)
 
 The pass 851 grade named the core's beam tell the weakest frame, for "thin vector lines" on "a painted room". The tell was three straight hairlines, one flickering red, and like the lance it ran on through solid rock.
 
@@ -5606,7 +5606,7 @@ The rule: an attack made of light starts at the thing that casts it, ends on the
 
 `test_the_beam_ends_on_the_rock_it_lands_on` and `test_the_beams_light_is_the_lens_own_and_told_what_burns` in `tests/test_veins_arena.gd`.
 
-### 12.278 Skyrend's stoop is wind, and claws in the stone (pass 853)
+### 12.278 Skyrend's stoop is wind, and claws in the stone (pass 853) (its tell is gold in a dark lane since pass 879, 12.304, and the wind blows only as it stoops)
 
 Four grades running (849 to 852) named the landing mark of Skyrend's dive: "a faint landing strip", "brackets", "a thin pale strip with a few feathers". It was a line two pixels deep between two standing feathers, and nothing joined it to the bird but more feathers.
 
@@ -5853,7 +5853,7 @@ What changed to meet it:
 - **The king who will land is a shadow with a gold edge** (`tools/art/leap_ghost.py`): his own drawing in four dark tones in place of four golds. The hero stands clear in front of it, and the throne's carving goes quiet behind it. Gaps inside him are filled, so the line is his outline alone.
 
 - **Tried and left.** The gold line round him with almost nothing inside: over the throne it was a tangle, as 12.290 found. One flat dark tone with every slit closed: he lost his crown and his axe, and read as a torn blob.
-- **Not yet held to it.** The core's beam keeps its pale glass until its body is painted (12.277). The Heart's burst is held to it since pass 867 (12.292). Thane Vorrund's rising shards and Skyrend's stoop keep their own light.
+- **Not yet held to it.** Thane Vorrund's rising shards keep their own light. The Heart's burst is held to it since pass 867 (12.292), and the core's beam and Skyrend's stoop since pass 879 (12.304).
 - **Not changed.** Damage, reach, tells and timing.
 
 Judged by eye at 1x and 2x (`shots/pass-866-one-gold.png`, before on top). `tests/test_tell_glint.gd`: `test_a_spike_to_come_is_an_empty_gold_line_as_tall_as_the_spike` and `test_no_mark_in_the_glass_halls_is_the_color_of_glass`. `tests/test_foe_glow.gd`: `test_the_dwarfs_spikes_light_in_the_order_they_come`.
@@ -6051,7 +6051,7 @@ The rule: a second form of a guardian is the first one changed by what was done 
 
 Judged by eye at 1x and 2x: gathering, aiming, lashed, dragged, held and about to burst (`shots/pass-877-the-heart.png`, before on the left). `tests/test_everbloom_heart_art.gd`, and `test_the_shipped_heart_is_fresh` in `tools/art/test_tilegen.py`.
 
-### 12.303 A warning darkens what lies behind it (pass 878)
+### 12.303 A warning darkens what lies behind it (pass 878) (the beam's tell is gold over that dark since pass 879, 12.304)
 
 The pass 877 grade's first two defects were both pale blue on pale blue. Flung fully round for its burst, the Heart's eye read as "a blue orb", and the hero's pale outline broke up against it. The core's beam was "thin" and "the background's own blue".
 
@@ -6066,6 +6066,28 @@ The rule: when a warning can't be brighter, make what is behind it darker.
 No damage, reach, tell time, width or hitbox changed. PixelLab: none spent.
 
 Judged by eye at 1x and 2x, through the tell, the burst, the beam's tell and the lance (`shots/pass-878-dark-behind.png`, before on the left). `tests/test_everbloom_heart_art.gd` and `tests/test_everbloom_core_art.gd`.
+
+### 12.304 A warning and its blow are two different things (pass 879)
+
+The pass 878 grade, first and second. The core's beam tell was "translucent teal among other teal lights", so a still could not say whether it was a warning or live. Skyrend's dive had "no clear target": feather flecks, a faint line and pale teeth, lost in rain.
+
+Both were older than 12.291 and had been let off it. A faint copy of a blow, in the blow's own color, can't be told from the blow. They are held to it now.
+
+- **The beam's tell is one thin line of the tells' gold** (`shaders/core_beam.gdshader`), down the middle of the dark that 12.303 laid. Nothing in it is filled or blue. It is whole from the first frame, dull where the time is still to run, and bright from the eye to the rock as it goes. The rock has split where it lands, and the ledge is split in gold as wide as what burns.
+- **The lance is the only thing filled**, and the only thing in the lens's blue.
+- **The dark still closes on the line** (`CoreBeam.edge`), so it still counts down.
+- **Skyrend's way down is a dark lane with cuts of gold in it** (`Skyrend._lane`, `shaders/stoop_wind.gdshader`). Each is a talon's stroke, pointed the way she will fall, and larger toward the ground. They light from her talons down. The lane is measured along the path, so a shallow slant is as broad as a steep one.
+- **Her landing mark is one gold shape:** the split ground, its dust and the six claws. It is storm light only once she stoops, and the wind blows only then. The feathers that fell ahead of her are gone.
+- **The rain draws breath** (`SheetRain.hush`). It thins to a quarter while she aims, and comes back as she falls.
+- **Both warnings stand behind the hero** (`TellMark.BEHIND`), and the blows in front of him.
+
+The rule: a warning is gold, thin and behind him; a blow is filled, in its own light, and in front of him. A still of either must say which it is.
+
+- **Tried and left.** A jagged line with many splinters for the beam: live lightning. Two gold edges down Skyrend's lane: strings tied to her feet. One unbroken line: a rope from her to the hero.
+- **Not changed.** Damage, reach, tell times, widths, hitboxes and sounds. PixelLab: none spent.
+- **Not done here.** Skyrend's wings still bend like jointed arms.
+
+Judged by eye at 1x and 2x, early and late in each tell and in each blow (`shots/pass-879-gold-and-blow.png`, before on the left). `tests/test_everbloom_core_art.gd`, `tests/test_skyrend_arena.gd` and `tests/test_rain_landing.gd`.
 
 
 ## 13. Asset Production Plan
