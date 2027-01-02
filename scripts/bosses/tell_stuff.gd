@@ -356,12 +356,13 @@ const HEAVE_GAP := 2.0
 ## How much of it stands in the first frame, and the stones it throws up.
 const HEAVE_FIRST := 0.7
 const HEAVE_STONES := 2
-## A plume of earth about to go up: how wide one strand of it is, in art pixels, and how far its edge is torn in.
-const STRAND := 2
-const TORN := 1.5
-## Of its edge the time has not come up to yet, this share is missing.
-const GRIT_GONE := 0.5
-const GRIT_RUN := 4
+## The strokes that stand where a spike will (pass 882, design bible 12.307), up from its foot: how far to the side each
+## lies, as a share of half its width, and where it starts and ends, as shares of its height.
+const RISES: Array[Vector3] = [Vector3(-0.8, 0.0, 0.26), Vector3(0.7, 0.12, 0.42), Vector3(-0.6, 0.44, 0.7), Vector3(0.25, 0.7, 1.0)]
+## How far either end of one may shift, as a share of the height, so no two spikes are told alike.
+const RISE_SHIFT := 0.05
+## The air they stand in.
+const RISE_SHADE := 0.3
 
 
 static func ground_tones(zone: String) -> Array:
@@ -408,63 +409,44 @@ static func heave_parts(x: float, y: float, k: float, zone: String, seed_value: 
 	return out
 
 
-## The same shard before it comes: a plume of dark earth in its shape, lit from under in the tell's gold
-## (bible 12.291, and 12.299 since pass 874). Its shape is whole from the first frame and stands still. Inside
-## it is in shadow. Its torn edge catches the gold in flecks, and closes to a lit edge from its foot to its
-## point as `k` of the time runs out.
+## The same shard before it comes (bible 12.291): strokes of the tell's gold up its two sides and out at its
+## point, with air between them, over air darkened in its shape (pass 882, 12.307; a plume of earth before). It is
+## whole from the first frame and stands still. Each stroke is thin at its foot and cut to a point above, the
+## way the spike will come, and they light from the floor up as `k` of the time runs out.
 static func shard_outline_parts(x: float, y: float, h: float, wide: float, lean: float, k: float) -> Array:
+	var airs: Array = []
 	var seams: Array = []
-	var strands: Array = []
 	var lines: Array = []
 	var rows := maxi(3, int(roundf(h / ART)))
 	var burnt := TellMark.gold(k)
 	var salt := int(lean * 8.0)
-	# How high each strand reaches, its tone, and the piece of it being drawn: a strand is a few tall pieces
-	# and not one for every row, since the avatar lays up to 26 of these at once.
-	var across := int(ceilf(wide / (ART * STRAND))) + 2
-	var tall: Array[float] = []
-	var lit: Array[Color] = []
-	var piece: Array = []
-	for i in across * 2:
-		tall.append(chance(i - across + salt, 7) * 1.15)
-		lit.append(TellMark.EARTH_LIT if chance(i - across + salt, 8) > 0.5 else TellMark.EARTH)
-		piece.append(null)
 	for r in rows:
 		var s := float(r) / rows
 		var half := maxf(ART, snappedf(wide * 0.5 * minf(1.0, s * 1.5), ART))
 		var cx := snappedf(x + lean * (1.0 - s), ART)
-		var ry := y - (rows - r) * ART
-		var done := 1.0 - s <= k
-		var col := burnt if done else TellMark.GOLD_WAITING
-		# Closed at its point.
-		if half <= ART * 2.0:
-			seams.append([Rect2(cx - half - ART, ry, half * 2.0 + ART * 2.0, ART), TellMark.SEAM_GOLD])
-			lines.append([Rect2(cx - half, ry, half * 2.0, ART), col])
-			continue
-		var run := r / GRIT_RUN
-		var left := cx - half + snappedf(chance(run + salt, 5) * TORN, ART)
-		var right := cx + half - snappedf(chance(run + salt, 6) * TORN, ART)
-		seams.append([Rect2(left - ART, ry, right - left + ART * 2.0, ART), TellMark.EARTH_DARK])
-		# Strands of thrown earth, each from the floor to a height of its own.
-		var i := int(ceilf((left - cx) / (ART * STRAND)))
-		while cx + (i + 1) * ART * STRAND <= right:
-			if tall[i + across] > 1.0 - s:
-				var px := cx + i * ART * STRAND
-				var last: Variant = piece[i + across]
-				if last != null and (last[0] as Rect2).position.x == px and (last[0] as Rect2).end.y == ry:
-					last[0] = (last[0] as Rect2).grow_side(SIDE_BOTTOM, ART)
-				else:
-					last = [Rect2(px, ry, ART * STRAND, ART), lit[i + across]]
-					piece[i + across] = last
-					strands.append(last)
-			i += 1
-		for side: float in [-1.0, 1.0]:
-			if not done and chance(run + salt, 9 if side < 0.0 else 10) < GRIT_GONE:
-				continue
-			# A fleck is heavier at its middle than at its ends.
-			var thick := ART * (2.0 if r % GRIT_RUN in [1, 2] or done else 1.0)
-			lines.append([Rect2(left if side < 0.0 else right - thick, ry, thick, ART), col])
-	return seams + strands + lines
+		var row := Rect2(cx - half, y - (rows - r) * ART, half * 2.0, ART)
+		var last: Array = airs.back() if not airs.is_empty() else []
+		if not last.is_empty() and (last[0] as Rect2).position.x == row.position.x and (last[0] as Rect2).size.x == row.size.x:
+			last[0] = (last[0] as Rect2).grow_side(SIDE_BOTTOM, ART)
+		else:
+			airs.append([row, Color(TellMark.SEAM_GOLD, RISE_SHADE)])
+	for i in RISES.size():
+		var side := RISES[i].x
+		var from := RISES[i].y + (0.0 if RISES[i].y == 0.0 else (chance(i + salt, 5) - 0.5) * 2.0 * RISE_SHIFT)
+		var to := RISES[i].z - (0.0 if RISES[i].z == 1.0 else chance(i + salt, 6) * RISE_SHIFT)
+		var first := int(roundf(from * rows))
+		var n := int(roundf(to * rows)) - first
+		var col := burnt if k > from else TellMark.GOLD_WAITING
+		for j in n:
+			var t := float(j) / n
+			var s := 1.0 - float(first + j + 1) / rows
+			# Thin where it starts, heaviest a third of the way up, and drawn out to its point.
+			var thick := ART * (1.0 if t < 0.12 or t > 0.6 else 2.0)
+			var px := snappedf(x + lean * (1.0 - s) + side * wide * 0.5 - thick * 0.5, ART)
+			var py := y - (first + j + 1) * ART
+			seams.append([Rect2(px - ART, py, thick + ART * 2.0, ART), TellMark.SEAM_GOLD])
+			lines.append([Rect2(px, py, thick, ART), col])
+	return airs + seams + lines
 
 
 ## A thread from `a` to `b`, sagging `sag` at its middle, a dot of it at each half pixel.

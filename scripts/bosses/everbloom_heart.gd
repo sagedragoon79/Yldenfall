@@ -54,9 +54,6 @@ const BURST_TELL := 0.5
 const BURST_RADIUS := 56.0
 const BURST_DAMAGE := 14
 const BURST_MARK_DROP := 240.0
-## How tall the glass at the mark's ends stands: low, and with none between them, so the
-## shell's own edge says how far the blast reaches (pass 859).
-const BURST_MARK_TALL := 8.0
 ## How long the burst is seen (CrystalBlast). The harm is its first frame's.
 const BURST_FIRE := 0.3
 ## How big round it is as a root holds it: the burst's splinters come out of this (pass 864).
@@ -333,7 +330,8 @@ func _think(delta: float) -> void:
 				_burst_marked = true
 				burst_mark = burst_ground_mark()
 				_blast = CrystalBlast.make(BURST_RADIUS, HOLD - state_time, BURST_FIRE, floor_y() - global_position.y, BODY_ROUND)
-				_add_under(_blast)
+				# Its strokes lie over the torn flesh, clear of the eye, and behind the hero (bible 12.307).
+				add_sibling(_blast)
 				_blast.global_position = global_position
 			if state_time >= HOLD:
 				if phase == 3:
@@ -735,8 +733,8 @@ static func _crack_deep(i: int, side: float) -> float:
 	return CRACK_DEEP * (n + (0.4 if i % 2 == 0 else 0.1))
 
 
-## The ground the burst blasts: a line in the tell's gold with a low shard at each end, from the
-## tell's first frame, brightening as the root lets go (pass 867, bible 12.292; glass before).
+## The ground the burst blasts: a line in the tell's gold from the tell's first frame, brightening as
+## the root lets go (pass 867, bible 12.292). No glass stands at its ends since pass 882 (12.307).
 func _draw_burst_mark() -> void:
 	if not bursting() or burst_mark.size.x <= 0.0:
 		return
@@ -748,5 +746,3 @@ func _draw_burst_mark() -> void:
 		var x := roundf(o.x + burst_mark.size.x * (i + 0.5) / HEAVES)
 		TellMark.paint(_marks, TellStuff.heave_parts(x, o.y, k, CrystalSpike.zone_of(self), int(x + global_position.x), HEAVE_THROW))
 	TellMark.paint(_marks, TellMark.split_parts(o.x, o.y, burst_mark.size.x, k))
-	for side: float in [1.0, -1.0]:
-		TellStuff.end(_marks, TellStuff.CRYSTAL, o.x + (0.0 if side > 0.0 else burst_mark.size.x), o.y, BURST_MARK_TALL, side, TellMark.gold(k), k)

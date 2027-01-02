@@ -41,9 +41,7 @@ const SEAM_GOLD := Color(0.1, 0.05, 0.08, 0.85)
 ## (pass 867, bible 12.292).
 const SHADE := Color(0.1, 0.05, 0.08, 0.35)
 const SHADE_FAR := Color(0.1, 0.05, 0.08, 0.7)
-## The earth a blow from under is about to throw, in its own shadow and by the gold beneath it (pass 874, bible 12.299).
-const EARTH_DARK := Color(0.12, 0.07, 0.1, 0.9)
-const EARTH := Color(0.25, 0.15, 0.15)
+## A stone thrown up by a blow from under, by the gold beneath it (pass 874, bible 12.299).
 const EARTH_LIT := Color(0.4, 0.25, 0.17)
 ## An outline stands with the room's decor, behind the hero and the foes, so it never crosses his legs.
 const BEHIND := -1
