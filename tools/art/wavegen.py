@@ -179,8 +179,8 @@ DASHES = [(4, 31, 1), (48, 17, 3), (76, 38, 1), (126, 22, 2), (159, 14, 4), (184
 # The same up a step's face, from its foot.
 CLIMBS = [(3, 26, 1), (41, 15, 2), (66, 30, 1), (106, 13, 2)]
 # The tell's gold (Enemy.TELL_TINT, the rim his trident wears), what it burns up to, the gold of a stroke the time
-# has not come to yet, its own shade, and the dark it lies on.
-GOLD, HOT = np.array((255, 209, 97)), np.array((255, 234, 146))
+# has not come to yet, its own shade, and the dark it lies on. GOLD_DARK is the seam of the king's (leap_ghost.py).
+GOLD, HOT, GOLD_DARK = np.array((255, 209, 97)), np.array((255, 234, 146)), np.array((112, 66, 26))
 WAITING, LACE, GLOOM = np.array((214, 158, 66)), np.array((150, 98, 50)), np.array((12, 20, 38))
 
 
