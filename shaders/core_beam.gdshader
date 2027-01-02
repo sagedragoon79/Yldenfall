@@ -1,8 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
-// The core's lance and its tell (CoreBeam, design bible 12.277 and 12.304), painted in whole art
+// The core's lance and its tell (CoreBeam, design bible 12.277, 12.304 and 12.305), painted in whole art
 // pixels on the world's own grid however the line slants. The lance is in the tones of the core's
-// lens (sky-2 to sky-7). Its tell is one crack of the tells' gold and nothing filled.
+// lens (sky-2 to sky-7). Its tell is a file of thin gold strokes, never one line, and nothing of it is filled.
 
 // World pixels to an art pixel: the sprites' own grain.
 const float ART = 0.5;
@@ -33,6 +33,12 @@ const vec4 SHADE = vec4(0.071, 0.059, 0.098, 0.8);
 uniform vec4 gold_waiting = vec4(0.84, 0.62, 0.26, 1.0);
 uniform vec4 gold = vec4(1.0, 0.82, 0.38, 1.0);
 uniform vec4 gold_seam = vec4(0.1, 0.05, 0.08, 0.85);
+
+// The strokes of the tell (pass 880, 12.305): one to this many px, this much of it drawn, the first this far
+// out of the eye. What is whole is the lance.
+const float STROKE = 30.0;
+const float DRAWN = 0.56;
+const float CLEAR = 26.0;
 
 const vec3 NIGHT = vec3(0.169, 0.322, 0.471);   // sky-2
 const vec3 MID = vec3(0.318, 0.647, 0.804);    // sky-4
@@ -116,26 +122,22 @@ void fragment() {
 
 	if (a > 0.0 && a < run) {
 		if (telling) {
-			// One crack down the middle of the dark, whole from the first frame: dull where the time is
-			// still to run, and bright from the eye to the rock as it goes. It is never filled.
-			float bend = (wander(a / 24.0, 23.0) - 0.5) * 3.0 + (chance(floor(a / 9.0) + 7.0) - 0.5) * 1.0;
-			float o = abs(d - bend);
-			bool run_out = a < run * k;
-			float thick = run_out ? 0.7 : 0.4;
-			if (o < thick + 1.0) {
-				c = gold_seam;
-			}
-			if (o < thick) {
-				c = run_out ? gold : vec4(gold_waiting.rgb, 0.9);
-			}
-			// A few splinters run off it, and none past where the lance will burn.
-			float slot = floor(a / 44.0);
-			float from = (slot + 0.2 + 0.6 * chance(slot + 31.0)) * 44.0;
-			float side = chance(slot + 57.0) < 0.5 ? -1.0 : 1.0;
-			float out_to = d * side;
-			float lean = abs(a - from - out_to * 1.6);
-			if (out_to > 0.0 && out_to < reach * (0.3 + 0.4 * chance(slot + 77.0)) && lean < 0.5 && run_out) {
-				c = gold;
+			// Strokes down the middle of the dark, each cut to a point the way the lance will go, and air between
+			// them. All of them stand from the first frame: dull where the time is still to run, and bright
+			// from the eye to the rock as it goes.
+			float slot = floor((a - CLEAR) / STROKE);
+			float t = ((a - CLEAR) / STROKE - slot) / (DRAWN + 0.12 * (chance(slot + 31.0) - 0.5));
+			bool whole = a > CLEAR && CLEAR + (slot + DRAWN + 0.06) * STROKE < run;
+			if (whole && t < 1.0) {
+				bool run_out = CLEAR + slot * STROKE < run * k;
+				float o = abs(d - (chance(slot + 7.0) - 0.5) * 1.5);
+				float thick = (run_out ? 1.0 : 0.7) * smoothstep(0.0, 0.2, t) * (1.0 - t) + 0.25;
+				if (o < thick + 1.0) {
+					c = gold_seam;
+				}
+				if (o < thick) {
+					c = run_out ? gold : vec4(gold_waiting.rgb, 0.9);
+				}
 			}
 		} else {
 			// The lance: a hot heart in three hard steps, its skin torn along its run.
@@ -159,24 +161,16 @@ void fragment() {
 		}
 	}
 
-	// Where it lands the rock takes the light: cracks run out from the place, and it glares.
-	if (lands > 0.5) {
+	// Where it lands the rock takes the light: cracks run out from the place, and it glares. Nothing breaks
+	// there until the lance does (pass 880, 12.305).
+	if (lands > 0.5 && !telling) {
 		vec2 p = q - dir * run;
 		float pr = length(p);
-		if (telling) {
-			// The rock has split there already, in the same gold.
-			vec4 split = vec4(0.0);
-			breaks(split, p, 6.0 + 12.0 * k, 1.0, 0.0);
-			if (split.a > 0.0) {
-				c = vec4(mix(gold_waiting.rgb, gold.rgb, step(0.5, k)), 1.0);
-			}
-		} else {
-			float strong = 0.4 + 0.6 * burn;
-			breaks(c, p, 26.0, strong, 0.0);
-			float glare = 11.0 * sqrt(max(burn, 0.0)) * (0.75 + 0.35 * wander(atan(p.y, p.x) * 3.0 + 9.0, 50.0));
-			if (pr < glare) {
-				c = vec4(pr < glare * 0.55 ? HOT : BRIGHT, 0.5 + 0.5 * strong);
-			}
+		float strong = 0.4 + 0.6 * burn;
+		breaks(c, p, 26.0, strong, 0.0);
+		float glare = 11.0 * sqrt(max(burn, 0.0)) * (0.75 + 0.35 * wander(atan(p.y, p.x) * 3.0 + 9.0, 50.0));
+		if (pr < glare) {
+			c = vec4(pr < glare * 0.55 ? HOT : BRIGHT, 0.5 + 0.5 * strong);
 		}
 	}
 

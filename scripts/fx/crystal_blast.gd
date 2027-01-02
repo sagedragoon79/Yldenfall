@@ -2,16 +2,17 @@ class_name CrystalBlast
 extends Node2D
 ## The light of a ball of stillglass that swells and bursts (design bible 12.282 and 12.284): the Heart's
 ## burst as a root lets it go (EvilHeart) and a crystal seed's (MeteorSeed). For `tell` seconds
-## a closed rim of breaking earth stands `radius` from its middle while light runs out of what
-## bursts to meet it (passes 859, 864 and 875, 12.284, 12.289 and 12.300); then the shell bursts at that edge over `fire` seconds and is gone.
+## roots of breaking earth stand out to `radius` from its middle, with air between them, while light runs
+## out of what bursts to their points (12.284, 12.300 and 12.305); then glass bursts out to that same edge over `fire`
+## seconds and is gone. Neither is ever a closed ring, which would read as a shield (pass 880).
 ##
 ## A picture only: whoever owns it does the harm. The Stillstone holds it. The origin is the
 ## middle of the ball. shaders/crystal_blast.gdshader paints it.
 
 ## Every one of them, so that what would lie over its warning can stand back (Afterimage).
 const GROUP := "crystal_blast"
-## How far its torn edge bites in from `radius` at most (the shader's BITE).
-const BITE_MOST := 2.5
+## How far inside `radius` the body of what bursts has to stay, so the points round it are seen.
+const POINTS_SHOW := 2.5
 const SHADER := preload("res://shaders/crystal_blast.gdshader")
 ## Its light is stepped like the core's own.
 const STEP_FPS := 20.0

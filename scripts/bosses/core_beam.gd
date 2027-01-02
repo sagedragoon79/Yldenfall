@@ -2,8 +2,8 @@ class_name CoreBeam
 extends Node2D
 ## A beam the Everbloom's core fires down the Veins at you (the Everbloom, phase 2,
 ## design bible 8.9). The air it will strike goes dark for `tell` seconds (never under
-## Enemy.MIN_TELEGRAPH), closing on the line (`edge`), with one crack of the tell's gold down it
-## that brightens from the eye to the rock. Then a lance of light burns along it for FIRE seconds. Unparryable: get out of the line. The
+## Enemy.MIN_TELEGRAPH), closing on the line (`edge`), with a file of gold strokes down it
+## that brightens from the eye to the rock (12.305). Then a lance of light burns along it for FIRE seconds. Unparryable: get out of the line. The
 ## Stillstone holds it, line and all. The origin is where it is fired from.
 ##
 ## It ends on the first rock behind the hero it was aimed at (`run`, pass 852, design bible

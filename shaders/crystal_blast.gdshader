@@ -2,31 +2,26 @@ shader_type canvas_item;
 render_mode unshaded;
 // A ball of stillglass about to burst, and bursting (CrystalBlast, design bible 12.282), painted in
 // whole art pixels on the world's own grid. Nothing is painted past `radius`: what is lit is what
-// hurts. The warning is breaking earth lit by the tell's gold (TellMark; pass 875, 12.300), and only the
-// burst is glass, in the tones of the core's lens (pass 867, 12.292).
+// hurts. The warning is roots of breaking earth lit by the tell's gold (TellMark), standing apart with air
+// between them, and only the burst is glass, in the tones of the core's lens (12.292). Neither is ever a
+// closed ring: that is what protects (pass 880, 12.305).
 
 const float ART = 0.5;
-// How thick its edge is as a tell begins, and how much it thickens as it nears.
-const float RIM = 1.0;
-const float RIM_GROWS = 0.5;
-// The last of the tell, when the light has all but arrived and the shell goes hot.
+// The last of the tell, when the light has all but arrived and the roots go hot.
 const float LAST = 0.8;
-// How dark it is inside.
-const float SHADE = 0.45;
-// Its edge is what is breaking: thorns of earth and root stand out to it, no two alike, and their points make it
-// (pass 875, 12.300). One to this many px of reach and never under THORNS_LEAST; the shortest starts this far
-// out from the middle, as a share of the reach, and the longest at THORN_LONG.
-const float THORNS = 0.55;
-const float THORNS_LEAST = 17.0;
-const float THORN_SHORT = 0.78;
-const float THORN_LONG = 0.5;
-// Between two points the edge is torn: it bites in by up to this much, less than the eye can tell from the blow's
-// own, over a crust of earth up to CRUST thick, in steps about this long.
-const float BITE = 2.5;
-const float CRUST = 3.0;
-const float TORN = 3.0;
-// Dust is driven out through it, in this many streams (pass 874, 12.299).
+// How dark it is inside, out to the edge of what hurts.
+const float SHADE = 0.5;
+// Roots of earth stand out to its edge, no two alike, and their points say where it is (pass 875, 12.300).
+// One to this many px of reach and never under THORNS_LEAST; the shortest starts this far out from the
+// middle, as a share of the reach, and the longest at THORN_LONG.
+const float THORNS = 0.33;
+const float THORNS_LEAST = 9.0;
+const float THORN_SHORT = 0.62;
+const float THORN_LONG = 0.4;
+// Dust is driven out between them, in this many streams (pass 874, 12.299).
 const float DUST = 30.0;
+// How far the burst's glass fills between its points, as a share of the reach, as it goes off.
+const float FILLED = 0.8;
 const vec3 EARTH_DARK = vec3(0.12, 0.07, 0.1);
 const vec3 EARTH = vec3(0.25, 0.15, 0.15);
 const vec3 EARTH_LIT = vec3(0.4, 0.25, 0.17);
@@ -81,7 +76,7 @@ float point(float i, float n) {
 
 // Thorn `i` of `n` at a point `r` out and `angle` round: how far inside its side that is (px), and how far across
 // it, from -1 to 1. It leans as it comes out, and its point stands on the edge of what it harms.
-vec2 thorn(float i, float n, float r, float angle) {
+vec2 thorn(float i, float n, float r, float angle, float stout) {
 	float id = mod(i, n);
 	float root = radius * (chance(id + 21.0) > 0.45 ? THORN_LONG : THORN_SHORT) * mix(0.9, 1.08, chance(id + 47.0));
 	float t = (r - root) / (radius - root);
@@ -91,8 +86,8 @@ vec2 thorn(float i, float n, float r, float angle) {
 	float lean = (chance(id + 63.0) - 0.5) * 0.7 * (1.0 - t) * (1.0 - t);
 	float off = (angle - point(i, n) - lean) * r;
 	// Thick at a third of its length and torn at its root, then drawn out to its point.
-	float wide = TAU / n * radius * mix(0.22, 0.62, chance(id + 5.0));
-	float half_wide = wide * pow(1.0 - t, 1.15) * smoothstep(-0.05, 0.3, t) + 0.6;
+	float wide = TAU / n * radius * mix(0.2, 0.38, chance(id + 5.0)) * mix(1.0, 1.8, stout);
+	float half_wide = wide * pow(1.0 - t, mix(1.15, 1.2, stout)) * smoothstep(-0.05, 0.3, t) + 0.6;
 	return vec2(half_wide - abs(off), off / half_wide);
 }
 
@@ -110,98 +105,82 @@ void fragment() {
 	float dither = mod(cell.x + cell.y, 2.0) < 1.0 ? 0.5 : 0.0;
 	vec4 c = vec4(0.0);
 	if (r < radius && q.y < ground) {
-		// As many teeth as stand about five px apart.
-		float n = floor(radius * 1.15);
-		float tooth = turn * n;
-		float id = mod(floor(tooth), n);
-		float across = abs(fract(tooth) - 0.5) * 2.0;
+		// Which root this is nearest. The burst's glass takes the same places, so it goes where they pointed.
+		float n_thorns = max(THORNS_LEAST, floor(radius * THORNS));
+		float angle = turn * TAU;
+		float i = floor(turn * n_thorns);
+		if (angle < point(i, n_thorns)) {
+			i -= 1.0;
+		}
+		// The roots are stouter, since the body they stand behind hides all but their ends.
+		float stout = burn < 0.0 ? 1.0 : 0.0;
+		vec2 best = vec2(-9.0, 0.0);
+		float i_best = i;
+		for (float near = -1.0; near < 3.0; near += 1.0) {
+			vec2 other = thorn(i + near, n_thorns, r, angle, stout);
+			if (other.x > best.x) {
+				best = other;
+				i_best = i + near;
+			}
+		}
 		if (burn < 0.0) {
-			// Which thorn this is nearest.
-			float n_thorns = max(THORNS_LEAST, floor(radius * THORNS));
-			float angle = turn * TAU;
-			float i = floor(turn * n_thorns);
-			if (angle < point(i, n_thorns)) {
-				i -= 1.0;
-			}
-			// How far it will reach, closed from the first frame to the last, along the ground too, on a dark
-			// seam so nothing behind swallows it.
-			float steps = floor(radius * TAU / TORN);
-			float edge = min(radius - BITE * around(turn, steps, 3.0) - r, ground - q.y);
-			float crust = CRUST * around(turn, floor(steps * 0.6), 77.0);
-			float rim = RIM + RIM_GROWS * k;
-			bool last = k >= LAST;
-			// The thorns. All of them stand from the first frame, and light runs out along them from what bursts
-			// to their points: it arrives as it goes off.
+			// All of them stand at their full reach from the first frame to the last, and light runs out along
+			// them from what bursts to their points: it arrives as it goes off.
 			float front = mix(body, radius, k);
-			vec2 best = vec2(-9.0, 0.0);
-			for (float near = -1.0; near < 3.0; near += 1.0) {
-				vec2 other = thorn(i + near, n_thorns, r, angle);
-				if (other.x > best.x) {
-					best = other;
-				}
-			}
-			// The bright gold climbs the edge from the ground to its crown, and is there as it goes off.
-			float foot_at = min(ground, radius);
-			bool gone = (foot_at - q.y) / (foot_at + radius) <= k;
+			bool last = k >= LAST;
 			vec3 hot = last ? GOLD_HOT : GOLD;
-			if (edge > 0.0) {
-				// Inside it is a low dark, and no light: what is filled and bright is what hurts.
-				lay(c, SEAM.rgb, SHADE);
-				// The dust it drives ahead of it, thrown from the body to the edge.
-				float stream = turn * DUST;
-				float grain = mod(floor(stream), DUST);
-				float out_at = mix(body, radius, fract(chance(grain + 70.0) + k * 1.5));
-				if (abs(r - out_at) < 0.75 && abs(fract(stream) - 0.5) * r * TAU / DUST < 0.75) {
-					lay(c, WAITING, 0.9);
-				}
-				if (edge < rim + crust) {
-					c = vec4(mix(EARTH_DARK, EARTH, 0.5), 1.0);
-				}
-				if (best.x > -1.0) {
-					c = vec4(EARTH_DARK, 1.0);
-				}
-				if (best.x > 0.0) {
-					c = vec4(best.y < -0.1 ? EARTH_LIT : EARTH, 1.0);
-				}
-				// The light that runs out along its side, and lies on its point.
-				if (best.x > 0.0 && best.x < 0.8 && best.y < 0.0 && r < front) {
-					c = vec4(hot, 1.0);
-				}
-				if (best.x > 0.0 && best.y < 0.4 && radius - r < 5.0 + 3.0 * k) {
-					c = vec4(gone ? hot : WAITING, 1.0);
-				}
-				if (edge < rim + 1.0) {
-					lay(c, SEAM.rgb, SEAM.a);
-				}
-				if (edge < (best.x > 0.0 ? rim : min(rim, 1.0))) {
-					c = vec4(gone ? hot : WAITING, 1.0);
-				}
+			// The points light one after another, from the ground to the crown, and the last as it goes off.
+			float foot_at = min(ground, radius);
+			bool gone = (foot_at + sin(point(i_best, n_thorns)) * radius) / (foot_at + radius) <= k;
+			// Inside it is a low dark, and no light: what is filled and bright is what hurts.
+			lay(c, SEAM.rgb, SHADE);
+			// The dust it drives ahead of it, thrown from the body to the edge.
+			float stream = turn * DUST;
+			float grain = mod(floor(stream), DUST);
+			float out_at = mix(body, radius, fract(chance(grain + 70.0) + k * 1.5));
+			if (abs(r - out_at) < 0.75 && abs(fract(stream) - 0.5) * r * TAU / DUST < 0.75) {
+				lay(c, WAITING, 0.9);
+			}
+			if (best.x > -1.0) {
+				c = vec4(EARTH_DARK, 1.0);
+			}
+			if (best.x > 0.0) {
+				c = vec4(best.y < -0.1 ? EARTH_LIT : EARTH, 1.0);
+			}
+			// The light that runs out along its side, and lies on its point.
+			if (best.x > 0.0 && best.x < 1.0 && best.y < 0.0) {
+				c = vec4(r < front ? hot : WAITING, 1.0);
+			}
+			if (best.x > 0.0 && radius - r < 5.0 + 3.0 * k) {
+				c = vec4(gone ? hot : WAITING, 1.0);
 			}
 		} else {
-			// The burst: the full shell goes hard and tears open from the inside. It stands at the
-			// edge from its first frame, the one that harms and that a hit holds, and it is hollow,
-			// so what burst is seen through it.
+			// The burst: glass driven out of the middle to where every root pointed, hot at the points from its
+			// first frame, the one that harms and that a hit holds. What is between them is filled and torn.
 			float front = radius;
-			float torn = around(turn, 23.0, 5.0);
-			float deep = radius * 0.3 * (0.25 + 0.65 * torn) * (0.35 + 0.65 * burn);
-			float back = front - r;
-			if (back > 0.0) {
-				if (back < deep * 2.0) {
-					lay(c, NIGHT, 0.55 * burn);
-				}
-				if (back < deep) {
-					lay(c, MID, 0.35 + 0.6 * burn);
-				}
-				if (back < deep * 0.55) {
-					c = vec4(BRIGHT, 0.4 + 0.6 * burn);
-				}
-				if (back < deep * 0.22 && burn > 0.3) {
-					c = vec4(HOT, 1.0);
+			float torn = around(turn, n_thorns * 2.0, 5.0);
+			float full = front * FILLED * (0.72 + 0.28 * torn);
+			// It empties from the middle out, so what burst is seen through it.
+			float hollow = front * mix(0.78, 0.5, burn);
+			if (r < full && r > hollow) {
+				lay(c, r > full - 2.0 ? PALE : MID, (r > full - 2.0 ? 0.4 : 0.1) + 0.4 * burn);
+			}
+			if (best.x > -1.0 && r > hollow) {
+				c = vec4(NIGHT, 0.4 + 0.5 * burn);
+			}
+			if (best.x > 0.0 && r > hollow) {
+				c = vec4(best.y < 0.1 ? BRIGHT : PALE, 0.45 + 0.55 * burn);
+				if (best.y < -0.1 && r > front * 0.6 && burn > 0.3 || front - r < 7.0) {
+					c = vec4(HOT, 0.45 + 0.55 * burn);
 				}
 			}
-			// Its splinters thrown out with it, long and thin.
+			// Its splinters thrown out between them, long and thin.
+			float n = floor(radius * 1.15);
+			float tooth = turn * n;
+			float id = mod(floor(tooth), n);
+			float across = abs(fract(tooth) - 0.5) * 2.0;
 			float fly = front * (0.35 + 0.65 * chance(id + 33.0));
-			if (chance(id + 90.0) > 0.6 && r < fly && r > fly - radius * 0.3 * burn && r > radius * 0.3 && across < 0.55) {
+			if (chance(id + 90.0) > 0.6 && r < fly && r > fly - radius * 0.3 * burn && r > radius * 0.3 && across < 0.55 * min(1.0, (fly - r) / 7.0)) {
 				lay(c, r > fly - 4.0 ? HOT : PALE, 0.35 + 0.65 * burn);
 			}
 		}
