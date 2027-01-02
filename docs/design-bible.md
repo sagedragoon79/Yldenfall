@@ -5598,7 +5598,7 @@ The pass 851 grade named the core's beam tell the weakest frame, for "thin vecto
 - **The tell stays dim and blue away from the eye**, and the hero shows through it. Its first version had a pale, solid middle, and the pass 852 grade took it for the attack.
 - **Nothing in it flickers.** It counts down by closing and brightening.
 
-The Heart fires the same beam. Tell times, damage and widths are unchanged.
+The Heart fires the same beam. Tell times, damage and widths are unchanged. Since pass 878 the air it will burn goes dark first, and the lance breaks on the hero it strikes (12.303).
 
 The rule: an attack made of light starts at the thing that casts it, ends on the thing it hits, and is brightest when it can hurt.
 
@@ -6037,7 +6037,7 @@ Judged by eye at 1x and 2x, shut, waking, at rest, aiming and firing (`shots/pas
 Sean's note on the core's base (January 1, 2027) let the Heart and the Tree's root follow from the eye. Every grade since pass 871 had called the Heart's wheel the weakest frame, one that "belongs to another game". It was a flat ball with nine spikes, and the roots on it were brown tubes that made its rim.
 
 - **It is the same creature.** The core starves and waits at the heart (8.9), so the Heart wears the core's own lids and ball (`EvilCore`), 90 world px across its frill. Its vessels are torn off to points, no two at one length, because nothing feeds it now (`tools/art/heart_eye.py`).
-- **The eye is its tell** (12.301). It narrows for a beam and for the gather of a wave. A root squeezes it half shut, so the burst is told by the change: from the tell's first frame the eye is forced wide. No blink and no flinch comes between.
+- **The eye is its tell** (12.301). It narrows for a beam and for the gather of a wave. A root squeezes it half shut, so the burst is told by the change: from the tell's first frame the eye is forced open (wide until pass 878, 12.303). No blink and no flinch comes between.
 - **Its light is what is left of its health.** It gutters as the Heart is cut, and runs in to the eye before a blow. The cracks of cyan line went with the ball.
 - **The Tree's root is painted bark.** One tall root slides up out of a green split in the floor, by as much as it reaches, pixel for pixel. Once the Heart is down, others spring up over it. They stay on the floor: none winds over it in the air, and it leaves them behind as it tears free.
 - **Nothing covers what has to be read.** No root crosses the crystal, the one thing to cut. Held, its vessels are drawn in and the whole of it stands inside the burst's ring, so the ring is whole (`CLEAR`).
@@ -6050,6 +6050,22 @@ The rule: a second form of a guardian is the first one changed by what was done 
 - **Waiting for Sean.** A larger body with a face, a maw of bark fangs under the eye (`shots/everbloom-heart-base-for-approval.png`). Nothing is animated from it until he approves it.
 
 Judged by eye at 1x and 2x: gathering, aiming, lashed, dragged, held and about to burst (`shots/pass-877-the-heart.png`, before on the left). `tests/test_everbloom_heart_art.gd`, and `test_the_shipped_heart_is_fresh` in `tools/art/test_tilegen.py`.
+
+### 12.303 A warning darkens what lies behind it (pass 878)
+
+The pass 877 grade's first two defects were both pale blue on pale blue. Flung fully round for its burst, the Heart's eye read as "a blue orb", and the hero's pale outline broke up against it. The core's beam was "thin" and "the background's own blue".
+
+- **The eye is forced open for the burst, not wide.** Between almond lids it is an eye. It is still a change from the squeeze of the root. Wide is kept for a beam as it burns.
+- **Its crystal goes dark until the burst.** The light has gone out to the shell, and only the cracks are lit (`EvilCore.Ball.BRINK`, the fifth ball of `core_eye.py`). The shell's gold is the brightest thing in the frame, and the hero who is cutting stands out against the dark. The light is back in it as the shell goes off.
+- **The air a beam will burn goes dark first** (`CoreBeam._shade`), between the tell's own threads and never past them, behind the hero and every foe. The tell stays as dim as 12.277 asks, and is read by what is behind it.
+- **The lance has a dark edge**, as wide as what burns.
+- **The lance breaks on the hero it strikes** (`CoreBeam.struck`): a jagged crown of light where it met him, and nowhere else. One that misses shows nothing.
+
+The rule: when a warning can't be brighter, make what is behind it darker.
+
+No damage, reach, tell time, width or hitbox changed. PixelLab: none spent.
+
+Judged by eye at 1x and 2x, through the tell, the burst, the beam's tell and the lance (`shots/pass-878-dark-behind.png`, before on the left). `tests/test_everbloom_heart_art.gd` and `tests/test_everbloom_core_art.gd`.
 
 
 ## 13. Asset Production Plan

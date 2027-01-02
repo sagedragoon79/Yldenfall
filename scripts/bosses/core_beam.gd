@@ -42,6 +42,9 @@ const RUN_STEP := 2.0
 const PAINTED := 60.0
 ## Its light is stepped like the core's own.
 const STEP_FPS := 20.0
+## The air the tell will burn goes dark first, behind the hero and every foe, so its light is read against
+## that and not against the room's own blue (pass 878, bible 12.303).
+const SHADE_Z := -1
 
 ## Unit direction it fires along.
 var direction := Vector2.DOWN
@@ -57,20 +60,32 @@ var _t := 0.0
 var _hit := false
 var _measured := false
 var _light: Node2D
+var _shade: Node2D
+## How far along the line it struck the hero, or -1: the light breaks on him there.
+var struck := -1.0
 
 
 func _ready() -> void:
 	z_index = 3
 	add_to_group("enemy_projectile")
 	add_to_group(Player.MAGIC)
-	var mat := ShaderMaterial.new()
-	mat.shader = SHADER
-	_light = Node2D.new()
-	_light.name = "Light"
-	_light.material = mat
-	_light.show_behind_parent = true
-	_light.draw.connect(_draw_light)
-	add_child(_light)
+	_light = _painted("Light", false)
+	_shade = _painted("Shade", true)
+	_shade.z_as_relative = false
+	_shade.z_index = SHADE_Z
+
+
+## A strip along the line that the shader paints: the light, or the dark under its tell.
+func _painted(called: String, dark: bool) -> Node2D:
+	var n := Node2D.new()
+	n.name = called
+	n.material = ShaderMaterial.new()
+	(n.material as ShaderMaterial).shader = SHADER
+	(n.material as ShaderMaterial).set_shader_parameter("dark", 1.0 if dark else 0.0)
+	n.show_behind_parent = true
+	n.draw.connect(_draw_strip.bind(n))
+	add_child(n)
+	return n
 
 
 func firing() -> bool:
@@ -195,9 +210,14 @@ func _physics_process(delta: float) -> void:
 	if firing() and not _hit:
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl != null and not pl.dead and distance_to(pl.body_rect().get_center()) <= REACH:
-			_hit = pl.receive_attack(DAMAGE, self, false) != ""
+			var met := pl.receive_attack(DAMAGE, self, false)
+			_hit = met != ""
+			# A hero who dashes through it is not struck, and it doesn't break on him.
+			if _hit and met != "ignored":
+				struck = clampf((pl.body_rect().get_center() - global_position).dot(direction), 0.0, run)
 	queue_redraw()
 	_light.queue_redraw()
+	_shade.queue_redraw()
 
 
 ## The mark on the ground: a line of the core's own light from the tell's first frame, exactly
@@ -218,10 +238,11 @@ func burn() -> float:
 
 
 ## Tells the shader what burns, and when.
-func _tell_light() -> void:
-	var mat := _light.material as ShaderMaterial
+func _tell_light(on: Node2D = _light) -> void:
+	var mat := on.material as ShaderMaterial
 	mat.set_shader_parameter("dir", direction)
 	mat.set_shader_parameter("run", run)
+	mat.set_shader_parameter("struck", struck)
 	mat.set_shader_parameter("lands", 1.0 if lands else 0.0)
 	mat.set_shader_parameter("edge", edge(_t))
 	mat.set_shader_parameter("k", tell_fraction())
@@ -232,14 +253,14 @@ func _tell_light() -> void:
 
 
 ## One strip along the line, painted by the shader.
-func _draw_light() -> void:
+func _draw_strip(on: Node2D) -> void:
 	if not _measured:
 		return
-	_tell_light()
+	_tell_light(on)
 	var side := direction.orthogonal() * PAINTED
 	var from := -direction * PAINTED
 	var to := direction * (run + PAINTED)
-	_light.draw_colored_polygon(PackedVector2Array([from + side, to + side, to - side, from - side]), Color.WHITE)
+	on.draw_colored_polygon(PackedVector2Array([from + side, to + side, to - side, from - side]), Color.WHITE)
 
 
 func _draw() -> void:

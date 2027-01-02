@@ -23,6 +23,12 @@ uniform float half_width = 6.0;
 uniform float reach = 12.0;
 // The beam's own clock, stepped, so the Stillstone holds its light.
 uniform float clock = 0.0;
+// How far along it struck the hero, or under 0: it breaks on him there (pass 878, 12.303).
+uniform float struck = -1.0;
+// 1 for the strip behind the hero that only darkens the air about to burn (pass 878, 12.303).
+uniform float dark = 0.0;
+// The night it darkens to, and how much at most.
+const vec4 SHADE = vec4(0.071, 0.059, 0.098, 0.72);
 
 const vec3 NIGHT = vec3(0.169, 0.322, 0.471);   // sky-2
 const vec3 MID = vec3(0.318, 0.647, 0.804);    // sky-4
@@ -56,6 +62,20 @@ void lay(inout vec4 to, vec3 c, float a) {
 	}
 }
 
+// Light breaking on what it meets at `p` from there: rays out to `grown`, each of its own length.
+void breaks(inout vec4 c, vec2 p, float grown, float strong, float salt) {
+	float pr = length(p);
+	float ang = atan(p.y, p.x) / TAU + 0.5;
+	ang += (wander(pr / 4.0, 3.0 + salt) - 0.5) * 0.09;
+	float ray = ang * 9.0;
+	float id = mod(floor(ray), 9.0);
+	float arc = abs(fract(ray) - 0.5) / 9.0 * TAU * pr;
+	float tall = grown * (0.45 + 0.55 * chance(id + 40.0 + salt));
+	if (pr < tall && arc < 0.45 + 0.8 * (1.0 - pr / tall)) {
+		lay(c, pr < tall * 0.5 ? BRIGHT : MID, (0.4 + 0.6 * strong) * (pr < tall * 0.75 ? 1.0 : 0.6));
+	}
+}
+
 void fragment() {
 	vec2 cell = floor(at / ART);
 	vec2 q = (cell + 0.5) * ART - eye;
@@ -68,6 +88,17 @@ void fragment() {
 	bool telling = burn < 0.0;
 	vec4 c = vec4(0.0);
 
+	if (dark > 0.5) {
+		// Full dark down the middle and stepped out to the threads, from a little way out of the eye to the rock.
+		if (a > 0.0 && a < run) {
+			float wide = telling ? edge : reach;
+			float deep = telling ? 0.6 + 0.4 * k : 1.0;
+			float inner = floor(clamp((1.0 - off / wide) * 4.0, 0.0, 1.0) * 3.0 + (check ? 0.5 : 0.0)) / 3.0;
+			float out_of_eye = floor(clamp((a - 16.0) / 24.0, 0.0, 1.0) * 4.0) / 4.0;
+			c = vec4(SHADE.rgb, SHADE.a * deep * min(inner, 1.0) * out_of_eye);
+		}
+		COLOR = c;
+	} else {
 	// The light the eye throws round itself, on the flesh beside it.
 	float halo = telling ? 14.0 + 34.0 * k : 58.0 * sqrt(max(burn, 0.0));
 	if (r < halo) {
@@ -118,7 +149,7 @@ void fragment() {
 			float skin = reach * left * (0.72 + 0.28 * torn) + throat;
 			float strong = burn > 0.25 ? 1.0 : 0.7;
 			if (off < skin) {
-				lay(c, NIGHT, 0.55 * strong);
+				lay(c, NIGHT, 0.9 * strong);
 			}
 			if (off < (half_width + 1.5) * left + throat) {
 				lay(c, MID, 0.85 * strong);
@@ -138,21 +169,23 @@ void fragment() {
 		float pr = length(p);
 		float strong = telling ? k : 0.4 + 0.6 * burn;
 		float grown = telling ? 5.0 + 13.0 * k : 26.0;
-		if (pr < grown) {
-			float ang = atan(p.y, p.x) / TAU + 0.5;
-			ang += (wander(pr / 4.0, 3.0) - 0.5) * 0.09;
-			float ray = ang * 9.0;
-			float id = mod(floor(ray), 9.0);
-			float arc = abs(fract(ray) - 0.5) / 9.0 * TAU * pr;
-			float tall = grown * (0.45 + 0.55 * chance(id + 40.0));
-			if (pr < tall && arc < 0.45 + 0.8 * (1.0 - pr / tall)) {
-				lay(c, pr < tall * 0.5 ? BRIGHT : MID, (0.4 + 0.6 * strong) * (pr < tall * 0.75 ? 1.0 : 0.6));
-			}
-		}
+		breaks(c, p, grown, strong, 0.0);
 		float glare = telling ? 1.5 + 2.5 * k : 11.0 * sqrt(max(burn, 0.0)) * (0.75 + 0.35 * wander(atan(p.y, p.x) * 3.0 + 9.0, 50.0));
 		if (pr < glare) {
 			c = vec4(pr < glare * 0.55 ? HOT : BRIGHT, 0.5 + 0.5 * strong);
 		}
 	}
+
+	// Where it struck the hero it breaks on him: a jagged crown of light, wider than the lance.
+	if (struck >= 0.0 && !telling) {
+		vec2 p = q - dir * struck;
+		breaks(c, p, 30.0 * sqrt(burn), burn, 17.0);
+		float pr = length(p);
+		float crown = 15.0 * sqrt(burn) * (0.6 + 0.5 * wander(atan(p.y, p.x) * 4.0 + 13.0, 71.0));
+		if (pr < crown) {
+			c = vec4(pr < crown * 0.75 ? HOT : MID, 1.0);
+		}
+	}
 	COLOR = c;
+	}
 }
