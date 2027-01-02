@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "7ee89099-9c51-4a82-9e58-39592572c0d6",
+ "status": "completed",
+ "created_at": "2027-01-02T06:10:35.245736+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Removing background",
+  "height": 232,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Close the eye completely. The heavy wrinkled purple upper eyelid comes all the way down and meets the lower eyelid in one dark curved seam. No crystal shows at all: only folded purple eyelids where the cyan eye was. Everything else stays exactly as it is, pixel for pixel: the ruffled petals round it, the thorn claws under it, the vines at the sides, the size, the place and the colors. Crisp clean pixel art, dark one-pixel outline, light from the upper left. No text.",
+  "status": "completed",
+  "asset_id": "9965b80a-6712-567d-bc71-0b2de67222e9",
+  "image_id": "9965b80a-6712-567d-bc71-0b2de67222e9",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/9965b80a-6712-567d-bc71-0b2de67222e9/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270102%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T061100Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=7fe06f3cc13b13ed3ff1b1e05734fef4623b96beddee9a004b7f307645adcb98",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "f1bc417f-17c1-4f4d-a3b0-5ff9886b2873",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "9965b80a-6712-567d-bc71-0b2de67222e9",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-02T06:10:35.278671+00:00"
+ }
+}

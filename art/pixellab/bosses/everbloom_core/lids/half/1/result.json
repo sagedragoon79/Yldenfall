@@ -1,0 +1,40 @@
+{
+ "usage": {
+  "type": "generations",
+  "generations": 9.0
+ },
+ "id": "48723ba3-5c13-4902-bbd8-cd99615f9d36",
+ "status": "completed",
+ "created_at": "2027-01-02T06:10:35.271428+00:00",
+ "last_response": {
+  "seed": 1,
+  "type": "message_done",
+  "model": "edit_image_pro_flash",
+  "width": 256,
+  "action": "Removing background",
+  "height": 232,
+  "images": [
+   "00.png"
+  ],
+  "prompt": "Lower the heavy wrinkled purple eyelids so the eye is half shut, a narrow angry slit. The upper lid comes down over the top of the cyan crystal and the lower lid comes up a little. Only a narrow almond of cyan crystal shows between them. Everything else stays exactly as it is, pixel for pixel: the ruffled petals round it, the thorn claws under it, the vines at the sides, the size, the place and the colors. Crisp clean pixel art, dark one-pixel outline, light from the upper left. No text.",
+  "status": "completed",
+  "asset_id": "6bac9252-90d2-5ab2-8725-84eef09c67fb",
+  "image_id": "6bac9252-90d2-5ab2-8725-84eef09c67fb",
+  "job_kind": "creator-image",
+  "progress": 1.0,
+  "image_url": "https://s3.eu-central-003.backblazeb2.com/pixellab-generations/production/creator/ba149b34-c2af-4153-a797-fffbb7d80131/6bac9252-90d2-5ab2-8725-84eef09c67fb/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=0037e6521c1d7c20000000001%2F20270102%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T061106Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=96520275a9691dfccc2ccde458400d050f0de58fce1d8ea3c8ac541ad03fa160",
+  "billing_usage": {
+   "usd": 0.0,
+   "type": "generations",
+   "generations": 9
+  },
+  "generation_id": "fbd02936-0bac-4537-b616-3e200c1d3307",
+  "billing_charged": true,
+  "original_images": [
+   "01.png"
+  ],
+  "source_image_id": "6bac9252-90d2-5ab2-8725-84eef09c67fb",
+  "creator_image_saved": true,
+  "generation_started_at": "2027-01-02T06:10:35.310015+00:00"
+ }
+}
