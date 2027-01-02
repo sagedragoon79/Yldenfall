@@ -49,7 +49,7 @@ const AT := Vector2(-80, -47)
 const PUPIL_AT := Vector2(80, 57)
 ## The lids' pictures, and the ball's.
 enum Lid { SHUT, HALF, OPEN, WIDE, SLACK }
-enum Ball { REST, THREAD, FULL, DEAD }
+enum Ball { REST, THREAD, FULL, DEAD, BRINK }
 const FRILL_FRAMES := 8
 const RINGS := 4
 ## How far the ball turns to look at you (world px). Flung wide it has less lid to hide its edge.

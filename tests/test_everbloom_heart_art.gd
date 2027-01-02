@@ -59,6 +59,7 @@ func test_the_heart_is_torn_loose_and_looks_from_its_eye() -> void:
 func test_the_roots_leave_the_crystal_and_the_bursts_edge_clear() -> void:
 	var h := _heart("bound")
 	h.global_position.y = h.floor_y() - EvilHeart.SIZE.y * 0.5
+	h.phase = 3
 	h.state_time = EvilHeart.HOLD - EvilHeart.BURST_TELL
 	check_near(h.art_at().y + EvilHeart.GRIP_FLOOR, h.floor_y() - h.global_position.y, 0.51, "held, the painted floor is the floor")
 	var last := 0
@@ -73,6 +74,7 @@ func test_the_roots_leave_the_crystal_and_the_bursts_edge_clear() -> void:
 	var grip := _shown(EvilHeart.GRIP_ART, EvilHeart.GROWN - 1, 3)
 	var body := _shown(EvilHeart.BODY_ART, EvilCore.FRILL_FRAMES, 4)
 	var wide := _shown(EvilCore.LIDS_ART, EvilCore.Lid.WIDE, 5)
+	check(h.lids(h.aim()) == EvilCore.Lid.OPEN, "which shows all it will of it as it is about to burst")
 	var crystal := 0
 	var over := 0
 	var out := 0
@@ -90,7 +92,7 @@ func test_the_roots_leave_the_crystal_and_the_bursts_edge_clear() -> void:
 	check(out < 40, "and the ring of the burst stands outside all of it (%d px over it)" % out)
 
 
-## The eye is a tell here too: narrow for a beam and a wave, forced wide for the burst, and no blink or
+## The eye is a tell here too: narrow for a beam and a wave, forced open for the burst, and no blink or
 ## flinch comes between.
 func test_the_hearts_eye_tells_its_blows() -> void:
 	var h := _heart("gather")
@@ -105,8 +107,8 @@ func test_the_hearts_eye_tells_its_blows() -> void:
 		h.state_time = EvilHeart.HOLD - EvilHeart.BURST_TELL + 0.01
 		var bursts := h.lids(h.aim())
 		h.phase = 1
-		if gathers != EvilCore.Lid.HALF or bursts != EvilCore.Lid.WIDE:
-			check(false, "narrow as the wave gathers and wide as it bursts, step %d (%d, %d)" % [step, gathers, bursts])
+		if gathers != EvilCore.Lid.HALF or bursts != EvilCore.Lid.OPEN:
+			check(false, "narrow as the wave gathers and open as it bursts, step %d (%d, %d)" % [step, gathers, bursts])
 			return
 	h._flinch = 0.0
 	h.state_time = 1.0
@@ -124,6 +126,36 @@ func test_the_hearts_eye_tells_its_blows() -> void:
 	check(h.lids(h.aim()) == EvilCore.Lid.HALF, "it narrows on a beam's line")
 	b._t = 0.65
 	check(h.lids(h.aim()) == EvilCore.Lid.WIDE, "and is flung wide as it burns")
+
+
+## Its light goes out to the shell before the burst (pass 878, 12.303): the crystal is dark, so the pale edge
+## of the hero who is cutting it is read against it, and its cracks are still lit, so it is no dead eye.
+func test_the_crystal_goes_dark_before_the_burst() -> void:
+	var h := _heart("bound")
+	h.phase = 3
+	h.state_time = EvilHeart.HOLD - EvilHeart.BURST_TELL - 0.02
+	check(h.ball(h.lids(h.aim()), h.aim()) == EvilCore.Ball.REST, "held, it is lit")
+	h.state_time += 0.03
+	check(h.ball(h.lids(h.aim()), h.aim()) == EvilCore.Ball.BRINK, "and dark from the tell's first frame")
+	h.state = "rise"
+	h.state_time = 0.0
+	check(h.ball(h.lids(h.aim()), h.aim()) == EvilCore.Ball.REST, "the light is back as the shell goes off")
+	var of := Vector2i(EvilCore.BALL, EvilCore.BALL)
+	var img := EvilCore.BALL_ART.get_image()
+	var lit := img.get_region(Rect2i(EvilCore.cell(EvilCore.Ball.REST, 4, of)))
+	var dark := img.get_region(Rect2i(EvilCore.cell(EvilCore.Ball.BRINK, 4, of)))
+	var was := 0.0
+	var now := 0.0
+	var cracks := 0
+	var n := 0
+	for y in range(30, 106):
+		for x in range(30, 106):
+			n += 1
+			was += FoeLight.luma(lit.get_pixel(x, y))
+			now += FoeLight.luma(dark.get_pixel(x, y))
+			cracks += int(FoeLight.luma(dark.get_pixel(x, y)) > 0.6)
+	check(now < was * 0.65, "far darker than at rest (%.2f against %.2f)" % [now / n, was / n])
+	check(cracks > n * 0.02 and cracks < n * 0.3, "with its cracks alight (%d of %d px)" % [cracks, n])
 
 
 ## The roots stay on the floor: they spring up once it is down, and it leaves them there.

@@ -8,7 +8,8 @@ two canvas pixels to a world pixel, into assets/bosses/everbloom_core/:
   body.png   the frill, the claws and the vessels, 8 frames, no light in them and nothing inside the lids
   light.png  the light in the vessels alone, in RINGS pictures: the farthest from the eye first
   lids.png   the lids shut, half shut, open, flung wide and slack, each with a hole where the ball shows
-  ball.png   the crystal ball with its pupil at rest, drawn to a thread, and wide, then starved of light
+  ball.png   the crystal ball with its pupil at rest, drawn to a thread, and wide, then starved of light,
+             then on the brink: the crystal gone dark and only its cracks alight (the Heart's burst, bible 12.303)
 
 Usage: python3 tools/art/core_eye.py [--sheet OUT.png]
 """
@@ -35,6 +36,7 @@ RINGS = 4
 RING_AT = (105, 98, 91)          # how far from the eye each ring of the vessels' light ends
 BALL = 136
 PUPILS = (1.0, 0.3, 1.7)         # the pupil's width in each ball, against the painted one
+BRINK = (0, 0, 1, 1, 2, 2, 5, 6)   # the sky tone each of the crystal's tones falls to on the brink: cracks stay lit
 BODY = ("night", "crystal")
 BARK = ("umber", "ash")
 DEEP = (18, 15, 25)              # night-0: the socket, where the ball has turned away
@@ -210,7 +212,10 @@ def ball():
     night = ramps(("night",))
     for lo, tone in ((40, 1), (110, 2), (165, 3)):
         dead[level > lo, :3] = night[tone]
-    return out + [dead]
+    brink = out[0].copy()
+    for lo, tone in enumerate(BRINK):
+        brink[(out[0][..., :3] == sky[lo]).all(-1), :3] = sky[tone]
+    return out + [dead, brink]
 
 
 def strip(frames, columns):

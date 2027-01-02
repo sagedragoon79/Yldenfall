@@ -233,7 +233,8 @@ def jobs():
         if h['boss'] in ('gnarlmaw', 'haar_wyrm', 'everbloom_veins'):
             # The Wyrm's hero stands on the grate over its cistern (the room's `grate:` header),
             # which the grid shows as an open pit: floor_mid would set him on the pit's bed.
-            g = ['--room=' + rid, '--shot-at=%d,%d' % ((30, 19) if h['boss'] == 'haar_wyrm' else floor_mid(h['grid']))]
+            # In the veins he stands on the top ledge, beside the core (pass 878).
+            g = ['--room=' + rid, '--shot-at=%d,%d' % ({'haar_wyrm': (30, 19), 'everbloom_veins': (31, 11)}.get(h['boss']) or floor_mid(h['grid']))]
             if h['boss'] == 'gnarlmaw':
                 # Gnarlmaw spends most of the fight in the walls; at frame 330 its whole body lunges across the floor.
                 add('arenas', 'guardians/gnarlmaw.png', lambda o, g=g: shot(o, g, frames=330))

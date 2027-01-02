@@ -596,7 +596,8 @@ func aim() -> float:
 
 
 ## How the lids stand. They narrow for the whole of a beam's or a wave's tell. A root squeezes them half
-## shut too, so its burst is told the other way: from the tell's first frame the eye is forced wide.
+## shut too, so its burst is told the other way: from the tell's first frame the eye is forced open, and the
+## crystal goes dark (`ball`). Open and not wide: flung fully round it was a blue ball, and no eye (pass 878, 12.303).
 func lids(aimed: float) -> EvilCore.Lid:
 	match state:
 		"dormant":
@@ -611,7 +612,9 @@ func lids(aimed: float) -> EvilCore.Lid:
 			if k < 0.2:
 				return EvilCore.Lid.WIDE
 			return EvilCore.Lid.HALF if k < 0.3 else EvilCore.Lid.SLACK
-	if bursting() or aimed > 1.0:
+	if bursting():
+		return EvilCore.Lid.OPEN
+	if aimed > 1.0:
 		return EvilCore.Lid.WIDE
 	if aimed >= 0.0:
 		return EvilCore.Lid.HALF
@@ -623,6 +626,12 @@ func lids(aimed: float) -> EvilCore.Lid:
 		return EvilCore.Lid.HALF
 	var at := posmod(_step(), EvilCore.BLINK_EVERY) - (EvilCore.BLINK_EVERY - EvilCore.BLINK.size())
 	return EvilCore.BLINK[at] if at >= 0 else EvilCore.Lid.OPEN
+
+
+## Which ball shows between the lids. Before the burst its light has gone out to the shell, and only the cracks
+## are lit: the hero who is cutting it stands out against the dark.
+func ball(lid: EvilCore.Lid, aimed: float) -> EvilCore.Ball:
+	return EvilCore.Ball.BRINK if bursting() else EvilCore.ball_for(lid, aimed)
 
 
 ## How far the roots have wound over it, 0 to 1.
@@ -675,7 +684,7 @@ func _draw_crystal() -> void:
 		return
 	var side := Vector2.ONE * EvilCore.BALL / EvilCore.DENSITY
 	var on := art_at() + EvilCore.PUPIL_AT - side * 0.5 + EvilCore.turned(_look, lid)
-	_crystal.draw_texture_rect_region(EvilCore.BALL_ART, Rect2(on, side), EvilCore.cell(EvilCore.ball_for(lid, aimed), 4, Vector2i(EvilCore.BALL, EvilCore.BALL)))
+	_crystal.draw_texture_rect_region(EvilCore.BALL_ART, Rect2(on, side), EvilCore.cell(ball(lid, aimed), 4, Vector2i(EvilCore.BALL, EvilCore.BALL)))
 
 
 ## The light left in it: it gutters as it is cut, and all that is left runs in to the eye before a blow.

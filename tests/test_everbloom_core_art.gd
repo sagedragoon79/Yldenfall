@@ -165,3 +165,52 @@ func test_the_stillstone_holds_the_eye_and_starving_darkens_it() -> void:
 	var live := EvilCore.BALL_ART.get_image().get_region(Rect2i(EvilCore.cell(EvilCore.Ball.REST, 4, Vector2i(EvilCore.BALL, EvilCore.BALL))))
 	var at := Vector2i(EvilCore.BALL / 2 + 20, EvilCore.BALL / 2)
 	check(FoeLight.luma(dead.get_pixelv(at)) < FoeLight.luma(live.get_pixelv(at)) * 0.65, "and far darker than a fed one")
+
+
+## The air a tell will burn is darkened behind the hero, to the tell's own threads and no wider (pass 878,
+## bible 12.303), and the same strip tells it where they are.
+func test_a_beams_tell_darkens_what_is_behind_the_hero() -> void:
+	var c := _core()
+	var b := _beam(c)
+	b._measured = true
+	b._t = b.tell * 0.5
+	b._tell_light(b._shade)
+	var mat := b._shade.material as ShaderMaterial
+	var light := b._light.material as ShaderMaterial
+	check(mat != light and float(mat.get_shader_parameter("dark")) == 1.0 and float(light.get_shader_parameter("dark")) == 0.0, "one strip is dark and the other is light")
+	check(is_equal_approx(mat.get_shader_parameter("edge"), b.edge(b._t)), "as wide as its threads stand")
+	var p := make_player(c.get_parent(), Vector2i(4, 8))
+	await frames(1)
+	check(not b._shade.z_as_relative and b._shade.z_index < p.z_index and b._shade.z_index > EvilCore.BODY_Z, "over the room, under the hero")
+	var src := FileAccess.get_file_as_string("res://shaders/core_beam.gdshader")
+	check(src.contains("float wide = telling ? edge : reach;"), "and never past what the tell says")
+
+
+## The lance breaks on the hero where it struck him. One that misses, or that he dashes through, breaks on nobody.
+func test_a_lance_breaks_on_whom_it_strikes() -> void:
+	for how: String in ["struck", "missed", "dodged"]:
+		var hits := how == "struck"
+		var c := _core()
+		var p := make_player(c.get_parent(), Vector2i(20, 9))
+		await frames(2)
+		var b := CoreBeam.new()
+		b.tell = 0.6
+		c.get_parent().add_child(b)
+		b.global_position = c.eye()
+		b.set_physics_process(false)
+		var to := p.body_rect().get_center() - c.eye()
+		b.direction = (to if how != "missed" else Vector2(-to.x, to.y)).normalized()
+		p._invuln_timer = 2.0 if how == "dodged" else 0.0
+		b._t = b.tell - 0.01
+		b._physics_process(0.001)
+		check(b.struck < 0.0, "nothing is struck in the tell")
+		b._t = b.tell
+		b._physics_process(0.02)
+		if hits:
+			check(absf(b.struck - to.length()) < 2.0, "it breaks where he was (%.0f px along, he was at %.0f)" % [b.struck, to.length()])
+		else:
+			check(b.struck < 0.0, "%s, it breaks on nobody (%.0f)" % [how, b.struck])
+		b._tell_light()
+		check(is_equal_approx((b._light.material as ShaderMaterial).get_shader_parameter("struck"), b.struck), "and the shader is told")
+		check(how == "missed" or b._hit, "%s: the lance reached him" % how)
+		c.get_parent().free()
